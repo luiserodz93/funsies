@@ -53,8 +53,9 @@ def explain(e):
 
 class Capped(io.StringIO):
     def write(self, s):
-        if self.tell() < OUT_CAP:
-            return super().write(s)
+        room = OUT_CAP - self.tell()
+        if room > 0:
+            super().write(str(s)[:room])
         return len(s)
 
 def run_user(src, inputs=None, echo=False):
