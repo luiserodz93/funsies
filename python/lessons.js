@@ -1498,9 +1498,871 @@ for p in ["abc", "abcdefgh", "Abcdefg1", "ABCDEFGH", "12345678", "Ab1", "", "Gar
   ],
 },
 
-{ id: "c7", title: "Errors", blurb: "Reading tracebacks, try and except, raising errors.", soon: true, lessons: [] },
-{ id: "c8", title: "Pythonic code", blurb: "Comprehensions, enumerate, zip, sorting and unpacking.", soon: true, lessons: [] },
-{ id: "c9", title: "Objects", blurb: "Classes, methods, inheritance, dunder methods, dataclasses.", soon: true, lessons: [] },
+{
+  id: "c7", title: "Errors", blurb: "Reading tracebacks, try and except, raising errors.",
+  lessons: [
+  {
+    id: "7.1", title: "Reading errors",
+    body: `Errors are normal. Every programmer sees them all day. When Python hits a problem it stops and shows a **traceback**. The most useful part is the last line: the **type** of error, then a message.
+
+~~~
+age = 30
+print("Age: " + age)
+~~~
+
+Read it from the bottom: a \`TypeError\`, because \`+\` can't join a string and a number. Above that, Python shows which line caused it. In this game the line number is shown first, like \`Line 2\`.
+
+Common types you'll see:
+
+- \`SyntaxError\`: Python can't read the code at all, like a missing bracket or colon.
+- \`NameError\`: a name that doesn't exist yet, often a typo.
+- \`TypeError\`: the wrong type for an operation.
+- \`ValueError\`: the right type but a bad value, like \`int("abc")\`.
+- \`IndexError\` and \`KeyError\`: a position or key that isn't there.`,
+    task: `This program crashes. Read the error, fix the bug, and make it print \`You are 30 years old\`.`,
+    starter: `age = 30\nprint("You are " + age + " years old")\n`,
+    test: `expect("age" in src.split("print", 1)[-1], "Keep using the age variable inside the print.")
+expect(lines() == ["You are 30 years old"], "It should print: You are 30 years old")`,
+    hints: [
+      "The error is a TypeError: text and a number can't be joined with +.",
+      "Turn the number into text with str(age), or use an f-string.",
+      "print(f\"You are {age} years old\")",
+    ],
+    solution: `age = 30\nprint(f"You are {age} years old")\n`,
+  },
+  {
+    id: "7.2", title: "try and except",
+    body: `Some errors can't be avoided by careful coding, like a user typing letters when you asked for a number. \`try\` and \`except\` let you **handle** an error instead of crashing:
+
+~~~
+text = "abc"
+try:
+    n = int(text)
+    print("Got", n)
+except ValueError:
+    print("That's not a whole number")
+print("The program carries on")
+~~~
+
+Python runs the \`try\` block. If an error of the named type happens, it jumps straight to the \`except\` block. If no error happens, the \`except\` block is skipped.
+
+Name the specific error you expect. A bare \`except:\` catches everything, including mistakes you'd rather see.`,
+    task: `Read a value. If it's a whole number, print it doubled. If not, print \`That's not a number\`.`,
+    starter: `value = input("Number: ")\n`,
+    inputs: ["21"],
+    test: `expect(uses("Try"), "Use try and except.")
+for v, want in [("21", "42"), ("-3", "-6"), ("abc", "That's not a number"), ("4.5", "That's not a number"), ("", "That's not a number")]:
+    expect(lines(run([v])) == [want], "For " + repr(v) + " it should print " + want + ".")`,
+    hints: [
+      "int(value) raises a ValueError when value isn't a whole number.",
+      "Put the conversion and the print inside try:",
+      "except ValueError: print(\"That's not a number\")",
+    ],
+    solution: `value = input("Number: ")\ntry:\n    n = int(value)\n    print(n * 2)\nexcept ValueError:\n    print("That's not a number")\n`,
+  },
+  {
+    id: "7.3", title: "Catching different errors",
+    body: `A \`try\` can have several \`except\` blocks, one per error type. \`as e\` gives you the error itself, and \`str(e)\` is its message:
+
+~~~
+def get_item(items, i):
+    try:
+        return items[i]
+    except IndexError:
+        return "no item there"
+    except TypeError as e:
+        return "bad index: " + str(e)
+
+print(get_item(["a", "b"], 1))
+print(get_item(["a", "b"], 5))
+print(get_item(["a", "b"], "x"))
+~~~
+
+You can catch several types in one block with a tuple: \`except (ValueError, TypeError):\`.`,
+    task: `Write \`safe_divide(a, b)\` that returns \`a / b\`, but returns \`None\` when \`b\` is zero. Use try and except.`,
+    starter: `def safe_divide(a, b):\n    return a / b\n`,
+    test: `f = need("safe_divide", "function")
+expect(uses("Try"), "Use try and except ZeroDivisionError.")
+expect(f(10, 4) == 2.5, "safe_divide(10, 4) should return 2.5.")
+expect(f(1, 0) is None, "safe_divide(1, 0) should return None.")
+expect(f(0, 5) == 0, "safe_divide(0, 5) should return 0.0.")`,
+    hints: [
+      "Dividing by zero raises ZeroDivisionError.",
+      "Wrap the return in try:",
+      "except ZeroDivisionError: return None",
+    ],
+    solution: `def safe_divide(a, b):\n    try:\n        return a / b\n    except ZeroDivisionError:\n        return None\n`,
+  },
+  {
+    id: "7.4", title: "else and finally",
+    body: `A \`try\` can have two more parts:
+
+- \`else\` runs only if the \`try\` block raised **no** error.
+- \`finally\` runs no matter what, error or not. It's used for clean-up, like closing a file.
+
+~~~
+for text in ["12", "twelve"]:
+    try:
+        n = int(text)
+    except ValueError:
+        print(text, "is not a number")
+    else:
+        print(text, "is fine")
+    finally:
+        print("checked", text)
+~~~
+
+A common pattern is to keep asking until the answer is valid: a \`while True\` loop that \`break\`s in the \`else\`.`,
+    task: `Keep asking for a whole number until one is entered, then print \`Thanks, got 12\` (with the number). Ignore bad answers silently.`,
+    starter: `while True:\n    answer = input("Whole number: ")\n`,
+    inputs: ["abc", "4.5", "12"],
+    test: `expect(uses("Try"), "Use try and except inside the loop.")
+for ins, n in [(["abc", "4.5", "12"], 12), (["7"], 7), (["", "x", "-2"], -2)]:
+    expect(lines(run(ins)) == ["Thanks, got " + str(n)], "With " + ", ".join(repr(x) for x in ins) + " it should print only: Thanks, got " + str(n))`,
+    hints: [
+      "Inside the loop: try: n = int(answer)",
+      "except ValueError: continue (or pass), and else: break",
+      "After the loop: print(f\"Thanks, got {n}\")",
+    ],
+    solution: `while True:\n    answer = input("Whole number: ")\n    try:\n        n = int(answer)\n    except ValueError:\n        continue\n    else:\n        break\nprint(f"Thanks, got {n}")\n`,
+  },
+  {
+    id: "7.5", title: "Raising errors",
+    body: `Your own code can raise errors with \`raise\`. This is how a function says "you called me wrong" instead of quietly giving a bad answer:
+
+~~~
+def sqrt(x):
+    if x < 0:
+        raise ValueError("can't take the square root of a negative number")
+    return x ** 0.5
+
+print(sqrt(9))
+try:
+    sqrt(-1)
+except ValueError as e:
+    print("Error:", e)
+~~~
+
+Pick the type that fits: \`ValueError\` for a bad value, \`TypeError\` for a wrong type.`,
+    task: `Write \`set_age(age)\` that returns \`age\` when it's from 0 to 150, and otherwise raises a \`ValueError\` with the message \`age must be between 0 and 150\`.`,
+    starter: `def set_age(age):\n    \n`,
+    test: `f = need("set_age", "function")
+for a in [0, 30, 150]:
+    expect(f(a) == a, "set_age(" + str(a) + ") should return " + str(a) + ".")
+for a in [-1, 151, 1000]:
+    try:
+        f(a)
+        expect(False, "set_age(" + str(a) + ") should raise a ValueError.")
+    except ValueError as e:
+        expect(str(e) == "age must be between 0 and 150", "The message should be exactly: age must be between 0 and 150")`,
+    hints: [
+      "Check if the age is out of range: if age < 0 or age > 150:",
+      "raise ValueError(\"age must be between 0 and 150\")",
+      "After the if, return age",
+    ],
+    solution: `def set_age(age):\n    if age < 0 or age > 150:\n        raise ValueError("age must be between 0 and 150")\n    return age\n`,
+  },
+  {
+    id: "7.6", title: "Your own error types",
+    body: `You can make your own error type, so callers can catch exactly that problem. It takes two lines:
+
+~~~
+class OutOfStockError(Exception):
+    pass
+
+def buy(stock):
+    if stock == 0:
+        raise OutOfStockError("sold out")
+    return stock - 1
+
+try:
+    buy(0)
+except OutOfStockError as e:
+    print("Sorry:", e)
+~~~
+
+\`class\` makes a new type, and \`(Exception)\` means it's a kind of Exception. \`pass\` means "nothing else to add". Classes get a full chapter soon (chapter 9).`,
+    task: `Make an error type \`InsufficientFundsError\`. Then write \`withdraw(balance, amount)\` that returns the new balance, or raises \`InsufficientFundsError\` if \`amount\` is more than \`balance\`.`,
+    starter: `def withdraw(balance, amount):\n    return balance - amount\n`,
+    test: `E = need("InsufficientFundsError", "class")
+expect(isinstance(E, type) and issubclass(E, Exception), "InsufficientFundsError should be a class based on Exception.")
+w = need("withdraw", "function")
+expect(w(100, 30) == 70, "withdraw(100, 30) should return 70.")
+expect(w(50, 50) == 0, "withdraw(50, 50) should return 0.")
+try:
+    w(10, 20)
+    expect(False, "withdraw(10, 20) should raise InsufficientFundsError.")
+except E:
+    pass`,
+    hints: [
+      "class InsufficientFundsError(Exception): followed by an indented pass",
+      "In withdraw, check if amount > balance first.",
+      "raise InsufficientFundsError(\"not enough money\")",
+    ],
+    solution: `class InsufficientFundsError(Exception):\n    pass\n\ndef withdraw(balance, amount):\n    if amount > balance:\n        raise InsufficientFundsError("not enough money")\n    return balance - amount\n`,
+  },
+  {
+    id: "7.7", title: "assert and debugging",
+    body: `\`assert\` checks that something is True, and raises an \`AssertionError\` with your message if it isn't. It's a quick way to test your own functions:
+
+~~~
+def add(a, b):
+    return a + b
+
+assert add(2, 2) == 4, "2 + 2 should be 4"
+assert add(-1, 1) == 0, "-1 + 1 should be 0"
+print("All tests passed")
+~~~
+
+When something's wrong, printing values helps. \`f"{x=}"\` prints the name and value together:
+
+~~~
+nums = [3, 5]
+total = sum(nums)
+print(f"{nums=} {total=}")
+~~~
+
+(Assertions are meant for catching your own mistakes, not for checking user input: Python can be run with a setting that skips them.)`,
+    task: `The asserts at the bottom catch a bug in \`average\`. Find it and fix the function, so the program prints \`All good\`.`,
+    starter: `def average(nums):\n    total = 0\n    for n in nums:\n        total += n\n    return total / (len(nums) - 1)\n\nassert average([2, 4]) == 3, "average([2, 4]) should be 3"\nassert average([5]) == 5, "average([5]) should be 5"\nprint("All good")\n`,
+    test: `f = need("average", "function")
+expect(f([1, 2, 3, 4]) == 2.5, "average([1, 2, 3, 4]) should be 2.5.")
+expect("assert" in src, "Keep the asserts.")
+expect(lines() == ["All good"], "It should print All good.")`,
+    hints: [
+      "Run it and read the AssertionError message.",
+      "An average divides the total by how many numbers there are.",
+      "return total / len(nums)",
+    ],
+    solution: `def average(nums):\n    total = 0\n    for n in nums:\n        total += n\n    return total / len(nums)\n\nassert average([2, 4]) == 3, "average([2, 4]) should be 3"\nassert average([5]) == 5, "average([5]) should be 5"\nprint("All good")\n`,
+  },
+  {
+    id: "7.8", title: "Challenge: calculator that never crashes", boss: true,
+    body: `Real programs have to survive whatever people type. This one reads sums like \`8 / 2\` and must handle every kind of bad input with a clear message instead of a traceback.
+
+Remember that \`split()\` gives a list, and unpacking a list of the wrong length is a \`ValueError\`:
+
+~~~
+parts = "8 / 2".split()
+print(parts, len(parts))
+~~~`,
+    task: `Read lines until \`quit\`. Each line should be a number, an operator (\`+\`, \`-\`, \`*\` or \`/\`) and a number, separated by spaces. Print the result as a float, like \`4.0\`. For problems, print the first one that applies:
+
+- \`Bad input\` if the line doesn't have exactly 3 parts
+- \`Bad number\` if either number can't be read with \`float()\`
+- \`Unknown operator\` if the operator isn't one of the four
+- \`Can't divide by zero\` for division by zero`,
+    starter: `while True:\n    line = input("> ")\n    if line == "quit":\n        break\n`,
+    inputs: ["8 / 2", "2 + 3", "1 / 0", "5 x 3", "two * 4", "7", "quit"],
+    test: `def calc(line):
+    p = line.split()
+    if len(p) != 3: return "Bad input"
+    try:
+        a = float(p[0]); b = float(p[2])
+    except ValueError:
+        return "Bad number"
+    op = p[1]
+    if op not in "+-*/" or len(op) != 1: return "Unknown operator"
+    if op == "/" and b == 0: return "Can't divide by zero"
+    return str({"+": a + b, "-": a - b, "*": a * b, "/": a / b if b else 0}[op])
+cases = [["8 / 2", "2 + 3", "1 / 0", "5 x 3", "two * 4", "7", "quit"], ["10 - 2.5", "3 * 3", "1 2 3 4", "quit"], ["x x x", "0 / 1", "quit"], ["quit"]]
+for ins in cases:
+    want = [calc(l) for l in ins[:-1]]
+    got = lines(run(ins))
+    expect(got == want, "With " + " | ".join(ins) + " it should print " + (" / ".join(want) or "nothing") + ". Yours: " + (" / ".join(got) or "nothing"))`,
+    hints: [
+      "Check the parts first: parts = line.split(), and if len(parts) != 3: print(\"Bad input\") and continue.",
+      "Wrap a = float(parts[0]) and b = float(parts[2]) in try / except ValueError.",
+      "Then check the operator with if / elif, testing for b == 0 before dividing.",
+    ],
+    solution: `while True:\n    line = input("> ")\n    if line == "quit":\n        break\n    parts = line.split()\n    if len(parts) != 3:\n        print("Bad input")\n        continue\n    try:\n        a = float(parts[0])\n        b = float(parts[2])\n    except ValueError:\n        print("Bad number")\n        continue\n    op = parts[1]\n    if op == "+":\n        print(a + b)\n    elif op == "-":\n        print(a - b)\n    elif op == "*":\n        print(a * b)\n    elif op == "/":\n        if b == 0:\n            print("Can't divide by zero")\n        else:\n            print(a / b)\n    else:\n        print("Unknown operator")\n`,
+  },
+  ],
+},
+{
+  id: "c8", title: "Pythonic code", blurb: "Comprehensions, enumerate, zip, sorting and unpacking.",
+  lessons: [
+  {
+    id: "8.1", title: "List comprehensions",
+    body: `A **list comprehension** builds a list in one line. These two do the same thing:
+
+~~~
+nums = [1, 2, 3, 4]
+doubled = []
+for n in nums:
+    doubled.append(n * 2)
+print(doubled)
+print([n * 2 for n in nums])
+~~~
+
+Add an \`if\` at the end to keep only some items:
+
+~~~
+nums = [1, 2, 3, 4, 5, 6]
+print([n for n in nums if n % 2 == 0])
+print([w.upper() for w in ["hi", "yo"]])
+~~~
+
+Read it as "**this** for each item in **that**, if **condition**". Keep comprehensions short; if one gets hard to read, a normal loop is better.`,
+    task: `Using one list comprehension, make \`squares_of_evens\`: the square of every even number in \`nums\`. Print it.`,
+    starter: `nums = [1, 2, 3, 4, 5, 6, 7, 8]\n`,
+    test: `s = need("squares_of_evens")
+expect(uses("ListComp"), "Use a list comprehension: [... for n in nums if ...]")
+expect(s == [4, 16, 36, 64], "squares_of_evens should be [4, 16, 36, 64]. Yours is " + show(s))
+expect(lines() == [str(s)], "Print squares_of_evens.")`,
+    hints: [
+      "The shape is [expression for n in nums if condition].",
+      "The expression is n ** 2 and the condition is n % 2 == 0.",
+      "squares_of_evens = [n ** 2 for n in nums if n % 2 == 0]",
+    ],
+    solution: `nums = [1, 2, 3, 4, 5, 6, 7, 8]\nsquares_of_evens = [n ** 2 for n in nums if n % 2 == 0]\nprint(squares_of_evens)\n`,
+  },
+  {
+    id: "8.2", title: "Dictionary and set comprehensions",
+    body: `The same idea works for dictionaries and sets, using curly brackets. A dictionary comprehension has \`key: value\`:
+
+~~~
+words = ["sun", "moon", "sky"]
+print({w: len(w) for w in words})
+print({len(w) for w in words})
+~~~
+
+It's a neat way to flip or filter a dictionary:
+
+~~~
+prices = {"tea": 2, "cake": 4, "pie": 5}
+print({item: p for item, p in prices.items() if p > 3})
+print({p: item for item, p in prices.items()})
+~~~`,
+    task: `Using a dictionary comprehension, make \`lengths\`, which maps each word in \`words\` to its length. Print it.`,
+    starter: `words = ["python", "is", "fun"]\n`,
+    test: `l = need("lengths")
+expect(uses("DictComp"), "Use a dictionary comprehension: {w: ... for w in words}")
+expect(l == {"python": 6, "is": 2, "fun": 3}, "lengths should be {'python': 6, 'is': 2, 'fun': 3}.")
+expect(lines() == [str(l)], "Print lengths.")`,
+    hints: [
+      "The shape is {key: value for w in words}.",
+      "The key is w and the value is len(w).",
+      "lengths = {w: len(w) for w in words}",
+    ],
+    solution: `words = ["python", "is", "fun"]\nlengths = {w: len(w) for w in words}\nprint(lengths)\n`,
+  },
+  {
+    id: "8.3", title: "enumerate and zip",
+    body: `\`enumerate()\` gives each item together with its position, so you don't need \`range(len(...))\`:
+
+~~~
+for i, color in enumerate(["red", "green"]):
+    print(i, color)
+for i, color in enumerate(["red", "green"], start=1):
+    print(i, color)
+~~~
+
+\`zip()\` walks through several lists side by side, stopping at the shortest:
+
+~~~
+names = ["Ada", "Alan"]
+years = [1815, 1912]
+for name, year in zip(names, years):
+    print(name, year)
+print(dict(zip(names, years)))
+~~~`,
+    task: `Print a numbered results list, starting from 1, like \`1. Ada - 90\`. Use \`enumerate\` and \`zip\` together.`,
+    starter: `names = ["Ada", "Grace", "Alan"]\nscores = [90, 85, 78]\n`,
+    test: `expect(calls("enumerate") and calls("zip"), "Use enumerate() and zip().")
+expect(lines() == ["1. Ada - 90", "2. Grace - 85", "3. Alan - 78"], "It should print 1. Ada - 90, 2. Grace - 85 and 3. Alan - 78.")`,
+    hints: [
+      "zip(names, scores) gives pairs like (\"Ada\", 90).",
+      "enumerate(..., start=1) numbers them, so each item is (number, (name, score)).",
+      "for i, (name, score) in enumerate(zip(names, scores), start=1): print(f\"{i}. {name} - {score}\")",
+    ],
+    solution: `names = ["Ada", "Grace", "Alan"]\nscores = [90, 85, 78]\nfor i, (name, score) in enumerate(zip(names, scores), start=1):\n    print(f"{i}. {name} - {score}")\n`,
+  },
+  {
+    id: "8.4", title: "More unpacking",
+    body: `A starred name in unpacking collects "everything else" into a list:
+
+~~~
+first, *rest = [10, 20, 30, 40]
+print(first, rest)
+first, *middle, last = [10, 20, 30, 40]
+print(first, middle, last)
+~~~
+
+By convention, \`_\` is the name for a value you don't need:
+
+~~~
+name, _, city = ("Ada", 36, "London")
+print(name, city)
+~~~
+
+Unpacking works anywhere you assign, including \`for\` loops, as you saw with \`items()\` and \`zip()\`.`,
+    task: `Unpack \`readings\` into \`first\`, \`middle\` and \`last\` in one line. Print \`middle\`, then print \`first + last\`.`,
+    starter: `readings = [3, 8, 1, 9, 4]\n`,
+    test: `f = need("first"); m = need("middle"); l = need("last")
+expect(uses("Starred"), "Use a starred name: first, *middle, last = readings")
+expect((f, m, l) == (3, [8, 1, 9], 4), "first should be 3, middle [8, 1, 9] and last 4.")
+expect(lines() == ["[8, 1, 9]", "7"], "It should print [8, 1, 9] and then 7.")`,
+    hints: [
+      "The star goes on the name that should collect the middle items.",
+      "first, *middle, last = readings",
+      "print(middle) and print(first + last)",
+    ],
+    solution: `readings = [3, 8, 1, 9, 4]\nfirst, *middle, last = readings\nprint(middle)\nprint(first + last)\n`,
+  },
+  {
+    id: "8.5", title: "Generator expressions, any and all",
+    body: `Drop the square brackets from a comprehension and pass it straight to a function, and you have a **generator expression**. It produces values one at a time instead of building a whole list first, which saves memory:
+
+~~~
+nums = [3, 4, 5]
+print(sum(n * n for n in nums))
+print(max(len(w) for w in ["a", "abc", "ab"]))
+~~~
+
+\`any()\` and \`all()\` pair well with them. Both stop as soon as they know the answer:
+
+~~~
+words = ["pear", "plum", "fig"]
+print(any(w.startswith("f") for w in words))
+print(all(len(w) == 4 for w in words))
+print(all([]))
+~~~
+
+Note that \`all()\` of nothing is True: there's nothing that fails.`,
+    task: `Print two lines: whether **every** word in \`words\` is lowercase, then whether **any** word starts with \`p\`. Use \`all()\` and \`any()\` with generator expressions.`,
+    starter: `words = ["python", "snake", "Plants", "code"]\n`,
+    test: `expect(calls("all") and calls("any"), "Use all() and any().")
+expect(uses("GeneratorExp"), "Pass a generator expression, like all(w.islower() for w in words).")
+expect(lines() == ["False", "True"], "It should print False (Plants has a capital) and then True (python starts with p).")`,
+    hints: [
+      "w.islower() is True when w has no capital letters.",
+      "print(all(w.islower() for w in words))",
+      "print(any(w.startswith(\"p\") for w in words))",
+    ],
+    solution: `words = ["python", "snake", "Plants", "code"]\nprint(all(w.islower() for w in words))\nprint(any(w.startswith("p") for w in words))\n`,
+  },
+  {
+    id: "8.6", title: "Conditional expressions",
+    body: `A **conditional expression** picks one of two values in a single line: \`a if condition else b\`.
+
+~~~
+n = 7
+label = "even" if n % 2 == 0 else "odd"
+print(label)
+~~~
+
+It fits nicely inside comprehensions and f-strings:
+
+~~~
+nums = [3, 12, 7, 20]
+print(["big" if n >= 10 else "small" for n in nums])
+items = 1
+print(f"{items} item{'' if items == 1 else 's'}")
+~~~
+
+Comparisons can also be **chained**: \`0 <= x < 10\` means \`0 <= x and x < 10\`.`,
+    task: `Make \`labels\`, a list with \`"cold"\` for each temperature below 15, \`"mild"\` for 15 up to (but not including) 25, and \`"hot"\` for 25 or more. Use a list comprehension with conditional expressions. Print it.`,
+    starter: `temps = [5, 15, 24, 25, 31]\n`,
+    test: `l = need("labels")
+expect(uses("ListComp") and uses("IfExp"), "Use a list comprehension with a conditional expression (a if ... else b).")
+expect(l == ["cold", "mild", "mild", "hot", "hot"], "labels should be ['cold', 'mild', 'mild', 'hot', 'hot']. Yours is " + show(l))
+expect(lines() == [str(l)], "Print labels.")`,
+    hints: [
+      "Conditional expressions can be nested: a if x else b if y else c",
+      "\"cold\" if t < 15 else \"mild\" if t < 25 else \"hot\"",
+      "labels = [\"cold\" if t < 15 else \"mild\" if t < 25 else \"hot\" for t in temps]",
+    ],
+    solution: `temps = [5, 15, 24, 25, 31]\nlabels = ["cold" if t < 15 else "mild" if t < 25 else "hot" for t in temps]\nprint(labels)\n`,
+  },
+  {
+    id: "8.7", title: "Names, copies and is",
+    body: `A variable is a **name** pointing at a value. Assigning a list to a second name doesn't copy it. Both names point at the **same** list:
+
+~~~
+a = [1, 2]
+b = a
+b.append(3)
+print(a)
+print(a is b)
+~~~
+
+\`is\` asks "the very same object?" and \`==\` asks "equal values?". To get a separate list, make a copy with \`a.copy()\`, \`list(a)\` or \`a[:]\`:
+
+~~~
+a = [1, 2]
+c = a.copy()
+c.append(3)
+print(a, c)
+print(a == [1, 2], a is c)
+~~~
+
+These copies are **shallow**: a list inside the list is still shared. The \`copy\` module's \`deepcopy()\` copies all the way down.
+
+Use \`is\` mainly to compare with \`None\`: \`if result is None:\`.`,
+    task: `The backup is supposed to keep the original three numbers, but it changes too. Fix it so the program prints \`[1, 2, 3]\`.`,
+    starter: `original = [1, 2, 3]\nbackup = original\noriginal.append(4)\nprint(backup)\n`,
+    test: `o = need("original"); b = need("backup")
+expect(o == [1, 2, 3, 4], "Keep the line that appends 4 to original.")
+expect(b is not o, "backup should be a copy, not another name for the same list.")
+expect(lines() == ["[1, 2, 3]"], "It should print [1, 2, 3].")`,
+    hints: [
+      "backup = original makes both names point at one list.",
+      "Make a copy before original changes.",
+      "backup = original.copy()",
+    ],
+    solution: `original = [1, 2, 3]\nbackup = original.copy()\noriginal.append(4)\nprint(backup)\n`,
+  },
+  {
+    id: "8.8", title: "Challenge: word report", boss: true,
+    body: `Time to use the whole toolkit: string methods, comprehensions, dictionaries and sorting with a key.
+
+\`strip()\` with an argument removes any of those characters from both ends:
+
+~~~
+print("Hello!!".strip("!"))
+print("...wait, what?".strip(".,!?"))
+~~~
+
+To sort by count from high to low and then alphabetically, a key can return a tuple with a negative number: \`key=lambda pair: (-pair[1], pair[0])\`.`,
+    task: `Read some text. Treat words case-insensitively and strip \`.,!?\` from their ends. Print the number of different words, then the 3 most common words as \`word: count\`, highest count first, ties in alphabetical order. (If there are fewer than 3 different words, print them all.)`,
+    starter: `text = input("Text: ")\n`,
+    inputs: ["The cat and the hat. The end!"],
+    test: `def rep(t):
+    ws = [w.strip(".,!?").lower() for w in t.split()]
+    ws = [w for w in ws if w]
+    c = {}
+    for w in ws: c[w] = c.get(w, 0) + 1
+    top = sorted(c.items(), key=lambda p: (-p[1], p[0]))[:3]
+    return [str(len(c))] + [k + ": " + str(v) for k, v in top]
+for t in ["The cat and the hat. The end!", "b a c b a", "Hi!", "Go, go, GO! Stop. stop?"]:
+    want = rep(t)
+    got = lines(run([t]))
+    expect(got == want, "For " + repr(t) + " it should print " + " / ".join(want) + ". Yours: " + " / ".join(got))`,
+    hints: [
+      "words = [w.strip(\".,!?\").lower() for w in text.split()]",
+      "Count them in a dictionary with counts.get(w, 0) + 1, then print(len(counts)).",
+      "for w, n in sorted(counts.items(), key=lambda p: (-p[1], p[0]))[:3]: print(f\"{w}: {n}\")",
+    ],
+    solution: `text = input("Text: ")\nwords = [w.strip(".,!?").lower() for w in text.split()]\nwords = [w for w in words if w]\ncounts = {}\nfor w in words:\n    counts[w] = counts.get(w, 0) + 1\nprint(len(counts))\nfor w, n in sorted(counts.items(), key=lambda p: (-p[1], p[0]))[:3]:\n    print(f"{w}: {n}")\n`,
+  },
+  ],
+},
+{
+  id: "c9", title: "Objects", blurb: "Classes, methods, inheritance, dunder methods, dataclasses.",
+  lessons: [
+  {
+    id: "9.1", title: "Classes and objects",
+    body: `A **class** is a blueprint for making **objects**: values that bundle data together. Every value in Python is already an object; \`"hi"\` is an object of class \`str\`. Now you'll make your own class:
+
+~~~
+class Dog:
+    def __init__(self, name, age):
+        self.name = name
+        self.age = age
+
+rex = Dog("Rex", 3)
+fido = Dog("Fido", 5)
+print(rex.name, rex.age)
+print(fido.name)
+~~~
+
+- \`Dog("Rex", 3)\` creates a new object, an **instance** of \`Dog\`.
+- \`__init__\` runs automatically when the object is created, to set it up.
+- \`self\` is the object being set up. \`self.name = name\` stores an **attribute** on it.
+
+Class names are written in CapitalizedWords by convention.`,
+    task: `Make a class \`Book\` whose \`__init__\` takes a \`title\` and an \`author\` and stores them as attributes. Create a book called \`book\` for \`Dune\` by \`Frank Herbert\`, and print \`Dune by Frank Herbert\` using its attributes.`,
+    starter: `class Book:\n    def __init__(self, title, author):\n        \n`,
+    test: `B = need("Book", "class")
+b = B("Emma", "Jane Austen")
+expect(getattr(b, "title", None) == "Emma" and getattr(b, "author", None) == "Jane Austen", "Book(title, author) should store self.title and self.author.")
+bk = need("book")
+expect(isinstance(bk, B) and bk.title == "Dune", "book should be Book(\\"Dune\\", \\"Frank Herbert\\").")
+expect("book.title" in src and "book.author" in src, "Print using book.title and book.author.")
+expect(lines() == ["Dune by Frank Herbert"], "It should print Dune by Frank Herbert.")`,
+    hints: [
+      "Inside __init__: self.title = title and self.author = author",
+      "Create it with book = Book(\"Dune\", \"Frank Herbert\") (not indented).",
+      "print(f\"{book.title} by {book.author}\")",
+    ],
+    solution: `class Book:\n    def __init__(self, title, author):\n        self.title = title\n        self.author = author\n\nbook = Book("Dune", "Frank Herbert")\nprint(f"{book.title} by {book.author}")\n`,
+  },
+  {
+    id: "9.2", title: "Methods",
+    body: `A **method** is a function defined inside a class. Its first parameter is \`self\`, the object it was called on, so it can use the object's attributes:
+
+~~~
+class Circle:
+    def __init__(self, radius):
+        self.radius = radius
+
+    def diameter(self):
+        return self.radius * 2
+
+c = Circle(5)
+print(c.diameter())
+~~~
+
+When you call \`c.diameter()\`, Python passes \`c\` in as \`self\` for you. That's why you don't write it in the call.`,
+    task: `Add two methods to \`Rectangle\`: \`area()\` returns width times height, and \`perimeter()\` returns the distance around (2 × width + 2 × height).`,
+    starter: `class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n`,
+    test: `R = need("Rectangle", "class")
+for w, h in [(3, 4), (1, 1), (10, 2)]:
+    r = R(w, h)
+    expect(hasattr(r, "area") and r.area() == w * h, "Rectangle(" + str(w) + ", " + str(h) + ").area() should return " + str(w * h) + ".")
+    expect(hasattr(r, "perimeter") and r.perimeter() == 2 * (w + h), "Rectangle(" + str(w) + ", " + str(h) + ").perimeter() should return " + str(2 * (w + h)) + ".")`,
+    hints: [
+      "Methods are indented inside the class, at the same level as __init__.",
+      "def area(self): return self.width * self.height",
+      "def perimeter(self): return 2 * self.width + 2 * self.height",
+    ],
+    solution: `class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n\n    def perimeter(self):\n        return 2 * self.width + 2 * self.height\n`,
+  },
+  {
+    id: "9.3", title: "Objects that change",
+    body: `Methods can change an object's attributes. Each object keeps its own state:
+
+~~~
+class Counter:
+    def __init__(self):
+        self.value = 0
+
+    def click(self):
+        self.value += 1
+
+a = Counter()
+b = Counter()
+a.click()
+a.click()
+b.click()
+print(a.value, b.value)
+~~~
+
+Putting the rules inside methods means the rest of the program can't easily put the object into a bad state.`,
+    task: `Make a class \`BankAccount\`. It starts with a \`balance\` of 0. \`deposit(amount)\` adds to it. \`withdraw(amount)\` takes money out and returns True, but if there isn't enough it changes nothing and returns False.`,
+    starter: `class BankAccount:\n    def __init__(self):\n        self.balance = 0\n`,
+    test: `A = need("BankAccount", "class")
+a = A()
+expect(a.balance == 0, "A new account should have a balance of 0.")
+a.deposit(100)
+expect(a.balance == 100, "After deposit(100) the balance should be 100.")
+expect(a.withdraw(30) is True and a.balance == 70, "withdraw(30) should return True and leave 70.")
+expect(a.withdraw(500) is False and a.balance == 70, "withdraw(500) should return False and leave the balance at 70.")
+expect(a.withdraw(70) is True and a.balance == 0, "Withdrawing the whole balance should work.")
+b = A()
+expect(b.balance == 0, "Each account needs its own balance.")`,
+    hints: [
+      "def deposit(self, amount): self.balance += amount",
+      "In withdraw, check first: if amount > self.balance: return False",
+      "Otherwise: self.balance -= amount and return True",
+    ],
+    solution: `class BankAccount:\n    def __init__(self):\n        self.balance = 0\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            return False\n        self.balance -= amount\n        return True\n`,
+  },
+  {
+    id: "9.4", title: "Class attributes",
+    body: `An attribute set on \`self\` belongs to one object. An attribute set directly in the class body belongs to the **class**, and is shared by all its objects:
+
+~~~
+class Cat:
+    sound = "meow"          # shared by every Cat
+    def __init__(self, name):
+        self.name = name     # each cat's own
+
+a = Cat("Tom")
+b = Cat("Kit")
+print(a.sound, b.sound)
+Cat.sound = "purr"
+print(a.sound, b.sound)
+~~~
+
+To change a class attribute, assign through the class (\`Cat.sound = ...\`). Assigning \`a.sound = ...\` would instead give just that one object its own \`sound\`.`,
+    task: `Make a class \`Player\` with a class attribute \`count\` that starts at 0. Each time a Player is created, \`__init__\` stores its \`name\` and adds 1 to \`Player.count\`.`,
+    starter: `class Player:\n    def __init__(self, name):\n        self.name = name\n`,
+    test: `P = need("Player", "class")
+expect("count" in P.__dict__, "Player needs a class attribute count, set in the class body.")
+before = P.count
+p1 = P("Ada"); p2 = P("Alan")
+expect(p1.name == "Ada", "Each player should store its name.")
+expect(P.count == before + 2, "Creating two players should add 2 to Player.count.")
+expect("count" not in p1.__dict__, "Change the class attribute with Player.count += 1, not self.count.")`,
+    hints: [
+      "Put count = 0 in the class body, above __init__.",
+      "Inside __init__, change it through the class name.",
+      "Player.count += 1",
+    ],
+    solution: `class Player:\n    count = 0\n\n    def __init__(self, name):\n        self.name = name\n        Player.count += 1\n`,
+  },
+  {
+    id: "9.5", title: "Inheritance",
+    body: `A class can **inherit** from another, getting all its methods, and then add or change some. The new class is a **subclass**:
+
+~~~
+class Animal:
+    def __init__(self, name):
+        self.name = name
+
+    def speak(self):
+        return "..."
+
+    def intro(self):
+        return f"{self.name} says {self.speak()}"
+
+class Dog(Animal):
+    def speak(self):
+        return "Woof"
+
+print(Animal("Generic").intro())
+print(Dog("Rex").intro())
+print(isinstance(Dog("Rex"), Animal))
+~~~
+
+\`Dog\` **overrides** \`speak\`, and the inherited \`intro\` uses the new version. To reuse the parent's version of a method, call it through \`super()\`, as in \`super().__init__(name)\`.`,
+    task: `Make \`Square\` a subclass of \`Rectangle\`. Its \`__init__\` takes one \`side\` and calls \`super().__init__(side, side)\`, so \`area()\` works without being rewritten.`,
+    starter: `class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n\n`,
+    test: `R = need("Rectangle", "class"); S = need("Square", "class")
+s = S(3)
+expect(isinstance(s, R), "Square should inherit from Rectangle: class Square(Rectangle):")
+expect(s.area() == 9 and S(5).area() == 25, "Square(3).area() should be 9.")
+expect("super()" in src, "Call super().__init__(side, side).")
+expect("area" not in S.__dict__, "Don't rewrite area(). It's inherited.")`,
+    hints: [
+      "class Square(Rectangle):",
+      "def __init__(self, side):",
+      "super().__init__(side, side)",
+    ],
+    solution: `class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n\nclass Square(Rectangle):\n    def __init__(self, side):\n        super().__init__(side, side)\n`,
+  },
+  {
+    id: "9.6", title: "Special methods",
+    body: `Methods with double underscores on both sides, like \`__init__\`, are called **special** or **dunder** methods. Python calls them for you to make your objects work with built-in features:
+
+- \`__str__\` is what \`print()\` and \`str()\` show.
+- \`__repr__\` is the developer view, used in lists and the console.
+- \`__eq__\` makes \`==\` compare your objects.
+- \`__add__\` makes \`+\` work.
+- \`__len__\` makes \`len()\` work.
+
+~~~
+class Money:
+    def __init__(self, cents):
+        self.cents = cents
+    def __str__(self):
+        return f"\${self.cents / 100:.2f}"
+    def __add__(self, other):
+        return Money(self.cents + other.cents)
+    def __eq__(self, other):
+        return self.cents == other.cents
+
+total = Money(250) + Money(199)
+print(total)
+print(Money(5) == Money(5))
+~~~
+
+Without \`__eq__\`, \`==\` on two objects only checks if they are the very same object.`,
+    task: `Give \`Vector\` three special methods: \`__add__\` returns a new Vector with the x values added and the y values added; \`__eq__\` is True when both x and y match; \`__str__\` returns text like \`Vector(4, 6)\`.`,
+    starter: `class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n`,
+    test: `V = need("Vector", "class")
+s = V(1, 2) + V(3, 4)
+expect(isinstance(s, V) and (s.x, s.y) == (4, 6), "Vector(1, 2) + Vector(3, 4) should give a new Vector with x 4 and y 6.")
+expect(V(1, 2) == V(1, 2), "Vector(1, 2) == Vector(1, 2) should be True.")
+expect(not (V(1, 2) == V(2, 1)), "Vector(1, 2) == Vector(2, 1) should be False.")
+expect(str(V(4, 6)) == "Vector(4, 6)", "str(Vector(4, 6)) should be 'Vector(4, 6)', not " + repr(str(V(4, 6))) + ".")`,
+    hints: [
+      "Each one is a method with two underscores on both sides. __add__ and __eq__ take self and other.",
+      "def __add__(self, other): return Vector(self.x + other.x, self.y + other.y)",
+      "def __str__(self): return f\"Vector({self.x}, {self.y})\"",
+    ],
+    solution: `class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n\n    def __eq__(self, other):\n        return self.x == other.x and self.y == other.y\n\n    def __str__(self):\n        return f"Vector({self.x}, {self.y})"\n`,
+  },
+  {
+    id: "9.7", title: "Dataclasses",
+    body: `Classes that mostly hold data need a lot of repetitive code: \`__init__\`, \`__repr__\`, \`__eq__\`. The \`dataclasses\` module writes them for you. You list the fields with **type hints** (\`name: str\`), and put \`@dataclass\` above the class:
+
+~~~
+from dataclasses import dataclass
+
+@dataclass
+class Point:
+    x: int
+    y: int = 0
+
+p = Point(3, 4)
+print(p)
+print(p == Point(3, 4))
+print(Point(5))
+~~~
+
+Fields with defaults must come after fields without. You can still add your own methods. (The \`@\` line is a **decorator**; chapter 11 shows how they work.)`,
+    task: `Make a dataclass \`Item\` with fields \`name\` (str), \`price\` (float) and \`quantity\` (int, default 1). Add a method \`total()\` that returns price times quantity.`,
+    starter: `from dataclasses import dataclass\n\n`,
+    test: `import dataclasses as _dc
+I = need("Item", "class")
+expect(_dc.is_dataclass(I), "Put @dataclass on the line above class Item.")
+expect([f.name for f in _dc.fields(I)] == ["name", "price", "quantity"], "The fields should be name, price and quantity, in that order.")
+a = I("pen", 1.5, 4)
+expect(a.total() == 6.0, "Item(\\"pen\\", 1.5, 4).total() should be 6.0.")
+b = I("book", 12.0)
+expect(b.quantity == 1 and b.total() == 12.0, "quantity should default to 1.")
+expect(I("x", 1.0) == I("x", 1.0), "Two equal Items should compare equal (dataclasses do this for you).")`,
+    hints: [
+      "@dataclass goes on the line right above class Item:",
+      "Fields: name: str, price: float, quantity: int = 1 (one per line).",
+      "def total(self): return self.price * self.quantity",
+    ],
+    solution: `from dataclasses import dataclass\n\n@dataclass\nclass Item:\n    name: str\n    price: float\n    quantity: int = 1\n\n    def total(self):\n        return self.price * self.quantity\n`,
+  },
+  {
+    id: "9.8", title: "Challenge: library", boss: true,
+    body: `Objects can hold other objects. A library has many books, and each book knows whether it's checked out:
+
+~~~
+class Shelf:
+    def __init__(self):
+        self.items = []
+    def add(self, item):
+        self.items.append(item)
+
+s = Shelf()
+s.add("vase")
+print(s.items)
+~~~`,
+    task: `Make two classes.
+
+\`Book(title, author)\` stores both, plus \`checked_out\`, which starts as \`False\`.
+
+\`Library()\` holds books, with these methods:
+
+- \`add(book)\` adds a Book.
+- \`checkout(title)\` marks that book as checked out and returns True. It returns False if there's no such book or it's already out.
+- \`return_book(title)\` marks it as back in and returns True, or returns False if there's no such book or it wasn't out.
+- \`available()\` returns a sorted list of the titles that are not checked out.`,
+    starter: `class Book:\n    def __init__(self, title, author):\n        pass\n\n\nclass Library:\n    def __init__(self):\n        self.books = []\n`,
+    test: `B = need("Book", "class"); L = need("Library", "class")
+b = B("Dune", "Frank Herbert")
+expect(getattr(b, "title", None) == "Dune" and getattr(b, "author", None) == "Frank Herbert" and getattr(b, "checked_out", None) is False, "Book should store title, author, and checked_out = False.")
+lib = L()
+for t, a in [("Dune", "Frank Herbert"), ("Emma", "Jane Austen"), ("Beloved", "Toni Morrison")]:
+    lib.add(B(t, a))
+expect(lib.available() == ["Beloved", "Dune", "Emma"], "available() should list every title, sorted, at first.")
+expect(lib.checkout("Dune") is True, "checkout(\\"Dune\\") should return True.")
+expect(lib.available() == ["Beloved", "Emma"], "After checking out Dune, available() should be ['Beloved', 'Emma'].")
+expect(lib.checkout("Dune") is False, "Checking out Dune again should return False.")
+expect(lib.checkout("Ulysses") is False, "checkout of a title that isn't there should return False.")
+expect(lib.return_book("Emma") is False, "Returning a book that isn't out should return False.")
+expect(lib.return_book("Dune") is True, "return_book(\\"Dune\\") should return True.")
+expect(lib.available() == ["Beloved", "Dune", "Emma"], "After returning Dune it should be available again.")
+expect(L().available() == [], "A new Library should start empty.")`,
+    hints: [
+      "Book's __init__: self.title = title, self.author = author, self.checked_out = False",
+      "In checkout, loop over self.books looking for book.title == title. If found and not checked out, set it True and return True. After the loop, return False.",
+      "available(): return sorted(b.title for b in self.books if not b.checked_out)",
+    ],
+    solution: `class Book:\n    def __init__(self, title, author):\n        self.title = title\n        self.author = author\n        self.checked_out = False\n\n\nclass Library:\n    def __init__(self):\n        self.books = []\n\n    def add(self, book):\n        self.books.append(book)\n\n    def find(self, title):\n        for book in self.books:\n            if book.title == title:\n                return book\n        return None\n\n    def checkout(self, title):\n        book = self.find(title)\n        if book is None or book.checked_out:\n            return False\n        book.checked_out = True\n        return True\n\n    def return_book(self, title):\n        book = self.find(title)\n        if book is None or not book.checked_out:\n            return False\n        book.checked_out = False\n        return True\n\n    def available(self):\n        return sorted(b.title for b in self.books if not b.checked_out)\n`,
+  },
+  ],
+},
+
 { id: "c10", title: "The standard library", blurb: "import, math, random, collections, itertools, datetime, json.", soon: true, lessons: [] },
 { id: "c11", title: "Iterators and generators", blurb: "yield, generator expressions, closures, decorators.", soon: true, lessons: [] },
 { id: "c12", title: "Advanced Python", blurb: "Type hints, context managers, recursion, testing, a final project.", soon: true, lessons: [] },
