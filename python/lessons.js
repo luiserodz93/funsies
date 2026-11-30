@@ -2363,7 +2363,995 @@ expect(L().available() == [], "A new Library should start empty.")`,
   ],
 },
 
-{ id: "c10", title: "The standard library", blurb: "import, math, random, collections, itertools, datetime, json.", soon: true, lessons: [] },
-{ id: "c11", title: "Iterators and generators", blurb: "yield, generator expressions, closures, decorators.", soon: true, lessons: [] },
-{ id: "c12", title: "Advanced Python", blurb: "Type hints, context managers, recursion, testing, a final project.", soon: true, lessons: [] },
+{
+  id: "c10", title: "The standard library", blurb: "import, math, random, collections, itertools, datetime, json, files.",
+  lessons: [
+  {
+    id: "10.1", title: "Importing modules",
+    body: `Python comes with a large **standard library**: ready-made modules for math, dates, files, data formats and much more. You load a module with \`import\`:
+
+~~~
+import math
+print(math.sqrt(16))
+print(math.pi)
+print(math.floor(2.7), math.ceil(2.1))
+~~~
+
+There are a few ways to import:
+
+~~~
+from math import sqrt, pi
+print(sqrt(25), round(pi, 2))
+import statistics as stats
+print(stats.mean([1, 2, 3, 4]))
+~~~
+
+\`from module import name\` lets you use the name directly. \`import module as short\` gives the module a nickname. Imports usually go at the top of a file.`,
+    task: `Read a circle's radius and print its area (π × radius²) with 2 decimal places. Use \`math.pi\`.`,
+    starter: `radius = float(input("Radius: "))\n`,
+    inputs: ["3"],
+    test: `import math as _m
+expect("pi" in src and "import" in src, "Import math and use math.pi.")
+for r in ["3", "1", "0.5", "10"]:
+    want = format(_m.pi * float(r) ** 2, ".2f")
+    expect(lines(run([r])) == [want], "For a radius of " + r + " it should print " + want + ".")`,
+    hints: [
+      "import math at the top.",
+      "The area is math.pi * radius ** 2.",
+      "print(f\"{math.pi * radius ** 2:.2f}\")",
+    ],
+    solution: `import math\n\nradius = float(input("Radius: "))\nprint(f"{math.pi * radius ** 2:.2f}")\n`,
+  },
+  {
+    id: "10.2", title: "random",
+    body: `The \`random\` module makes random choices:
+
+~~~
+import random
+print(random.randint(1, 6))       # 1 to 6, both included
+print(random.choice(["rock", "paper", "scissors"]))
+cards = [1, 2, 3, 4, 5]
+random.shuffle(cards)            # shuffles the list in place
+print(cards)
+print(random.random())           # a float from 0 up to (not including) 1
+~~~
+
+Run it a few times and the results change. \`random.seed(42)\` makes the sequence repeat exactly, which helps when testing. (These numbers are fine for games but not for passwords or security; the \`secrets\` module is for that.)`,
+    task: `Write \`roll_dice(n)\` that returns a list of \`n\` random dice rolls, each a whole number from 1 to 6.`,
+    starter: `import random\n\ndef roll_dice(n):\n    \n`,
+    test: `f = need("roll_dice", "function")
+r = f(600)
+expect(isinstance(r, list) and len(r) == 600, "roll_dice(600) should return a list of 600 rolls.")
+expect(all(isinstance(x, int) and 1 <= x <= 6 for x in r), "Every roll should be a whole number from 1 to 6.")
+expect(set(r) == {1, 2, 3, 4, 5, 6}, "Over 600 rolls, every face from 1 to 6 should show up. Use random.randint(1, 6).")
+expect(f(0) == [], "roll_dice(0) should return an empty list.")`,
+    hints: [
+      "random.randint(1, 6) gives one roll.",
+      "A list comprehension can repeat it n times.",
+      "return [random.randint(1, 6) for _ in range(n)]",
+    ],
+    solution: `import random\n\ndef roll_dice(n):\n    return [random.randint(1, 6) for _ in range(n)]\n`,
+  },
+  {
+    id: "10.3", title: "Counter and defaultdict",
+    body: `The \`collections\` module has upgraded containers. \`Counter\` counts things for you:
+
+~~~
+from collections import Counter
+c = Counter("mississippi")
+print(c)
+print(c["s"])
+print(c.most_common(2))
+~~~
+
+\`most_common(n)\` gives the \`n\` most common items as (item, count) pairs. Items with equal counts come in the order they were first seen.
+
+\`defaultdict\` creates a default value the first time a missing key is used, so you don't need to check first:
+
+~~~
+from collections import defaultdict
+groups = defaultdict(list)
+for word in ["apple", "avocado", "banana"]:
+    groups[word[0]].append(word)
+print(dict(groups))
+~~~`,
+    task: `Read some text and print the 2 most common characters, ignoring spaces, as \`character: count\`. Use \`Counter\`.`,
+    starter: `from collections import Counter\n\ntext = input("Text: ")\n`,
+    inputs: ["hello world"],
+    test: `from collections import Counter as _C
+expect("Counter" in src.split("import", 1)[-1], "Use Counter.")
+for t in ["hello world", "banana bread", "aabbcc", "zz top"]:
+    want = [k + ": " + str(v) for k, v in _C(t.replace(" ", "")).most_common(2)]
+    expect(lines(run([t])) == want, "For " + repr(t) + " it should print " + " / ".join(want) + ".")`,
+    hints: [
+      "Remove spaces first: text.replace(\" \", \"\")",
+      "Counter(...).most_common(2) gives two (character, count) pairs.",
+      "for ch, n in Counter(text.replace(\" \", \"\")).most_common(2): print(f\"{ch}: {n}\")",
+    ],
+    solution: `from collections import Counter\n\ntext = input("Text: ")\nfor ch, n in Counter(text.replace(" ", "")).most_common(2):\n    print(f"{ch}: {n}")\n`,
+  },
+  {
+    id: "10.4", title: "itertools",
+    body: `\`itertools\` has tools for looping in clever ways. A few favorites:
+
+~~~
+from itertools import combinations, permutations, product, accumulate
+print(list(combinations("ABC", 2)))    # pairs, order doesn't matter
+print(list(permutations("AB")))        # every ordering
+print(list(product([0, 1], repeat=2))) # every mix, like nested loops
+print(list(accumulate([1, 2, 3, 4])))  # running totals
+~~~
+
+They return iterators, values made one at a time, which is why the examples wrap them in \`list()\` to see them all. Chapter 11 explains iterators.`,
+    task: `Print every pair of different items from \`menu\` as \`tea + cake\`, one per line, in the order \`combinations\` gives them.`,
+    starter: `from itertools import combinations\n\nmenu = ["tea", "cake", "pie"]\n`,
+    test: `expect(calls("combinations"), "Use combinations(menu, 2).")
+expect(lines() == ["tea + cake", "tea + pie", "cake + pie"], "It should print tea + cake, tea + pie and cake + pie.")`,
+    hints: [
+      "combinations(menu, 2) gives pairs like (\"tea\", \"cake\").",
+      "Unpack each pair in the loop: for a, b in combinations(menu, 2):",
+      "print(f\"{a} + {b}\")",
+    ],
+    solution: `from itertools import combinations\n\nmenu = ["tea", "cake", "pie"]\nfor a, b in combinations(menu, 2):\n    print(f"{a} + {b}")\n`,
+  },
+  {
+    id: "10.5", title: "Dates and times",
+    body: `The \`datetime\` module handles dates and times. Subtracting two dates gives a \`timedelta\`, and adding a timedelta moves a date:
+
+~~~
+from datetime import date, timedelta
+d = date(2026, 1, 15)
+print(d)
+print(d + timedelta(days=30))
+print(date(2026, 12, 25) - d)
+print((date(2026, 12, 25) - d).days)
+print(d.strftime("%A %d %B %Y"))
+~~~
+
+\`date.fromisoformat("2026-01-15")\` reads a date written as year-month-day. \`strftime\` formats a date: \`%A\` is the weekday name, \`%d\` the day, \`%B\` the month name, \`%Y\` the year. \`date.today()\` gives today's date.`,
+    task: `Read two dates written like \`2026-01-15\` and print how many days apart they are, as a positive number.`,
+    starter: `from datetime import date\n\nfirst = input("First date: ")\nsecond = input("Second date: ")\n`,
+    inputs: ["2026-01-15", "2026-12-25"],
+    test: `from datetime import date as _d
+for a, b in [("2026-01-15", "2026-12-25"), ("2024-03-01", "2024-02-01"), ("2000-01-01", "2000-01-01"), ("1999-12-31", "2000-01-01")]:
+    want = str(abs((_d.fromisoformat(b) - _d.fromisoformat(a)).days))
+    expect(lines(run([a, b])) == [want], "From " + a + " to " + b + " it should print " + want + ".")`,
+    hints: [
+      "date.fromisoformat(first) turns the text into a date.",
+      "Subtracting dates gives a timedelta, and .days is the number of days.",
+      "print(abs((date.fromisoformat(second) - date.fromisoformat(first)).days))",
+    ],
+    solution: `from datetime import date\n\nfirst = input("First date: ")\nsecond = input("Second date: ")\ngap = date.fromisoformat(second) - date.fromisoformat(first)\nprint(abs(gap.days))\n`,
+  },
+  {
+    id: "10.6", title: "JSON",
+    body: `**JSON** is a text format for data, used by most web services. The \`json\` module converts between JSON text and Python values:
+
+~~~
+import json
+text = '{"name": "Ada", "langs": ["Python", "C"], "active": true, "boss": null}'
+data = json.loads(text)
+print(data)
+print(data["langs"][0])
+print(json.dumps({"score": 10, "tags": ["a", "b"]}))
+~~~
+
+JSON objects become dictionaries, arrays become lists, \`true\`/\`false\` become \`True\`/\`False\`, and \`null\` becomes \`None\`. \`json.dumps\` goes the other way; \`indent=2\` makes it easier to read.`,
+    task: `Read a line of JSON describing a person, like the one in the Input box. Print \`Ada knows 2 languages\`, using the \`name\` and the length of \`langs\`.`,
+    starter: `import json\n\ntext = input("JSON: ")\n`,
+    inputs: ['{"name": "Ada", "langs": ["Python", "C"]}'],
+    test: `expect(calls("loads"), "Use json.loads().")
+for t, want in [('{"name": "Ada", "langs": ["Python", "C"]}', "Ada knows 2 languages"), ('{"langs": ["Go", "Rust", "C++"], "name": "Ken"}', "Ken knows 3 languages"), ('{"name": "Bo", "langs": []}', "Bo knows 0 languages")]:
+    expect(lines(run([t])) == [want], "For " + t + " it should print " + want + ".")`,
+    hints: [
+      "data = json.loads(text) gives a dictionary.",
+      "data[\"name\"] and len(data[\"langs\"])",
+      "print(f\"{data['name']} knows {len(data['langs'])} languages\")",
+    ],
+    solution: `import json\n\ntext = input("JSON: ")\ndata = json.loads(text)\nprint(f"{data['name']} knows {len(data['langs'])} languages")\n`,
+  },
+  {
+    id: "10.7", title: "Files",
+    body: `\`open()\` opens a file. The second argument is the mode: \`"r"\` to read (the default), \`"w"\` to write (replacing what was there), and \`"a"\` to add to the end. Use it in a \`with\` block, which closes the file for you when the block ends, even if there's an error:
+
+~~~
+with open("hello.txt", "w") as f:
+    f.write("first line\\n")
+    f.write("second line\\n")
+
+with open("hello.txt") as f:
+    print(f.read())
+
+with open("hello.txt") as f:
+    for line in f:
+        print(line.strip().upper())
+~~~
+
+\`write()\` doesn't add new lines for you, so include \`\\n\`. Looping over a file gives one line at a time, each still ending in \`\\n\`, which \`strip()\` removes. (Files here live in the page's memory and vanish when it reloads.)`,
+    task: `Write the three items in \`items\` to a file called \`list.txt\`, one per line. Then open it again, read it, and print how many lines it has.`,
+    starter: `items = ["milk", "eggs", "bread"]\n`,
+    test: `expect(calls("open"), "Use open().")
+expect(uses("With"), "Use with open(...) as f:")
+import os as _os
+expect(_os.path.exists("list.txt"), "Write a file called list.txt.")
+expect(open("list.txt").read().split() == ["milk", "eggs", "bread"], "list.txt should hold milk, eggs and bread, one per line.")
+expect(lines() == ["3"], "Read the file back and print 3.")`,
+    hints: [
+      "with open(\"list.txt\", \"w\") as f:  then loop and f.write(item + \"\\n\")",
+      "Read it in a second with block: with open(\"list.txt\") as f:",
+      "print(len(f.readlines()))",
+    ],
+    solution: `items = ["milk", "eggs", "bread"]\nwith open("list.txt", "w") as f:\n    for item in items:\n        f.write(item + "\\n")\n\nwith open("list.txt") as f:\n    print(len(f.readlines()))\n`,
+  },
+  {
+    id: "10.8", title: "Challenge: log report", boss: true,
+    body: `Programs often have to summarize logs: lines of text with a date, a level and a message.
+
+~~~
+line = "2026-03-01 ERROR disk full"
+day, level, message = line.split(" ", 2)
+print(day, level, message, sep=" | ")
+~~~
+
+\`split(" ", 2)\` splits at most twice, so the message keeps its spaces.`,
+    task: `Read log lines until \`end\`. Each line is a date, a level and a message. Print a count for each level, most common first and ties in alphabetical order, like \`ERROR: 2\`. Then print \`Busiest day: \` and the date with the most lines (the earliest date if there's a tie). Use \`Counter\`.`,
+    starter: `from collections import Counter\n\n`,
+    inputs: ["2026-03-01 ERROR disk full", "2026-03-01 INFO started", "2026-03-02 ERROR timeout", "2026-03-02 WARNING slow", "2026-03-02 INFO started", "end"],
+    test: `from collections import Counter as _C
+def rep(ins):
+    lv = _C(); dy = _C()
+    for l in ins[:-1]:
+        d, v, _ = l.split(" ", 2)
+        lv[v] += 1; dy[d] += 1
+    out = [k + ": " + str(n) for k, n in sorted(lv.items(), key=lambda p: (-p[1], p[0]))]
+    if dy:
+        out.append("Busiest day: " + sorted(dy.items(), key=lambda p: (-p[1], p[0]))[0][0])
+    return out
+cases = [["2026-03-01 ERROR disk full", "2026-03-01 INFO started", "2026-03-02 ERROR timeout", "2026-03-02 WARNING slow", "2026-03-02 INFO started", "end"],
+         ["2026-05-02 INFO a b c", "2026-05-01 INFO x", "end"],
+         ["2025-12-31 DEBUG one", "end"]]
+for ins in cases:
+    want = rep(ins)
+    got = lines(run(ins))
+    expect(got == want, "With " + " | ".join(ins) + " it should print " + " / ".join(want) + ". Yours: " + " / ".join(got))`,
+    hints: [
+      "Keep two Counters, one for levels and one for days, and add 1 to each per line.",
+      "sorted(levels.items(), key=lambda p: (-p[1], p[0])) gives the order the task wants.",
+      "The busiest day is the first item of sorted(days.items(), key=lambda p: (-p[1], p[0])).",
+    ],
+    solution: `from collections import Counter\n\nlevels = Counter()\ndays = Counter()\nwhile True:\n    line = input("Log: ")\n    if line == "end":\n        break\n    day, level, message = line.split(" ", 2)\n    levels[level] += 1\n    days[day] += 1\nfor level, n in sorted(levels.items(), key=lambda p: (-p[1], p[0])):\n    print(f"{level}: {n}")\nbusiest = sorted(days.items(), key=lambda p: (-p[1], p[0]))[0][0]\nprint(f"Busiest day: {busiest}")\n`,
+  },
+  ],
+},
+{
+  id: "c11", title: "Iterators and generators", blurb: "yield, generator expressions, closures, decorators.",
+  lessons: [
+  {
+    id: "11.1", title: "Iterators",
+    body: `Anything you can loop over is an **iterable**: lists, strings, dictionaries, files, ranges. \`iter()\` gets an **iterator** from it, and \`next()\` asks the iterator for the next value. When it runs out, it raises \`StopIteration\`:
+
+~~~
+it = iter(["a", "b"])
+print(next(it))
+print(next(it))
+print(next(it, "no more"))
+~~~
+
+This is exactly what a \`for\` loop does behind the scenes: it calls \`iter()\` once, then \`next()\` until \`StopIteration\`, which it handles quietly.
+
+An iterator only goes forward, and each value is used up once read. Looping over the same iterator twice gives nothing the second time.`,
+    task: `Get an iterator from \`songs\`. Print the first song using \`next()\`, then use a \`for\` loop over the **same iterator** to print the rest in capitals.`,
+    starter: `songs = ["intro", "verse", "chorus", "outro"]\n`,
+    test: `expect(calls("iter") and calls("next"), "Use iter() and next().")
+expect(lines() == ["intro", "VERSE", "CHORUS", "OUTRO"], "It should print intro, then VERSE, CHORUS and OUTRO.")`,
+    hints: [
+      "it = iter(songs)",
+      "print(next(it)) takes the first one.",
+      "for song in it: print(song.upper()) continues where next() left off.",
+    ],
+    solution: `songs = ["intro", "verse", "chorus", "outro"]\nit = iter(songs)\nprint(next(it))\nfor song in it:\n    print(song.upper())\n`,
+  },
+  {
+    id: "11.2", title: "Generators and yield",
+    body: `A function that uses \`yield\` is a **generator function**. Calling it doesn't run the body; it returns a generator, an iterator that runs the body a step at a time. Each \`yield\` hands out one value and pauses right there until the next value is asked for:
+
+~~~
+def three():
+    print("starting")
+    yield 1
+    yield 2
+    yield 3
+
+g = three()
+print("made the generator")
+print(next(g))
+print(list(g))
+~~~
+
+Generators are the easiest way to write your own iterators:
+
+~~~
+def squares(n):
+    for i in range(1, n + 1):
+        yield i * i
+
+for s in squares(4):
+    print(s)
+~~~`,
+    task: `Write a generator function \`countdown(n)\` that yields \`n\`, \`n - 1\`, and so on down to 1.`,
+    starter: `def countdown(n):\n    \n`,
+    test: `import inspect as _i
+f = need("countdown", "function")
+expect(_i.isgeneratorfunction(f), "Use yield inside countdown, so it's a generator.")
+for n in [3, 1, 0, 5]:
+    expect(list(f(n)) == list(range(n, 0, -1)), "list(countdown(" + str(n) + ")) should be " + str(list(range(n, 0, -1))) + ".")`,
+    hints: [
+      "A while loop or range(n, 0, -1) both work.",
+      "for i in range(n, 0, -1):",
+      "Inside the loop: yield i",
+    ],
+    solution: `def countdown(n):\n    while n > 0:\n        yield n\n        n -= 1\n`,
+  },
+  {
+    id: "11.3", title: "Endless and lazy",
+    body: `Because a generator only makes values when asked, it can go on forever without using up memory. That's called being **lazy**:
+
+~~~
+def naturals():
+    n = 1
+    while True:
+        yield n
+        n += 1
+
+from itertools import islice
+print(list(islice(naturals(), 5)))
+~~~
+
+\`islice(iterator, n)\` takes just the first \`n\` values. Never call \`list()\` on an endless generator by itself: it would never finish.
+
+\`itertools.count()\` is a ready-made endless counter, and \`range()\` is lazy too, which is why \`range(10**12)\` costs almost nothing until you loop over it.`,
+    task: `Write an endless generator \`evens()\` that yields 0, 2, 4, 6 and so on. Then print the first 5 values as a list, using \`islice\`.`,
+    starter: `from itertools import islice\n\ndef evens():\n    \n`,
+    test: `import inspect as _i
+from itertools import islice as _s
+f = need("evens", "function")
+expect(_i.isgeneratorfunction(f), "evens should use yield.")
+expect(list(_s(f(), 8)) == [0, 2, 4, 6, 8, 10, 12, 14], "evens() should yield 0, 2, 4, 6, ... forever.")
+expect(calls("islice"), "Use islice to take the first 5.")
+expect(lines() == ["[0, 2, 4, 6, 8]"], "Print the first 5 as a list: [0, 2, 4, 6, 8]")`,
+    hints: [
+      "Start at n = 0 and loop with while True:",
+      "yield n, then n += 2",
+      "print(list(islice(evens(), 5)))",
+    ],
+    solution: `from itertools import islice\n\ndef evens():\n    n = 0\n    while True:\n        yield n\n        n += 2\n\nprint(list(islice(evens(), 5)))\n`,
+  },
+  {
+    id: "11.4", title: "Pipelines",
+    body: `Generator expressions can be chained into a **pipeline**, where each step feeds the next and only one value moves through at a time:
+
+~~~
+raw = [" 10", "", "# note", "20 ", "x"]
+cleaned = (s.strip() for s in raw)
+useful = (s for s in cleaned if s and not s.startswith("#"))
+numbers = (int(s) for s in useful if s.isdigit())
+print(sum(numbers))
+~~~
+
+Nothing happens until \`sum()\` starts pulling values. This style handles huge inputs, like a log file with millions of lines, without loading everything into memory.`,
+    task: `\`lines_in\` holds raw text lines. Using generator expressions, strip each line, skip blank lines and lines starting with \`#\`, turn the rest into integers, and print their sum.`,
+    starter: `lines_in = ["  5", "# header", "", "12 ", "   ", "3", "# 100"]\n`,
+    test: `expect(uses("GeneratorExp"), "Use generator expressions: (... for ... in ...)")
+expect(lines() == ["20"], "It should print 20.")`,
+    hints: [
+      "Step 1: stripped = (s.strip() for s in lines_in)",
+      "Step 2: kept = (s for s in stripped if s and not s.startswith(\"#\"))",
+      "Step 3: print(sum(int(s) for s in kept))",
+    ],
+    solution: `lines_in = ["  5", "# header", "", "12 ", "   ", "3", "# 100"]\nstripped = (s.strip() for s in lines_in)\nkept = (s for s in stripped if s and not s.startswith("#"))\nprint(sum(int(s) for s in kept))\n`,
+  },
+  {
+    id: "11.5", title: "Closures",
+    body: `A function can be defined inside another function. The inner function remembers the variables around it, even after the outer function has finished. That's a **closure**:
+
+~~~
+def make_multiplier(factor):
+    def multiply(x):
+        return x * factor
+    return multiply
+
+double = make_multiplier(2)
+triple = make_multiplier(3)
+print(double(5), triple(5))
+~~~
+
+To **change** a remembered variable (not just read it), the inner function declares it \`nonlocal\`:
+
+~~~
+def make_total():
+    total = 0
+    def add(x):
+        nonlocal total
+        total += x
+        return total
+    return add
+
+add = make_total()
+add(5)
+print(add(10))
+~~~`,
+    task: `Write \`make_counter()\`. It returns a function that, each time it's called, returns the next number: 1, then 2, then 3, and so on. Each counter keeps its own count.`,
+    starter: `def make_counter():\n    count = 0\n    \n`,
+    test: `m = need("make_counter", "function")
+a = m(); b = m()
+expect(callable(a), "make_counter() should return a function.")
+expect([a(), a(), a()] == [1, 2, 3], "Calling the counter three times should give 1, 2, 3.")
+expect(b() == 1, "A second counter should start again at 1.")
+expect("global" not in src, "Use nonlocal, not global.")`,
+    hints: [
+      "Define a function inside make_counter, and return it (without brackets).",
+      "Inside the inner function: nonlocal count, then count += 1",
+      "The inner function returns count. make_counter ends with: return counter",
+    ],
+    solution: `def make_counter():\n    count = 0\n    def counter():\n        nonlocal count\n        count += 1\n        return count\n    return counter\n`,
+  },
+  {
+    id: "11.6", title: "Decorators",
+    body: `A **decorator** is a function that takes a function and returns a new one, usually wrapping extra behavior around it. Writing \`@name\` above a \`def\` applies it:
+
+~~~
+import functools
+
+def announce(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        print("calling", func.__name__)
+        return func(*args, **kwargs)
+    return wrapper
+
+@announce
+def add(a, b):
+    return a + b
+
+print(add(2, 3))
+print(add.__name__)
+~~~
+
+\`@announce\` above \`add\` means the same as \`add = announce(add)\` after it. \`*args, **kwargs\` let the wrapper accept any arguments and pass them on. \`functools.wraps\` copies the original's name and docstring onto the wrapper.`,
+    task: `Write a decorator \`shout\` for functions that return text. The decorated function should return the original text in capitals with \`!\` added at the end. Then apply it to \`greet\` with \`@shout\`.`,
+    starter: `def shout(func):\n    \n\n\ndef greet(name):\n    return f"hello, {name}"\n`,
+    test: `s = need("shout", "function"); g = need("greet", "function")
+expect(g("ada") == "HELLO, ADA!", "greet(\\"ada\\") should return 'HELLO, ADA!'. Put @shout above def greet.")
+f = s(lambda a, b="x": a + b)
+expect(f("ab", b="c") == "ABC!", "The wrapper should pass on any arguments: use *args and **kwargs.")`,
+    hints: [
+      "Inside shout, define wrapper(*args, **kwargs) and return wrapper.",
+      "In the wrapper: return func(*args, **kwargs).upper() + \"!\"",
+      "Put @shout on the line right above def greet(name):",
+    ],
+    solution: `import functools\n\ndef shout(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs).upper() + "!"\n    return wrapper\n\n@shout\ndef greet(name):\n    return f"hello, {name}"\n`,
+  },
+  {
+    id: "11.7", title: "Properties",
+    body: `\`@property\` is a built-in decorator that turns a method into something that reads like an attribute. It's good for values worked out from other data:
+
+~~~
+class Circle:
+    def __init__(self, radius):
+        self.radius = radius
+
+    @property
+    def diameter(self):
+        return self.radius * 2
+
+c = Circle(3)
+print(c.diameter)     # no brackets
+c.radius = 10
+print(c.diameter)
+~~~
+
+A property can also have a **setter**, which runs when the attribute is assigned. That's a good place to check values:
+
+~~~
+class Account:
+    def __init__(self):
+        self._balance = 0
+
+    @property
+    def balance(self):
+        return self._balance
+
+    @balance.setter
+    def balance(self, value):
+        if value < 0:
+            raise ValueError("balance can't be negative")
+        self._balance = value
+
+a = Account()
+a.balance = 50
+print(a.balance)
+~~~
+
+A leading underscore, like \`_balance\`, is the convention for "internal, don't touch from outside".`,
+    task: `Give \`Temperature\` a property \`fahrenheit\` that returns \`celsius * 9 / 5 + 32\`, and a setter that converts a Fahrenheit value back and stores it in \`celsius\`.`,
+    starter: `class Temperature:\n    def __init__(self, celsius):\n        self.celsius = celsius\n`,
+    test: `T = need("Temperature", "class")
+expect(isinstance(T.__dict__.get("fahrenheit"), property), "Make fahrenheit a property with @property.")
+t = T(100)
+expect(t.fahrenheit == 212, "Temperature(100).fahrenheit should be 212.")
+t.celsius = 0
+expect(t.fahrenheit == 32, "After setting celsius to 0, fahrenheit should be 32.")
+try:
+    t.fahrenheit = 212
+except AttributeError:
+    expect(False, "Add a setter with @fahrenheit.setter.")
+expect(abs(t.celsius - 100) < 1e-9, "Setting fahrenheit to 212 should make celsius 100.")`,
+    hints: [
+      "@property above def fahrenheit(self): return self.celsius * 9 / 5 + 32",
+      "The setter has the same name: @fahrenheit.setter above def fahrenheit(self, value):",
+      "In the setter: self.celsius = (value - 32) * 5 / 9",
+    ],
+    solution: `class Temperature:\n    def __init__(self, celsius):\n        self.celsius = celsius\n\n    @property\n    def fahrenheit(self):\n        return self.celsius * 9 / 5 + 32\n\n    @fahrenheit.setter\n    def fahrenheit(self, value):\n        self.celsius = (value - 32) * 5 / 9\n`,
+  },
+  {
+    id: "11.8", title: "Challenge: endless primes", boss: true,
+    body: `A **prime** is a whole number above 1 that can only be divided evenly by 1 and itself: 2, 3, 5, 7, 11, 13 and so on.
+
+To test a number \`n\`, it's enough to try divisors from 2 up to the square root of \`n\`: if \`n\` had a bigger divisor, it would also have a matching smaller one.
+
+~~~
+n = 91
+print(any(n % d == 0 for d in range(2, int(n ** 0.5) + 1)))
+~~~
+
+\`next()\` with a generator expression finds the first match in an endless stream: \`next(x for x in stream if test(x))\`.`,
+    task: `Write an endless generator \`primes()\` that yields 2, 3, 5, 7, 11 and so on. Then print the first 10 primes as a list, and on the next line the first prime greater than 1000.`,
+    starter: `from itertools import islice\n\ndef primes():\n    \n`,
+    test: `import inspect as _i
+from itertools import islice as _s
+f = need("primes", "function")
+expect(_i.isgeneratorfunction(f), "primes should be a generator that uses yield.")
+want = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]
+expect(list(_s(f(), 25)) == want, "The first primes should be " + str(want[:10]) + " and so on.")
+expect(lines() == [str(want[:10]), "1009"], "Print the first 10 primes as a list, then 1009.")`,
+    hints: [
+      "Count upward from 2 forever with while True, and yield each n that's prime.",
+      "n is prime when not any(n % d == 0 for d in range(2, int(n ** 0.5) + 1)).",
+      "print(list(islice(primes(), 10))) and print(next(p for p in primes() if p > 1000))",
+    ],
+    solution: `from itertools import islice\n\ndef primes():\n    n = 2\n    while True:\n        if not any(n % d == 0 for d in range(2, int(n ** 0.5) + 1)):\n            yield n\n        n += 1\n\nprint(list(islice(primes(), 10)))\nprint(next(p for p in primes() if p > 1000))\n`,
+  },
+  ],
+},
+{
+  id: "c12", title: "Advanced Python", blurb: "Type hints, context managers, recursion, algorithms, testing, a final project.",
+  lessons: [
+  {
+    id: "12.1", title: "Type hints",
+    body: `**Type hints** note what types a function expects and returns. Python doesn't enforce them when the code runs, but editors and checking tools (like mypy) use them to catch mistakes, and they make code easier to read:
+
+~~~
+def greet(name: str, times: int = 1) -> str:
+    return ("Hi " + name + ". ") * times
+
+print(greet("Ada", 2))
+print(greet.__annotations__)
+~~~
+
+Some common forms:
+
+- \`list[int]\`: a list of ints. \`dict[str, float]\`: a dictionary from strings to floats.
+- \`int | None\`: an int or None (this \`|\` form needs Python 3.10 or newer).
+- Variables can be annotated too: \`count: int = 0\`.`,
+    task: `Add type hints to \`average\`: \`numbers\` is a list of floats, and the function returns a float.`,
+    starter: `def average(numbers):\n    return sum(numbers) / len(numbers)\n`,
+    test: `import typing as _t
+f = need("average", "function")
+h = _t.get_type_hints(f)
+expect(h.get("numbers") == list[float], "numbers should be hinted as list[float].")
+expect(h.get("return") is float, "The return type should be float: -> float")
+expect(f([1.0, 2.0]) == 1.5, "The function should still work.")`,
+    hints: [
+      "Hints go after the parameter name with a colon, and after the brackets with an arrow.",
+      "numbers: list[float]",
+      "def average(numbers: list[float]) -> float:",
+    ],
+    solution: `def average(numbers: list[float]) -> float:\n    return sum(numbers) / len(numbers)\n`,
+  },
+  {
+    id: "12.2", title: "Context managers",
+    body: `You've used \`with open(...)\`. Anything that works with \`with\` is a **context manager**: it sets something up at the start of the block and cleans up at the end, even if an error happens.
+
+The easiest way to write one is a generator decorated with \`contextlib.contextmanager\`. The code before \`yield\` runs at the start, and the code after it at the end:
+
+~~~
+from contextlib import contextmanager
+
+@contextmanager
+def section(title):
+    print("== " + title + " ==")
+    try:
+        yield
+    finally:
+        print("== end ==")
+
+with section("Report"):
+    print("all good")
+~~~
+
+The \`try\`/\`finally\` makes sure the end runs even if the block raises an error. Classes can be context managers too, by defining \`__enter__\` and \`__exit__\`.`,
+    task: `Write a context manager \`tag(name)\` that prints \`<name>\` before the block and \`</name>\` after it, even if the block raises an error. Then use it to print \`Hello\` inside a \`p\` tag.`,
+    starter: `from contextlib import contextmanager\n\n`,
+    test: `t = need("tag", "function")
+def use():
+    with t("div"):
+        print("x")
+printed, _ = capture(use)
+expect(printed.split() == ["<div>", "x", "</div>"], "with tag(\\"div\\"): print(\\"x\\") should print <div>, x, </div>.")
+def boom():
+    with t("i"):
+        raise ValueError("oops")
+import io as _io, sys as _sys
+_b = _io.StringIO(); _old = _sys.stdout; _sys.stdout = _b
+try:
+    boom()
+except ValueError:
+    pass
+finally:
+    _sys.stdout = _old
+expect(_b.getvalue().split() == ["<i>", "</i>"], "The closing tag should print even if the block raises an error. Use try / finally around the yield.")
+expect(lines() == ["<p>", "Hello", "</p>"], "Your program should print <p>, Hello, </p>.")`,
+    hints: [
+      "@contextmanager above def tag(name):",
+      "print(f\"<{name}>\"), then try: yield and finally: print(f\"</{name}>\")",
+      "with tag(\"p\"): print(\"Hello\")",
+    ],
+    solution: `from contextlib import contextmanager\n\n@contextmanager\ndef tag(name):\n    print(f"<{name}>")\n    try:\n        yield\n    finally:\n        print(f"</{name}>")\n\nwith tag("p"):\n    print("Hello")\n`,
+  },
+  {
+    id: "12.3", title: "Recursion",
+    body: `A **recursive** function calls itself on a smaller piece of the problem. It needs a **base case**, a simple case it answers directly, or it would never stop:
+
+~~~
+def factorial(n):
+    if n <= 1:          # base case
+        return 1
+    return n * factorial(n - 1)
+
+print(factorial(5))
+~~~
+
+Recursion shines for nested structures, like lists inside lists:
+
+~~~
+def total(items):
+    result = 0
+    for x in items:
+        if isinstance(x, list):
+            result += total(x)
+        else:
+            result += x
+    return result
+
+print(total([1, [2, 3], [4, [5]]]))
+~~~
+
+Python limits how deep calls can go (the default limit is 1000), and raises \`RecursionError\` beyond that. For simple counting, a loop is usually better.`,
+    task: `Write a recursive \`flatten(items)\` that takes a list that may contain lists (at any depth) and returns one flat list of all the values, in order.`,
+    starter: `def flatten(items):\n    \n`,
+    test: `f = need("flatten", "function")
+import ast as _a
+body = [n for n in _a.walk(_a.parse(src)) if isinstance(n, _a.FunctionDef) and n.name == "flatten"]
+expect(body and any(isinstance(x, _a.Call) and getattr(x.func, "id", "") == "flatten" for x in _a.walk(body[0])), "flatten should call itself.")
+for v, want in [([1, [2, 3], [4, [5, [6]]]], [1, 2, 3, 4, 5, 6]), ([], []), ([[[]]], []), (["a", ["b"]], ["a", "b"]), ([1, 2], [1, 2])]:
+    expect(f(v) == want, "flatten(" + str(v) + ") should return " + str(want) + ".")`,
+    hints: [
+      "Start with result = [] and loop over items.",
+      "If an item is a list, add everything from flatten(item): result.extend(flatten(item)).",
+      "Otherwise result.append(item). Return result at the end.",
+    ],
+    solution: `def flatten(items):\n    result = []\n    for x in items:\n        if isinstance(x, list):\n            result.extend(flatten(x))\n        else:\n            result.append(x)\n    return result\n`,
+  },
+  {
+    id: "12.4", title: "Binary search",
+    body: `How fast an algorithm is matters once data gets big. Searching a list item by item, as \`in\` and \`index()\` do on a list, takes up to one step per item. For a **sorted** list there's a much faster way: **binary search**.
+
+Look at the middle item. If it's the target, done. If the target is smaller, it can only be in the left half; if bigger, the right half. Each step throws away half the list, so a million items take about 20 steps.
+
+~~~
+# The most halvings binary search can need for a million items:
+steps = 0
+size = 1_000_000
+while size > 0:
+    size //= 2
+    steps += 1
+print(steps)
+~~~
+
+(Underscores in numbers like \`1_000_000\` are just for readability.)`,
+    task: `Write \`binary_search(items, target)\` for a sorted list. Return the index of \`target\`, or \`-1\` if it isn't there. Don't use \`in\`, \`index()\` or a loop over every item: keep a \`low\` and \`high\` range and halve it.`,
+    starter: `def binary_search(items, target):\n    low = 0\n    high = len(items) - 1\n    \n`,
+    test: `f = need("binary_search", "function")
+expect(not calls("index"), "Don't use index().")
+expect(uses("While") or "binary_search(" in src.split("def binary_search", 1)[-1], "Use a while loop that halves the range.")
+import ast as _a
+fn = [n for n in _a.walk(_a.parse(src)) if isinstance(n, _a.FunctionDef) and n.name == "binary_search"][0]
+expect(not any(isinstance(n, _a.For) for n in _a.walk(fn)), "Don't loop over every item. Halve the range instead.")
+data = list(range(0, 2000, 2))
+for t in [0, 2, 998, 1998, 1000]:
+    expect(f(data, t) == t // 2, "Searching for " + str(t) + " should give index " + str(t // 2) + ".")
+for t in [-1, 3, 1999, 5000]:
+    expect(f(data, t) == -1, "Searching for " + str(t) + " (not there) should give -1.")
+expect(f([], 5) == -1 and f([7], 7) == 0, "Handle an empty list and a list of one item.")`,
+    hints: [
+      "Loop while low <= high, and look at mid = (low + high) // 2.",
+      "If items[mid] == target, return mid. If items[mid] < target, set low = mid + 1. Otherwise high = mid - 1.",
+      "After the loop ends without finding it, return -1.",
+    ],
+    solution: `def binary_search(items, target):\n    low = 0\n    high = len(items) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n`,
+  },
+  {
+    id: "12.5", title: "Choosing the right structure",
+    body: `The same task can be fast or slow depending on the data structure. Checking \`x in some_list\` looks through the list item by item. Checking \`x in some_set\` (or a dictionary's keys) jumps almost straight to the answer using a **hash**, however big it is.
+
+~~~
+import time
+items = list(range(20000))
+as_set = set(items)
+
+start = time.perf_counter()
+for i in range(1000):
+    19999 in items
+list_time = time.perf_counter() - start
+
+start = time.perf_counter()
+for i in range(1000):
+    19999 in as_set
+set_time = time.perf_counter() - start
+
+print("set is faster:", set_time < list_time)
+~~~
+
+A rule of thumb: if you keep asking "have I seen this?", use a set; if you look things up by a key, use a dictionary.`,
+    task: `Write \`first_repeat(items)\` that returns the first item that appears for a second time while reading left to right, or \`None\` if nothing repeats. Use a set of items seen so far, so it stays fast on long lists.`,
+    starter: `def first_repeat(items):\n    \n`,
+    test: `f = need("first_repeat", "function")
+expect(calls("set") or uses("Set"), "Keep the items you've seen in a set.")
+for v, want in [([3, 1, 4, 1, 5, 3], 1), (["a", "b", "a"], "a"), ([1, 2, 3], None), ([], None), ([7, 7], 7)]:
+    expect(f(v) == want, "first_repeat(" + str(v) + ") should return " + str(want) + ".")
+big = list(range(200000)) + [199999]
+expect(f(big) == 199999, "It should handle a long list quickly.")`,
+    hints: [
+      "Start with seen = set() and loop over items.",
+      "If the item is already in seen, return it. Otherwise seen.add(item).",
+      "After the loop, return None.",
+    ],
+    solution: `def first_repeat(items):\n    seen = set()\n    for item in items:\n        if item in seen:\n            return item\n        seen.add(item)\n    return None\n`,
+  },
+  {
+    id: "12.6", title: "Testing with unittest",
+    body: `Professional code comes with **automated tests**: small functions that check the real code and can be re-run after every change. The \`unittest\` module is built in. You write a class based on \`unittest.TestCase\`, and each method whose name starts with \`test\` is one test:
+
+~~~
+import unittest
+
+def add(a, b):
+    return a + b
+
+class TestAdd(unittest.TestCase):
+    def test_small(self):
+        self.assertEqual(add(2, 2), 4)
+
+    def test_negative(self):
+        self.assertEqual(add(-1, 1), 0)
+
+suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestAdd)
+unittest.TextTestRunner(verbosity=2).run(suite)
+~~~
+
+Useful checks include \`assertEqual\`, \`assertTrue\`, \`assertFalse\`, \`assertIn\`, and \`assertRaises\` for expected errors. In a normal \`.py\` file you'd end with \`unittest.main()\`, which finds and runs every test in the file. Here, the last two lines run the tests directly, because code in this game doesn't run as a separate file. Many projects use the \`pytest\` package instead, which lets tests be plain functions with \`assert\`.`,
+    task: `Write a \`TestCase\` class called \`TestPalindrome\` with at least 3 test methods for \`is_palindrome\`. Good tests check both True and False answers, and the case-insensitive and space-ignoring rules. Your tests should pass on the given function and catch a broken one.`,
+    starter: `import unittest\n\ndef is_palindrome(text):\n    """True if text reads the same backwards, ignoring case and spaces."""\n    cleaned = text.replace(" ", "").lower()\n    return cleaned == cleaned[::-1]\n\n`,
+    test: `import unittest as _u, io as _io
+T = need("TestPalindrome", "class")
+expect(isinstance(T, type) and issubclass(T, _u.TestCase), "TestPalindrome should be based on unittest.TestCase.")
+names = [n for n in dir(T) if n.startswith("test")]
+expect(len(names) >= 3, "Write at least 3 test methods, each named test_something.")
+def run_tests():
+    r = _u.TextTestRunner(stream=_io.StringIO(), verbosity=0).run(_u.defaultTestLoader.loadTestsFromTestCase(T))
+    return r.wasSuccessful()
+good = ns["is_palindrome"]
+expect(run_tests(), "Your tests should all pass on the given is_palindrome.")
+caught = 0
+for broken in [lambda t: True, lambda t: False, lambda t: t == t[::-1], lambda t: t.lower() == t.lower()[::-1]]:
+    ns["is_palindrome"] = broken
+    if not run_tests():
+        caught += 1
+ns["is_palindrome"] = good
+expect(caught == 4, "Your tests missed some broken versions (" + str(caught) + " of 4 caught). Test a False answer, a mixed-case palindrome like 'Racecar', and one with spaces like 'nurses run'.")`,
+    hints: [
+      "class TestPalindrome(unittest.TestCase): with methods like def test_simple(self):",
+      "self.assertTrue(is_palindrome(\"level\")) and self.assertFalse(is_palindrome(\"python\"))",
+      "Also test the rules: self.assertTrue(is_palindrome(\"Racecar\")) and self.assertTrue(is_palindrome(\"nurses run\"))",
+    ],
+    solution: `import unittest\n\ndef is_palindrome(text):\n    """True if text reads the same backwards, ignoring case and spaces."""\n    cleaned = text.replace(" ", "").lower()\n    return cleaned == cleaned[::-1]\n\nclass TestPalindrome(unittest.TestCase):\n    def test_simple(self):\n        self.assertTrue(is_palindrome("level"))\n\n    def test_not_palindrome(self):\n        self.assertFalse(is_palindrome("python"))\n\n    def test_ignores_case(self):\n        self.assertTrue(is_palindrome("Racecar"))\n\n    def test_ignores_spaces(self):\n        self.assertTrue(is_palindrome("nurses run"))\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(TestPalindrome)\nunittest.TextTestRunner(verbosity=2).run(suite)\n`,
+  },
+  {
+    id: "12.7", title: "Organizing a program",
+    body: `As programs grow, they're split into **modules**: each \`.py\` file is a module that other files can \`import\`. A folder of modules, usually with an \`__init__.py\` file, is a **package**. Extra packages from the internet are installed with \`pip\`, like \`pip install requests\`.
+
+Every module has a \`__name__\`. When a file is run directly, its \`__name__\` is \`"__main__"\`; when it's imported, it's the module's name. So this common pattern runs \`main()\` only when the file is run, not when another file imports it:
+
+~~~
+def main():
+    print("Running the program")
+
+if __name__ == "__main__":
+    main()
+~~~
+
+Keeping the top level of a file to definitions, and starting everything from \`main()\`, makes code easier to import, test and reuse.`,
+    task: `Reorganize this script: move its code into a function \`main()\`, and call \`main()\` only under \`if __name__ == "__main__":\`. It should still print the same thing.`,
+    starter: `names = ["ada", "grace", "alan"]\nfor name in names:\n    print(name.title())\n`,
+    test: `need("main", "function")
+import ast as _a
+tree = _a.parse(src)
+top = [n for n in tree.body if not isinstance(n, (_a.FunctionDef, _a.Import, _a.ImportFrom, _a.ClassDef))]
+expect(len(top) == 1 and isinstance(top[0], _a.If) and "__name__" in _a.unparse(top[0].test) and "__main__" in _a.unparse(top[0].test), "Outside the function, the only code should be: if __name__ == \\"__main__\\": main()")
+expect(lines() == ["Ada", "Grace", "Alan"], "It should still print Ada, Grace and Alan.")`,
+    hints: [
+      "def main(): and indent the existing lines under it.",
+      "At the bottom, not indented: if __name__ == \"__main__\":",
+      "Under that, indented: main()",
+    ],
+    solution: `def main():\n    names = ["ada", "grace", "alan"]\n    for name in names:\n        print(name.title())\n\nif __name__ == "__main__":\n    main()\n`,
+  },
+  {
+    id: "12.8", title: "Final project: to-do manager", boss: true,
+    body: `This last challenge pulls the whole course together: a class to hold the data, a command loop reading input, string parsing, error handling and sorting.
+
+Plan before you type. A good shape is:
+
+- A \`Task\` (a dataclass works well) with an id, a priority, the text, and whether it's done.
+- A \`TodoList\` class with methods for adding, completing and listing.
+- A \`main()\` loop that reads commands and calls those methods.
+
+\`str.partition\` is handy for commands: it splits at the first match and always gives three parts.
+
+~~~
+print("add 2 buy milk".partition(" "))
+print("list".partition(" "))
+~~~
+
+Take your time. Use Run with your own Input lines to try it as you build.`,
+    task: `Read commands until \`quit\`. Tasks get ids 1, 2, 3 and so on, in the order they're added.
+
+- \`add P text\`: add a task with priority P (a whole number) and print \`Added #1\` (with its id). If P isn't a whole number or the text is missing, print \`Unknown command\`.
+- \`done N\`: mark task N done and print \`Done #N\`. If there's no unfinished task N, print \`No task #N\`.
+- \`list\`: print each unfinished task as \`#1 [2] buy milk\`, lowest priority number first, then by id. If there are none, print \`Nothing to do\`.
+- Anything else: print \`Unknown command\`.`,
+    starter: `from dataclasses import dataclass\n\n\ndef main():\n    while True:\n        command = input("> ")\n        if command == "quit":\n            break\n\n\nif __name__ == "__main__":\n    main()\n`,
+    inputs: ["add 2 buy milk", "add 1 call mom", "add 2 water plants", "list", "done 1", "done 9", "list", "quit"],
+    test: `def ref(ins):
+    tasks = {}; nid = 1; out = []
+    for c in ins:
+        if c == "quit": break
+        word, _, rest = c.partition(" ")
+        if word == "add":
+            p, _, text = rest.partition(" ")
+            try:
+                p = int(p)
+            except ValueError:
+                out.append("Unknown command"); continue
+            if not text.strip():
+                out.append("Unknown command"); continue
+            tasks[nid] = [p, text, False]; out.append("Added #" + str(nid)); nid += 1
+        elif word == "done":
+            try:
+                n = int(rest)
+            except ValueError:
+                out.append("Unknown command"); continue
+            if n in tasks and not tasks[n][2]:
+                tasks[n][2] = True; out.append("Done #" + str(n))
+            else:
+                out.append("No task #" + str(n))
+        elif c == "list":
+            open_ = sorted((t[0], i, t[1]) for i, t in tasks.items() if not t[2])
+            out += ["#" + str(i) + " [" + str(p) + "] " + text for p, i, text in open_] or ["Nothing to do"]
+        else:
+            out.append("Unknown command")
+    return out
+cases = [
+  ["add 2 buy milk", "add 1 call mom", "add 2 water plants", "list", "done 1", "done 9", "list", "quit"],
+  ["list", "quit"],
+  ["add x oops", "add 3", "hello", "add 1 a", "done 1", "done 1", "list", "quit"],
+  ["add 5 later", "add 1 now", "add 5 also later", "done 2", "list", "quit"],
+]
+for ins in cases:
+    want = ref(ins)
+    got = lines(run(ins))
+    expect(got == want, "With " + " | ".join(ins) + " it should print " + " / ".join(want) + ". Yours: " + (" / ".join(got) or "nothing"))`,
+    hints: [
+      "Split each command with word, _, rest = command.partition(\" \"). For add, split rest the same way into priority and text.",
+      "Store tasks in a dictionary keyed by id, with a counter for the next id. Wrap int() in try / except ValueError for bad numbers.",
+      "For list: sorted(..., key=lambda t: (t.priority, t.id)) over the tasks that aren't done.",
+    ],
+    solution: `from dataclasses import dataclass
+
+
+@dataclass
+class Task:
+    id: int
+    priority: int
+    text: str
+    done: bool = False
+
+
+class TodoList:
+    def __init__(self):
+        self.tasks = {}
+        self.next_id = 1
+
+    def add(self, priority, text):
+        task = Task(self.next_id, priority, text)
+        self.tasks[task.id] = task
+        self.next_id += 1
+        return task.id
+
+    def complete(self, task_id):
+        task = self.tasks.get(task_id)
+        if task is None or task.done:
+            return False
+        task.done = True
+        return True
+
+    def pending(self):
+        open_tasks = [t for t in self.tasks.values() if not t.done]
+        return sorted(open_tasks, key=lambda t: (t.priority, t.id))
+
+
+def main():
+    todo = TodoList()
+    while True:
+        command = input("> ")
+        if command == "quit":
+            break
+        word, _, rest = command.partition(" ")
+        if word == "add":
+            priority, _, text = rest.partition(" ")
+            try:
+                priority = int(priority)
+            except ValueError:
+                print("Unknown command")
+                continue
+            if not text.strip():
+                print("Unknown command")
+                continue
+            print(f"Added #{todo.add(priority, text)}")
+        elif word == "done":
+            try:
+                task_id = int(rest)
+            except ValueError:
+                print("Unknown command")
+                continue
+            if todo.complete(task_id):
+                print(f"Done #{task_id}")
+            else:
+                print(f"No task #{task_id}")
+        elif command == "list":
+            tasks = todo.pending()
+            if not tasks:
+                print("Nothing to do")
+            for t in tasks:
+                print(f"#{t.id} [{t.priority}] {t.text}")
+        else:
+            print("Unknown command")
+
+
+if __name__ == "__main__":
+    main()
+`,
+  },
+  ],
+},
 ];

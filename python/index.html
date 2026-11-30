@@ -745,7 +745,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     $("sheetHost").innerHTML = '<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-label="Menu"><div class="grab"></div><h2>Learn Python</h2>' +
       "<h4>Season</h4><div class=\"seg\">" + seasons.map(function (s) { return '<button data-season="' + s[0] + '" aria-pressed="' + (S.season === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div>" +
       '<h4>Sound</h4><div class="seg"><button data-sound="1" aria-pressed="' + !!S.sound + '">On</button><button data-sound="0" aria-pressed="' + !S.sound + '">Off</button></div>' +
-      "<h4>About</h4><p>Your code runs as real Python 3 inside this page, so it works offline once loaded. Progress is saved on this device. Chapters 4 to 12 are on the way.</p>" +
+      "<h4>About</h4><p>Your code runs as real Python 3 inside this page, so it works offline once loaded. Progress is saved on this device. 12 chapters take you from your first print() to classes, generators, testing and a final project.</p>" +
       '<h4>Progress</h4><div class="seg"><button data-reset>Erase all progress</button></div></div>';
   }
   $("menuBtn").addEventListener("click", openMenu);

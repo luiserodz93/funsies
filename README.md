@@ -185,5 +185,5 @@ A course that teaches Python by having you write it. Each lesson has a short exp
 
 - **Real Python:** Python 3 runs inside the page with [Pyodide](https://pyodide.org) (bundled in `python/vendor/`, about 14 MB, cached for offline play after the first visit). Code runs in a background worker, so a loop that never ends is stopped after a few seconds.
 - **Phone editor:** CodeMirror with Python highlighting, auto-indent and bracket matching, plus a key row above the keyboard for Tab, brackets, quotes, `:`, `=`, cursor arrows and undo.
-- **Course:** chapters 1 to 3 (first steps, decisions, loops; 22 lessons) are ready. Chapters 4 to 12 (strings, collections, functions, errors, Pythonic code, objects, the standard library, generators and advanced topics) are coming.
+- **Course:** 12 chapters, 94 lessons: first steps, decisions, loops, strings, collections, functions, errors, Pythonic code, objects, the standard library, iterators and generators, and advanced topics (type hints, context managers, recursion, binary search, testing) ending in a final project. Every example, solution and check is verified by running it in the bundled Python.
 - Lessons live in `python/lessons.js`. Each one has a check written in Python. Progress and code are saved on the device.
