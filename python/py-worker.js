@@ -131,8 +131,18 @@ def job_check(src, test, inputs):
         return a.strip("\n").replace(" \n", "\n").rstrip() == b.strip("\n").replace(" \n", "\n").rstrip()
     def show(v):
         return repr(v)
+    def capture(fn, *args, **kwargs):
+        """Calls fn and returns (what it printed, what it returned)."""
+        buf = io.StringIO()
+        prev = sys.stdout
+        sys.stdout = buf
+        try:
+            result = fn(*args, **kwargs)
+        finally:
+            sys.stdout = prev
+        return buf.getvalue(), result
     env = dict(ns)
-    env.update(out=out, src=src, ns=ns, expect=expect, uses=uses, calls=calls, need=need, run=run, lines=lines, same=same, show=show, CheckFail=CheckFail)
+    env.update(out=out, src=src, ns=ns, expect=expect, uses=uses, calls=calls, need=need, run=run, lines=lines, same=same, show=show, capture=capture, CheckFail=CheckFail)
     old_out = sys.stdout
     sys.stdout = io.StringIO()
     try:

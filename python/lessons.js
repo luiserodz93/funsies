@@ -324,7 +324,7 @@ else:
     print("Fine")
 ~~~
 
-Order matters. Here 120 is also above 65, but it stops at the first match, \`Way too fast\`.`,
+Order matters. If \`speed\` were 120, it would be above 65 too, but Python stops at the first match and prints only \`Way too fast\`.`,
     task: `Read a score and print a grade: \`A\` for 90 or more, \`B\` for 80 or more, \`C\` for 70 or more, and \`Keep practicing\` for anything lower.`,
     starter: `score = int(input("Score: "))\n`,
     inputs: ["85"],
@@ -379,7 +379,7 @@ print("z" in word)
 print("x" in word)
 ~~~
 
-Python also treats some values as False in an \`if\`: an empty string \`""\`, the number \`0\`, and \`None\`. Everything else counts as True. So \`if word:\` means "if word isn't empty".
+Python also treats some values as False in an \`if\`: the empty string \`""\`, the number \`0\`, \`None\`, and (as you'll see in chapter 5) empty lists and dictionaries. Almost everything else counts as True. So \`if word:\` means "if word isn't empty".
 
 ~~~
 answer = ""
@@ -641,9 +641,863 @@ for s, gs in [(42, [50, 30, 42]), (7, [7]), (10, [1, 2, 3, 20, 15, 10]), (100, [
   },
   ],
 },
-{ id: "c4", title: "Strings in depth", blurb: "Indexing, slicing, string methods, formatting.", soon: true, lessons: [] },
-{ id: "c5", title: "Collections", blurb: "Lists, tuples, dictionaries and sets.", soon: true, lessons: [] },
-{ id: "c6", title: "Functions", blurb: "def, parameters, return, scope, *args and lambda.", soon: true, lessons: [] },
+{
+  id: "c4", title: "Strings in depth", blurb: "Indexing, slicing, string methods, formatting.",
+  lessons: [
+  {
+    id: "4.1", title: "Indexing",
+    body: `Each character in a string has a position, called an **index**. Counting starts at 0. Negative indexes count from the end, so \`-1\` is the last character.
+
+~~~
+word = "python"
+print(word[0])
+print(word[1])
+print(word[-1])
+print(word[-2])
+~~~
+
+An index past the end is an error:
+
+~~~
+word = "python"
+print(word[6])
+~~~
+
+Strings can't be changed in place. \`word[0] = "P"\` is a \`TypeError\`. Instead, you build a new string.`,
+    task: `Read a word and print its first letter, then its last letter, on separate lines.`,
+    starter: `word = input("Word: ")\n`,
+    inputs: ["garden"],
+    test: `expect(uses("Subscript"), "Use indexes like word[0].")
+for w in ["garden", "python", "a", "OK"]:
+    expect(lines(run([w])) == [w[0], w[-1]], "For " + w + " it should print " + w[0] + " and then " + w[-1] + ".")`,
+    hints: [
+      "The first character is at index 0.",
+      "The last character is at index -1, whatever the length.",
+      "print(word[0]) and then print(word[-1])",
+    ],
+    solution: `word = input("Word: ")\nprint(word[0])\nprint(word[-1])\n`,
+  },
+  {
+    id: "4.2", title: "Slicing",
+    body: `A **slice** takes a piece of a string: \`text[start:stop]\`. It includes \`start\` and stops **before** \`stop\`, just like \`range()\`.
+
+~~~
+text = "sunflower"
+print(text[0:3])
+print(text[3:])
+print(text[:3])
+print(text[-5:])
+~~~
+
+Leave out \`start\` to begin at the start, or \`stop\` to go to the end. A third number is the step: \`text[::2]\` takes every second character, and \`text[::-1]\` walks backwards, which reverses the string.
+
+~~~
+text = "sunflower"
+print(text[::2])
+print(text[::-1])
+~~~
+
+Unlike indexing, slices never raise an error for being out of range. \`text[5:100]\` just gives what's there.`,
+    task: `Read a word and print it backwards, using a slice.`,
+    starter: `word = input("Word: ")\n`,
+    inputs: ["stressed"],
+    test: `expect(uses("Slice"), "Use a slice, like word[::-1].")
+for w in ["stressed", "python", "a", "racecar"]:
+    expect(lines(run([w])) == [w[::-1]], "For " + w + " it should print " + w[::-1] + ".")`,
+    hints: [
+      "A slice has up to three parts: [start:stop:step].",
+      "A step of -1 walks backwards.",
+      "print(word[::-1])",
+    ],
+    solution: `word = input("Word: ")\nprint(word[::-1])\n`,
+  },
+  {
+    id: "4.3", title: "String methods",
+    body: `Strings come with built-in **methods**, called with a dot after the value:
+
+~~~
+name = "  ada LOVELACE  "
+print(name.upper())
+print(name.lower())
+print(name.strip())
+print(name.strip().title())
+print("cats and cats".replace("cats", "dogs"))
+~~~
+
+- \`upper()\` and \`lower()\` change the case.
+- \`strip()\` removes spaces (and other whitespace) from both ends.
+- \`title()\` capitalizes the first letter of each word.
+- \`replace(old, new)\` swaps every match.
+
+Because strings can't change, a method gives back a **new** string. The original stays the same unless you store the result: \`name = name.strip()\`.`,
+    task: `Read a name that may have extra spaces and messy capitals, like \`  ada LOVELACE  \`. Print it tidy: no spaces at the ends, and each word capitalized, so \`Ada Lovelace\`.`,
+    starter: `name = input("Name: ")\n`,
+    inputs: ["  ada LOVELACE  "],
+    test: `for n in ["  ada LOVELACE  ", "grace hopper", "  GUIDO van rossum", "alan"]:
+    want = n.strip().title()
+    got = run([n]).rstrip("\\n")
+    expect(got == want, "For " + repr(n) + " it should print " + repr(want) + ". Yours printed " + repr(got) + ".")`,
+    hints: [
+      "Two methods do the work: strip() and title().",
+      "Methods can be chained: name.strip().title()",
+      "print(name.strip().title())",
+    ],
+    solution: `name = input("Name: ")\nprint(name.strip().title())\n`,
+  },
+  {
+    id: "4.4", title: "Searching in text",
+    body: `A few methods answer questions about a string:
+
+~~~
+file = "notes.backup.txt"
+print(file.startswith("notes"))
+print(file.endswith(".txt"))
+print(file.count("."))
+print(file.find("backup"))
+print(file.find("zip"))
+~~~
+
+- \`startswith()\` and \`endswith()\` give True or False.
+- \`count()\` says how many times a piece appears (without overlaps).
+- \`find()\` gives the index where a piece first appears, or \`-1\` if it isn't there.
+
+There are also checks like \`"42".isdigit()\`, \`"abc".isalpha()\` and \`"ABC".isupper()\`.`,
+    task: `Read a file name. Print \`Python file\` if it ends with \`.py\`, \`Text file\` if it ends with \`.txt\`, and \`Other file\` for anything else.`,
+    starter: `name = input("File name: ")\n`,
+    inputs: ["game.py"],
+    test: `expect(calls("endswith"), "Use endswith().")
+for f in ["game.py", "notes.txt", "photo.png", "py", "old.py.txt", "README"]:
+    want = "Python file" if f.endswith(".py") else "Text file" if f.endswith(".txt") else "Other file"
+    expect(lines(run([f])) == [want], "For " + f + " it should print " + want + ".")`,
+    hints: [
+      "name.endswith(\".py\") is True or False, so it fits right in an if.",
+      "Use if, elif and else for the three answers.",
+      "if name.endswith(\".py\"): ... elif name.endswith(\".txt\"): ... else: ...",
+    ],
+    solution: `name = input("File name: ")\nif name.endswith(".py"):\n    print("Python file")\nelif name.endswith(".txt"):\n    print("Text file")\nelse:\n    print("Other file")\n`,
+  },
+  {
+    id: "4.5", title: "split and join",
+    body: `\`split()\` breaks a string into a **list** of pieces. With no argument it splits on any run of spaces, tabs or new lines, and ignores spaces at the ends. With an argument it splits on exactly that text.
+
+~~~
+print("learn   python  today".split())
+print("red,green,,blue".split(","))
+~~~
+
+\`join()\` goes the other way. It's called on the separator, and glues a list of strings together:
+
+~~~
+words = ["learn", "python", "today"]
+print("-".join(words))
+print(" ".join(words))
+~~~
+
+You'll learn much more about lists in chapter 5. For now, \`len()\` gives how many items a list has.`,
+    task: `Read a sentence. Print how many words it has, then print the words joined with dashes. For \`learn python today\` that's \`3\` and then \`learn-python-today\`.`,
+    starter: `sentence = input("Sentence: ")\n`,
+    inputs: ["learn python today"],
+    test: `expect(calls("split") and calls("join"), "Use split() and join().")
+for s in ["learn python today", "  hello   world ", "one"]:
+    w = s.split()
+    want = [str(len(w)), "-".join(w)]
+    expect(lines(run([s])) == want, "For " + repr(s) + " it should print " + want[0] + " and then " + want[1] + ".")`,
+    hints: [
+      "words = sentence.split() gives a list of the words.",
+      "len(words) is the number of words.",
+      "print(\"-\".join(words))",
+    ],
+    solution: `sentence = input("Sentence: ")\nwords = sentence.split()\nprint(len(words))\nprint("-".join(words))\n`,
+  },
+  {
+    id: "4.6", title: "Formatting numbers",
+    body: `Inside an f-string, a colon after the value adds a **format**:
+
+~~~
+price = 4.5
+big = 1234567
+share = 0.256
+print(f"{price:.2f}")
+print(f"{big:,}")
+print(f"{share:.1%}")
+~~~
+
+- \`.2f\` shows exactly 2 decimal places.
+- \`,\` adds thousands separators.
+- \`.1%\` multiplies by 100 and shows it as a percent with 1 decimal place.
+
+You can also set a width and alignment, which lines things up in columns. \`<\` is left, \`>\` is right and \`^\` is center:
+
+~~~
+print(f"[{'tea':<8}]")
+print(f"[{'tea':>8}]")
+print(f"[{'tea':^8}]")
+~~~
+
+A handy debugging trick: \`f"{x=}"\` prints the name and the value, like \`x=5\`.`,
+    task: `Read a price and a quantity. Print the total with exactly 2 decimal places, like \`Total: $12.50\` for a price of 2.5 and a quantity of 5.`,
+    starter: `price = float(input("Price: "))\nquantity = int(input("Quantity: "))\n`,
+    inputs: ["2.5", "5"],
+    test: `for p, q in [("2.5", "5"), ("3", "3"), ("19.99", "2"), ("0.1", "3")]:
+    want = "Total: $" + format(float(p) * int(q), ".2f")
+    expect(lines(run([p, q])) == [want], "For " + p + " x " + q + " it should print " + want + ".")`,
+    hints: [
+      "The total is price * quantity.",
+      "The format for 2 decimal places is :.2f",
+      "print(f\"Total: \${price * quantity:.2f}\")",
+    ],
+    solution: `price = float(input("Price: "))\nquantity = int(input("Quantity: "))\nprint(f"Total: \${price * quantity:.2f}")\n`,
+  },
+  {
+    id: "4.7", title: "Special characters",
+    body: `A backslash starts an **escape sequence**, a way to type characters that are hard to type directly:
+
+- \`\\n\` is a new line.
+- \`\\t\` is a tab.
+- \`\\"\` and \`\\'\` are quotes that don't end the string.
+- \`\\\\\` is one backslash.
+
+~~~
+print("one\\ntwo")
+print("Name:\\tAda")
+print("She said \\"hi\\"")
+~~~
+
+Triple quotes make a string that can span several lines:
+
+~~~
+poem = """Roses are red,
+violets are blue."""
+print(poem)
+~~~`,
+    task: `Using **one** \`print()\` call, print these two lines, with a tab between the label and the value:
+
+~~~
+Name:	Ada
+Lang:	Python
+~~~`,
+    starter: `# One print() call, using \\n and \\t\n`,
+    test: `import ast as _a
+n = sum(1 for x in _a.walk(_a.parse(src)) if isinstance(x, _a.Call) and getattr(x.func, "id", "") == "print")
+expect(n == 1, "Use exactly one print() call.")
+expect(out == "Name:\\tAda\\nLang:\\tPython\\n", "It should print Name:, a tab, Ada, then a new line, then Lang:, a tab, Python.")`,
+    hints: [
+      "\\n starts a new line and \\t is a tab.",
+      "Everything goes in one string: \"Name:\\tAda...\"",
+      "print(\"Name:\\tAda\\nLang:\\tPython\")",
+    ],
+    solution: `print("Name:\\tAda\\nLang:\\tPython")\n`,
+  },
+  {
+    id: "4.8", title: "Challenge: secret code", boss: true,
+    body: `Every character has a number. \`ord()\` gives a character's number and \`chr()\` turns a number back into a character. The lowercase letters a to z are 97 to 122, in order.
+
+~~~
+print(ord("a"), ord("b"), ord("z"))
+print(chr(97), chr(100))
+~~~
+
+To shift a letter by some amount and wrap around after \`z\`, turn it into a position from 0 to 25, add the shift, use \`% 26\`, and turn it back:
+
+~~~
+letter = "y"
+pos = ord(letter) - ord("a")
+new = (pos + 3) % 26
+print(chr(new + ord("a")))
+~~~
+
+This is the Caesar cipher, a code said to have been used by Julius Caesar.`,
+    task: `Read a message, then a shift number. Shift every lowercase letter forward by that amount, wrapping from \`z\` back to \`a\`. Leave everything else (spaces, capitals, punctuation) as it is. Print the result. With \`hello, world!\` and 3 the answer is \`khoor, zruog!\``,
+    starter: `message = input("Message: ")\nshift = int(input("Shift: "))\n`,
+    inputs: ["hello, world!", "3"],
+    test: `def enc(m, k):
+    r = ""
+    for c in m:
+        if "a" <= c <= "z":
+            r += chr((ord(c) - 97 + k) % 26 + 97)
+        else:
+            r += c
+    return r
+for m, k in [("hello, world!", 3), ("xyz", 2), ("Python 3", 13), ("abc", 26), ("zoo", -1)]:
+    want = enc(m, k)
+    got = run([m, str(k)]).rstrip("\\n")
+    expect(got == want, "For " + repr(m) + " with shift " + str(k) + " it should print " + repr(want) + ". Yours printed " + repr(got) + ".")`,
+    hints: [
+      "Build the answer in a new string that starts empty, adding one character per loop.",
+      "A character c is a lowercase letter when \"a\" <= c <= \"z\". Only those get shifted.",
+      "Shifted: chr((ord(c) - ord(\"a\") + shift) % 26 + ord(\"a\"))",
+    ],
+    solution: `message = input("Message: ")\nshift = int(input("Shift: "))\nresult = ""\nfor c in message:\n    if "a" <= c <= "z":\n        pos = (ord(c) - ord("a") + shift) % 26\n        result += chr(pos + ord("a"))\n    else:\n        result += c\nprint(result)\n`,
+  },
+  ],
+},
+{
+  id: "c5", title: "Collections", blurb: "Lists, tuples, dictionaries and sets.",
+  lessons: [
+  {
+    id: "5.1", title: "Lists",
+    body: `A **list** holds several values in order, inside square brackets. Indexing and slicing work just like with strings.
+
+~~~
+fruits = ["apple", "banana", "cherry"]
+print(fruits[0])
+print(fruits[-1])
+print(len(fruits))
+print(fruits[1:])
+~~~
+
+Unlike strings, lists **can** change. You can replace an item, or add one to the end with \`append()\`:
+
+~~~
+fruits = ["apple", "banana", "cherry"]
+fruits[0] = "apricot"
+fruits.append("date")
+print(fruits)
+~~~
+
+A list can hold any mix of values, even other lists. An empty list is \`[]\`.`,
+    task: `Start with the given list. Add \`"tea"\` to the end, change the first item to \`"oat milk"\`, then print the list.`,
+    starter: `shopping = ["milk", "bread", "eggs"]\n`,
+    test: `s = need("shopping")
+expect(calls("append"), "Add tea with append().")
+expect(s == ["oat milk", "bread", "eggs", "tea"], "shopping should end up as ['oat milk', 'bread', 'eggs', 'tea']. Yours is " + show(s))
+expect(lines() == [str(s)], "Print the list at the end.")`,
+    hints: [
+      "shopping.append(\"tea\") adds to the end.",
+      "shopping[0] = \"oat milk\" replaces the first item.",
+      "Finish with print(shopping)",
+    ],
+    solution: `shopping = ["milk", "bread", "eggs"]\nshopping.append("tea")\nshopping[0] = "oat milk"\nprint(shopping)\n`,
+  },
+  {
+    id: "5.2", title: "Working with lists",
+    body: `Some useful list tools:
+
+~~~
+nums = [5, 2, 9, 1]
+print(min(nums), max(nums), sum(nums))
+print(9 in nums)
+nums.insert(0, 7)     # put 7 at index 0
+nums.remove(2)        # remove the first 2
+last = nums.pop()     # take the last item off and return it
+print(nums, last)
+~~~
+
+There are two ways to sort. \`sorted(nums)\` gives back a **new** sorted list and leaves the original alone. \`nums.sort()\` sorts the list itself and returns \`None\`, so don't write \`nums = nums.sort()\`.
+
+~~~
+nums = [5, 2, 9, 1]
+print(sorted(nums))
+print(nums)
+nums.sort(reverse=True)
+print(nums)
+~~~`,
+    task: `You're given a list of scores. Print the highest score, the lowest score, and the average rounded to 1 decimal place, each on its own line.`,
+    starter: `scores = [72, 95, 88, 61, 79]\n`,
+    test: `expect(calls("max") and calls("min"), "Use max() and min().")
+expect("95" not in src.split("\\n", 1)[1] if "\\n" in src else True, "Let Python work out the answers from the list.")
+expect(lines() == ["95", "61", "79.0"], "It should print 95, then 61, then 79.0.")`,
+    hints: [
+      "max(scores) and min(scores) give the highest and lowest.",
+      "The average is sum(scores) / len(scores).",
+      "print(round(sum(scores) / len(scores), 1))",
+    ],
+    solution: `scores = [72, 95, 88, 61, 79]\nprint(max(scores))\nprint(min(scores))\nprint(round(sum(scores) / len(scores), 1))\n`,
+  },
+  {
+    id: "5.3", title: "Building lists in a loop",
+    body: `A common pattern: start with an empty list, loop over something, and \`append\` a result each time.
+
+~~~
+words = ["sun", "moon", "star"]
+lengths = []
+for w in words:
+    lengths.append(len(w))
+print(lengths)
+~~~
+
+You can also loop with positions using \`range(len(...))\`, though looping over the items directly is usually cleaner.`,
+    task: `Convert each temperature in \`celsius\` to Fahrenheit (multiply by 9, divide by 5, add 32) and collect the results in a new list called \`fahrenheit\`. Print it.`,
+    starter: `celsius = [0, 25, 100, -40]\n`,
+    test: `f = need("fahrenheit")
+expect(uses("For"), "Use a for loop.")
+expect(f == [32.0, 77.0, 212.0, -40.0], "fahrenheit should be [32.0, 77.0, 212.0, -40.0]. Yours is " + show(f))
+expect(lines() == [str(f)], "Print fahrenheit at the end.")`,
+    hints: [
+      "Start with fahrenheit = [] before the loop.",
+      "for c in celsius:  then  fahrenheit.append(c * 9 / 5 + 32)",
+      "print(fahrenheit) after the loop.",
+    ],
+    solution: `celsius = [0, 25, 100, -40]\nfahrenheit = []\nfor c in celsius:\n    fahrenheit.append(c * 9 / 5 + 32)\nprint(fahrenheit)\n`,
+  },
+  {
+    id: "5.4", title: "Tuples",
+    body: `A **tuple** is like a list that can't be changed. It uses round brackets.
+
+~~~
+point = (3, 4)
+print(point[0])
+print(len(point))
+~~~
+
+Tuples are good for values that belong together, like coordinates or a date. A tuple with one item needs a trailing comma: \`(5,)\`.
+
+**Unpacking** splits a tuple (or list) into separate variables. It also makes swapping two variables easy:
+
+~~~
+point = (3, 4)
+x, y = point
+print(x, y)
+a, b = 1, 2
+a, b = b, a
+print(a, b)
+~~~`,
+    task: `Unpack \`point\` into \`x\` and \`y\`, then print the distance from the origin: the square root of x² + y². (Raising to the power 0.5 is a square root.)`,
+    starter: `point = (3, 4)\n`,
+    test: `x = need("x"); y = need("y")
+expect((x, y) == (3, 4), "x should be 3 and y should be 4. Unpack with x, y = point")
+expect(uses("Tuple"), "Unpack with x, y = point")
+expect(lines() == ["5.0"], "It should print 5.0.")`,
+    hints: [
+      "x, y = point",
+      "x squared is x ** 2.",
+      "print((x ** 2 + y ** 2) ** 0.5)",
+    ],
+    solution: `point = (3, 4)\nx, y = point\nprint((x ** 2 + y ** 2) ** 0.5)\n`,
+  },
+  {
+    id: "5.5", title: "Dictionaries",
+    body: `A **dictionary** stores pairs of **keys** and **values**, so you can look a value up by its key. It uses curly brackets.
+
+~~~
+ages = {"Ada": 36, "Alan": 41}
+print(ages["Ada"])
+ages["Grace"] = 85      # add a new pair
+ages["Ada"] = 37        # change a value
+print(ages)
+print(len(ages))
+~~~
+
+Looking up a key that isn't there is a \`KeyError\`. Two safe ways around that: check with \`in\` (which looks at the keys), or use \`get()\`, which gives \`None\` or a default you choose.
+
+~~~
+ages = {"Ada": 36}
+print("Bob" in ages)
+print(ages.get("Bob"))
+print(ages.get("Bob", 0))
+~~~`,
+    task: `Read the name of an item. If it's on the menu, print its price like \`$3.50\`. If not, print \`Not on the menu\`.`,
+    starter: `menu = {"coffee": 2.0, "tea": 1.5, "cake": 3.5}\nitem = input("Item: ")\n`,
+    inputs: ["cake"],
+    test: `menu = {"coffee": 2.0, "tea": 1.5, "cake": 3.5}
+for it in ["cake", "tea", "coffee", "pizza", "Cake"]:
+    want = "$" + format(menu[it], ".2f") if it in menu else "Not on the menu"
+    expect(lines(run([it])) == [want], "For " + it + " it should print " + want + ".")`,
+    hints: [
+      "if item in menu: checks the keys.",
+      "menu[item] is the price. Format it with :.2f",
+      "print(f\"\${menu[item]:.2f}\") and else: print(\"Not on the menu\")",
+    ],
+    solution: `menu = {"coffee": 2.0, "tea": 1.5, "cake": 3.5}\nitem = input("Item: ")\nif item in menu:\n    print(f"\${menu[item]:.2f}")\nelse:\n    print("Not on the menu")\n`,
+  },
+  {
+    id: "5.6", title: "Looping over dictionaries",
+    body: `Looping over a dictionary gives its keys. \`items()\` gives key and value pairs, which you can unpack right in the loop:
+
+~~~
+stock = {"apples": 4, "pears": 0, "plums": 7}
+for fruit, count in stock.items():
+    print(fruit, count)
+print(list(stock.keys()))
+print(list(stock.values()))
+~~~
+
+Dictionaries remember the order keys were added in (this has been guaranteed since Python 3.7).
+
+Counting things is a classic use. \`get(key, 0)\` gives 0 the first time a key is seen:
+
+~~~
+counts = {}
+for letter in "banana":
+    counts[letter] = counts.get(letter, 0) + 1
+print(counts)
+~~~`,
+    task: `Read a sentence and count how many times each word appears. Print one line per word, like \`the: 2\`, in the order each word first appears.`,
+    starter: `sentence = input("Sentence: ")\n`,
+    inputs: ["the cat saw the dog"],
+    test: `for s in ["the cat saw the dog", "a a a", "one two three two one"]:
+    c = {}
+    for w in s.split():
+        c[w] = c.get(w, 0) + 1
+    want = [k + ": " + str(v) for k, v in c.items()]
+    expect(lines(run([s])) == want, "For " + repr(s) + " it should print " + " / ".join(want) + ".")`,
+    hints: [
+      "Make an empty dictionary, then loop over sentence.split().",
+      "counts[word] = counts.get(word, 0) + 1",
+      "Then: for word, n in counts.items(): print(f\"{word}: {n}\")",
+    ],
+    solution: `sentence = input("Sentence: ")\ncounts = {}\nfor word in sentence.split():\n    counts[word] = counts.get(word, 0) + 1\nfor word, n in counts.items():\n    print(f"{word}: {n}")\n`,
+  },
+  {
+    id: "5.7", title: "Sets",
+    body: `A **set** holds values with no duplicates and no particular order. Make one with curly brackets or \`set()\`. (Empty \`{}\` is a dictionary, so an empty set is \`set()\`.)
+
+~~~
+colors = {"red", "blue", "red"}
+print(len(colors))
+print(sorted(set("hello")))
+~~~
+
+Sets are fast at answering "is this in here?" and can combine with other sets:
+
+~~~
+a = {1, 2, 3, 4}
+b = {3, 4, 5}
+print(a & b)   # in both
+print(a | b)   # in either
+print(a - b)   # in a but not b
+~~~
+
+Because a set has no order, use \`sorted()\` when you need to print its items in a predictable order. It gives back a sorted list.`,
+    task: `Read two lines of words. Print, as a sorted list, the words that appear in **both** lines.`,
+    starter: `first = input("First line: ")\nsecond = input("Second line: ")\n`,
+    inputs: ["red green blue", "blue yellow red"],
+    test: `for a, b in [("red green blue", "blue yellow red"), ("a b c", "d e f"), ("x x y", "y x")]:
+    want = str(sorted(set(a.split()) & set(b.split())))
+    expect(lines(run([a, b])) == [want], "For " + repr(a) + " and " + repr(b) + " it should print " + want + ".")`,
+    hints: [
+      "set(first.split()) makes a set of the first line's words.",
+      "& gives the items in both sets.",
+      "print(sorted(set(first.split()) & set(second.split())))",
+    ],
+    solution: `first = input("First line: ")\nsecond = input("Second line: ")\ncommon = set(first.split()) & set(second.split())\nprint(sorted(common))\n`,
+  },
+  {
+    id: "5.8", title: "Challenge: gradebook", boss: true,
+    body: `Collections can be nested. A dictionary whose values are lists is a natural way to group things:
+
+~~~
+book = {}
+for name, score in [("Ada", 90), ("Alan", 80), ("Ada", 100)]:
+    if name not in book:
+        book[name] = []
+    book[name].append(score)
+print(book)
+~~~
+
+\`sorted()\` on a dictionary gives its keys in order.`,
+    task: `Read lines like \`Ada 90\` (a name and a score) until the line \`done\`. A student can appear more than once. Then, for each student in alphabetical order, print their average with 1 decimal place, like \`Ada: 95.0\`.`,
+    starter: `book = {}\nwhile True:\n    line = input("Name and score, or done: ")\n    if line == "done":\n        break\n`,
+    inputs: ["Ada 90", "Alan 80", "Ada 100", "done"],
+    test: `cases = [["Ada 90", "Alan 80", "Ada 100", "done"], ["Zoe 70", "done"], ["Bo 1", "Al 2", "Bo 2", "Al 3", "done"], ["done"]]
+for ins in cases:
+    b = {}
+    for l in ins[:-1]:
+        n, s = l.split()
+        b.setdefault(n, []).append(int(s))
+    want = [n + ": " + format(sum(v) / len(v), ".1f") for n, v in sorted(b.items())]
+    got = lines(run(ins))
+    expect(got == want, "With " + ", ".join(ins) + " it should print " + (" / ".join(want) or "nothing") + ". Yours: " + (" / ".join(got) or "nothing"))`,
+    hints: [
+      "Split each line: name, score = line.split(), then int(score).",
+      "Keep a list of scores per name in book, like the example above.",
+      "After the loop: for name in sorted(book): scores = book[name] and print(f\"{name}: {sum(scores) / len(scores):.1f}\")",
+    ],
+    solution: `book = {}\nwhile True:\n    line = input("Name and score, or done: ")\n    if line == "done":\n        break\n    name, score = line.split()\n    if name not in book:\n        book[name] = []\n    book[name].append(int(score))\nfor name in sorted(book):\n    scores = book[name]\n    print(f"{name}: {sum(scores) / len(scores):.1f}")\n`,
+  },
+  ],
+},
+{
+  id: "c6", title: "Functions", blurb: "def, parameters, return, scope, *args and lambda.",
+  lessons: [
+  {
+    id: "6.1", title: "Making a function",
+    body: `A **function** is a named block of code you can run whenever you want by **calling** it. You've used many already, like \`print()\` and \`len()\`. Now you'll make your own with \`def\`:
+
+~~~
+def cheer():
+    print("Hip hip")
+    print("Hooray!")
+
+cheer()
+cheer()
+~~~
+
+The code inside only runs when the function is called. A function can take **parameters**, values passed in the brackets:
+
+~~~
+def greet(name):
+    print(f"Hi, {name}")
+
+greet("Ada")
+greet("Alan")
+~~~`,
+    task: `Make a function \`greet(name)\` that prints \`Hello, \` then the name and \`!\`. Then call it with \`"Ada"\`.`,
+    starter: `def greet(name):\n    \n`,
+    test: `g = need("greet", "function")
+for n in ["Ada", "Sam"]:
+    printed, _ = capture(g, n)
+    expect(printed.strip() == "Hello, " + n + "!", "greet(" + repr(n) + ") should print Hello, " + n + "!")
+expect(lines() == ["Hello, Ada!"], "Call greet(\\"Ada\\") once, so the program prints Hello, Ada!")`,
+    hints: [
+      "The body of the function is indented under the def line.",
+      "Inside: print(f\"Hello, {name}!\")",
+      "After the function, not indented: greet(\"Ada\")",
+    ],
+    solution: `def greet(name):\n    print(f"Hello, {name}!")\n\ngreet("Ada")\n`,
+  },
+  {
+    id: "6.2", title: "return",
+    body: `\`return\` sends a value back to whoever called the function, so it can be stored or used in an expression. The function stops as soon as it returns.
+
+~~~
+def double(n):
+    return n * 2
+
+x = double(5)
+print(x)
+print(double(x) + 1)
+~~~
+
+Printing and returning are different. \`print\` shows a value on screen; \`return\` hands it back to the code. A function without a \`return\` gives back \`None\`:
+
+~~~
+def shout(word):
+    print(word.upper())
+
+result = shout("hey")
+print(result)
+~~~`,
+    task: `Write \`area(width, height)\` that **returns** the area of a rectangle. Then print \`area(3, 4)\`.`,
+    starter: `def area(width, height):\n    \n`,
+    test: `a = need("area", "function")
+for w, h in [(3, 4), (10, 2), (0, 5), (2.5, 2)]:
+    printed, r = capture(a, w, h)
+    expect(r == w * h, "area(" + str(w) + ", " + str(h) + ") should return " + str(w * h) + ", but it returned " + show(r) + ". Use return, not print.")
+expect(lines() == ["12"], "Print area(3, 4) at the end, so the program prints 12.")`,
+    hints: [
+      "The area is width * height.",
+      "Inside the function: return width * height",
+      "After it: print(area(3, 4))",
+    ],
+    solution: `def area(width, height):\n    return width * height\n\nprint(area(3, 4))\n`,
+  },
+  {
+    id: "6.3", title: "Default and keyword arguments",
+    body: `A parameter can have a **default value**, used when the caller leaves it out:
+
+~~~
+def greet(name, greeting="Hello"):
+    return f"{greeting}, {name}!"
+
+print(greet("Ada"))
+print(greet("Ada", "Welcome"))
+print(greet(greeting="Hi", name="Alan"))
+~~~
+
+The last call uses **keyword arguments**: naming each parameter, so the order doesn't matter. Parameters with defaults must come after those without.
+
+One trap: a default is created once, when the function is defined. So don't use a list or dictionary as a default. Use \`None\` and make a new one inside.`,
+    task: `Write \`power(base, exponent=2)\` that returns \`base\` raised to \`exponent\`. With no exponent it squares the base.`,
+    starter: `def power(base, exponent):\n    return base ** exponent\n`,
+    test: `p = need("power", "function")
+expect(p(3, 3) == 27, "power(3, 3) should be 27.")
+try:
+    r = p(5)
+except TypeError:
+    expect(False, "power(5) should work and return 25. Give exponent a default of 2.")
+expect(r == 25, "power(5) should return 25.")
+expect(p(2, exponent=10) == 1024, "power(2, exponent=10) should be 1024.")`,
+    hints: [
+      "A default goes in the def line: name=value",
+      "def power(base, exponent=2):",
+      "The body stays the same: return base ** exponent",
+    ],
+    solution: `def power(base, exponent=2):\n    return base ** exponent\n`,
+  },
+  {
+    id: "6.4", title: "Scope",
+    body: `Variables created inside a function are **local**: they exist only while the function runs, and can't be seen outside.
+
+~~~
+def make():
+    secret = 42
+    return secret
+
+print(make())
+print("secret" in globals())
+~~~
+
+A function can **read** a variable from outside, but if it **assigns** to a name anywhere in its body, Python treats that name as local throughout the whole function. That's why this fails:
+
+~~~
+total = 0
+def add(points):
+    total = total + points
+add(5)
+~~~
+
+You could write \`global total\` inside the function, but the clearer habit is to pass values in and \`return\` the result.`,
+    task: `Fix the program. Change \`add_points\` so it takes the current total and the points, and **returns** the new total. Then use it to update \`total\` and print it, so the program prints \`5\`.`,
+    starter: `total = 0\n\ndef add_points(points):\n    total = total + points\n\nadd_points(5)\nprint(total)\n`,
+    test: `f = need("add_points", "function")
+try:
+    r = f(10, 3)
+except TypeError:
+    expect(False, "add_points should take two values: add_points(total, points).")
+expect(r == 13, "add_points(10, 3) should return 13.")
+expect("global" not in src, "Solve it by passing total in and returning the result, without global.")
+expect(lines() == ["5"], "The program should print 5.")`,
+    hints: [
+      "def add_points(total, points):",
+      "Inside: return total + points",
+      "Call it and store the result: total = add_points(total, 5)",
+    ],
+    solution: `total = 0\n\ndef add_points(total, points):\n    return total + points\n\ntotal = add_points(total, 5)\nprint(total)\n`,
+  },
+  {
+    id: "6.5", title: "Functions working together",
+    body: `Small functions that each do one thing can be combined into bigger ones. That makes code easier to read and test.
+
+A string right under the \`def\` line is a **docstring**, a short description of what the function does. \`help()\` shows it.
+
+~~~
+def is_vowel(letter):
+    """Return True if letter is a lowercase vowel."""
+    return letter in "aeiou"
+
+def count_vowels(text):
+    count = 0
+    for ch in text:
+        if is_vowel(ch):
+            count += 1
+    return count
+
+print(count_vowels("functions"))
+~~~
+
+Notice \`is_vowel\` returns the comparison directly. There's no need for \`if ...: return True else: return False\`.`,
+    task: `Write \`is_even(n)\` that returns True for even numbers. Then write \`count_evens(numbers)\` that uses \`is_even\` to return how many numbers in the list are even.`,
+    starter: `def is_even(n):\n    \n\ndef count_evens(numbers):\n    \n`,
+    test: `e = need("is_even", "function"); c = need("count_evens", "function")
+for n in [0, 1, 2, 7, -4]:
+    expect(e(n) == (n % 2 == 0), "is_even(" + str(n) + ") should return " + str(n % 2 == 0) + ".")
+for l in [[1, 2, 3, 4], [], [1, 3], [2, 2, 2]]:
+    expect(c(l) == sum(1 for n in l if n % 2 == 0), "count_evens(" + str(l) + ") should return " + str(sum(1 for n in l if n % 2 == 0)) + ".")
+import ast as _a
+body = [n for n in _a.walk(_a.parse(src)) if isinstance(n, _a.FunctionDef) and n.name == "count_evens"]
+expect(body and any(isinstance(x, _a.Call) and getattr(x.func, "id", "") == "is_even" for x in _a.walk(body[0])), "count_evens should call is_even.")`,
+    hints: [
+      "is_even can be one line: return n % 2 == 0",
+      "In count_evens, start a counter at 0 and loop over numbers.",
+      "if is_even(n): count += 1, and return count after the loop.",
+    ],
+    solution: `def is_even(n):\n    return n % 2 == 0\n\ndef count_evens(numbers):\n    count = 0\n    for n in numbers:\n        if is_even(n):\n            count += 1\n    return count\n`,
+  },
+  {
+    id: "6.6", title: "Any number of arguments",
+    body: `A parameter written \`*args\` collects any number of positional arguments into a **tuple**. \`**kwargs\` collects keyword arguments into a **dictionary**. (The names \`args\` and \`kwargs\` are just a convention; the stars do the work.)
+
+~~~
+def show(*args, **kwargs):
+    print(args)
+    print(kwargs)
+
+show(1, 2, 3, color="red")
+~~~
+
+The star also works the other way, spreading a list into separate arguments:
+
+~~~
+def add(a, b, c):
+    return a + b + c
+
+nums = [1, 2, 3]
+print(add(*nums))
+~~~`,
+    task: `Write \`average(*numbers)\` that returns the average of however many numbers it's given, and returns \`0\` when it's given none.`,
+    starter: `def average(*numbers):\n    \n`,
+    test: `a = need("average", "function")
+for args in [(2, 4), (1, 2, 3, 4), (5,), (), (1.5, 2.5)]:
+    want = sum(args) / len(args) if args else 0
+    got = a(*args)
+    expect(got == want, "average(" + ", ".join(map(str, args)) + ") should return " + str(want) + ", not " + show(got) + ".")`,
+    hints: [
+      "numbers is a tuple, so len() and sum() work on it.",
+      "Check for no numbers first: if not numbers: return 0",
+      "return sum(numbers) / len(numbers)",
+    ],
+    solution: `def average(*numbers):\n    if not numbers:\n        return 0\n    return sum(numbers) / len(numbers)\n`,
+  },
+  {
+    id: "6.7", title: "Functions as values and lambda",
+    body: `Functions are values too. You can store them in variables and pass them to other functions. \`sorted()\`, \`min()\` and \`max()\` accept a \`key\` function that decides what to compare:
+
+~~~
+words = ["kiwi", "fig", "banana"]
+print(sorted(words))
+print(sorted(words, key=len))
+print(max(words, key=len))
+~~~
+
+A **lambda** is a small function written in one expression, handy for keys:
+
+~~~
+people = [("Ada", 36), ("Alan", 41), ("Grace", 85)]
+print(sorted(people, key=lambda p: p[1], reverse=True))
+~~~
+
+\`lambda p: p[1]\` means the same as a \`def\` that takes \`p\` and returns \`p[1]\`. A key can return a tuple to sort by more than one thing: first by the first item, and by the second when the first ties.`,
+    task: `Print \`words\` sorted by length, shortest first. Words with the same length should be in alphabetical order.`,
+    starter: `words = ["pear", "fig", "apple", "kiwi", "date", "plum"]\n`,
+    test: `expect(calls("sorted") or calls("sort"), "Use sorted() or sort() with a key.")
+expect(lines() == [str(sorted(["pear", "fig", "apple", "kiwi", "date", "plum"], key=lambda w: (len(w), w)))], "It should print ['fig', 'date', 'kiwi', 'pear', 'plum', 'apple'].")`,
+    hints: [
+      "Sort by two things with a key that returns a tuple.",
+      "key=lambda w: (len(w), w)",
+      "print(sorted(words, key=lambda w: (len(w), w)))",
+    ],
+    solution: `words = ["pear", "fig", "apple", "kiwi", "date", "plum"]\nprint(sorted(words, key=lambda w: (len(w), w)))\n`,
+  },
+  {
+    id: "6.8", title: "Challenge: password checker", boss: true,
+    body: `\`any()\` is True if at least one item is True, and \`all()\` is True only if every item is. Together with string checks like \`isdigit()\` they make short work of rules:
+
+~~~
+pw = "garden42"
+print(any(c.isdigit() for c in pw))
+print(all(c.islower() for c in pw))
+~~~
+
+The bit inside \`any(...)\` is a generator expression; it's covered properly in chapter 8. For now, read it as "for each c in pw, is c a digit?".`,
+    task: `Write \`check(password)\` that returns a **list** of problems, in this order, including only the ones that apply:
+
+- \`"too short"\` if it has fewer than 8 characters
+- \`"needs a digit"\` if it has no digit
+- \`"needs a capital"\` if it has no uppercase letter
+
+A good password gives an empty list.`,
+    starter: `def check(password):\n    problems = []\n    \n    return problems\n`,
+    test: `c = need("check", "function")
+def ref(p):
+    r = []
+    if len(p) < 8: r.append("too short")
+    if not any(ch.isdigit() for ch in p): r.append("needs a digit")
+    if not any(ch.isupper() for ch in p): r.append("needs a capital")
+    return r
+for p in ["abc", "abcdefgh", "Abcdefg1", "ABCDEFGH", "12345678", "Ab1", "", "Garden42"]:
+    got = c(p)
+    expect(got == ref(p), "check(" + repr(p) + ") should return " + show(ref(p)) + ", not " + show(got) + ".")`,
+    hints: [
+      "Three separate if statements, each appending its message.",
+      "if len(password) < 8: problems.append(\"too short\")",
+      "if not any(ch.isdigit() for ch in password): ... and the same with isupper()",
+    ],
+    solution: `def check(password):\n    problems = []\n    if len(password) < 8:\n        problems.append("too short")\n    if not any(ch.isdigit() for ch in password):\n        problems.append("needs a digit")\n    if not any(ch.isupper() for ch in password):\n        problems.append("needs a capital")\n    return problems\n`,
+  },
+  ],
+},
+
 { id: "c7", title: "Errors", blurb: "Reading tracebacks, try and except, raising errors.", soon: true, lessons: [] },
 { id: "c8", title: "Pythonic code", blurb: "Comprehensions, enumerate, zip, sorting and unpacking.", soon: true, lessons: [] },
 { id: "c9", title: "Objects", blurb: "Classes, methods, inheritance, dunder methods, dataclasses.", soon: true, lessons: [] },
