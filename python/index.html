@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Learn Python</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#cfdcc4">
 <meta name="description" content="Learn Python from zero by writing and running real Python on your phone.">
@@ -359,7 +360,24 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   /* ---------- saved state ---------- */
   var KEY = "learn-python-v1";
   var S = { done: {}, code: {}, inputs: {}, hints: {}, open: {}, last: null, play: "", playInputs: "", season: "auto", sound: true };
-  function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v && typeof v === "object") for (var k in S) if (k in v) S[k] = v[k]; } catch (e) {} }
+  /* Saved data is checked field by field, so a damaged or edited save can't break the page. */
+  function mapOf(v, ok) { var o = {}; if (v && typeof v === "object" && !Array.isArray(v)) Object.keys(v).forEach(function (k) { if (BY_ID[k] && ok(v[k])) o[k] = v[k]; }); return o; }
+  function isStr(x) { return typeof x === "string" && x.length <= 200000; }
+  function load() {
+    var v = null;
+    try { v = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    if (!v || typeof v !== "object") return;
+    S.done = mapOf(v.done, function (x) { return x === true; });
+    S.code = mapOf(v.code, isStr);
+    S.inputs = mapOf(v.inputs, isStr);
+    S.hints = mapOf(v.hints, function (x) { return x === 1 || x === 2 || x === 3; });
+    if (v.open && typeof v.open === "object") COURSE.forEach(function (ch) { if (typeof v.open[ch.id] === "boolean") S.open[ch.id] = v.open[ch.id]; });
+    S.last = typeof v.last === "string" && BY_ID[v.last] ? v.last : null;
+    S.play = isStr(v.play) ? v.play : "";
+    S.playInputs = isStr(v.playInputs) ? v.playInputs : "";
+    S.season = ["auto", "spring", "autumn", "winter", "night"].indexOf(v.season) >= 0 ? v.season : "auto";
+    S.sound = v.sound !== false;
+  }
   var saveT = 0;
   function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 250); }
   load();
