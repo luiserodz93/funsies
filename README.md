@@ -1,6 +1,6 @@
 # funsies
 
-Four games set in the same stone courtyard garden, built to play on an iPhone. Each game is a single HTML file with no build step and no dependencies, and all share one look: carved stone being slowly taken over by plants, four seasons, frosted panels and synthesized sounds.
+Five games set in the same stone courtyard garden, built to play on an iPhone. Each game is a single HTML file with no build step and no dependencies, and all share one look: carved stone being slowly taken over by plants, four seasons, frosted panels and synthesized sounds.
 
 | Game | What it is | Folder | Play it |
 | ---- | ---------- | ------ | ------- |
@@ -8,6 +8,7 @@ Four games set in the same stone courtyard garden, built to play on an iPhone. E
 | **Leaf & Letter** | Hangman | [`hangman/`](hangman/) | https://luiserodz93.github.io/funsies/hangman/ |
 | **Brick & Blueprint** | House designer: facades and floor plans | [`facade/`](facade/) | https://luiserodz93.github.io/funsies/facade/ |
 | **La Mesa** | Puerto Rican dominoes, four players in two teams | [`domino/`](domino/) | https://luiserodz93.github.io/funsies/domino/ |
+| **Learn Python** | A Python course from zero, writing and running real Python | [`python/`](python/) | https://luiserodz93.github.io/funsies/python/ |
 
 ## Arbor & Arch (chess)
 
@@ -177,3 +178,12 @@ All four games send anonymous play stats unless the player turns off **Share ano
 - A hangman word travels inside its link and code in scrambled form. That hides it from a glance at the message, but it isn't encryption: someone determined to cheat could decode it from the link. The friend's phone needs the word to check guesses, and there's no server to keep it secret.
 - The database accepts new games and log entries from anyone on the internet, which someone could abuse to fill the free plan's storage. The Spark plan can't run up charges. If it becomes a problem, Firebase App Check and anonymous sign-in are the next steps.
 - GitHub Pages can't send custom HTTP headers, so `X-Content-Type-Options` and `frame-ancestors` can't be set. The CSP and referrer policy are set with `<meta>` tags instead.
+
+## Learn Python
+
+A course that teaches Python by having you write it. Each lesson has a short explanation with examples you can run, then a task. **Run** shows what your code prints, and **Check** runs hidden tests and says what's still wrong. Three hints, then the solution, are there when you're stuck. A **Playground** runs anything you like.
+
+- **Real Python:** Python 3 runs inside the page with [Pyodide](https://pyodide.org) (bundled in `python/vendor/`, about 14 MB, cached for offline play after the first visit). Code runs in a background worker, so a loop that never ends is stopped after a few seconds.
+- **Phone editor:** CodeMirror with Python highlighting, auto-indent and bracket matching, plus a key row above the keyboard for Tab, brackets, quotes, `:`, `=`, cursor arrows and undo.
+- **Course:** 12 chapters, 94 lessons: first steps, decisions, loops, strings, collections, functions, errors, Pythonic code, objects, the standard library, iterators and generators, and advanced topics (type hints, context managers, recursion, binary search, testing) ending in a final project. Every example, solution and check is verified by running it in the bundled Python.
+- Lessons live in `python/lessons.js`. Each one has a check written in Python. Progress and code are saved on the device.

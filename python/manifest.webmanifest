@@ -1,0 +1,14 @@
+{
+  "name": "Learn Python",
+  "short_name": "Learn Python",
+  "description": "Learn Python from zero by writing and running real Python on your phone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#c9d9bd",
+  "theme_color": "#c9d9bd",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
