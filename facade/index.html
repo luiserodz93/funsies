@@ -1482,13 +1482,19 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
         return s;
       }
       case "person": return ell(L / 2, Dp / 2, L * 0.48, Dp * 0.42, c, st) + circ(L / 2, Dp * 0.52, Math.min(L, Dp) * 0.38, "#7a5a44", stk(e, 0.8)) + ell(L / 2, Dp * 0.6, Math.min(L, Dp) * 0.3, Math.min(L, Dp) * 0.26, "#3b2d24");
+      /* a corner sectional seen from above: one back running along both outer sides, an arm at each open end, seat cushions along each run and a square corner seat */
       case "sectional": {
-        const d = Math.min(Dp * 0.5, 96), cw = Math.min(L * 0.36, 96), a = Math.min(L * 0.07, 20), bk = d * 0.26;
-        let s = `<path d="M0 0H${f(L)}V${f(Dp)}H${f(L - cw)}V${f(d)}H0Z" fill="${dk}" ${st}/>`;
-        s += rr(a, bk, L - cw - a, d - bk, 4, c, stk(e, 0.7)) + rr(L - cw, bk, cw - bk * 0.4, Dp - bk - 2, 4, c, stk(e, 0.7));
-        const n = Math.max(2, Math.round((L - cw - a) / 70)); for (let i = 1; i < n; i++) s += ln(`M${f(a + (L - cw - a) * i / n)} ${f(bk + 2)}V${f(d - 2)}`, dk, 1);
-        s += ln(`M${f(L - cw)} ${f(d)}H${f(L - bk * 0.4)}`, dk, 1) + rr(0, 0, a, d, 4, shade(c, -0.08), st);
-        return s + rr(a + 6, bk + 4, 26, 22, 6, lt, stk(e, 0.5)) + rr(L - cw + 6, bk + 4, 26, 22, 6, lt, stk(e, 0.5));
+        const d = Math.min(Dp * 0.5, L * 0.5, 96), a = Math.min(d * 0.22, 20), bk = Math.min(d * 0.26, 24), x1 = L - d, sx1 = L - bk, gp = 0.9, arm = shade(c, -0.06);
+        let s = `<path d="M0 0H${f(L)}V${f(Dp)}H${f(x1)}V${f(d)}H0Z" fill="${dk}" ${st}/>`;
+        s += rr(0, 0, a, d, a * 0.45, arm, st) + rr(x1, Dp - a, d, a, a * 0.45, arm, st);
+        const cush = (x, y, w, h) => rr(x + gp, y + gp, w - 2 * gp, h - 2 * gp, 4, c, stk(e, 0.7)) + ln(`M${f(x + 3)} ${f(y + 4)}H${f(x + w - 3)}`, lt, 0.8, 'opacity=".55"');
+        const n = Math.max(1, Math.round((x1 - a) / 70)), w = (x1 - a) / n;
+        for (let i = 0; i < n; i++) s += cush(a + i * w, bk, w, d - bk);
+        s += rr(x1 + gp, bk + gp, sx1 - x1 - 2 * gp, d - bk - 2 * gp, 4, c, stk(e, 0.7));
+        const run = Dp - a - d, k = Math.max(1, Math.round(run / 70)), h = run / k;
+        for (let i = 0; i < k; i++) s += rr(x1 + gp, d + i * h + gp, sx1 - x1 - 2 * gp, h - 2 * gp, 4, c, stk(e, 0.7)) + ln(`M${f(sx1 - 4)} ${f(d + i * h + 3)}V${f(d + (i + 1) * h - 3)}`, lt, 0.8, 'opacity=".55"');
+        const pil = (x, y, r) => `<rect x="${f(x - 11)}" y="${f(y - 10)}" width="22" height="20" rx="6" fill="${lt}" ${stk(e, 0.5)} transform="rotate(${r} ${f(x)} ${f(y)})"/>`;
+        return s + pil(sx1 - 16, bk + 16, 45) + pil(a + 15, bk + 13, -12) + pil(sx1 - 13, Dp - a - 15, 12);
       }
       default: {
         /* sofa and armchair: a back along the top, arms at the ends, seat cushions and a throw pillow or two */
@@ -5090,11 +5096,18 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
           break;
         }
         case "sectional": {
-          const d = Math.min(Dp * 0.5, 96), cw = Math.min(L * 0.36, 96), a = Math.min(L * 0.07, 20), bk = d * 0.26, fm = M(c, 0.95), dm = M(cd, 0.95), lmat = M(cl, 0.95);
-          box(0, L - cw, 0, d, 9, 40, dm); box(L - cw, L, 0, Dp, 9, 40, dm); box(0, L, 0, bk, 40, 84, fm); box(L - bk * 0.5, L, bk, Dp, 40, 63, fm); box(0, a, 0, d, 40, 63, fm);
-          const n = Math.max(2, Math.round((L - cw - a) / 70)), w = (L - cw - a) / n;
+          /* the same corner sectional as the plan: back along both outer sides, arms at both open ends, seat and back cushions on each run */
+          const d = Math.min(Dp * 0.5, L * 0.5, 96), a = Math.min(d * 0.22, 20), bk = Math.min(d * 0.26, 24), x1 = L - d, sx1 = L - bk, fm = M(c, 0.95), dm = M(cd, 0.95), lmat = M(cl, 0.95);
+          [[4, 4], [L - 4, 4], [4, d - 4], [L - 4, Dp - 4], [x1 + 4, Dp - 4], [x1 + 4, d - 4]].forEach(q => cyl(q[0], q[1], 2, 1.5, 0, 9, M(WOOD, 0.6), 8));
+          box(0, L, 0, d, 9, 40, dm); box(x1, L, d, Dp, 9, 40, dm);
+          box(0, L, 0, bk, 40, 84, fm); box(sx1, L, bk, Dp, 40, 84, fm);
+          box(0, a, bk, d, 40, 63, fm); box(x1, sx1, Dp - a, Dp, 40, 63, fm);
+          const n = Math.max(1, Math.round((x1 - a) / 70)), w = (x1 - a) / n;
           for (let i = 0; i < n; i++) { box(a + i * w + 0.6, a + (i + 1) * w - 0.6, bk, d - 1, 40, 52, lmat); box(a + i * w + 0.6, a + (i + 1) * w - 0.6, bk, bk + 14, 52, 80, lmat); }
-          box(L - cw + 0.6, L - bk * 0.5 - 0.6, bk, Dp - 1, 40, 52, lmat); box(L - cw + 0.6, L - bk * 0.5 - 0.6, bk, bk + 14, 52, 80, lmat);
+          box(x1 + 0.6, sx1 - 0.6, bk, d - 0.6, 40, 52, lmat); box(x1 + 0.6, sx1 - 0.6, bk, bk + 14, 52, 80, lmat); box(sx1 - 14, sx1, bk + 14, d - 0.6, 52, 80, lmat);
+          const run = Dp - a - d, k = Math.max(1, Math.round(run / 70)), h = run / k;
+          for (let i = 0; i < k; i++) { box(x1 + 1, sx1, d + i * h + 0.6, d + (i + 1) * h - 0.6, 40, 52, lmat); box(sx1 - 14, sx1, d + i * h + 0.6, d + (i + 1) * h - 0.6, 52, 80, lmat); }
+          const pm = M(shade(c, 0.32), 0.95); box(a + 4, a + 40, bk + 14, bk + 24, 52, 82, pm); box(sx1 - 24, sx1 - 14, Dp - a - 40, Dp - a - 4, 52, 82, pm); box(sx1 - 36, sx1 - 14, bk + 14, bk + 36, 52, 78, pm);
           break;
         }
         case "chair": chair(L / 2, Dp / 2, L, Dp, 0, c); break;
