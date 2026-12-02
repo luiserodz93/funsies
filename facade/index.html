@@ -4910,20 +4910,42 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     outer.position.set(p.x + p.w / 2, 0, -(p.y + p.h / 2)); outer.rotation.y = -(r * 90 + (p.ang || 0)) * Math.PI / 180;
     inner.scale.x = p.fx ? -1 : 1; c.position.set(-L / 2, 0, -Dp / 2); c.scale.set(L / sp.L, 1, Dp / sp.Dp);
     outer.userData.stairs = p.id; outer.add(inner); inner.add(c); g.add(outer);
-    /* a solid step: from the floor up to its tread, with a darker nosing strip */
-    const step = (xa, xb, za, zb, k, edge) => { const yt = y0 + k * rise; boxW(c, xa, xb, y0, yt, za, zb, m); if (edge === "z0") boxW(c, xa, xb, yt - 0.6, yt + 0.4, za - 0.8, za + 2.5, nose); else if (edge === "z1") boxW(c, xa, xb, yt - 0.6, yt + 0.4, zb - 2.5, zb + 0.8, nose); else if (edge === "x1") boxW(c, xb - 2.5, xb + 0.8, yt - 0.6, yt + 0.4, za, zb, nose); };
+    /* each step is a block one riser tall with a darker nosing strip, and each flight sits on a sloped slab, so the
+       underside reads as a real stair from below and behind */
+    const SLAB = 16, step = (xa, xb, za, zb, k, edge) => { const yt = y0 + k * rise; boxW(c, xa, xb, yt - rise, yt, za, zb, m); if (edge === "z0") boxW(c, xa, xb, yt - 0.6, yt + 0.4, za - 0.8, za + 2.5, nose); else if (edge === "z1") boxW(c, xa, xb, yt - 0.6, yt + 0.4, zb - 2.5, zb + 0.8, nose); else if (edge === "x1") boxW(c, xb - 2.5, xb + 0.8, yt - 0.6, yt + 0.4, za, zb, nose); };
     /* a glass panel standing between two points on the floor plan of the stairs, from ya to yb */
     const pane = (ax, az, bx, bz, ya, yb) => { const len = Math.hypot(bx - ax, bz - az); if (len < 1) return; const ms = new THREE.Mesh(new THREE.BoxGeometry(len, yb - ya, 1.2), glassM); ms.position.set((ax + bx) / 2, (ya + yb) / 2, (az + bz) / 2); ms.rotation.y = -Math.atan2(bz - az, bx - ax); c.add(ms); };
     /* a handrail 34" over the nosings of one side of a flight, with a baluster (or a glass panel) on every tread */
-    const flightRail = (fl, side) => {
-      const nx = side === "left" ? fl.dz : -fl.dz, nz = side === "left" ? -fl.dx : fl.dx, off = sw / 2 - 4, at = t => [fl.sx + fl.dx * t * tr + nx * off, fl.sz + fl.dz * t * tr + nz * off];
-      for (let i = 1; i <= fl.nt; i++) {
-        const k = fl.k0 + i, yt = y0 + k * rise, q = at(i - 0.5);
-        if (glass) { const a = at(i - 1), b = at(i); pane(a[0], a[1], b[0], b[1], yt + 2, yt + 84); } else bar3(c, [q[0], yt, q[1]], [q[0], yt + 86, q[1]], 0.9, railM);
+    /* one side's railing as a single run: up the first flight, around the landing and up the second, with a handrail
+       34" over the nosings (36" along the landing), a newel post at each end and turn, and balusters or glass below */
+    const sideRail = side => {
+      const fls = stairFlights(sp), off = sw / 2 - 4, run = [], lt = y0 + (sp.k1 || 0) * rise;
+      const at = (fl, t) => { const nx = side === "left" ? fl.dz : -fl.dz, nz = side === "left" ? -fl.dx : fl.dx; return [fl.sx + fl.dx * t * tr + nx * off, fl.sz + fl.dz * t * tr + nz * off]; };
+      fls.forEach((fl, fi) => {
+        for (let i = 1; i <= fl.nt; i++) {
+          const yt = y0 + (fl.k0 + i) * rise, q = at(fl, i - 0.5);
+          if (glass) { const a = at(fl, i - 1), b = at(fl, i); pane(a[0], a[1], b[0], b[1], yt + 2, yt + 84); } else bar3(c, [q[0], yt, q[1]], [q[0], yt + 86, q[1]], 0.9, railM);
+        }
+        const a = at(fl, fi ? 0 : 0.5), b = at(fl, fi < fls.length - 1 ? fl.nt : fl.nt - 0.5);
+        run.push([a[0], fi ? lt + 90 : y0 + (fl.k0 + 1) * rise + 86, a[1], fi ? "turn" : "end"], [b[0], fi < fls.length - 1 ? lt + 90 : y0 + (fl.k0 + fl.nt) * rise + 86, b[1], fi < fls.length - 1 ? "turn" : "end"]);
+        if (fi === 0 && fls.length > 1) {
+          /* around the landing: the inside turns at one corner (L) or crosses the well (U); the outside follows the landing's edges */
+          const inside = side === "right", X = sw - 4, I = 4, xr = sw + STAIR_GAP;
+          const corners = sp.st === "lstair" ? (inside ? [[X, X]] : [[I, I]]) : (inside ? [] : [[I, I], [sp.L - I, I]]);
+          corners.forEach(q => run.push([q[0], lt + 90, q[1], "turn"]));
+        }
+      });
+      /* balusters or glass along the level parts (over the landing), and the handrail with its posts */
+      for (let i = 0; i < run.length - 1; i++) {
+        const p0 = run[i], p1 = run[i + 1];
+        bar3(c, [p0[0], p0[1], p0[2]], [p1[0], p1[1], p1[2]], 2.2, railM);
+        if (Math.abs(p0[1] - p1[1]) < 1 && p0[1] > lt + 80) {
+          const len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]);
+          if (glass) pane(p0[0], p0[2], p1[0], p1[2], lt + 2, lt + 88);
+          else for (let k = 1, nb = Math.max(1, Math.round(len / 12)); k < nb; k++) { const t = k / nb; bar3(c, [p0[0] + (p1[0] - p0[0]) * t, lt, p0[2] + (p1[2] - p0[2]) * t], [p0[0] + (p1[0] - p0[0]) * t, lt + 90, p0[2] + (p1[2] - p0[2]) * t], 0.9, railM); }
+        }
       }
-      const a = at(0.5), b = at(fl.nt - 0.5), ya = y0 + (fl.k0 + 1) * rise + 86, yb = y0 + (fl.k0 + fl.nt) * rise + 86;
-      bar3(c, [a[0], ya, a[1]], [b[0], yb, b[1]], 2.2, railM);
-      bar3(c, [a[0], ya - 90, a[1]], [a[0], ya + 3, a[1]], 2.6, railM); bar3(c, [b[0], yb - 90, b[1]], [b[0], yb + 3, b[1]], 2.6, railM);
+      run.forEach((q, i) => { if (q[3] === "end" || (q[3] === "turn" && (i === 0 || Math.hypot(q[0] - run[i - 1][0], q[2] - run[i - 1][2]) > 1))) { const base = q[3] === "turn" ? lt : q[1] - 90; bar3(c, [q[0], base, q[2]], [q[0], q[1] + 3, q[2]], 2.8, railM); } });
     };
     if (sp.st === "spiral") {
       const R0 = sw / 2, cx = R0, cz = R0, da = STAIR_TURN * Math.PI / 180, a0 = Math.PI / 2, railed = sides.left || sides.right;
@@ -4945,7 +4967,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       else {
         const k1 = sp.k1, k2 = sp.k2, ra = sp.r1, rb = sp.r2, lt = y0 + k1 * rise;
         for (let i = 1; i < k1; i++) step(0, sw, sw + ra - i * tr, sw + ra - (i - 1) * tr, i, "z0");
-        boxW(c, 0, sp.st === "ustair" ? sp.L : sw, y0, lt, 0, sw, m);
+        /* the landing: a slab held up by the flights and by a post at each free outside corner */
+        const LX = sp.st === "ustair" ? sp.L : sw; boxW(c, 0, LX, lt - SLAB - 4, lt, 0, sw, m);
+        (sp.st === "ustair" ? [[0, 0], [LX - 12, 0]] : [[0, 0]]).forEach(q => boxW(c, q[0], q[0] + 12, y0, lt - SLAB - 4, q[1], q[1] + 12, m));
         if (sp.st === "lstair") for (let j = 1; j < k2; j++) step(sw + (j - 1) * tr, sw + j * tr, 0, sw, k1 + j, "x1");
         else {
           const xr = sw + STAIR_GAP;
@@ -4954,7 +4978,14 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
           if (!sides.right) boxW(c, sw, xr, y0, Math.min(y1, lt + 92), sw, sw + Math.max(ra, rb), wallMat);
         }
       }
-      stairFlights(sp).forEach(fl => { if (sides.left) flightRail(fl, "left"); if (sides.right) flightRail(fl, "right"); });
+      stairFlights(sp).forEach(fl => {
+        const run = fl.nt * tr, up = fl.nt * rise, len = Math.hypot(run, up); if (len < 1) return;
+        const sv = new THREE.Vector3(fl.dx * run, up, fl.dz * run).normalize(); let wv = new THREE.Vector3(fl.dz, 0, -fl.dx), nv = new THREE.Vector3().crossVectors(sv, wv);
+        if (nv.y < 0) { nv.negate(); wv.negate(); }
+        const ms = new THREE.Mesh(new THREE.BoxGeometry(sw, SLAB, len), m), mid = new THREE.Vector3(fl.sx + fl.dx * run / 2, y0 + fl.k0 * rise + up / 2, fl.sz + fl.dz * run / 2).addScaledVector(nv, -SLAB / 2);
+        ms.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(wv, nv, sv)); ms.position.copy(mid); ms.castShadow = ms.receiveShadow = true; c.add(ms);
+      });
+      if (sides.left) sideRail("left"); if (sides.right) sideRail("right");
     }
     /* the guard around the opening upstairs, leaving the side the stairs arrive on open */
     if (!above || p.rg === false) return;
