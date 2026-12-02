@@ -408,7 +408,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   <p class="lede">Every part snaps to real sizes, so the facade you draw is a measured drawing. Sizes are in feet and inches (metres are in the menu).</p>
   <ol class="help">
     <li><b>The plan is the house.</b> Rooms in the floor plan set where the walls stand, and their windows and doors are the house's openings. The front view and 3D are built from the plan, so a change in any view shows in the others. Make a room open (a porch, marquesina, terrace or balcony) by tapping it twice in Plan. Tap the house's walls or roof on the front to change their finish, the number of floors or the roof style.</li>
-    <li><b>Floors and stairs.</b> In Plan, Floor 1 2 + at the top picks the floor you're drawing. Tap + to start a floor above: the floor below shows faintly so rooms line up, and you can draw its rooms or start with a room over each room below. Put stairs on the lower floor with the Stairs tool; they show on the floor above as the way down, and climb between the floors in 3D.</li>
+    <li><b>Floors and stairs.</b> In Plan, Floor 1 2 + at the top picks the floor you're drawing. Tap + to start a floor above: the floor below shows faintly so rooms line up, and you can draw its rooms or start with a room over each room below. Put stairs on the lower floor with the Stairs tool: straight, L or U with a landing, or spiral. They climb the wall height, so their steps and length refit when you change it; tap them to pick the tread depth, the tallest step, where the landing goes and which way they turn. They show on the floor above as the way down, and in 3D they climb through an opening with a rail around it.</li>
     <li><b>Merge rooms and take out walls.</b> Turn on Multi, tap two or more rooms that touch, then tap Merge. If there's more than one wall between them, tap the walls to keep or take out, then Merge: they become one room, like a hallway or a great room. To take out a single wall and keep both rooms' names, tap the wall between them in Plan, then Take out this wall. Split, or Put the wall back, undoes it.</li>
     <li><b>Rooms of any shape.</b> With Room, turn on Any shape and tap each corner of the room: an L, a T or any outline with square corners. Tap the first corner to close it. Each side shows its length as you go.</li>
     <li><b>Build in 3D.</b> Drag to turn the house and pinch to zoom. Tap a wall, then Add a window or Add a door, or pick Window or Door below and tap a wall. Tap a window or door to slide it, resize it, change its style or delete it, and tap the roof to change its style.</li>
@@ -480,13 +480,13 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     pwall: { name: "Wall", kind: "line", layer: "structure", mode: "plan", color: "#2a2a28" },
     pdoor: { name: "Door", kind: "rect", layer: "openings", mode: "plan", rot: true, w: 91.4, h: 91.4, color: "#2a2a28", style: "swing", styles: ["swing", "pair", "sliding"] },
     pwindow: { name: "Window", kind: "rect", layer: "openings", mode: "plan", rot: true, w: 121.9, h: 15.2, color: "#5d7b91" },
-    stairs: { name: "Stairs", kind: "rect", layer: "structure", mode: "plan", rot: true, w: 100, h: 300, color: "#e4dfd5", style: "straight", styles: ["straight", "spiral"] },
+    stairs: { name: "Stairs", kind: "rect", layer: "structure", mode: "plan", rot: true, w: 100, h: 300, color: "#e4dfd5", style: "straight", styles: ["straight", "lstair", "ustair", "spiral"] },
     furn: { name: "Furniture", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 210, h: 90, color: "#d6cfc3", style: "sofa", styles: ["sofa", "sectional", "armchair", "chair", "coffee", "sidetbl", "table", "rtable", "bench", "bed", "nightstand", "dresser", "wardrobe", "bookcase", "china", "desk", "tv", "tvwall", "rug", "lounger", "grill", "recliner", "chaise", "ottoman", "stool", "bunk", "crib", "piano", "grand", "fan", "chand", "car", "suv", "pickup", "person"] },
     fixture: { name: "Fixture", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 40, h: 70, color: "#f7f6f2", style: "toilet", styles: ["toilet", "sink", "dsink", "bath", "fsbath", "shower", "stove", "fridge", "counter", "dishwasher", "washer", "dryer", "wheater", "bidet", "cbath"] },
     cabinet: { name: "Cabinet", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 91.4, h: 61, color: "#ebe7df", style: "base", styles: ["base", "drawers", "sinkbase", "sinkdw", "dsinkbase", "dsinkdw", "dwbase", "upper", "tall", "island", "vanity", "shelf", "corner", "hood", "oven", "wine"] },
     closet: { name: "Closet", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 61, color: "#e3d6c2", style: "rod", styles: ["rod", "dblrod", "cshelf", "shoes", "cdrawer", "cisland", "hamper"] },
     pplant: { name: "Plant", kind: "rect", layer: "details", mode: "plan", bare: true, w: 60, h: 60, color: "#7d8f6e", style: "pot", styles: ["pot", "fern", "monstera", "snake", "fiddle", "succulent", "areca", "orchid", "shrub", "hedge", "fbed", "grass", "hibiscus", "bougain", "croton", "banana", "bamboo", "cactus", "planter", "palm", "tree", "flamboyan"] },
-    column: { name: "Column", kind: "rect", layer: "structure", mode: "plan", bare: true, w: 20.3, h: 20.3, color: "#f1eee8", style: "square", styles: ["square", "round", "tapered", "classic", "steel", "brick"] },
+    column: { name: "Column", kind: "rect", layer: "structure", mode: "plan", bare: true, w: 20.3, h: 20.3, color: "#f1eee8", style: "square", styles: ["square", "rect", "round", "tapered", "classic", "steel", "brick"] },
     pave: { name: "Paving", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 121.9, color: "#cfcac0", style: "concrete", styles: ["concrete", "pavers", "brick", "flagstone", "stepping", "gravel", "deck", "ptile", "asphalt", "lawn", "mulch", "pool"] },
     label: { name: "Label", kind: "label", layer: "details", mode: "both", w: 200, h: 30, color: "#2a2a28" },
     line: { name: "Line", kind: "line", layer: "sketch", mode: "both", color: "#2a2a28" },
@@ -501,17 +501,17 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     window: { round: [80, 80], arched: [100, 170], jalousie: [120, 120], louver: [110, 150], frosted: [61, 61] },
     roof: { flat: [840, 25], parapet: [840, 60] },
     pdoor: { swing: [91.4, 91.4], pair: [152.4, 76.2], sliding: [182.9, 15.2] },
-    stairs: { straight: [91.4, 304.8], spiral: [152.4, 152.4] },
+    stairs: { straight: [91.4, 330.2], lstair: [243.8, 243.8], ustair: [193, 243.8], spiral: [152.4, 152.4] },
     furn: { sofa: [213.4, 91.4], sectional: [274.3, 182.9], armchair: [86.4, 86.4], chair: [45.7, 50.8], coffee: [121.9, 61], sidetbl: [50.8, 50.8], table: [198.1, 162.6], rtable: [167.6, 167.6], bench: [121.9, 40.6], bed: [152.4, 203.2], nightstand: [55.9, 45.7], dresser: [152.4, 50.8], wardrobe: [121.9, 61], bookcase: [91.4, 33], desk: [137.2, 71.1], tv: [182.9, 45.7], rug: [243.8, 167.6], lounger: [71.1, 198.1], grill: [137.2, 61] , recliner: [91.4, 96.5], chaise: [76.2, 165.1], ottoman: [76.2, 61], stool: [40.6, 40.6], bunk: [99.1, 203.2], crib: [76.2, 137.2], piano: [149.9, 61], grand: [149.9, 182.9], fan: [132, 132], car: [182.9, 457.2], suv: [198.1, 487.7], pickup: [203.2, 584.2], person: [55.9, 30.5] },
     fixture: { toilet: [45.7, 71.1], sink: [61, 45.7], dsink: [91.4, 55.9], bath: [152.4, 76.2], fsbath: [167.6, 81.3], shower: [91.4, 91.4], stove: [76.2, 66], fridge: [91.4, 76.2], counter: [243.8, 63.5], dishwasher: [61, 61], washer: [68.6, 76.2], dryer: [68.6, 76.2], wheater: [61, 61], bidet: [38.1, 58.4], cbath: [152.4, 152.4] },
     cabinet: { base: [91.4, 61], drawers: [45.7, 61], sinkbase: [91.4, 61], sinkdw: [152.4, 61], dsinkbase: [121.9, 61], dsinkdw: [182.9, 61], dwbase: [121.9, 61], upper: [91.4, 33], tall: [61, 61], island: [182.9, 106.7], vanity: [121.9, 55.9], shelf: [91.4, 25.4], corner: [91.4, 91.4], hood: [76.2, 50.8], oven: [76.2, 61], wine: [61, 61] },
     closet: { rod: [121.9, 61], dblrod: [121.9, 61], cshelf: [91.4, 40.6], shoes: [91.4, 35.6], cdrawer: [76.2, 50.8], cisland: [121.9, 76.2], hamper: [45.7, 40.6] },
     pplant: { pot: [61, 61], fern: [76.2, 76.2], monstera: [91.4, 91.4], snake: [40.6, 40.6], fiddle: [76.2, 76.2], succulent: [30.5, 30.5], areca: [91.4, 91.4], orchid: [35.6, 35.6], shrub: [91.4, 91.4], hedge: [243.8, 76.2], fbed: [182.9, 76.2], grass: [76.2, 76.2], hibiscus: [121.9, 121.9], bougain: [152.4, 152.4], croton: [76.2, 76.2], banana: [213.4, 213.4], bamboo: [121.9, 121.9], cactus: [61, 61], planter: [121.9, 45.7], palm: [365.8, 365.8], tree: [304.8, 304.8], flamboyan: [609.6, 609.6] },
-    column: { square: [20.3, 20.3], round: [25.4, 25.4], tapered: [30.5, 30.5], classic: [30.5, 30.5], steel: [10.2, 10.2], brick: [40.6, 40.6] },
+    column: { square: [20.3, 20.3], rect: [20.3, 40.6], round: [25.4, 25.4], tapered: [30.5, 30.5], classic: [30.5, 30.5], steel: [10.2, 10.2], brick: [40.6, 40.6] },
     pave: { concrete: [121.9, 365.8], pavers: [243.8, 243.8], brick: [121.9, 304.8], flagstone: [243.8, 243.8], stepping: [61, 304.8], gravel: [304.8, 182.9], deck: [365.8, 304.8], ptile: [304.8, 304.8], asphalt: [304.8, 609.6], lawn: [365.8, 365.8], mulch: [243.8, 91.4], pool: [487.7, 243.8] }
   };
   const NAMES = {
-    square: "Square", classic: "Classical", steel: "Steel post",
+    square: "Square", rect: "Rectangular", classic: "Classical", steel: "Steel post",
     recliner: "Recliner", chaise: "Chaise longue", ottoman: "Ottoman", stool: "Bar stool", bunk: "Bunk bed", crib: "Crib", piano: "Upright piano", grand: "Grand piano", fan: "Ceiling fan", car: "Car", suv: "SUV", pickup: "Pickup truck", person: "Person",
     corner: "Corner cabinet", hood: "Range hood", oven: "Wall oven", wine: "Wine fridge", bidet: "Bidet", cbath: "Corner tub",
     gable: "Gable", side: "Side gable", parapet: "Flat with parapet", hip: "Hip", flat: "Flat", shed: "Shed", mansard: "Mansard", gambrel: "Gambrel",
@@ -520,7 +520,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     band: "Band", cornice: "Cornice", column: "Column", pilaster: "Pilaster", quoins: "Quoins", frame: "Surround", post: "Post", tapered: "Tapered column", railing: "Railing", reja: "Reja grille",
     shrub: "Shrub", tree: "Tree", palm: "Palm", tank: "Water tank", solar: "Solar water heater", ac: "Mini-split AC", hedge: "Hedge", flowers: "Flower box", ivy: "Ivy",
     steps: "Steps", stoop: "Stoop",
-    swing: "Swing", pair: "Double", sliding: "Sliding", straight: "Straight", spiral: "Spiral",
+    swing: "Swing", pair: "Double", sliding: "Sliding", straight: "Straight", lstair: "L-shaped", ustair: "U-shaped", spiral: "Spiral",
     sofa: "Sofa", armchair: "Armchair", bed: "Bed", table: "Dining table", desk: "Desk", wardrobe: "Wardrobe", rug: "Rug", tv: "TV console", tvwall: "Wall TV", china: "China cabinet", chand: "Chandelier",
     toilet: "Toilet", sink: "Sink", bath: "Bathtub", shower: "Shower", stove: "Stove", fridge: "Fridge", counter: "Counter", dishwasher: "Dishwasher", washer: "Washer", dryer: "Dryer", pot: "Potted plant",
     sectional: "Sectional", chair: "Chair", coffee: "Coffee table", sidetbl: "Side table", rtable: "Round table", bench: "Bench", nightstand: "Nightstand", dresser: "Dresser", bookcase: "Bookcase", lounger: "Lounge chair", grill: "Grill",
@@ -602,6 +602,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if ((mode === "plan" || T.mode === "plan") && (q.fl === 1 || q.fl === 2)) p.fl = q.fl;
     if (q.t === "room") { if (q.st === 2 || q.st === 3) p.st = q.st; if (typeof q.op === "boolean") p.op = q.op; if (q.one === true && p.g) p.one = true; if (Array.isArray(q.nw)) { const nw = q.nw.filter(v => Number.isInteger(v) && v > 0).slice(0, 40); if (nw.length) p.nw = nw; }
       if (q.wt && typeof q.wt === "object" && !Array.isArray(q.wt)) { const wt = {}; Object.keys(q.wt).slice(0, 60).forEach(k => { const v = num(q.wt[k]); if (v != null && (SIDES.indexOf(k) >= 0 || /^[1-9]\d{0,6}$/.test(k))) wt[k] = clamp(r1(v), 5, 61); }); if (Object.keys(wt).length) p.wt = wt; } }
+    if (q.t === "stairs") {
+      if (num(q.tr) != null) p.tr = clamp(num(q.tr), 20.3, 35.6); if (num(q.sw) != null) p.sw = clamp(num(q.sw), 61, 182.9); if (num(q.sd) != null) p.sd = clamp(num(q.sd), 121.9, 243.8);
+      if (STAIR_MR.indexOf(q.mr) >= 0) p.mr = q.mr; if (Number.isInteger(q.nb) && q.nb >= 2 && q.nb <= 38) p.nb = q.nb;
+    }
     if (q.t === "column") { if (Number.isInteger(q.own) && q.own > 0) p.own = q.own; if (q.mv === true) p.mv = true; }
     if (q.t === "room" && typeof q.csig === "string" && q.csig.length < 4000) p.csig = q.csig;
     if (q.t === "room" && typeof q.cset === "string" && q.cset.length < 8000) p.cset = q.cset;
@@ -628,7 +632,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (typeof o.style === "string" && Object.prototype.hasOwnProperty.call(STYLES, o.style)) d.style = o.style;
     if (o.layers && typeof o.layers === "object") LAYER_IDS.forEach(id => { const l = o.layers[id]; if (l && typeof l === "object") d.layers[id] = { hide: l.hide === true, lock: l.lock === true }; });
     if (o.v2 === true) { d.v2 = true; d.bld = cleanBld(o.bld); d.lx = 0; } else convertDesign(d);
-    explodeStories(d); syncColumns(d); regenFront(d);
+    explodeStories(d); syncColumns(d); fitStairs(d); regenFront(d);
     return d;
   }
   let firstRun = false;
@@ -1257,17 +1261,91 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const t = Math.max(Dp, (o.wt || 0) + 1), y = (Dp - t) / 2;
     return R(0, y, L, t, PAPER) + R(0, y, L, t, "none", stk(INK, 1.5)) + `<path d="M0 ${f(Dp / 2)}H${f(L)}" stroke="${p.color}" stroke-width="2.5"/>` + (t > 20 ? `<path d="M0 ${f(Dp / 2 - t * 0.22)}H${f(L)}M0 ${f(Dp / 2 + t * 0.22)}H${f(L)}" stroke="${INK}" stroke-width=".8"/>` : "") + R(0, y, 3, t, INK) + R(L - 3, y, 3, t, INK);
   }
+  /* ---------- stairs ----------
+     Stairs climb one floor, the wall height. The number of steps comes from that height and the tallest step allowed,
+     and the run from the steps and the tread depth, so stairs refit themselves whenever the walls change (fitStairs).
+     Each kind is laid out in its own frame (across L, down Dp, like the plan symbol), climbing toward the top:
+     straight: one flight up the page. L-shaped: up the left side to a square landing at the top left, then right.
+     U-shaped: up the left side to a landing across the top, then back down the right side. Spiral: a round stair. */
+  const STAIR_GAP = 10.2, STAIR_TR = [22.9, 25.4, 27.9, 30.5], STAIR_MR = [17.8, 19.1, 19.7], STAIR_TURN = 30;
+  function stairSpec(p, B) {
+    B = B || bldOf(D);
+    const H = B.fh, mr = p.mr || 19.7, n = clamp(Math.ceil(H / mr - 0.01), 4, 40), rise = H / n, tr = p.tr || 25.4, st = p.style;
+    if (st === "spiral") { const d = p.sd || 152.4; return { st, n, rise, tr, H, sw: d, L: d, Dp: d }; }
+    const sw = p.sw || 91.4;
+    if (st !== "lstair" && st !== "ustair") return { st: "straight", n, rise, tr, H, sw, k1: n, k2: 0, r1: (n - 1) * tr, r2: 0, L: sw, Dp: (n - 1) * tr };
+    const k1 = p.nb ? clamp(p.nb, 2, n - 2) : Math.ceil(n / 2), k2 = n - k1, ra = (k1 - 1) * tr, rb = (k2 - 1) * tr;
+    if (st === "lstair") return { st, n, rise, tr, H, sw, k1, k2, r1: ra, r2: rb, L: sw + rb, Dp: sw + ra };
+    return { st, n, rise, tr, H, sw, k1, k2, r1: ra, r2: rb, L: 2 * sw + STAIR_GAP, Dp: sw + Math.max(ra, rb) };
+  }
+  /* where the stairs stay put when they refit: the top of a straight flight, the landing corner, a spiral's center */
+  const stairAnchor = p => p.style === "spiral" ? [0.5, 0.5] : p.style === "lstair" || p.style === "ustair" ? [0, 0] : [0.5, 0];
+  /* a point in the stairs' own frame, in plan drawing coordinates (y down), the way the plan symbol is turned and mirrored */
+  function stairPt(p, lx, ly) {
+    const r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h, th = (r * 90 + (p.ang || 0)) * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
+    let ux = lx - L / 2; const uy = ly - Dp / 2; if (p.fx) ux = -ux;
+    return { x: p.x + p.w / 2 + ux * c - uy * s, y: -(p.y + p.h / 2) + ux * s + uy * c };
+  }
+  /* a rectangle in the stairs' frame as a plan rectangle (its bounding box when turned at an angle) */
+  function stairRect(p, x0, y0, x1, y1) {
+    const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(q => stairPt(p, q[0], q[1])), xs = c.map(q => q.x), ys = c.map(q => -q.y);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  }
+  function fitStair(p, B) {
+    const sp = stairSpec(p, B), r = p.rot || 0, L0 = r % 2 ? p.h : p.w, D0 = r % 2 ? p.w : p.h, L = r1(sp.L), Dp = r1(sp.Dp);
+    if (Math.abs(L - L0) < 0.15 && Math.abs(Dp - D0) < 0.15) return false;
+    const an = stairAnchor(p), a0 = stairPt(p, an[0] * L0, an[1] * D0);
+    if (r % 2) { p.w = Dp; p.h = L; } else { p.w = L; p.h = Dp; }
+    const a1 = stairPt(p, an[0] * L, an[1] * Dp);
+    p.x = r1(p.x + a0.x - a1.x); p.y = r1(p.y - (a0.y - a1.y));
+    return true;
+  }
+  function fitStairs(d) { if (!d || !d.plan || !d.v2) return; const B = bldOf(d); d.plan.forEach(p => { if (p.t === "stairs") fitStair(p, B); }); }
+  /* Resizing stairs by hand (handles or a drawn box) sets their width or tread depth; the steps still come from the wall height. */
+  function stairFromBox(p, o) {
+    const sp = o ? stairSpec(o) : null, r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h;
+    const n = stairSpec(p).n, dL = !sp || Math.abs(L - sp.L) > 0.5, dD = !sp || Math.abs(Dp - sp.Dp) > 0.5, TR = v => clamp(r1(v), 20.3, 35.6);
+    if (p.style === "spiral") { if (dL || dD) p.sd = clamp(r1(sp && Math.abs(L - sp.L) < Math.abs(Dp - sp.Dp) ? Dp : L), 121.9, 243.8); return; }
+    const S = stairSpec(p);
+    if (p.style === "lstair") { if (!o) return; if (dD) p.tr = TR((Dp - S.sw) / Math.max(1, S.k1 - 1)); else if (dL) p.tr = TR((L - S.sw) / Math.max(1, S.k2 - 1)); return; }
+    if (p.style === "ustair") { if (dL) p.sw = clamp(r1((L - STAIR_GAP) / 2), 61, 182.9); if (o && dD) p.tr = TR((Dp - stairSpec(p).sw) / Math.max(1, S.k1 - 1, S.k2 - 1)); return; }
+    if (dL) p.sw = clamp(r1(L), 61, 182.9);
+    if (o && dD) p.tr = TR(Dp / (n - 1));
+  }
+  /* a step height for people: inches to the eighth, or cm */
+  function riseText(cm) {
+    if (S().units !== "ft") return (cm).toFixed(1) + " cm";
+    const e = Math.round(cm / 2.54 * 8), w = Math.floor(e / 8), fr = e % 8, FR = ["", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"];
+    return w + FR[fr] + "″";
+  }
   function stairsSVG(p, o, L, Dp) {
-    const c = p.color, e = INK;
-    if (p.style === "spiral") {
-      const r = Math.min(L, Dp) / 2, cx = L / 2, cy = Dp / 2; let d = "";
-      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; d += `M${f(cx + Math.cos(a) * r * 0.2)} ${f(cy + Math.sin(a) * r * 0.2)}L${f(cx + Math.cos(a) * r)} ${f(cy + Math.sin(a) * r)}`; }
-      return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${c}" stroke="${e}" stroke-width="1.5"/><path d="${d}" stroke="${e}" stroke-width="1"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.2)}" fill="${shade(c, -0.2)}" stroke="${e}" stroke-width="1"/>`;
+    const c = p.color, e = INK, sp = stairSpec(p), sx = L / sp.L, sy = Dp / sp.Dp, X = v => f(v * sx), Y = v => f(v * sy);
+    const head = (x, y, dx, dy) => { const a = Math.min(9, Math.min(L, Dp) * 0.12), b = a * 0.7; return `M${f(x - dx * a * 1.4 - dy * b)} ${f(y - dy * a * 1.4 + dx * b)}L${f(x)} ${f(y)}L${f(x - dx * a * 1.4 + dy * b)} ${f(y - dy * a * 1.4 - dx * b)}`; };
+    const arrow = (pts, dx, dy) => `<path d="M${pts.map(q => f(q[0]) + " " + f(q[1])).join("L")}${head(pts[pts.length - 1][0], pts[pts.length - 1][1], dx, dy)}" fill="none" stroke="${e}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f(pts[0][0])}" cy="${f(pts[0][1])}" r="2.6" fill="${e}"/>`;
+    if (sp.st === "spiral") {
+      const r = Math.min(L, Dp) / 2, cx = L / 2, cy = Dp / 2, t = (sp.n - 1), da = STAIR_TURN * Math.PI / 180, a0 = Math.PI / 2; let d = "";
+      for (let i = 0; i <= Math.min(t, 12); i++) { const a = a0 + i * da; d += `M${f(cx + Math.cos(a) * r * 0.12)} ${f(cy + Math.sin(a) * r * 0.12)}L${f(cx + Math.cos(a) * r)} ${f(cy + Math.sin(a) * r)}`; }
+      const sweep = Math.min(t * da, Math.PI * 1.85), ra = r * 0.62, ae = a0 + sweep, pts = [];
+      for (let k = 0; k <= 24; k++) { const a = a0 + sweep * k / 24; pts.push([cx + Math.cos(a) * ra, cy + Math.sin(a) * ra]); }
+      return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${c}" stroke="${e}" stroke-width="1.5"/><path d="${d}" stroke="${e}" stroke-width=".9"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.12)}" fill="${shade(c, -0.25)}" stroke="${e}" stroke-width="1"/>` + arrow(pts, -Math.sin(ae), Math.cos(ae));
     }
-    let d = ""; const n = Math.max(2, Math.round(Dp / 28));
-    for (let i = 1; i < n; i++) d += `M0 ${f(Dp * i / n)}H${f(L)}`;
-    const ah = Math.min(10, L * 0.15);
-    return R(0, 0, L, Dp, c, stk(e, 1.5)) + `<path d="${d}" stroke="${e}" stroke-width="1"/><path d="M${f(L / 2)} ${f(Dp - 8)}V${f(8)}M${f(L / 2 - ah)} ${f(8 + ah * 1.4)}L${f(L / 2)} 8L${f(L / 2 + ah)} ${f(8 + ah * 1.4)}" fill="none" stroke="${e}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const sw = sp.sw, tr = sp.tr, st = stk(e, 1.5); let s = "", d = "";
+    if (sp.st === "straight") {
+      s = R(0, 0, L, Dp, c, st);
+      for (let i = 1; i < sp.n - 1; i++) d += `M0 ${Y(sp.Dp - i * tr)}H${f(L)}`;
+      return s + `<path d="${d}" stroke="${e}" stroke-width=".9"/>` + arrow([[L / 2, Dp - Math.min(10, Dp * 0.05)], [L / 2, Math.min(8, Dp * 0.05)]], 0, -1);
+    }
+    if (sp.st === "lstair") {
+      s = `<path d="M0 0H${X(sp.L)}V${Y(sw)}H${X(sw)}V${Y(sp.Dp)}H0Z" fill="${c}" ${st}/>`;
+      for (let j = 0; j < sp.k1 - 1; j++) d += `M0 ${Y(sw + j * tr)}H${X(sw)}`;
+      for (let j = 0; j < sp.k2 - 1; j++) d += `M${X(sw + j * tr)} 0V${Y(sw)}`;
+      return s + `<path d="${d}" stroke="${e}" stroke-width=".9"/>` + arrow([[sw / 2 * sx, Dp - 8], [sw / 2 * sx, sw / 2 * sy], [L - 7, sw / 2 * sy]], 1, 0);
+    }
+    const xr = sw + STAIR_GAP;
+    s = R(0, 0, L, sw * sy, c, st) + R(0, sw * sy, sw * sx, sp.r1 * sy, c, st) + R(xr * sx, sw * sy, sw * sx, sp.r2 * sy, c, st) + R(sw * sx, sw * sy, STAIR_GAP * sx, Math.max(sp.r1, sp.r2) * sy, shade(c, -0.3), stk(e, 1));
+    for (let j = 1; j < sp.k1 - 1; j++) d += `M0 ${Y(sw + j * tr)}H${X(sw)}`;
+    for (let j = 1; j < sp.k2 - 1; j++) d += `M${X(xr)} ${Y(sw + j * tr)}H${f(L)}`;
+    return s + `<path d="${d}" stroke="${e}" stroke-width=".9"/>` + arrow([[sw / 2 * sx, (sw + sp.r1) * sy - 7], [sw / 2 * sx, sw / 2 * sy], [(xr + sw / 2) * sx, sw / 2 * sy], [(xr + sw / 2) * sx, (sw + sp.r2) * sy - 7]], 0, 1);
   }
   /* Furniture, fixtures, cabinets and closet fittings in plan: drawn in their own frame (length L across, depth Dp down,
      the back edge at the top, against the wall), in quiet drafting tones with a little shading so they read at a glance. */
@@ -3544,8 +3622,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       else if (grp === "color" && hexOk(v)) R.color = v.toLowerCase();
       else if (grp === "cstyle" && TYPES.column.styles.indexOf(v) >= 0) D.plan.forEach(p => {
         if (p.t !== "column") return;
-        const was = (SIZES.column[p.style] || [p.w])[0], sz = SIZES.column[v][0], cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-        if (Math.abs(p.w - was) < 1 && Math.abs(p.h - was) < 1) { p.w = sz; p.h = sz; p.x = r1(cx - sz / 2); p.y = r1(cy - sz / 2); }
+        const was = SIZES.column[p.style] || [p.w, p.h], sz = SIZES.column[v], cx = p.x + p.w / 2, cy = p.y + p.h / 2, turned = Math.abs(p.w - was[1]) < 1 && Math.abs(p.h - was[0]) < 1;
+        if ((Math.abs(p.w - was[0]) < 1 && Math.abs(p.h - was[1]) < 1) || turned) { p.w = sz[turned ? 1 : 0]; p.h = sz[turned ? 0 : 1]; p.x = r1(cx - p.w / 2); p.y = r1(cy - p.h / 2); }
         if (COL_COLOR[v]) p.color = COL_COLOR[v]; else if (COL_COLOR[p.style] === p.color || p.style === "steel" || p.style === "brick") p.color = TYPES.column.color;
         p.style = v;
       });
@@ -3569,7 +3647,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   function changed() {
     D.at = Date.now();
     const sp = selPart(); if (sp && sp.t === "room") matesOf(sp, D.plan).forEach(q => { q.text = sp.text; q.tex = sp.tex; q.color = sp.color; if (typeof sp.op === "boolean") q.op = sp.op; else delete q.op; });
-    if (D.v2) { try { syncColumns(D); seatItems(D); } catch (e) { } syncModel(); } else syncLinks();
+    if (D.v2) { try { syncColumns(D); fitStairs(D); seatItems(D); } catch (e) { } syncModel(); } else syncLinks();
     if (multi.length) { multi = multi.filter(id => D.parts.some(p => p.id === id)); if (multi.length < 2) multi = []; }
     if (sel != null && !selPart()) sel = multi.length ? multi[0] : null;
     save(); render();
@@ -4042,13 +4120,14 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if ((a.k === "move" || a.k === "handle") && selList().length === 1) drop = settle(selPart());
     if (a.k === "move" || a.k === "handle") selList().forEach(q => { if (q.t === "column" && q.own != null) q.mv = true; });
     if (a.k === "handle" && selPart() && ITEM_T[selPart().t]) seatItems(D, [selPart()], true);
+    if (a.k === "handle" && selPart() && selPart().t === "stairs") stairFromBox(selPart(), a.orig);
     if (a.k === "move" && selList().length === 1 && isFan(selPart()) && a.orig) { const q = selPart(), o = a.orig; if (fanRoom(q, q.x + q.w / 2, q.y + q.h / 2) !== fanRoom(o, o.x + o.w / 2, o.y + o.h / 2)) centerFan(q); }
     if (a.k === "draw" || a.k === "line" || a.k === "pen") {
       const p = preview; preview = null;
       if (p) {
         if (a.k === "pen") p.pts = simplify(p.pts);
         if (a.k === "line" && Math.hypot(p.x2 - p.x1, p.y2 - p.y1) < 1) { renderArt(); renderUI(); return; }
-        p.id = D.next++; D.parts.push(p); selectPart(p); sess.moves++;
+        p.id = D.next++; D.parts.push(p); selectPart(p); sess.moves++; if (p.t === "stairs") stairFromBox(p, null);
         unhideFor(p); remember(p); drop = settle(p); linkNew(p); abutRoom(p); centerFan(p);
         SFX.place();
         if (p.t === "label") { pushUndo(a.before); changed(); openProps(true); return; }
@@ -4210,9 +4289,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       if (r.csig === sig) return;
       r.csig = sig;
       if (r.cman) { d.plan = d.plan.filter(p => p.t !== "column" || p.own !== r.id || (p.x + p.w > r.x - 30 && p.x < r.x + r.w + 30 && p.y + p.h > r.y - 30 && p.y < r.y + r.h + 30)); return; }
-      const mine = d.plan.filter(p => p.t === "column" && p.own === r.id), proto = mine[0] || { style: "square", color: TYPES.column.color }, sz = (SIZES.column[proto.style] || [20.3])[0];
+      const mine = d.plan.filter(p => p.t === "column" && p.own === r.id), proto = mine[0] || { style: "square", color: TYPES.column.color }, cs = SIZES.column[proto.style] || [20.3, 20.3], sz = Math.max(cs[0], cs[1]);
       d.plan = d.plan.filter(p => mine.indexOf(p) < 0);
-      colSpots(r, ground, sz).forEach(([x, y]) => d.plan.push({ id: d.next++, t: "column", layer: "structure", own: r.id, style: proto.style, color: proto.color, x: r1(x - sz / 2), y: r1(y - sz / 2), w: sz, h: sz }));
+      colSpots(r, ground, sz).forEach(([x, y]) => d.plan.push({ id: d.next++, t: "column", layer: "structure", own: r.id, style: proto.style, color: proto.color, x: r1(x - cs[0] / 2), y: r1(y - cs[1] / 2), w: cs[0], h: cs[1] }));
       r.cset = colPrint(d.plan, r.id);
     });
   }
@@ -4511,7 +4590,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     pwall: "Drag to draw a wall. Ortho keeps it straight.",
     pdoor: "Tap on a wall to place a door. Rotate and Mirror turn its swing. Tap Door again for double and sliding doors.",
     pwindow: "Tap on a wall to place a window. Rotate it for side walls.",
-    stairs: "Tap to place stairs. The arrow points up. Tap Stairs again for a spiral.",
+    stairs: "Tap to place stairs. The arrow points up, and they fit the wall height. Tap Stairs again for L, U or spiral.",
     furn: "Tap to place furniture. Tap Furniture again for beds, tables and more, or open the Library.",
     fixture: "Tap to place a fixture. Tap Fixtures again for kitchen, bath and laundry, or open the Library.",
     pplant: "Tap to place a plant."
@@ -4746,6 +4825,88 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
      floor it stands on. The frame is then turned and mirrored the way the plan symbol is. */
   const PAVE_H = { concrete: 10, pavers: 6, brick: 6, flagstone: 5, stepping: 4, gravel: 3, deck: 40, ptile: 8, asphalt: 4, lawn: 1.5, mulch: 4, pool: 8 };
   const PAVE_TEX = { concrete: "concrete", pavers: "pavers", brick: "pbrick", flagstone: "flag", gravel: "gravel", deck: "deck", ptile: "ptile", asphalt: "asphalt", mulch: "mulch", lawn: "lawn" };
+  /* ---------- stairs in 3D ----------
+     Built in the stairs' own frame (x across, z down the plan symbol), then turned and mirrored like the plan symbol.
+     They climb from this floor to the one above, with a handrail, and a guard rail around the opening upstairs. */
+  function floorAbove(p, rooms) { const lv = lvOf(p), cx = p.x + p.w / 2, cy = p.y + p.h / 2; return rooms.some(r => onLv(r, lv + 1) && cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h); }
+  /* the opening the stairs need in the floor above, as plan rectangles */
+  function stairHoles(p) {
+    const sp = stairSpec(p), sw = sp.sw, r = (a, b, c, d) => stairRect(p, a, b, c, d);
+    if (sp.st === "lstair") return [r(0, 0, sp.L, sw), r(0, sw, sw, sp.Dp)];
+    if (sp.st === "ustair") return [r(0, 0, sp.L, sw), r(0, sw, sw, sw + sp.r1), r(sw, sw, sp.L, sw + sp.r2)];
+    return [r(0, 0, sp.L, sp.Dp)];
+  }
+  /* a box over the plan rectangle x0..x1, y0..y1 with openings left out, cut on a grid so the pieces meet seamlessly */
+  function holedBox(g, x0, x1, py0, py1, y0, y1, holes, mat, tile) {
+    const hs = (holes || []).filter(h => h.x0 < x1 - 0.5 && h.x1 > x0 + 0.5 && h.y0 < py1 - 0.5 && h.y1 > py0 + 0.5);
+    if (!hs.length) { boxW(g, x0, x1, y0, y1, -py1, -py0, mat, tile); return; }
+    const cut = (a, b, k0, k1) => Array.from(new Set([a, b].concat(hs.flatMap(h => [h[k0], h[k1]]).filter(v => v > a && v < b)))).sort((m, n) => m - n);
+    const xs = cut(x0, x1, "x0", "x1"), ys = cut(py0, py1, "y0", "y1");
+    for (let j = 0; j < ys.length - 1; j++) {
+      const cy = (ys[j] + ys[j + 1]) / 2; let run = null;
+      for (let i = 0; i <= xs.length - 1; i++) {
+        const open = i < xs.length - 1 && !hs.some(h => (xs[i] + xs[i + 1]) / 2 > h.x0 && (xs[i] + xs[i + 1]) / 2 < h.x1 && cy > h.y0 && cy < h.y1);
+        if (open && run == null) run = xs[i];
+        if (!open && run != null) { boxW(g, run, xs[i], y0, y1, -ys[j + 1], -ys[j], mat, tile); run = null; }
+      }
+    }
+  }
+  function bar3(g, a, b, r, mat) {
+    const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = v.length(); if (L < 0.5) return;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), mat); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.castShadow = true; g.add(m);
+  }
+  function stairs3(g, p, B, rooms, wallMat) {
+    const sp = stairSpec(p, B), lv = lvOf(p), y0 = B.base + lv * B.fh + (lv ? 4 : 2), y1 = B.base + (lv + 1) * B.fh + 4, rise = (y1 - y0) / sp.n, tr = sp.tr, sw = sp.sw;
+    const m = solid(p.color, 0.75), nose = solid(shade(p.color, -0.12), 0.7), railM = solid("#4a3f36", 0.5, 0.1), above = floorAbove(p, rooms);
+    const r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h;
+    const outer = new THREE.Group(), inner = new THREE.Group(), c = new THREE.Group();
+    outer.position.set(p.x + p.w / 2, 0, -(p.y + p.h / 2)); outer.rotation.y = -(r * 90 + (p.ang || 0)) * Math.PI / 180;
+    inner.scale.x = p.fx ? -1 : 1; c.position.set(-L / 2, 0, -Dp / 2); c.scale.set(L / sp.L, 1, Dp / sp.Dp);
+    outer.userData.stairs = p.id; outer.add(inner); inner.add(c); g.add(outer);
+    /* a solid step: from the floor up to its tread, with a darker nosing strip */
+    const step = (xa, xb, za, zb, k, edge) => { const yt = y0 + k * rise; boxW(c, xa, xb, y0, yt, za, zb, m); if (edge === "z0") boxW(c, xa, xb, yt - 0.6, yt + 0.4, za - 0.8, za + 2.5, nose); else if (edge === "z1") boxW(c, xa, xb, yt - 0.6, yt + 0.4, zb - 2.5, zb + 0.8, nose); else if (edge === "x1") boxW(c, xb - 2.5, xb + 0.8, yt - 0.6, yt + 0.4, za, zb, nose); };
+    /* a handrail 34" over the nosings, with a baluster on every tread */
+    const rail = (pts) => { for (let i = 0; i < pts.length - 1; i++) bar3(c, pts[i], pts[i + 1], 2.2, railM); pts.forEach((q, i) => { if (i === 0 || i === pts.length - 1) bar3(c, [q[0], q[1] - 86 - 4, q[2]], q, 2.6, railM); }); };
+    const bal = (x, z, k) => bar3(c, [x, y0 + k * rise, z], [x, y0 + k * rise + 86, z], 0.9, railM);
+    if (sp.st === "spiral") {
+      const R0 = sw / 2, cx = R0, cz = R0, da = STAIR_TURN * Math.PI / 180, a0 = Math.PI / 2;
+      bar3(c, [cx, y0, cz], [cx, y1 + 90, cz], Math.max(4, R0 * 0.08), solid("#3a3d40", 0.5, 0.4));
+      const railPts = [];
+      for (let i = 1; i < sp.n; i++) {
+        const a = a0 + (i - 1) * da, sh = new THREE.Shape(), rr = R0 - 1;
+        sh.moveTo(0, 0); for (let k = 0; k <= 6; k++) { const t = a + da * 1.08 * k / 6; sh.lineTo(Math.cos(t) * rr, -Math.sin(t) * rr); } sh.lineTo(0, 0);
+        const ms = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 4, bevelEnabled: false }), m); ms.rotation.x = -Math.PI / 2; ms.position.set(cx, y0 + i * rise - 4, cz); ms.castShadow = ms.receiveShadow = true; c.add(ms);
+        const am = a + da / 2, bx = cx + Math.cos(am) * (R0 - 5), bz = cz + Math.sin(am) * (R0 - 5); bar3(c, [bx, y0 + i * rise, bz], [bx, y0 + i * rise + 86, bz], 0.9, railM); railPts.push([bx, y0 + i * rise + 86, bz]);
+      }
+      if (railPts.length > 1) { const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts.map(q => new THREE.Vector3(q[0], q[1], q[2]))), railPts.length * 4, 2.2, 6), railM); tube.castShadow = true; c.add(tube); }
+    } else if (sp.st === "straight") {
+      for (let i = 1; i < sp.n; i++) step(0, sw, sp.Dp - i * tr, sp.Dp - (i - 1) * tr, i, "z0");
+      for (let i = 1; i < sp.n; i++) bal(sw - 4, sp.Dp - (i - 0.5) * tr, i);
+      rail([[sw - 4, y0 + rise + 86, sp.Dp - 0.5 * tr], [sw - 4, y0 + (sp.n - 1) * rise + 86, sp.Dp - (sp.n - 1.5) * tr]]);
+    } else {
+      const k1 = sp.k1, k2 = sp.k2, ra = sp.r1, rb = sp.r2, lt = y0 + k1 * rise;
+      for (let i = 1; i < k1; i++) step(0, sw, sw + ra - i * tr, sw + ra - (i - 1) * tr, i, "z0");
+      boxW(c, 0, sp.st === "ustair" ? sp.L : sw, y0, lt, 0, sw, m);
+      if (sp.st === "lstair") {
+        for (let j = 1; j < k2; j++) step(sw + (j - 1) * tr, sw + j * tr, 0, sw, k1 + j, "x1");
+        for (let i = 1; i < k1; i++) bal(sw - 4, sw + ra - (i - 0.5) * tr, i);
+        for (let j = 1; j < k2; j++) bal(sw + (j - 0.5) * tr, sw - 4, k1 + j);
+        rail([[sw - 4, y0 + rise + 86, sw + ra - 0.5 * tr], [sw - 4, lt + 86, sw - 4], [sw + (k2 - 1.5) * tr, y0 + (k1 + k2 - 1) * rise + 86, sw - 4]]);
+      } else {
+        const xr = sw + STAIR_GAP;
+        for (let j = 1; j < k2; j++) step(xr, sp.L, sw + (j - 1) * tr, sw + j * tr, k1 + j, "z1");
+        boxW(c, sw, xr, y0, Math.min(y1, lt + 92), sw, sw + Math.max(ra, rb), wallMat);
+      }
+    }
+    /* the guard around the opening upstairs, leaving the side the stairs arrive on open */
+    if (!above) return;
+    const gy = y1, gt = y1 + 91, guard = (pts) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), nb = Math.max(1, Math.round(len / 12)); bar3(c, [a[0], gt, a[1]], [b[0], gt, b[1]], 2.4, railM); for (let k = 0; k <= nb; k++) { if (k === nb && i < pts.length - 2) continue; const t = k / nb, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; bar3(c, [x, gy, z], [x, gt, z], k === 0 || k === nb ? 2.4 : 0.9, railM); } } };
+    if (sp.st === "straight") guard([[0, 0], [0, sp.Dp], [sw, sp.Dp], [sw, 0]]);
+    else if (sp.st === "lstair") guard([[sp.L, sw], [sw, sw], [sw, sp.Dp], [0, sp.Dp], [0, 0], [sp.L, 0]]);
+    else if (sp.st === "ustair") guard([[sp.L, sw + sp.r2], [sp.L, 0], [0, 0], [0, sw + sp.r1], [sw, sw + sp.r1], [sw, sw + sp.r2], [sw + STAIR_GAP, sw + sp.r2]].filter((q, i, a) => i === 0 || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 1));
+    else { const a = Math.PI / 2 + (sp.n - 1) * STAIR_TURN * Math.PI / 180, ex = Math.cos(a), ez = Math.sin(a), D = sp.sw, sides = [[[0, 0], [D, 0]], [[D, 0], [D, D]], [[D, D], [0, D]], [[0, D], [0, 0]]], open = Math.abs(ex) > Math.abs(ez) ? (ex > 0 ? 1 : 3) : (ez > 0 ? 2 : 0); for (let i = 1; i < 4; i++) { const sd = sides[(open + i) % 4]; guard(sd); } }
+  }
   async function items3(g, plan, B, rooms, rnd) {
     const mats = {}, M = (c, r, mt) => mats[c + r + mt] || (mats[c + r + mt] = solid(c, r == null ? 0.8 : r, mt || 0));
     const leafM = c => mats["L" + c] || (mats["L" + c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, flatShading: true, side: THREE.DoubleSide }));
@@ -5108,9 +5269,11 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const F = houseFoot(D), PX0 = F.x0, PX1 = F.x1, PY0 = F.y0, PY1 = F.y1;
     /* Floors: each room's finish at floor level, a deck under a raised house, and slabs between stories. */
     TAG3 = null;
-    for (const r of rooms) { const fm = await matFor(r.tex, r.color, { draft: true, rough: 0.7 }), y = B.base + lvOf(r) * B.fh + (lvOf(r) ? 2 : 0); boxW(g, r.x, r.x + r.w, y, y + 2, -(r.y + r.h), -r.y, fm, fm.userData.tile); }
+    /* stairs leave an opening in the floor above them */
+    const holes = [[], [], [], []]; plan.filter(p => p.t === "stairs" && lvOf(p) < 3).forEach(p => { if (floorAbove(p, rooms)) holes[lvOf(p) + 1].push(...stairHoles(p)); });
+    for (const r of rooms) { const fm = await matFor(r.tex, r.color, { draft: true, rough: 0.7 }), y = B.base + lvOf(r) * B.fh + (lvOf(r) ? 2 : 0); holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, y, y + 2, holes[lvOf(r)], fm, fm.userData.tile); }
     if (B.base > 5) rooms.filter(r => !lvOf(r)).forEach(r => boxW(g, r.x - 4, r.x + r.w + 4, B.base - 18, B.base, -(r.y + r.h) - 4, -r.y + 4, plaster));
-    for (let k = 1; k < M.levels; k++) rooms.filter(r => onLv(r, k)).forEach(r => boxW(g, r.x, r.x + r.w, B.base + k * B.fh - 14, B.base + k * B.fh + 2, -(r.y + r.h), -r.y, plaster));
+    for (let k = 1; k < M.levels; k++) rooms.filter(r => onLv(r, k)).forEach(r => holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, B.base + k * B.fh - 14, B.base + k * B.fh + 2, holes[k], plaster));
     const doorMat = {}, frameMat = solid("#f1efe9", 0.6), glassMat = new THREE.MeshStandardMaterial({ color: D.sky === "night" ? 0xf0c27a : 0xb4c6d2, roughness: 0.08, metalness: 0.35, emissive: D.sky === "night" ? 0x6b4a1c : 0x000000 });
     const grilleQ = [];
     for (let si = 0; si < M.segs.length; si++) {
@@ -5343,11 +5506,12 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       const m = await colMat(p), y0 = B.base + lvOf(p) * B.fh, y1 = y0 + B.fh, w = Math.min(p.w, p.h), cx = p.x + p.w / 2, cz = -(p.y + p.h / 2), H = y1 - y0;
       const cyl = (r0, r1_, ya, yb, seg, rot) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1_, r0, yb - ya, seg), m); c.position.set(cx, (ya + yb) / 2, cz); if (rot) c.rotation.y = Math.PI / 4; c.castShadow = c.receiveShadow = true; g.add(c); };
       const sq = (hw, ya, yb) => boxW(g, cx - hw, cx + hw, ya, yb, cz - hw, cz + hw, m, m.userData && m.userData.tile);
+      const bx2 = (gr, ya, yb) => boxW(g, cx - p.w / 2 - gr, cx + p.w / 2 + gr, ya, yb, cz - p.h / 2 - gr, cz + p.h / 2 + gr, m, m.userData && m.userData.tile);
       if (p.style === "round") { sq(w * 0.56, y0, y0 + 6); cyl(w / 2, w * 0.46, y0 + 6, y1 - 6, 24); sq(w * 0.56, y1 - 6, y1); }
       else if (p.style === "classic") { sq(w / 2, y0, y0 + 18); cyl(w * 0.4, w * 0.33, y0 + 18, y1 - 16, 28); for (let k = 0; k < 2; k++) cyl(w * 0.44, w * 0.44, y0 + 18 + k * 5, y0 + 21 + k * 5, 28); sq(w * 0.42, y1 - 16, y1 - 10); sq(w / 2, y1 - 10, y1); }
       else if (p.style === "tapered") { const ph = Math.min(H * 0.38, 95); sq(w / 2, y0, y0 + ph); sq(w * 0.54, y0 + ph - 4, y0 + ph); cyl(w * 0.36 * Math.SQRT2, w * 0.25 * Math.SQRT2, y0 + ph, y1 - 10, 4, true); sq(w * 0.34, y1 - 10, y1); }
-      else if (p.style === "steel") { sq(w / 2 + 4, y0, y0 + 1.5); sq(w / 2, y0, y1); sq(w / 2 + 4, y1 - 1.5, y1); }
-      else { sq(w / 2, y0, y1); if (p.style !== "brick") { sq(w / 2 + 2, y0, y0 + 10); sq(w / 2 + 2, y1 - 10, y1); } }
+      else if (p.style === "steel") { bx2(4, y0, y0 + 1.5); bx2(0, y0, y1); bx2(4, y1 - 1.5, y1); }
+      else { bx2(0, y0, y1); if (p.style !== "brick") { bx2(2, y0, y0 + 10); bx2(2, y1 - 10, y1); } }
     }
     const ground = rooms.filter(r => !lvOf(r)), beamM = solid(shade(B.wall.color, 0.04), 0.75);
     for (const r of openRooms.filter(r => !lvOf(r))) {
@@ -5475,10 +5639,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       }
     }
     /* Stairs, then furniture, fixtures, cabinets, closets, plants and paving. */
-    plan.filter(p => p.t === "stairs").forEach(p => {
-      const m = solid(p.color, 0.8), fy = lvOf(p) * B.fh;
-      if (p.t === "stairs") { const along = (p.rot || 0) % 2 ? "x" : "y", L = along === "y" ? p.h : p.w, n = Math.max(3, Math.round(L / 28)), y0 = fy ? B.base + fy : 0; for (let i = 0; i < n; i++) { const t0 = L * i / n, t1 = L * (i + 1) / n, hh = y0 + (wallTop + fy - y0) * (n - i) / n; if (along === "y") boxW(g, p.x, p.x + p.w, y0, hh, -(p.y + t1), -(p.y + t0), m); else boxW(g, p.x + t0, p.x + t1, y0, hh, -(p.y + p.h), -p.y, m); } return; }
-    });
+    plan.filter(p => p.t === "stairs").forEach(p => stairs3(g, p, B, rooms, plaster));
     await items3(g, plan, B, rooms, rnd);
     /* The lot: a greener yard inside the property lines with a low stone edging, then the sidewalk, curb and street out front. */
     if (D.lot) {
@@ -5722,9 +5883,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       ["Indoor plants", [["pplant", "pot", 24, 24, "Potted plant"], ["pplant", "monstera", 36, 36, "Monstera"], ["pplant", "fiddle", 30, 30, "Fiddle-leaf fig"], ["pplant", "snake", 16, 16, "Snake plant", { color: "#55704a" }], ["pplant", "fern", 30, 30, "Fern", { color: "#6f8f4f" }], ["pplant", "areca", 36, 36, "Areca palm", { color: "#7a9a5a" }], ["pplant", "orchid", 14, 14, "Orchid"], ["pplant", "succulent", 12, 12, "Succulent", { color: "#8aa38c" }], ["pplant", "cactus", 18, 18, "Cactus", { color: "#6f8a5a" }]]],
       ["Garden plants", [["pplant", "tree", 120, 120, "Tree"], ["pplant", "flamboyan", 240, 240, "Flamboyán"], ["pplant", "palm", 144, 144, "Palm", { color: "#6f8a4f" }], ["pplant", "banana", 84, 84, "Banana plant", { color: "#7f9a4c" }], ["pplant", "bamboo", 48, 48, "Bamboo", { color: "#7f9a5a" }], ["pplant", "shrub", 36, 36, "Shrub"], ["pplant", "hedge", 96, 30, "Hedge", { color: "#5f7a4e" }], ["pplant", "hibiscus", 48, 48, "Hibiscus", { color: "#5f7a4e" }], ["pplant", "bougain", 60, 60, "Bougainvillea", { color: "#6a7f52" }], ["pplant", "croton", 30, 30, "Croton", { color: "#6a7f52" }], ["pplant", "grass", 30, 30, "Ornamental grass", { color: "#9aa26a" }], ["pplant", "fbed", 72, 30, "Flower bed"], ["pplant", "planter", 48, 18, "Raised planter"]]],
       ["Paths and paving", [["pave", "concrete", 48, 144, "Sidewalk", { color: "#cfcac0" }], ["pave", "concrete", 120, 240, "Driveway", { color: "#cfcac0" }], ["pave", "asphalt", 120, 240, "Asphalt driveway", { color: "#55575b" }], ["pave", "pavers", 96, 96, "Pavers", { color: "#bfb3a3" }], ["pave", "brick", 48, 144, "Brick path", { color: "#a0705a" }], ["pave", "flagstone", 96, 96, "Flagstone patio", { color: "#b5ab98" }], ["pave", "stepping", 24, 120, "Stepping stones", { color: "#b5b0a6" }], ["pave", "gravel", 120, 72, "Gravel", { color: "#cfc6b4" }], ["pave", "ptile", 120, 120, "Tile patio", { color: "#c49a74" }], ["pave", "deck", 144, 120, "Wood deck", { color: "#a77b55" }], ["pave", "lawn", 144, 144, "Lawn", { color: "#8fa66a" }], ["pave", "mulch", 96, 36, "Mulch bed", { color: "#6e5240" }], ["pave", "pool", 192, 96, "Pool", { color: "#e6e1d6" }]]],
-      ["Stairs", [["stairs", "straight", 36, 120, "Stairs"], ["stairs", "spiral", 60, 60, "Spiral stairs"]]],
+      ["Stairs", [["stairs", "straight", 36, 130, "Stairs"], ["stairs", "lstair", 96, 96, "L stairs with landing"], ["stairs", "ustair", 76, 96, "U stairs with landing"], ["stairs", "spiral", 60, 60, "Spiral stairs"]]],
       ["Cars and people", [["furn", "car", 72, 180, "Car", { color: "#8a2f2f" }], ["furn", "suv", 78, 192, "SUV", { color: "#3a3d40" }], ["furn", "pickup", 80, 230, "Pickup truck", { color: "#e8e6e1" }], ["furn", "person", 22, 12, "Person", { color: "#5d7b91" }], ["furn", "person", 16, 9, "Child", { color: "#b8466a" }]]],
-      ["Columns", [["column", "square", 8, 8, "Square column"], ["column", "round", 10, 10, "Round column"], ["column", "tapered", 12, 12, "Tapered column"], ["column", "classic", 12, 12, "Classical column"], ["column", "steel", 4, 4, "Steel post", { color: "#3a3d40" }], ["column", "brick", 16, 16, "Brick pier", { color: "#9b5a43" }]]],
+      ["Columns", [["column", "square", 8, 8, "Square column"], ["column", "rect", 8, 16, "Rectangular column"], ["column", "round", 10, 10, "Round column"], ["column", "tapered", 12, 12, "Tapered column"], ["column", "classic", 12, 12, "Classical column"], ["column", "steel", 4, 4, "Steel post", { color: "#3a3d40" }], ["column", "brick", 16, 16, "Brick pier", { color: "#9b5a43" }]]],
       ["Open rooms", [["room", null, 168, 240, "Marquesina", { tex: "concrete", color: "#d5d2cb", text: "Marquesina" }], ["room", null, 144, 60, "Balcón", { tex: "ftile", color: "#cbb59a", text: "Balcón" }], ["room", null, 144, 144, "Terraza", { tex: "ftile", color: "#cbb59a", text: "Terraza" }], ["room", null, 240, 96, "Front porch", { tex: "wood", color: "#b9a58a", text: "Porch" }], ["room", null, 240, 264, "Carport", { tex: "concrete", color: "#d5d2cb", text: "Carport" }]]]
     ]
   };
@@ -5817,6 +5978,30 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     } else h += `<h3>Color</h3>` + swatches(p.color);
     return h + `<button class="primary" data-close>Done</button>`;
   }
+  /* What stairs do with the wall height, and the choices that shape them: steps, treads, landing and which way they turn. */
+  const STAIR_KEYS = { tr: 1, mr: 1, nb: 1, turn: 1, sw: 1, sd: 1 };
+  function setStairOpt(p, k, v) {
+    if (k === "turn") { if (v === "left") p.fx = true; else delete p.fx; return; }
+    v = +v; if (!isFinite(v)) return;
+    if (k === "tr") p.tr = clamp(r1(v), 20.3, 35.6);
+    else if (k === "sw") p.sw = clamp(r1(v), 61, 182.9);
+    else if (k === "sd") p.sd = clamp(r1(v), 121.9, 243.8);
+    else if (k === "mr") { if (STAIR_MR.indexOf(v) >= 0) p.mr = v; if (p.mr === 19.7) delete p.mr; delete p.nb; }
+    else if (k === "nb") { const n = stairSpec(p).n; if (v === Math.ceil(n / 2)) delete p.nb; else p.nb = clamp(Math.round(v), 2, n - 2); }
+  }
+  function stairProps(p) {
+    const sp = stairSpec(p), u = S().units === "ft", B = bldOf(D), top = lvOf(p) + 1;
+    const len = sp.st === "spiral" ? fmtLen(sp.sw) + " across" : fmtLen(sp.L) + " × " + fmtLen(sp.Dp);
+    let h = `<p class="note">Climbs ${esc(fmtLen(sp.H))}, the wall height from Floor ${top} to the floor above: <b>${sp.n} steps of ${esc(riseText(sp.rise))}</b>${sp.st === "spiral" ? "" : `, treads ${u ? Math.round(sp.tr / 2.54 * 4) / 4 + "″" : esc(fmtLen(sp.tr))} deep`}. Takes ${esc(len)}. When the wall height changes, the stairs refit themselves.</p>`;
+    h += `<div class="links" style="grid-template-columns:1fr"><button data-a="house">Wall height ${esc(fmtLen(B.fh))} · change</button></div>`;
+    h += `<h3>Tallest step</h3><div class="chips" data-k="mr">${STAIR_MR.map(v => `<button data-v="${v}" aria-pressed="${Math.abs((p.mr || 19.7) - v) < 0.05}">${u ? riseText(v) : (v.toFixed(1) + " cm")}${v === 19.7 ? " (code)" : v === 17.8 ? " (easy)" : ""}</button>`).join("")}</div>`;
+    if (sp.st !== "spiral") h += `<h3>Tread depth</h3><div class="chips" data-k="tr">${STAIR_TR.map(v => `<button data-v="${v}" aria-pressed="${Math.abs(sp.tr - v) < 0.3}">${u ? Math.round(v / 2.54) + "″" : esc(fmtLen(v))}</button>`).join("")}</div>`;
+    if (sp.st === "lstair" || sp.st === "ustair") {
+      h += `<h3>Steps before the landing</h3><div class="chips" data-k="nb">${Array.from({ length: sp.n - 3 }, (_, i) => i + 2).map(v => `<button data-v="${v}" aria-pressed="${sp.k1 === v}">${v}</button>`).join("")}</div>`;
+      h += `<h3>Turns at the landing</h3><div class="seg" data-k="turn"><button data-v="right" aria-pressed="${!p.fx}">Right</button><button data-v="left" aria-pressed="${!!p.fx}">Left</button></div>`;
+    }
+    return h;
+  }
   function buildProps(p) {
     const fresh = selPart(); if (fresh && fresh.id === p.id) p = fresh;
     const T = TYPES[p.t], k = T.kind, u = S().units === "ft" ? "ft-in, like 3' 6\"" : "metres, or add cm";
@@ -5840,12 +6025,14 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       if (lv > 1) h += `<h3>Floor</h3><div class="chips" data-k="fl">${Array.from({ length: lv }, (_, i) => `<button data-v="${i}" aria-pressed="${S0.fl === i}">${i + 1}</button>`).join("")}</div>`;
     }
     if (T.styles) h += `<h3>${isOpening(p) ? "Plan symbol" : "Style"}</h3>` + chips("style", T.styles, p.style);
+    if (p.t === "stairs") h += stairProps(p);
     if (T.texs) h += `<h3>Texture</h3>` + chips("tex", T.texs, p.tex);
     h += `<h3>Color</h3>` + swatches(p.color);
     const plan = D.mode === "plan", yl = plan ? "Bottom edge" : "Height above ground";
     if (mates.length) { h += `<h3>Arrange</h3><div class="acts"><button data-a="copy">Copy</button><button data-a="dup">Duplicate</button><button data-a="del" class="danger">Delete</button></div><button class="primary" data-close>Done</button>`; const sh = $("propSheet"), top = sh.scrollTop; sh.innerHTML = h; sh.scrollTop = top; return; }
     h += `<h3>Size and position</h3><div class="fields">`;
-    if (k === "rect") h += fld(plan ? "Width (across)" : "Width", "w", fmtIn(p.w)) + fld(plan ? "Depth (up the page)" : "Height", "h", fmtIn(p.h)) + fld("Left edge", "x", fmtIn(p.x)) + fld(yl, "y", fmtIn(p.y));
+    if (p.t === "stairs") { const sp = stairSpec(p); h += (sp.st === "spiral" ? fld("Diameter", "sd", fmtIn(sp.sw)) : fld("Stair width", "sw", fmtIn(sp.sw)) + fld("Tread depth", "tr", fmtIn(sp.tr))) + fld("Left edge", "x", fmtIn(p.x)) + fld(yl, "y", fmtIn(p.y)); }
+    else if (k === "rect") h += fld(plan ? "Width (across)" : "Width", "w", fmtIn(p.w)) + fld(plan ? "Depth (up the page)" : "Height", "h", fmtIn(p.h)) + fld("Left edge", "x", fmtIn(p.x)) + fld(yl, "y", fmtIn(p.y));
     else if (k === "label") h += fld("Letter size", "h", fmtIn(p.h)) + fld("Left edge", "x", fmtIn(p.x)) + fld(yl, "y", fmtIn(p.y), true);
     else if (k === "line" || k === "dim") h += fld("Start, across", "x1", fmtIn(p.x1)) + fld("Start, up", "y1", fmtIn(p.y1)) + fld("End, across", "x2", fmtIn(p.x2)) + fld("End, up", "y2", fmtIn(p.y2)) + fld("Length", "len", fmtIn(Math.hypot(p.x2 - p.x1, p.y2 - p.y1))) + (k === "dim" ? fld("Offset", "off", fmtIn(p.off)) : fld("Thickness", "lw", fmtIn(p.lw)));
     else h += fld("Thickness", "lw", fmtIn(p.lw), true);
@@ -5853,7 +6040,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (k === "line") h += `<div class="row"><label>Dashed</label><button class="switch" data-sw="dash" role="switch" aria-checked="${!!p.dash}" aria-label="Dashed"></button></div>`;
     h += `<h3>Layer</h3><div class="seg" data-k="layer">${LAYERS.map(l => `<button data-v="${l.id}" aria-pressed="${p.layer === l.id}">${l.name}</button>`).join("")}</div>`;
     if (canAng(p)) h += `<h3>Angle</h3><div class="acts angs"><button data-a="angm" aria-label="Turn 15 degrees counterclockwise">↺ 15°</button><b>${turnOf(p)}°</b><button data-a="angp" aria-label="Turn 15 degrees clockwise">↻ 15°</button></div>`;
-    h += `<h3>Arrange</h3><div class="acts">${TYPES[p.t].rot ? '<button data-a="rot">Rotate 90°</button>' : ""}${k === "rect" || k === "label" ? `<button data-a="center">${plan ? "Center in room" : "Center on wall"}</button>` : ""}${k === "rect" ? '<button data-a="dims">Add dimensions</button>' : ""}${linkBtn(p)}<button data-a="copy">Copy</button><button data-a="mirror">Mirror copy</button><button data-a="dup">Duplicate</button><button data-a="front">Bring to front</button><button data-a="back">Send to back</button><button data-a="del" class="danger">Delete</button></div>`;
+    h += `<h3>Arrange</h3><div class="acts">${TYPES[p.t].rot ? '<button data-a="rot">Rotate 90°</button>' : ""}${p.t === "column" && Math.abs(p.w - p.h) > 0.5 ? '<button data-a="colturn">Turn 90°</button>' : ""}${k === "rect" || k === "label" ? `<button data-a="center">${plan ? "Center in room" : "Center on wall"}</button>` : ""}${k === "rect" ? '<button data-a="dims">Add dimensions</button>' : ""}${linkBtn(p)}<button data-a="copy">Copy</button><button data-a="mirror">Mirror copy</button><button data-a="dup">Duplicate</button><button data-a="front">Bring to front</button><button data-a="back">Send to back</button><button data-a="del" class="danger">Delete</button></div>`;
     h += nudgePad();
     h += `<h3>Repeat</h3><div class="rep">${fld("Copies", "repN", "2").replace('data-f="repN"', 'id="repN" inputmode="numeric"')}${fld("Gap", "repG", fmtIn(gsnap(60))).replace('data-f="repG"', 'id="repG"')}</div>
       <div class="seg" id="repDir" style="margin-top:8px"><button data-v="right" aria-pressed="true">To the right</button><button data-v="up" aria-pressed="false">Upward</button></div>
@@ -5866,6 +6053,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const b = e.target.closest("button"); if (!b) return;
     const grp = b.parentElement && b.parentElement.dataset.k;
     if (grp && b.dataset.v) {
+      if (p.t === "stairs" && STAIR_KEYS[grp]) { withUndo(() => setStairOpt(p, grp, b.dataset.v)); remember(p); SFX.tap(); buildProps(selPart() || p); if (view3d) rebuild3D(); return; }
       const v = ["st", "fl", "pitch"].indexOf(grp) >= 0 ? +b.dataset.v : b.dataset.v, o0 = isOpening(p) ? model(D).ops.find(o => o.p === p) : null;
       withUndo(() => {
         if ((grp === "st" && v === 1 && p.t === "room") || (grp === "fl" && v === 0)) delete p[grp]; else p[grp] = v;
@@ -5882,6 +6070,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (a === "house") { openHouse(); return; }
     if (a === "center") { centerOnWall(); buildProps(p); }
     else if (a === "rot") { rotate(90); buildProps(p); }
+    else if (a === "colturn") { withUndo(() => { const cx = p.x + p.w / 2, cy = p.y + p.h / 2, w = p.w; p.w = p.h; p.h = w; p.x = r1(cx - p.w / 2); p.y = r1(cy - p.h / 2); if (p.own != null) p.mv = true; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); }
     else if (a === "angp" || a === "angm") { rotate(a === "angp" ? 15 : -15); buildProps(p); }
     else if (a === "split") { selectPart(p); mergeRooms(); closeSheets(); }
     else if (a === "cols") { withUndo(() => resetColumns(p)); SFX.tap(); buildProps(p); }
@@ -5910,7 +6099,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (!isFinite(v)) { toast("That size wasn't understood. Try " + (S().units === "ft" ? "3' 6\"" : "1.20") + "."); buildProps(p); return; }
     withUndo(() => {
       const val = clamp(r1(v), -50000, 50000);
-      if (key === "w" || key === "h") { p[key] = Math.max(1, Math.abs(val)); if (p.t === "label") p.w = labelW(p.text, p.h); }
+      if (p.t === "stairs" && (key === "sw" || key === "sd" || key === "tr")) setStairOpt(p, key, Math.abs(val));
+      else if (key === "w" || key === "h") { p[key] = Math.max(1, Math.abs(val)); if (p.t === "label") p.w = labelW(p.text, p.h); }
       else if (key === "len") { const L = Math.hypot(p.x2 - p.x1, p.y2 - p.y1) || 1, nl = Math.max(1, Math.abs(val)); p.x2 = r1(p.x1 + (p.x2 - p.x1) / L * nl); p.y2 = r1(p.y1 + (p.y2 - p.y1) / L * nl); if (L === 1 && p.x2 === p.x1) p.x2 = r1(p.x1 + nl); }
       else if (key === "lw") p.lw = clamp(Math.abs(val), 0.2, 200);
       else p[key] = val;
