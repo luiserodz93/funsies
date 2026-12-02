@@ -473,8 +473,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   const TYPES = {
     wall: { name: "Wall", kind: "rect", layer: "structure", w: 731.5, h: 274.3, color: "#c8b8a2", tex: "brick", texs: ["brick", "stone", "siding", "board", "stucco", "block", "concrete", "shingle", "plain"] },
     roof: { name: "Roof", kind: "rect", layer: "structure", w: 900, h: 260, color: "#4a4b4d", tex: "shingle", style: "gable", styles: ["gable", "side", "hip", "flat", "parapet", "shed", "mansard", "gambrel"], texs: ["shingle", "tile", "slate", "metal", "zinc", "concrete", "plain"] },
-    window: { name: "Window", kind: "rect", layer: "openings", w: 91.4, h: 152.4, color: "#f1efe9", style: "double", styles: ["double", "single", "casement", "arched", "round", "shutters", "jalousie", "louver", "frosted"] },
-    door: { name: "Door", kind: "rect", layer: "openings", w: 91.4, h: 203.2, color: "#3e4a4f", style: "panel", styles: ["panel", "glass", "double", "french", "slider", "arched", "garage", "carriage", "gmodern", "rollup", "criollo", "gate"] },
+    window: { name: "Window", kind: "rect", layer: "openings", w: 91.4, h: 152.4, color: "#f1efe9", style: "double", styles: ["double", "single", "casement", "awning", "hslider", "colonial", "bay", "arched", "round", "shutters", "jalousie", "louver", "miami", "frosted"] },
+    door: { name: "Door", kind: "rect", layer: "openings", w: 91.4, h: 203.2, color: "#3e4a4f", style: "panel", styles: ["panel", "glass", "double", "french", "slider", "arched", "garage", "carriage", "gmodern", "rollup", "flush", "dutch", "pivot", "barn", "louvered", "bifold", "bypass", "mirror", "criollo", "gate"] },
     trim: { name: "Trim", kind: "rect", layer: "details", w: 800, h: 20, color: "#ece8df", style: "band", styles: ["band", "cornice", "column", "pilaster", "quoins", "frame", "post", "tapered", "railing", "reja"] },
     plant: { name: "Plant", kind: "rect", layer: "details", w: 150, h: 90, color: "#7d8f6e", style: "shrub", styles: ["shrub", "tree", "palm", "hedge", "flowers", "ivy"] },
     steps: { name: "Steps", kind: "rect", layer: "structure", w: 160, h: 51, color: "#bdb7ad", style: "steps", styles: ["steps", "stoop"] },
@@ -482,7 +482,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     chimney: { name: "Chimney", kind: "rect", layer: "structure", w: 60, h: 180, color: "#8a6f60", tex: "brick", texs: ["brick", "stone", "stucco", "plain"] },
     room: { name: "Room", kind: "rect", layer: "structure", mode: "plan", w: 426.7, h: 365.8, color: "#e6dccb", tex: "wood", texs: ["wood", "ftile", "carpet", "stone", "concrete", "plain"] },
     pwall: { name: "Wall", kind: "line", layer: "structure", mode: "plan", color: "#2a2a28" },
-    pdoor: { name: "Door", kind: "rect", layer: "openings", mode: "plan", rot: true, w: 91.4, h: 91.4, color: "#2a2a28", style: "swing", styles: ["swing", "pair", "sliding"] },
+    pdoor: { name: "Door", kind: "rect", layer: "openings", mode: "plan", rot: true, w: 91.4, h: 91.4, color: "#2a2a28", style: "swing", styles: ["swing", "pair", "sliding", "bifold", "bypass", "pocket", "barn"] },
     pwindow: { name: "Window", kind: "rect", layer: "openings", mode: "plan", rot: true, w: 121.9, h: 15.2, color: "#5d7b91" },
     stairs: { name: "Stairs", kind: "rect", layer: "structure", mode: "plan", rot: true, w: 100, h: 300, color: "#e4dfd5", style: "straight", styles: ["straight", "lstair", "ustair", "spiral"] },
     furn: { name: "Furniture", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 210, h: 90, color: "#d6cfc3", style: "sofa", styles: ["sofa", "sectional", "armchair", "chair", "coffee", "sidetbl", "table", "rtable", "bench", "bed", "nightstand", "dresser", "wardrobe", "bookcase", "china", "desk", "tv", "tvwall", "rug", "lounger", "grill", "recliner", "chaise", "ottoman", "stool", "bunk", "crib", "piano", "grand", "fan", "chand", "car", "suv", "pickup", "person"] },
@@ -501,10 +501,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     plant: { shrub: [150, 90], tree: [260, 480], palm: [300, 640], hedge: [300, 100], flowers: [110, 45], ivy: [120, 300] },
     trim: { band: [800, 20], cornice: [840, 40], column: [40, 300], pilaster: [35, 300], quoins: [40, 300], frame: [150, 180], post: [22, 260], tapered: [50, 236], railing: [300, 100], reja: [136, 166] },
     equip: { tank: [110, 140], solar: [210, 110], ac: [85, 60] },
-    door: { garage: [260, 220], carriage: [274, 213], gmodern: [274, 213], rollup: [305, 244], double: [160, 220], french: [160, 220], slider: [182.9, 203.2], criollo: [130, 270], gate: [91.4, 213] },
-    window: { round: [80, 80], arched: [100, 170], jalousie: [120, 120], louver: [110, 150], frosted: [61, 61] },
+    door: { pivot: [121.9, 243.8], dutch: [91.4, 203.2], barn: [106.7, 213.4], bifold: [121.9, 203.2], bypass: [152.4, 203.2], mirror: [182.9, 203.2], garage: [260, 220], carriage: [274, 213], gmodern: [274, 213], rollup: [305, 244], double: [160, 220], french: [160, 220], slider: [182.9, 203.2], criollo: [130, 270], gate: [91.4, 213] },
+    window: { bay: [243.8, 152.4], miami: [91.4, 121.9], awning: [91.4, 61], hslider: [121.9, 91.4], round: [80, 80], arched: [100, 170], jalousie: [120, 120], louver: [110, 150], frosted: [61, 61] },
     roof: { flat: [840, 25], parapet: [840, 60] },
-    pdoor: { swing: [91.4, 91.4], pair: [152.4, 76.2], sliding: [182.9, 15.2] },
+    pdoor: { swing: [91.4, 91.4], pair: [152.4, 76.2], sliding: [182.9, 15.2], bifold: [121.9, 30.5], bypass: [152.4, 15.2], pocket: [76.2, 15.2], barn: [91.4, 15.2] },
     stairs: { straight: [91.4, 330.2], lstair: [243.8, 243.8], ustair: [193, 243.8], spiral: [152.4, 152.4] },
     furn: { sofa: [213.4, 91.4], sectional: [274.3, 182.9], armchair: [86.4, 86.4], chair: [45.7, 50.8], coffee: [121.9, 61], sidetbl: [50.8, 50.8], table: [198.1, 162.6], rtable: [167.6, 167.6], bench: [121.9, 40.6], bed: [152.4, 203.2], nightstand: [55.9, 45.7], dresser: [152.4, 50.8], wardrobe: [121.9, 61], bookcase: [91.4, 33], desk: [137.2, 71.1], tv: [182.9, 45.7], rug: [243.8, 167.6], lounger: [71.1, 198.1], grill: [137.2, 61] , recliner: [91.4, 96.5], chaise: [76.2, 165.1], ottoman: [76.2, 61], stool: [40.6, 40.6], bunk: [99.1, 203.2], crib: [76.2, 137.2], piano: [149.9, 61], grand: [149.9, 182.9], fan: [132, 132], car: [182.9, 457.2], suv: [198.1, 487.7], pickup: [203.2, 584.2], person: [55.9, 30.5] },
     fixture: { toilet: [45.7, 71.1], sink: [61, 45.7], dsink: [91.4, 55.9], bath: [152.4, 76.2], fsbath: [167.6, 81.3], shower: [91.4, 91.4], stove: [76.2, 66], fridge: [91.4, 76.2], counter: [243.8, 63.5], dishwasher: [61, 61], washer: [68.6, 76.2], dryer: [68.6, 76.2], wheater: [61, 61], bidet: [38.1, 58.4], cbath: [152.4, 152.4] },
@@ -519,7 +519,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     recliner: "Recliner", chaise: "Chaise longue", ottoman: "Ottoman", stool: "Bar stool", bunk: "Bunk bed", crib: "Crib", piano: "Upright piano", grand: "Grand piano", fan: "Ceiling fan", car: "Car", suv: "SUV", pickup: "Pickup truck", person: "Person",
     corner: "Corner cabinet", hood: "Range hood", oven: "Wall oven", wine: "Wine fridge", bidet: "Bidet", cbath: "Corner tub",
     gable: "Gable", side: "Side gable", parapet: "Flat with parapet", hip: "Hip", flat: "Flat", shed: "Shed", mansard: "Mansard", gambrel: "Gambrel",
-    double: "Double hung", single: "Picture", casement: "Casement", arched: "Arched", round: "Round", shutters: "Shuttered", jalousie: "Jalousie", louver: "Louvered", frosted: "Frosted",
+    double: "Double hung", single: "Picture", casement: "Casement", arched: "Arched", round: "Round", shutters: "Shuttered", jalousie: "Jalousie", louver: "Louvered", frosted: "Frosted", awning: "Awning", hslider: "Sliding window", colonial: "Colonial", bay: "Bay", miami: "Miami", flush: "Flush", dutch: "Dutch", pivot: "Pivot", barn: "Barn", louvered: "Louvered", bifold: "Bifold", bypass: "Bypass", mirror: "Mirrored", pocket: "Pocket",
     panel: "Panel", glass: "Glass top", french: "French", slider: "Sliding glass", garage: "Garage", carriage: "Carriage garage", gmodern: "Glass garage", rollup: "Roll-up garage", criollo: "Criollo", gate: "Reja",
     band: "Band", cornice: "Cornice", column: "Column", pilaster: "Pilaster", quoins: "Quoins", frame: "Surround", post: "Post", tapered: "Tapered column", railing: "Railing", reja: "Reja grille",
     shrub: "Shrub", tree: "Tree", palm: "Palm", tank: "Water tank", solar: "Solar water heater", ac: "Mini-split AC", hedge: "Hedge", flowers: "Flower box", ivy: "Ivy",
@@ -849,6 +849,27 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const fh = Math.min(H * 0.1, 14);
     return P(poly(pts), fill, st) + extra + R(X, B - fh, W, fh, fas, stk(edge, 1));
   }
+  /* Sash bars for the newer window looks, as bar(x, y, w, h) calls inside the glass: awning, sliding, colonial, bay and Miami. */
+  function winBars(st, iX, iT, iW, iH, fr, bar) {
+    const mw = Math.max(1.4, fr * 0.4);
+    if (st === "awning") return bar(iX, iT + iH / 2 - fr * 0.5, iW, fr);
+    if (st === "hslider") return bar(iX + iW / 2 - fr * 0.6, iT, fr * 1.2, iH);
+    if (st === "miami") { let g = ""; for (let k = 1; k < 4; k++) g += bar(iX, iT + iH * k / 4 - fr * 0.4, iW, fr * 0.8); return g + bar(iX + iW / 2 - mw / 2, iT, mw, iH); }
+    if (st === "bay") return bar(iX + iW * 0.25 - fr * 0.6, iT, fr * 1.2, iH) + bar(iX + iW * 0.75 - fr * 0.6, iT, fr * 1.2, iH);
+    if (st === "colonial") {
+      let g = bar(iX, iT + iH / 2 - fr * 0.6, iW, fr * 1.2);
+      [1, 2].forEach(k => { g += bar(iX + iW * k / 3 - mw / 2, iT, mw, iH); });
+      [0.25, 0.75].forEach(k => { g += bar(iX, iT + iH * k - mw / 2, iW, mw); });
+      return g;
+    }
+    return "";
+  }
+  /* A bay window's seat below and little roof above, with the side panes in shade. */
+  function bayParts(X, T, W, H, fc, iX, iT, iW, iH) {
+    const B = T + H;
+    return { shade: R(iX, iT, iW * 0.25, iH, "#000", 'opacity=".18"') + R(iX + iW * 0.75, iT, iW * 0.25, iH, "#000", 'opacity=".1"'),
+      out: P(`M${f(X - 8)} ${f(T)}L${f(X + W * 0.15)} ${f(T - 16)}H${f(X + W * 0.85)}L${f(X + W + 8)} ${f(T)}Z`, shade(fc, -0.25), stk(shade(fc, -0.5), 0.8)) + R(X - 8, B, W + 16, 10, shade(fc, -0.08), stk(shade(fc, -0.4), 0.8)) + P(`M${f(X - 4)} ${f(B + 10)}L${f(X + W * 0.15)} ${f(B + 22)}H${f(X + W * 0.85)}L${f(X + W + 4)} ${f(B + 10)}Z`, shade(fc, -0.18), stk(shade(fc, -0.45), 0.8)) };
+  }
   function windowSVG(p, o) {
     if (p.style === "jalousie" || p.style === "louver") return slatWindow(p, o, false);
     let { X, T, W, H, B } = bx(p), st = p.style, out = "";
@@ -872,13 +893,50 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     else if (st === "casement") m = R(iX + iW / 2 - fr / 2, iT, fr, iH, fc);
     else if (st === "arched") { const r = Math.min(iW / 2, iH); m = R(iX + iW / 2 - mw / 2, iT, mw, iH, fc) + R(iX, iT + r - mw / 2, iW, mw, fc); }
     else if (st === "round") m = R(iX + iW / 2 - mw / 2, iT, mw, iH, fc) + R(iX, iT + iH / 2 - mw / 2, iW, mw, fc);
+    else m = winBars(st, iX, iT, iW, iH, fr, (x, y, w, h) => R(x, y, w, h, fc));
+    const bay = st === "bay" ? bayParts(X, T, W, H, fc, iX, iT, iW, iH) : null;
+    if (bay) m = bay.shade + m;
     const shine = o.sky === "night" || st === "frosted" ? "" : `<path d="M${f(iX + iW * 0.12)} ${f(iT + iH * 0.75)}L${f(iX + iW * 0.5)} ${f(iT + iH * 0.08)}" stroke="rgba(255,255,255,.22)" stroke-width="${f(Math.max(1.5, iW * 0.05))}"/>`;
     out += `<clipPath id="k${p.id}"><path d="${inner}"/></clipPath><g clip-path="url(#k${p.id})">${shine}${m}</g>`;
-    return out;
+    return out + (bay ? bay.out : "");
   }
   /* Garage doors: sectional, carriage house, full-view glass and roll-up. In the plan they are a sliding-style opening with fs set. */
   const GARAGES = ["garage", "carriage", "gmodern", "rollup"];
   function isGarage(st) { return GARAGES.indexOf(st) >= 0; }
+  /* Door looks drawn on the leaf: flush, Dutch, pivot, barn, louvered, bifold, bypass and mirrored closet doors.
+     K holds the painters of the view: pan (raised panel), mir (mirror), dark (hardware color), line (stroke color, opacity). */
+  const LEAF_LOOKS = ["flush", "dutch", "pivot", "barn", "louvered", "bifold", "bypass", "mirror"];
+  function doorLook(st, X, T, W, H, c, K) {
+    const B = T + H, ln = (d, w, op) => `<path d="${d}" fill="none" stroke="${K.ink}" stroke-opacity="${op || 0.45}" stroke-width="${w || 1}"/>`, pull = (x, y, h) => R(x, y, Math.max(2, W * 0.02), h, K.dark);
+    if (st === "flush") return pull(X + W * 0.84, T + H * 0.42, H * 0.16);
+    if (st === "pivot") { let d = ""; for (let i = 1; i < 4; i++) d += `M${f(X + W * i / 4)} ${f(T)}V${f(B)}`; return ln(d, 0.9, 0.3) + R(X + W * 0.74, T + H * 0.25, Math.max(3, W * 0.025), H * 0.5, K.dark); }
+    if (st === "dutch") return K.pan(X + W * 0.14, T + H * 0.07, W * 0.72, H * 0.36) + K.pan(X + W * 0.14, T + H * 0.56, W * 0.72, H * 0.37) + R(X - 2, T + H * 0.495 - 2.5, W + 4, 5, shade(c, 0.12)) + ln(`M${f(X)} ${f(T + H * 0.5 + 2.5)}H${f(X + W)}`, 1, 0.5) + K.knob(X + W * 0.86, T + H * 0.56) + K.knob(X + W * 0.86, T + H * 0.42);
+    if (st === "barn") {
+      let d = ""; for (let x = X + 11; x < X + W - 5; x += 11) d += `M${f(x)} ${f(T)}V${f(B)}`;
+      const bw = Math.max(5, W * 0.07), fr = (x, y, w, h) => R(x, y, w, h, shade(c, 0.08)) + R(x, y + h - 1, w, 1, "#000", 'opacity=".25"');
+      return ln(d, 0.9, 0.35) + fr(X, T, W, bw) + fr(X, B - bw, W, bw) + fr(X, T, bw, H) + fr(X + W - bw, T, bw, H) + fr(X, T + H / 2 - bw / 2, W, bw)
+        + `<path d="M${f(X + bw)} ${f(T + H / 2 - bw / 2)}L${f(X + W - bw)} ${f(T + bw)}M${f(X + bw)} ${f(B - bw)}L${f(X + W - bw)} ${f(T + H / 2 + bw / 2)}" stroke="${shade(c, 0.08)}" stroke-width="${f(bw)}"/>` + R(X + W * 0.1, T + H * 0.45, 3, H * 0.12, K.dark) + R(X - 4, T - 6, W + 8, 3, K.dark);
+    }
+    if (st === "louvered") {
+      let out = ""; const sw = W * 0.14, sl = (y0, y1) => { let d = ""; for (let y = y0 + 3; y < y1 - 1; y += 4.5) d += `M${f(X + sw)} ${f(y)}H${f(X + W - sw)}`; return R(X + sw, y0, W - 2 * sw, y1 - y0, shade(c, -0.08)) + ln(d, 1.4, 0.5); };
+      out += sl(T + H * 0.06, T + H * 0.46) + sl(T + H * 0.52, B - H * 0.06);
+      return out + K.knob(X + W * 0.9, T + H * 0.5);
+    }
+    if (st === "bifold") {
+      const n = W < 75 ? 2 : 4, pw = W / n; let out = "";
+      for (let i = 0; i < n; i++) { const x = X + i * pw; out += K.pan(x + pw * 0.16, T + H * 0.07, pw * 0.68, H * 0.38) + K.pan(x + pw * 0.16, T + H * 0.52, pw * 0.68, H * 0.41); if (i) out += ln(`M${f(x)} ${f(T)}V${f(B)}`, 1.4, 0.55); }
+      return out + K.knob(X + W / 2 - pw * 0.15, T + H * 0.5) + K.knob(X + W / 2 + pw * 0.15, T + H * 0.5);
+    }
+    if (st === "bypass" || st === "mirror") {
+      const m = X + W * 0.5; let out = "";
+      [[X, m + W * 0.02], [m - W * 0.02, X + W]].forEach(([a, b], i) => {
+        const w = b - a;
+        out += R(a, T, w, H, i ? shade(c, -0.04) : c) + (st === "mirror" ? K.mir(a + w * 0.06, T + H * 0.03, w * 0.88, H * 0.94) : K.pan(a + w * 0.12, T + H * 0.06, w * 0.76, H * 0.88)) + R(i ? a + w * 0.06 : b - w * 0.1, T + H * 0.46, Math.max(2, w * 0.03), H * 0.08, K.dark);
+      });
+      return out + R(m - W * 0.02, T, 1.4, H, "#000", 'opacity=".35"');
+    }
+    return null;
+  }
   function doorSVG(p, o) {
     if (p.style === "criollo" || p.style === "gate") return specialDoor(p, o, false);
     const { X, T, W, H, B } = bx(p), c = p.color, e = shade(c, -0.38), lt = shade(c, 0.1), fr = clamp(W * 0.05, 3, 8), cas = "#eeebe4", ce = shade(cas, -0.35);
@@ -954,6 +1012,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       return out;
     }
     out += R(X, T, W, H, c, st);
+    if (LEAF_LOOKS.indexOf(p.style) >= 0) return out + doorLook(p.style, X, T, W, H, c, { pan, knob, dark: "#2a2a28", ink: e, mir: (x, y, w, h) => R(x, y, w, h, "#dfe6ea", st) + `<path d="M${f(x + w * 0.2)} ${f(y + h * 0.5)}L${f(x + w * 0.6)} ${f(y + h * 0.2)}" stroke="#fff" stroke-width="2" opacity=".8"/>` });
     if (p.style === "glass") {
       const gx = X + W * 0.16, gy = T + H * 0.07, gw = W * 0.68, gh = H * 0.4;
       out += gl(gx, gy, gw, gh) + R(gx + gw / 2 - 1, gy, 2, gh, c) + R(gx, gy + gh / 2 - 1, gw, 2, c);
@@ -1289,8 +1348,12 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const c = p.color, arc = `fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"`;
     const gh = (o.wt || WT0) + 2.8, g2 = gh / 2;
     if (p.style === "sliding" && isGarage(p.fs)) return R(0, Dp / 2 - g2, L, gh, PAPER) + R(0, Dp / 2 - 2, L, 4, c) + `<path d="M0 ${f(Dp / 2 + 9)}H${f(L)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"/>` + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
+    if (p.style === "bypass") return R(0, Dp / 2 - g2, L, gh, PAPER) + R(0, Dp / 2 - 4.5, L * 0.53, 3, c) + R(L * 0.47, Dp / 2 + 1.5, L * 0.53, 3, c) + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
+    if (p.style === "pocket") return R(0, Dp / 2 - g2, L, gh, PAPER) + `<path d="M${f(-L * 0.95)} ${f(Dp / 2)}H0" stroke="${c}" stroke-width="1.3" stroke-dasharray="5 4"/>` + R(0, Dp / 2 - 1.6, L * 0.9, 3.2, c) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
+    if (p.style === "barn") return R(0, Dp / 2 - g2, L, gh, PAPER) + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK) + R(-L * 0.05, Dp / 2 + g2 + 1, L * 1.1, 3.5, c) + `<path d="M${f(-L)} ${f(Dp / 2 + g2 + 6.5)}H${f(L * 1.05)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
     if (p.style === "sliding") return R(0, Dp / 2 - g2, L, gh, PAPER) + R(0, Dp / 2 - 5, L * 0.55, 4, c) + R(L * 0.45, Dp / 2 + 1, L * 0.55, 4, c) + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
     const gap = R(0, Dp - g2, L, gh, PAPER) + R(-2, Dp - g2, 4, gh, INK) + R(L - 2, Dp - g2, 4, gh, INK);
+    if (p.style === "bifold") { const q = L / 4; return gap + `<path d="M2 ${f(Dp)}L${f(q)} ${f(Dp * 0.12)}L${f(2 * q - 1.5)} ${f(Dp)}M${f(L - 2)} ${f(Dp)}L${f(L - q)} ${f(Dp * 0.12)}L${f(2 * q + 1.5)} ${f(Dp)}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`; }
     if (p.style === "pair") { const h = L / 2; return gap + `<path d="M2 ${f(Dp)}V0M${f(L - 2)} ${f(Dp)}V0" stroke="${c}" stroke-width="4"/><path d="M2 0A${f(h - 2)} ${f(Dp)} 0 0 1 ${f(h)} ${f(Dp)}M${f(L - 2)} 0A${f(h - 2)} ${f(Dp)} 0 0 0 ${f(h)} ${f(Dp)}" ${arc}/>`; }
     return gap + `<path d="M2 ${f(Dp)}V0" stroke="${c}" stroke-width="4"/><path d="M2 0A${f(L - 2)} ${f(Dp)} 0 0 1 ${f(L)} ${f(Dp)}" ${arc}/>`;
   }
@@ -1951,8 +2014,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     else if (st === "arched") { const rr = Math.min(iW / 2, iH); g += bar(iX + iW / 2 - mw / 2, iT, mw, iH) + bar(iX, iT + rr - mw / 2, iW, mw); }
     else if (st === "round") g += bar(iX + iW / 2 - mw / 2, iT, mw, iH) + bar(iX, iT + iH / 2 - mw / 2, iW, mw);
     else if (st === "frosted") g += R(iX, iT, iW, iH, o.sky === "night" ? "#f3d9a4" : "#e9eeef", 'opacity=".82"') + grain(iX, iT, iW, iH, 0.5) + bar(iX, iT + iH / 2 - fr * 0.5, iW, fr);
+    else g += (st === "bay" ? bayParts(X, T, W, H, fc, iX, iT, iW, iH).shade : "") + (st === "miami" ? [0, 1, 2, 3].map(k => R(iX, iT + iH * k / 4, iW, iH / 8, "#fff", 'opacity=".1"')).join("") : "") + winBars(st, iX, iT, iW, iH, fr, bar);
     g += R(iX, iT, iW, Math.min(14, iH * 0.14), "url(#gRevT)") + R(iX, iT, Math.min(9, iW * 0.08), iH, "url(#gRevL)");
     out += `<clipPath id="${id}"><path d="${inner}"/></clipPath><g clip-path="url(#${id})">${g}</g>` + P(inner, "none", `stroke="#000" stroke-opacity=".35" stroke-width=".8"`);
+    if (st === "bay") return out + bayParts(X, T, W, H, fc, iX, iT, iW, iH).out;
     if (shape !== "round") { const sh = Math.max(3.5, fr * 0.9); out += R(X - fr, B, W + 2 * fr, 7, "url(#gEave)") + R(X - fr, B, W + 2 * fr, sh, shade(fc, -0.06)) + R(X - fr, B, W + 2 * fr, 1, "#fff", 'opacity=".5"') + R(X - fr, B + sh - 0.8, W + 2 * fr, 0.8, "#000", 'opacity=".3"'); }
     return out;
   }
@@ -2003,6 +2068,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     } else if (p.style === "arched") {
       let ls = ""; for (let i = 1; i < 5; i++) ls += `M${f(X + W * i / 5)} ${f(T)}V${f(B)}`;
       leaf += `<path d="${ls}" stroke="#000" stroke-opacity=".3" stroke-width="1.2"/>` + R(X, T + H * 0.6, W * 0.75, H * 0.03, "#2a2622") + R(X, T + H * 0.86, W * 0.75, H * 0.03, "#2a2622") + knob(X + W * 0.82, T + H * 0.68);
+    } else if (LEAF_LOOKS.indexOf(p.style) >= 0) {
+      leaf += doorLook(p.style, X, T, W, H, c, { pan: panel, knob, dark: "#1e1e1c", ink: "#000", mir: (x, y, w, h) => R(x, y, w, h, "#d9e1e5") + P(`M${f(x + w * 0.1)} ${f(y + h)}L${f(x + w * 0.7)} ${f(y)}L${f(x + w * 0.9)} ${f(y)}L${f(x + w * 0.3)} ${f(y + h)}Z`, "#fff", 'opacity=".35"') + R(x, y, w, h, "none", `stroke="#000" stroke-opacity=".3" stroke-width=".8"`) });
     } else if (p.style === "glass") {
       const gx = X + W * 0.16, gy = T + H * 0.07, gw = W * 0.68, gh = H * 0.4;
       leaf += glass(gx, gy, gw, gh) + R(gx + gw / 2 - 1, gy, 2, gh, c) + R(gx, gy + gh / 2 - 1, gw, 2, c) + panel(X + W * 0.16, T + H * 0.55, W * 0.3, H * 0.38) + panel(X + W * 0.54, T + H * 0.55, W * 0.3, H * 0.38) + knob(X + W * 0.84, T + H * 0.5);
@@ -2723,14 +2790,14 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   }
   const inWallX = (cx, w) => cx >= w.x - 1 && cx <= w.x + w.w + 1;
   function frontLinkable(p) { return (p.t === "window" || p.t === "door") && p.y < 250 && groundWalls().some(w => inWallX(p.x + p.w / 2, w)); }
-  function wallLineY(p) { return p.t === "pwindow" || p.style === "sliding" ? p.y + p.h / 2 : p.rot === 2 ? p.y + p.h : p.y; }
+  function wallLineY(p) { return p.t === "pwindow" || pdThin(p.style) ? p.y + p.h / 2 : p.rot === 2 ? p.y + p.h : p.y; }
   function planLinkable(p, E) { return (p.t === "pwindow" || p.t === "pdoor") && !(p.rot === 1 || p.rot === 3) && !!E && Math.abs(wallLineY(p) - E.y) < 20 && p.x + p.w / 2 >= E.x0 - 1 && p.x + p.w / 2 <= E.x1 + 1; }
   function twinSpec(p, E) {
     const lx = linkOff(E);
     if (p.t === "window") return { t: "pwindow", x: r1(p.x - lx), y: r1(E.y - 7.6), w: p.w, h: 15.2 };
     if (p.t === "door") {
-      const st = isGarage(p.style) || p.style === "slider" ? "sliding" : p.style === "double" || p.style === "french" ? "pair" : "swing", x = r1(p.x - lx);
-      return st === "sliding" ? { t: "pdoor", style: st, x, y: r1(E.y - 7.6), w: p.w, h: 15.2 } : { t: "pdoor", style: st, x, y: E.y, w: p.w, h: r1(st === "pair" ? p.w / 2 : p.w) };
+      const st = planStyleFor(p.style), x = r1(p.x - lx);
+      return pdThin(st) ? { t: "pdoor", style: st, x, y: r1(E.y - 7.6), w: p.w, h: 15.2 } : st === "bifold" ? { t: "pdoor", style: st, x, y: E.y, w: p.w, h: r1(p.w / 4) } : st === "sliding" ? { t: "pdoor", style: st, x, y: r1(E.y - 7.6), w: p.w, h: 15.2 } : { t: "pdoor", style: st, x, y: E.y, w: p.w, h: r1(st === "pair" ? p.w / 2 : p.w) };
     }
     const x = r1(p.x + lx), wall = groundWalls().find(w => inWallX(x + p.w / 2, w));
     if (!wall) return null;
@@ -2741,7 +2808,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   function syncTwin(p, q) {
     const front = modeOf(p.t) === "front", lx = D.lx || 0;
     q.x = r1(front ? p.x - lx : p.x + lx); q.w = p.w;
-    if (q.t === "pdoor" && q.style !== "sliding") q.h = r1(q.style === "pair" ? q.w / 2 : q.w);
+    if (q.t === "pdoor" && !pdThin(q.style)) q.h = r1(pdDeep(q.style, q.w));
   }
   /* Pairs p with an unlinked matching opening in the other view, or adds one there. Returns the twin, or null. */
   function addTwin(p) {
@@ -2951,11 +3018,11 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     }
     return WT0;
   }
-  function opLine(p) { return opVert(p) ? (p.t === "pwindow" || p.style === "sliding" ? p.x + p.w / 2 : p.rot === 1 ? p.x : p.x + p.w) : wallLineY(p); }
+  function opLine(p) { return opVert(p) ? (p.t === "pwindow" || pdThin(p.style) ? p.x + p.w / 2 : p.rot === 1 ? p.x : p.x + p.w) : wallLineY(p); }
   /* How a plan opening looks from outside: its facade style and color, which floor, and how high it sits. */
   function opSpec(p, B) {
     const door = p.t === "pdoor", styles = door ? TYPES.door.styles : TYPES.window.styles;
-    const fs = styles.indexOf(p.fs) >= 0 ? p.fs : door ? (p.style === "pair" ? "double" : p.style === "sliding" ? "slider" : "panel") : "double";
+    const fs = styles.indexOf(p.fs) >= 0 ? p.fs : door ? ({ pair: "double", sliding: "slider", bifold: "bifold", bypass: "bypass", pocket: "flush", barn: "barn" }[p.style] || "panel") : "double";
     const sill = num(p.sill) != null ? clamp(p.sill, 0, B.fh) : door ? 0 : 91.4;
     const dh = door ? (SIZES.door[fs] ? SIZES.door[fs][1] : 203.2) : 152.4;
     const oh = num(p.oh) != null ? p.oh : door ? Math.min(dh, B.fh - 30) : Math.min(dh, B.fh - sill - 35);
@@ -3108,7 +3175,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   function placeOpeningOn(q, s, x, w) {
     w = clamp(w, 20, Math.max(20, s.b - s.a)); x = clamp(x, s.a, s.b - w);
     delete q.rot;
-    const thin = q.t === "pwindow" || q.style === "sliding", deep = q.style === "pair" ? w / 2 : w;
+    const thin = q.t === "pwindow" || pdThin(q.style), deep = pdDeep(q.style, w);
     if (s.h) {
       q.x = r1(x); q.w = r1(w);
       if (thin) { q.h = 15.2; q.y = r1(s.c - 7.6); }
@@ -3119,7 +3186,12 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       else { q.w = r1(deep); if (s.sign > 0 && s.ext) { q.x = r1(s.c - q.w); q.rot = 3; } else { q.x = r1(s.c); q.rot = 1; } }
     }
   }
-  const planStyleFor = fs => isGarage(fs) || fs === "slider" ? "sliding" : fs === "double" || fs === "french" ? "pair" : "swing";
+  /* Plan door kinds: swing and bifold doors open into the room; sliding, bypass, pocket and barn doors sit in the wall line. */
+  const pdThin = st => st === "sliding" || st === "bypass" || st === "pocket" || st === "barn";
+  const pdDeep = (st, w) => st === "pair" ? w / 2 : st === "bifold" ? w / 4 : w;
+  const PLAN_FOR = { slider: "sliding", double: "pair", french: "pair", bifold: "bifold", bypass: "bypass", mirror: "bypass", barn: "barn" };
+  /* A look that is only a leaf (panel, flush, louvered...) keeps the plan kind it already has. */
+  const planStyleFor = (fs, cur) => isGarage(fs) ? "sliding" : PLAN_FOR[fs] || (cur && cur !== "pair" && cur !== "sliding" && ["panel", "glass", "flush", "louvered", "dutch", "pivot", "arched"].indexOf(fs) >= 0 && (cur !== "bypass" || fs === "flush" || fs === "louvered") ? cur : "swing");
   function newOpening(d, door, fs) {
     const q = { id: d.next++, t: door ? "pdoor" : "pwindow", layer: "openings", color: door ? "#3e4a4f" : TYPES.pwindow.color, x: 0, y: 0, w: 91.4, h: 15.2 };
     if (door) q.style = planStyleFor(fs);
@@ -3180,7 +3252,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
           const q = d.plan.find(o => o.id === ref); if (!q) return;
           const s0 = (M.ops.find(o => o.p === q) || {}).seg;
           let styled = false;
-          if (TYPES[p.t].styles.indexOf(p.style) >= 0 && p.style !== g[4]) { q.fs = p.style; delete q.oh; if (q.t === "pdoor") { const ns = planStyleFor(p.style); if (ns !== q.style) { q.style = ns; styled = true; } } }
+          if (TYPES[p.t].styles.indexOf(p.style) >= 0 && p.style !== g[4]) { q.fs = p.style; delete q.oh; if (q.t === "pdoor") { const ns = planStyleFor(p.style, q.style); if (ns !== q.style) { q.style = ns; styled = true; } } }
           if (p.color !== g[6]) q.fc = p.color;
           if (moved) {
             const fl = flAt(p.y), cx = p.x + p.w / 2, s = streetSeg(M, fl, cx) || s0;
@@ -4471,7 +4543,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       segs.forEach(e => { const d = segDist(w.x, w.y, e[0], e[1], e[2], e[3]); if (d < bd) { bd = d; best = e; } });
     });
     if (!best) return null;
-    const inWall = type === "pwindow" || st === "sliding";
+    const inWall = type === "pwindow" || pdThin(st);
     if (best[1] === best[3]) {
       const E = best[1], lo = Math.min(best[0], best[2]), hi = Math.max(best[0], best[2]), x = r1(Math.max(lo, Math.min(hi - L, gsnap(w.x - L / 2))));
       if (inWall) return { x, y: r1(E - Dp / 2), w: L, h: Dp };
@@ -5462,6 +5534,13 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
              rails around raised panels or glass, with a handleset outside and levers inside. Depths are measured in from the outer face. */
           const st = p.style, T = s.t, inside = !s.ext, col = inside && !p.own ? "#e9e2d4" : p.color, Hd = o.y1 - o.y0;
           const mk = (k, c, r, m) => doorMat[k + c] || (doorMat[k + c] = solid(c, r, m));
+          /* a brace board from (ua, va) to (ub, vb) across the leaf, bw wide, between depths e0 and e1 */
+          const diag = (ua, va, ub, vb, bw, e0, e1, m) => {
+            const len = Math.hypot(ub - ua, vb - va), ang = Math.atan2(vb - va, ub - ua), dd = (e0 + e1) / 2, th = e1 - e0;
+            const b = new THREE.Mesh(s.h ? new THREE.BoxGeometry(len, bw, th) : new THREE.BoxGeometry(th, bw, len), m);
+            if (s.h) { b.position.set((ua + ub) / 2, (va + vb) / 2, Zo - dz * dd); b.rotation.z = ang; } else { b.position.set(Xo - wx * dd, (va + vb) / 2, -(ua + ub) / 2); b.rotation.x = ang; }
+            b.userData.tag = TAG3; g.add(b);
+          };
           const dm = mk("d", col, 0.5), core = mk("c", shade(col, -0.07), 0.55), field = mk("e", shade(col, 0.05), 0.5);
           const hw = inside ? mk("h", "#b9b8b2", 0.3, 0.9) : mk("h", "#8a7350", 0.35, 0.85), dark = mk("k", "#2a2a28", 0.6, 0.4);
           const jm = inside ? frameMat : mk("j", "#f4f2ec", 0.55);
@@ -5534,8 +5613,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
               const k = Math.max(2, Math.round(lw / 45)), gw = (lw - 10) / k;
               for (let j = 0; j < k; j++) put(la + 5 + j * gw + 2, la + 5 + (j + 1) * gw - 2, wy + 5, y1 - 5, d0 - 0.2, d0 + 0.3, glassMat);
               const fy0 = y0 + 8, fy1 = wy - 8; put(la + 5, lb - 5, fy1 - 6, fy1, d0 - 1.4, d0, field); put(la + 5, lb - 5, fy0, fy0 + 6, d0 - 1.4, d0, field); put(la + 5, la + 11, fy0, fy1, d0 - 1.4, d0, field); put(lb - 11, lb - 5, fy0, fy1, d0 - 1.4, d0, field);
-              const n = 10; for (let q = 0; q < n; q++) { const u0b = la + 11 + (lw - 22) * q / n, u1b = u0b + (lw - 22) / n, va = fy0 + 6 + (fy1 - fy0 - 12) * q / n, vb = fy0 + 6 + (fy1 - fy0 - 12) * (q + 1) / n, vc = fy1 - 6 - (fy1 - fy0 - 12) * (q + 1) / n, vd = fy1 - 6 - (fy1 - fy0 - 12) * q / n;
-                put(u0b, u1b, va, vb + 3, d0 - 1.4, d0, field); put(u0b, u1b, vc - 3, vd, d0 - 1.4, d0, field); }
+              diag(la + 13, fy0 + 9, lb - 13, fy1 - 9, 6, d0 - 1.4, d0, field); diag(la + 13, fy1 - 9, lb - 13, fy0 + 9, 6, d0 - 1.6, d0, field);
               [0.3, 0.75].forEach(t => { const v = y0 + (y1 - y0) * t; put(li ? lb - lw * 0.36 : la, li ? lb : la + lw * 0.36, v - 1.6, v + 1.6, d0 - 2, d0 - 1.4, dark); });
             });
             put(m - 9, m - 6, y0 + 88, y0 + 104, d0 - 2.5, d0, dark); put(m + 6, m + 9, y0 + 88, y0 + 104, d0 - 2.5, d0, dark);
@@ -5563,6 +5641,47 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
             for (let k = 1; k < n; k++) { const u = a + (b - a) * k / n; put(u - 0.4, u + 0.4, y0, y1, d0 - 0.15, d0, dark); put(u - 0.4, u + 0.4, y0, y1, d1, d1 + 0.15, dark); }
             [0.18, 0.82].forEach(t => { const v = y0 + (y1 - y0) * t; put(a + 2, b - (b - a) * 0.25, v - 3, v + 3, d0 - 0.7, d0, dark); });
             hard(b - 9, -1); return;
+          }
+          /* flush, pivot, Dutch, barn, louvered and the closet doors (bifold, bypass, mirrored) */
+          const slab = (la, lb, e0, e1, m) => put(la, lb, y0, y1, e0, e1, m || dm);
+          const pull = (u, e0, e1) => put(u - 1, u + 1, y0 + 85, y0 + 105, e0, e1, dark);
+          if (st === "flush" || st === "pocket") { slab(a, b, d0, d1); hard(b - 7, -1); return; }
+          if (st === "pivot") {
+            slab(a, b, d0, d1); for (let k = 1; k < 4; k++) { const u = a + (b - a) * k / 4; put(u - 0.4, u + 0.4, y0, y1, d0 - 0.15, d0, dark); put(u - 0.4, u + 0.4, y0, y1, d1, d1 + 0.15, dark); }
+            const hx = a + (b - a) * 0.76; put(hx - 1.6, hx + 1.6, y0 + 55, y0 + 165, d0 - 5, d0 - 2, hw); put(hx - 1.6, hx + 1.6, y0 + 55, y0 + 165, d1 + 2, d1 + 5, hw);
+            [y0 + 60, y0 + 160].forEach(v => { put(hx - 1, hx + 1, v - 1, v + 1, d0 - 2, d0, hw); put(hx - 1, hx + 1, v - 1, v + 1, d1, d1 + 2, hw); }); return;
+          }
+          if (st === "dutch") {
+            const hm = (y0 + y1) / 2;
+            leaf(a, b, d0, d1, { sw: 12, top: 12, bot: 22, rail: 16, rows: [[0.5, inside ? "s" : "p"], [0.5, inside ? "s" : "p"]] });
+            put(a - 2, b + 2, hm + 6, hm + 10, d0 - 6, d0 + 0.5, dm); put(a, b, hm + 5.6, hm + 6.2, d0 - 0.2, d1 + 0.2, dark);
+            hard(b - 7, -1); return;
+          }
+          if (st === "barn") {
+            const W2 = b - a, fe = d0 - 1.5;
+            slab(a, b, d0, d1); for (let x = a + 12; x < b - 6; x += 12) put(x - 0.4, x + 0.4, y0, y1, d0 - 0.15, d0, dark);
+            put(a, b, y1 - 10, y1, fe, d0, field); put(a, b, y0, y0 + 10, fe, d0, field); put(a, a + 10, y0, y1, fe, d0, field); put(b - 10, b, y0, y1, fe, d0, field); put(a, b, (y0 + y1) / 2 - 5, (y0 + y1) / 2 + 5, fe, d0, field);
+            [[y0 + 10, (y0 + y1) / 2 - 5], [(y0 + y1) / 2 + 5, y1 - 10]].forEach(([v0, v1]) => diag(a + 12, v0 + 4, b - 12, v1 - 4, 9, fe, d0, field));
+            put(a - 8, b + 8, y1 + 4, y1 + 8, d0 - 5, d0 - 2, dark); put(a + 8, a + 11, y0 + 80, y0 + 110, d0 - 4, d0, dark); return;
+          }
+          if (st === "louvered") {
+            const sw = Math.min(11, (b - a) * 0.15); put(a, a + sw, y0, y1, d0, d1, dm); put(b - sw, b, y0, y1, d0, d1, dm); put(a + sw, b - sw, y1 - 11, y1, d0, d1, dm); put(a + sw, b - sw, y0, y0 + 18, d0, d1, dm);
+            const mid = (y0 + y1) / 2 - 2; put(a + sw, b - sw, mid - 5, mid + 5, d0, d1, dm);
+            for (let v = y0 + 20; v < y1 - 13; v += 4.2) if (Math.abs(v - mid) > 6) put(a + sw, b - sw, v, v + 2.6, d0 + 1.2, d1 - 1.2, field);
+            hard(b - 7, -1); return;
+          }
+          if (st === "bifold") {
+            const n = b - a < 75 ? 2 : 4, pw = (b - a) / n;
+            for (let k = 0; k < n; k++) { const la = a + k * pw + 0.3, lb = a + (k + 1) * pw - 0.3; leaf(la, lb, d0, d1, { sw: Math.min(8, pw * 0.2), top: 10, bot: 16, rail: 10, rows: [[0.45, inside ? "s" : "p"], [0.55, inside ? "s" : "p"]] }); }
+            pull((a + b) / 2 - pw * 0.2, d0 - 2.5, d0); pull((a + b) / 2 + pw * 0.2, d0 - 2.5, d0); return;
+          }
+          if (st === "bypass" || st === "mirror") {
+            const mm = (a + b) / 2, mir = mk("m", "#dfe6ea", 0.05, 0.9), dd = (d1 - d0);
+            [[a, mm + 3, d0, d0 + dd * 0.45], [mm - 3, b, d0 + dd * 0.55, d1 + dd * 0.1]].forEach(([la, lb, e0, e1], i) => {
+              slab(la, lb, e0, e1);
+              if (st === "mirror") { put(la + 3, lb - 3, y0 + 4, y1 - 4, e0 - 0.2, e0, mir); put(la + 3, lb - 3, y0 + 4, y1 - 4, e1, e1 + 0.2, mir); }
+              pull(i ? la + 6 : lb - 6, e0 - 0.8, e0); pull(i ? la + 6 : lb - 6, e1, e1 + 0.8);
+            }); return;
           }
           const L6 = { sw: 12, top: 12, bot: 22, rail: 12, rows: inside ? [[0.3, "s"], [0.32, "s"], [0.38, "s"]] : [[0.22, "p", 2], [0.42, "p", 2], [0.36, "p", 2]] };
           if (st === "panel") { leaf(a, b, d0, d1, L6); hard(b - 7, -1); return; }
@@ -5632,6 +5751,23 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
         if (st === "frosted") put(u0 + fw, u1 - fw, (o.y0 + o.y1) / 2 - 2, (o.y0 + o.y1) / 2 + 2, 5, 10, fm);
         if (!st || st === "double" || st === "shutters") put(u0 + fw, u1 - fw, (o.y0 + o.y1) / 2 - 2.5, (o.y0 + o.y1) / 2 + 2.5, 5, 10, fm);
         if (st === "double" || st === "shutters" || st === "casement" || st === "arched" || st === "round") put((u0 + u1) / 2 - 1.5, (u0 + u1) / 2 + 1.5, o.y0 + fw, o.y1 - fw, 6, 9, fm);
+        const cy = (o.y0 + o.y1) / 2, cx = (u0 + u1) / 2, ih = o.y1 - o.y0 - 2 * fw, iw = u1 - u0 - 2 * fw;
+        if (st === "awning") put(u0 + fw, u1 - fw, cy - 2.5, cy + 2.5, 5, 10, fm);
+        if (st === "hslider") { put(cx - 2.5, cx + 2.5, o.y0 + fw, o.y1 - fw, 5, 10, fm); put(u0 + fw, cx, o.y0 + fw, o.y1 - fw, 6.8, 7.2, glassMat); }
+        if (st === "miami") { for (let k = 1; k < 4; k++) put(u0 + fw, u1 - fw, o.y0 + fw + ih * k / 4 - 1.5, o.y0 + fw + ih * k / 4 + 1.5, 4, 10, fm); put(cx - 1, cx + 1, o.y0 + fw, o.y1 - fw, 6, 9, fm); }
+        if (st === "colonial") {
+          put(u0 + fw, u1 - fw, cy - 2.5, cy + 2.5, 5, 10, fm);
+          [1, 2].forEach(k => put(u0 + fw + iw * k / 3 - 0.8, u0 + fw + iw * k / 3 + 0.8, o.y0 + fw, o.y1 - fw, 7, 8.2, fm));
+          [0.25, 0.75].forEach(k => put(u0 + fw, u1 - fw, o.y0 + fw + ih * k - 0.8, o.y0 + fw + ih * k + 0.8, 7, 8.2, fm));
+        }
+        if (st === "bay" && s.ext) {
+          /* a box bay standing out from the wall: glass on three sides, a seat under it and a little roof on top */
+          const P = 45, sm = solid(shade(p.color, -0.25), 0.7);
+          put(u0, u1, o.y0, o.y1, -P - 0.3, -P + 0.3, glassMat); put(u0, u0 + 0.6, o.y0, o.y1, -P, 0, glassMat); put(u1 - 0.6, u1, o.y0, o.y1, -P, 0, glassMat);
+          [u0, u1 - fw].forEach(a => put(a, a + fw, o.y0, o.y1, -P - 1, -P + fw, fm)); put(u0, u1, o.y0, o.y0 + fw, -P - 1, 0, fm); put(u0, u1, o.y1 - fw, o.y1, -P - 1, 0, fm);
+          [0.25, 0.75].forEach(k => put(u0 + W * k - 2, u0 + W * k + 2, o.y0, o.y1, -P - 1, -P + 2, fm));
+          put(u0 - 6, u1 + 6, o.y0 - 14, o.y0, -P - 6, 0, frameMat); put(u0 - 8, u1 + 8, o.y1, o.y1 + 10, -P - 8, 0, sm);
+        }
       });
     }
     TAG3 = null;
@@ -6013,7 +6149,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (cmd === "del") { withUndo(() => { D.plan = D.plan.filter(x => x !== q); }); sel3 = null; SFX.del(); rebuild3D(); return; }
     if (cmd === "style") {
       const L = q.t === "pdoor" ? TYPES.door.styles : TYPES.window.styles, cur = opSpec(q, B).fs, nx = L[(L.indexOf(cur) + 1) % L.length];
-      withUndo(() => { q.fs = nx; delete q.oh; if (q.t === "pdoor") { const ns = planStyleFor(nx); if (ns !== q.style && s) { q.style = ns; placeOpeningOn(q, s, s.h ? q.x : q.y, s.h ? q.w : q.h); } } });
+      withUndo(() => { q.fs = nx; delete q.oh; if (q.t === "pdoor") { const ns = planStyleFor(nx, q.style); if (ns !== q.style && s) { q.style = ns; placeOpeningOn(q, s, s.h ? q.x : q.y, s.h ? q.w : q.h); } } });
       SFX.tap(); rebuild3D(); return;
     }
     if (!s) return;
@@ -6053,8 +6189,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   /* Library sizes are standard US sizes, in inches. */
   const LIB = {
     front: [
-      ["Windows", [["window", "double", 36, 60, "Double hung"], ["window", "single", 72, 54, "Picture"], ["window", "casement", 36, 54, "Casement"], ["window", "arched", 36, 66, "Arched"], ["window", "round", 30, 30, "Round"], ["window", "shutters", 60, 54, "Shuttered"], ["window", "double", 24, 36, "Small"], ["window", "single", 96, 24, "Clerestory"], ["window", "frosted", 24, 24, "Bathroom window"]]],
-      ["Doors", [["door", "panel", 36, 80, "Panel"], ["door", "glass", 36, 80, "Glass top"], ["door", "double", 60, 80, "Double"], ["door", "french", 72, 80, "French"], ["door", "slider", 72, 80, "Sliding glass"], ["door", "arched", 42, 90, "Arched"]]],
+      ["Windows", [["window", "double", 36, 60, "Double hung"], ["window", "single", 72, 54, "Picture"], ["window", "casement", 36, 54, "Casement"], ["window", "arched", 36, 66, "Arched"], ["window", "round", 30, 30, "Round"], ["window", "shutters", 60, 54, "Shuttered"], ["window", "double", 24, 36, "Small"], ["window", "single", 96, 24, "Clerestory"], ["window", "frosted", 24, 24, "Bathroom window"], ["window", "awning", 36, 24, "Awning"], ["window", "hslider", 48, 36, "Sliding window"], ["window", "colonial", 36, 60, "Colonial"], ["window", "bay", 96, 60, "Bay window"], ["window", "miami", 36, 48, "Miami window", { color: "#c9ccce" }]]],
+      ["Doors", [["door", "panel", 36, 80, "Panel"], ["door", "glass", 36, 80, "Glass top"], ["door", "double", 60, 80, "Double"], ["door", "french", 72, 80, "French"], ["door", "slider", 72, 80, "Sliding glass"], ["door", "arched", 42, 90, "Arched"], ["door", "flush", 32, 80, "Flush"], ["door", "dutch", 36, 80, "Dutch"], ["door", "pivot", 48, 96, "Pivot"], ["door", "barn", 42, 84, "Barn"]]],
+      ["Closet doors", [["door", "bifold", 48, 80, "Bifold"], ["door", "louvered", 30, 80, "Louvered"], ["door", "bypass", 60, 80, "Bypass"], ["door", "mirror", 72, 80, "Mirrored bypass"]]],
       ["Garage doors", [["door", "garage", 108, 84, "Single garage"], ["door", "garage", 192, 84, "Double garage"], ["door", "carriage", 108, 84, "Carriage, single"], ["door", "carriage", 192, 84, "Carriage, double"], ["door", "gmodern", 108, 84, "Glass, single"], ["door", "gmodern", 192, 84, "Glass, double"], ["door", "rollup", 120, 96, "Roll-up"], ["door", "rollup", 192, 96, "Wide roll-up"]]],
       ["Roofs and structure", [["roof", "gable", 360, 108, "Gable roof"], ["roof", "hip", 360, 96, "Hip roof"], ["roof", "mansard", 360, 102, "Mansard roof"], ["roof", "gambrel", 360, 120, "Gambrel roof"], ["roof", "flat", 336, 10, "Flat roof"], ["chimney", null, 24, 72, "Brick chimney", { tex: "brick" }], ["chimney", null, 28, 72, "Stone chimney", { tex: "stone", color: "#9c968a" }], ["steps", "steps", 64, 21, "Steps"], ["steps", "stoop", 80, 28, "Stoop"]]],
       ["Trim", [["trim", "cornice", 336, 16, "Cornice"], ["trim", "band", 312, 8, "Band"], ["trim", "column", 16, 120, "Column"], ["trim", "pilaster", 14, 120, "Pilaster"], ["trim", "quoins", 16, 120, "Quoins"], ["trim", "frame", 60, 72, "Surround"]]],
@@ -6063,7 +6200,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       ["Craftsman and farmhouse", [["trim", "tapered", 20, 93, "Tapered column", { color: "#efe9dd" }], ["trim", "post", 9, 102, "Porch post", { color: "#2a2a28" }], ["roof", "side", 360, 96, "Side gable roof"], ["roof", "side", 360, 28, "Porch roof", { tex: "metal", color: "#2a2a28" }], ["roof", "gable", 216, 60, "Porch gable"], ["trim", "railing", 120, 36, "Porch railing", { color: "#efe9dd" }]]]
     ],
     plan: [
-      ["Doors and windows", [["pdoor", "swing", 30, 30, "Narrow door"], ["pdoor", "swing", 36, 36, "Door"], ["pdoor", "pair", 60, 30, "Double door"], ["pdoor", "sliding", 72, 6, "Sliding door"], ["pwindow", null, 36, 6, "Small window"], ["pwindow", null, 48, 6, "Window"], ["pwindow", null, 72, 6, "Wide window"], ["pwindow", null, 24, 6, "Bathroom window", { fs: "frosted", sill: 152.4, oh: 61 }], ["pwindow", null, 36, 6, "High frosted window", { fs: "frosted", sill: 167.6, oh: 45.7 }]]],
+      ["Doors", [["pdoor", "swing", 30, 30, "Narrow door"], ["pdoor", "swing", 36, 36, "Door"], ["pdoor", "swing", 32, 32, "Flush door", { fs: "flush" }], ["pdoor", "swing", 36, 36, "Glass top door", { fs: "glass" }], ["pdoor", "swing", 36, 36, "Dutch door", { fs: "dutch" }], ["pdoor", "swing", 48, 48, "Pivot door", { fs: "pivot", oh: 243.8 }], ["pdoor", "swing", 42, 42, "Arched door", { fs: "arched", oh: 228.6 }], ["pdoor", "pair", 60, 30, "Double door"], ["pdoor", "pair", 72, 36, "French doors", { fs: "french" }], ["pdoor", "sliding", 72, 6, "Sliding door"], ["pdoor", "sliding", 96, 6, "Sliding patio door", { fs: "slider" }], ["pdoor", "pocket", 30, 6, "Pocket door"], ["pdoor", "barn", 36, 6, "Barn door", { fs: "barn", oh: 213.4 }]]],
+      ["Closet doors", [["pdoor", "bifold", 36, 9, "Bifold", { fs: "bifold" }], ["pdoor", "bifold", 48, 12, "Wide bifold", { fs: "bifold" }], ["pdoor", "bifold", 72, 18, "Double bifold", { fs: "bifold" }], ["pdoor", "bifold", 48, 12, "Louvered bifold", { fs: "louvered" }], ["pdoor", "bypass", 60, 6, "Bypass", { fs: "bypass" }], ["pdoor", "bypass", 72, 6, "Wide bypass", { fs: "bypass" }], ["pdoor", "bypass", 72, 6, "Mirrored bypass", { fs: "mirror" }], ["pdoor", "pair", 48, 24, "Double closet doors", { fs: "double" }], ["pdoor", "swing", 30, 30, "Louvered door", { fs: "louvered" }], ["pdoor", "pocket", 30, 6, "Pocket closet door", { fs: "flush" }]]],
+      ["Windows", [["pwindow", null, 36, 6, "Small window"], ["pwindow", null, 48, 6, "Window"], ["pwindow", null, 72, 6, "Wide window"], ["pwindow", null, 36, 6, "Casement", { fs: "casement" }], ["pwindow", null, 36, 6, "Awning", { fs: "awning", sill: 121.9, oh: 61 }], ["pwindow", null, 48, 6, "Sliding window", { fs: "hslider" }], ["pwindow", null, 72, 6, "Picture window", { fs: "single" }], ["pwindow", null, 36, 6, "Colonial", { fs: "colonial" }], ["pwindow", null, 96, 6, "Bay window", { fs: "bay" }], ["pwindow", null, 36, 6, "Arched window", { fs: "arched", oh: 167.6 }], ["pwindow", null, 36, 6, "Miami window", { fs: "miami", fc: "#c9ccce", oh: 121.9 }], ["pwindow", null, 48, 6, "Jalousie (persianas)", { fs: "jalousie", fc: "#c9ccce", oh: 121.9 }], ["pwindow", null, 44, 6, "Louvered window", { fs: "louver" }], ["pwindow", null, 24, 6, "Bathroom window", { fs: "frosted", sill: 152.4, oh: 61 }], ["pwindow", null, 36, 6, "High frosted window", { fs: "frosted", sill: 167.6, oh: 45.7 }]]],
       ["Garage doors", [["pdoor", "sliding", 108, 6, "Single garage", { fs: "garage", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Double garage", { fs: "garage", oh: 213.4 }], ["pdoor", "sliding", 108, 6, "Carriage, single", { fs: "carriage", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Carriage, double", { fs: "carriage", oh: 213.4 }], ["pdoor", "sliding", 108, 6, "Glass, single", { fs: "gmodern", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Glass, double", { fs: "gmodern", oh: 213.4 }], ["pdoor", "sliding", 120, 6, "Roll-up", { fs: "rollup", oh: 243.8 }], ["pdoor", "sliding", 192, 6, "Wide roll-up", { fs: "rollup", oh: 243.8 }]]],
       ["Kitchen cabinets", [["cabinet", "base", 36, 24, "Base cabinet"], ["cabinet", "base", 18, 24, "Narrow base"], ["cabinet", "drawers", 18, 24, "Drawer base"], ["cabinet", "sinkbase", 36, 24, "Sink base"], ["cabinet", "sinkbase", 72, 24, "Sink cabinet run"], ["cabinet", "sinkdw", 60, 24, "Sink and dishwasher"], ["cabinet", "dsinkbase", 48, 24, "Double sink base"], ["cabinet", "dsinkdw", 72, 24, "Double sink and dishwasher"], ["cabinet", "dwbase", 48, 24, "Cabinets with dishwasher"], ["cabinet", "upper", 36, 13, "Wall cabinet"], ["cabinet", "upper", 18, 13, "Narrow wall cabinet"], ["cabinet", "upper", 30, 24, "Cabinet over fridge"], ["cabinet", "tall", 24, 24, "Pantry"], ["cabinet", "island", 72, 42, "Island with stools"], ["cabinet", "island", 96, 48, "Large island"], ["cabinet", "shelf", 36, 10, "Open shelf", { color: "#b98a4e" }], ["cabinet", "corner", 36, 36, "Corner cabinet"], ["cabinet", "oven", 30, 24, "Wall oven tower"], ["cabinet", "hood", 30, 20, "Range hood"], ["cabinet", "wine", 24, 24, "Wine fridge"], ["fixture", "counter", 96, 25, "Counter"]]],
       ["Kitchen appliances", [["fixture", "fridge", 36, 30, "Fridge"], ["fixture", "stove", 30, 26, "Range"], ["fixture", "sink", 33, 22, "Kitchen sink"], ["fixture", "dsink", 36, 22, "Double sink"], ["fixture", "dishwasher", 24, 24, "Dishwasher"]]],
@@ -6284,7 +6423,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       withUndo(() => {
         if ((grp === "st" && v === 1 && p.t === "room") || (grp === "fl" && v === 0)) delete p[grp]; else p[grp] = v;
         if (grp === "style" && p.t !== "roof") { const z = SIZES[p.t] && SIZES[p.t][p.style]; if (z && p.t === "plant") { p.w = z[0]; p.h = z[1]; } }
-        if (grp === "fs" && p.t === "pdoor") { const ns = planStyleFor(v); if (ns !== p.style) { p.style = ns; if (o0 && o0.seg) placeOpeningOn(p, o0.seg, o0.seg.h ? p.x : p.y, o0.seg.h ? p.w : p.h); } delete p.oh; }
+        if (grp === "fs" && p.t === "pdoor") { const ns = planStyleFor(v, p.style); if (ns !== p.style) { p.style = ns; if (o0 && o0.seg) placeOpeningOn(p, o0.seg, o0.seg.h ? p.x : p.y, o0.seg.h ? p.w : p.h); } delete p.oh; }
         if (grp === "fs" && p.t === "pwindow") delete p.oh;
       });
       if (!p.src) remember(p); SFX.tap(); buildProps(selPart() || p); if (view3d) rebuild3D(); return;
