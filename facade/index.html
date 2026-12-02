@@ -119,6 +119,10 @@ header.top{display:flex; align-items:center; justify-content:space-between; gap:
 .libitem b{font-size:12.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .libitem small{font-family:var(--font-mono); font-size:10px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .libitem[aria-pressed="true"]{border-color:var(--ink); box-shadow:0 0 0 1px var(--ink)}
+.libown .ownico{width:100%; aspect-ratio:1; border-radius:4px; background:var(--paper); display:grid; place-items:center; color:var(--ink)}
+.libown .ownico svg{width:42%; height:42%}
+.libfoot{margin-top:14px}
+.libfoot button{flex:1}
 #cv{position:absolute; inset:0; width:100%; height:100%; display:block}
 #v3{position:absolute; inset:0; z-index:1; background:linear-gradient(180deg,#9fbad0,#e6ecee)}
 #c3{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none}
@@ -470,7 +474,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     wall: { name: "Wall", kind: "rect", layer: "structure", w: 731.5, h: 274.3, color: "#c8b8a2", tex: "brick", texs: ["brick", "stone", "siding", "board", "stucco", "block", "concrete", "shingle", "plain"] },
     roof: { name: "Roof", kind: "rect", layer: "structure", w: 900, h: 260, color: "#4a4b4d", tex: "shingle", style: "gable", styles: ["gable", "side", "hip", "flat", "parapet", "shed", "mansard", "gambrel"], texs: ["shingle", "tile", "slate", "metal", "zinc", "concrete", "plain"] },
     window: { name: "Window", kind: "rect", layer: "openings", w: 91.4, h: 152.4, color: "#f1efe9", style: "double", styles: ["double", "single", "casement", "arched", "round", "shutters", "jalousie", "louver", "frosted"] },
-    door: { name: "Door", kind: "rect", layer: "openings", w: 91.4, h: 203.2, color: "#3e4a4f", style: "panel", styles: ["panel", "glass", "double", "french", "slider", "arched", "garage", "criollo", "gate"] },
+    door: { name: "Door", kind: "rect", layer: "openings", w: 91.4, h: 203.2, color: "#3e4a4f", style: "panel", styles: ["panel", "glass", "double", "french", "slider", "arched", "garage", "carriage", "gmodern", "rollup", "criollo", "gate"] },
     trim: { name: "Trim", kind: "rect", layer: "details", w: 800, h: 20, color: "#ece8df", style: "band", styles: ["band", "cornice", "column", "pilaster", "quoins", "frame", "post", "tapered", "railing", "reja"] },
     plant: { name: "Plant", kind: "rect", layer: "details", w: 150, h: 90, color: "#7d8f6e", style: "shrub", styles: ["shrub", "tree", "palm", "hedge", "flowers", "ivy"] },
     steps: { name: "Steps", kind: "rect", layer: "structure", w: 160, h: 51, color: "#bdb7ad", style: "steps", styles: ["steps", "stoop"] },
@@ -497,7 +501,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     plant: { shrub: [150, 90], tree: [260, 480], palm: [300, 640], hedge: [300, 100], flowers: [110, 45], ivy: [120, 300] },
     trim: { band: [800, 20], cornice: [840, 40], column: [40, 300], pilaster: [35, 300], quoins: [40, 300], frame: [150, 180], post: [22, 260], tapered: [50, 236], railing: [300, 100], reja: [136, 166] },
     equip: { tank: [110, 140], solar: [210, 110], ac: [85, 60] },
-    door: { garage: [260, 220], double: [160, 220], french: [160, 220], slider: [182.9, 203.2], criollo: [130, 270], gate: [91.4, 213] },
+    door: { garage: [260, 220], carriage: [274, 213], gmodern: [274, 213], rollup: [305, 244], double: [160, 220], french: [160, 220], slider: [182.9, 203.2], criollo: [130, 270], gate: [91.4, 213] },
     window: { round: [80, 80], arched: [100, 170], jalousie: [120, 120], louver: [110, 150], frosted: [61, 61] },
     roof: { flat: [840, 25], parapet: [840, 60] },
     pdoor: { swing: [91.4, 91.4], pair: [152.4, 76.2], sliding: [182.9, 15.2] },
@@ -516,7 +520,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     corner: "Corner cabinet", hood: "Range hood", oven: "Wall oven", wine: "Wine fridge", bidet: "Bidet", cbath: "Corner tub",
     gable: "Gable", side: "Side gable", parapet: "Flat with parapet", hip: "Hip", flat: "Flat", shed: "Shed", mansard: "Mansard", gambrel: "Gambrel",
     double: "Double hung", single: "Picture", casement: "Casement", arched: "Arched", round: "Round", shutters: "Shuttered", jalousie: "Jalousie", louver: "Louvered", frosted: "Frosted",
-    panel: "Panel", glass: "Glass top", french: "French", slider: "Sliding glass", garage: "Garage", criollo: "Criollo", gate: "Reja",
+    panel: "Panel", glass: "Glass top", french: "French", slider: "Sliding glass", garage: "Garage", carriage: "Carriage garage", gmodern: "Glass garage", rollup: "Roll-up garage", criollo: "Criollo", gate: "Reja",
     band: "Band", cornice: "Cornice", column: "Column", pilaster: "Pilaster", quoins: "Quoins", frame: "Surround", post: "Post", tapered: "Tapered column", railing: "Railing", reja: "Reja grille",
     shrub: "Shrub", tree: "Tree", palm: "Palm", tank: "Water tank", solar: "Solar water heater", ac: "Mini-split AC", hedge: "Hedge", flowers: "Flower box", ivy: "Ivy",
     steps: "Steps", stoop: "Stoop",
@@ -872,6 +876,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     out += `<clipPath id="k${p.id}"><path d="${inner}"/></clipPath><g clip-path="url(#k${p.id})">${shine}${m}</g>`;
     return out;
   }
+  /* Garage doors: sectional, carriage house, full-view glass and roll-up. In the plan they are a sliding-style opening with fs set. */
+  const GARAGES = ["garage", "carriage", "gmodern", "rollup"];
+  function isGarage(st) { return GARAGES.indexOf(st) >= 0; }
   function doorSVG(p, o) {
     if (p.style === "criollo" || p.style === "gate") return specialDoor(p, o, false);
     const { X, T, W, H, B } = bx(p), c = p.color, e = shade(c, -0.38), lt = shade(c, 0.1), fr = clamp(W * 0.05, 3, 8), cas = "#eeebe4", ce = shade(cas, -0.35);
@@ -894,6 +901,34 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       const n = Math.max(2, Math.round(W / 70)), gw = W / n;
       for (let i = 0; i < n; i++) out += gl(X + i * gw + gw * 0.12, T + H * 0.06, gw * 0.76, H * 0.13);
       return out;
+    }
+    if (p.style === "carriage") {
+      /* carriage house: two leaves of boards, windows across the top, X braces below, strap hinges and pulls */
+      out += R(X, T, W, H, c, st);
+      let ln = ""; for (let x = X + 12; x < X + W - 6; x += 12) ln += `M${f(x)} ${f(T + H * 0.3)}V${f(B)}`;
+      out += `<path d="${ln}" stroke="${e}" stroke-width=".7" opacity=".6"/>`;
+      [0, 1].forEach(i => {
+        const lx = X + i * W / 2, lw = W / 2, k = Math.max(2, Math.round(lw / 45)), gw = (lw - lw * 0.12) / k;
+        for (let j = 0; j < k; j++) out += gl(lx + lw * 0.06 + j * gw + 2, T + H * 0.06, gw - 4, H * 0.18);
+        const y0 = T + H * 0.34, y1 = B - H * 0.06;
+        out += R(lx + 4, y0, lw - 8, y1 - y0, "none", st) + `<path d="M${f(lx + 4)} ${f(y0)}L${f(lx + lw - 4)} ${f(y1)}M${f(lx + lw - 4)} ${f(y0)}L${f(lx + 4)} ${f(y1)}" stroke="${e}" stroke-width="2"/>`;
+        [0.3, 0.8].forEach(t => { out += R(i ? lx + lw * 0.62 : lx, T + H * t, lw * 0.38, 3, "#2a2a28"); });
+      });
+      out += `<path d="M${f(X + W / 2)} ${f(T)}V${f(B)}" stroke="${e}" stroke-width="1.6"/>` + R(X + W / 2 - 10, T + H * 0.55, 3, 14, "#2a2a28") + R(X + W / 2 + 7, T + H * 0.55, 3, 14, "#2a2a28");
+      return out;
+    }
+    if (p.style === "gmodern") {
+      /* full-view: an aluminum grid of glass panes */
+      out += R(X, T, W, H, c, st);
+      const n = Math.max(3, Math.round(W / 55)), cw = W / n, rh = H / 4, m = clamp(W * 0.012, 2, 4);
+      for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) out += gl(X + i * cw + m, T + r * rh + m, cw - 2 * m, rh - 2 * m);
+      return out;
+    }
+    if (p.style === "rollup") {
+      /* roll-up: narrow slats with a bottom bar and a hood across the top */
+      out += R(X, T, W, H, c, st);
+      let ln = ""; for (let y = T + H * 0.1; y < B - 3; y += 6) ln += `M${f(X)} ${f(y)}H${f(X + W)}`;
+      return out + `<path d="${ln}" stroke="${e}" stroke-width=".7" opacity=".7"/>` + R(X - 2, T, W + 4, H * 0.08, lt, st) + R(X, B - 6, W, 6, e) + R(X + W / 2 - 8, B - 12, 16, 3, "#2a2a28");
     }
     if (p.style === "slider") {
       /* two glass panels in a slim frame, one sliding behind the other */
@@ -1253,6 +1288,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   function pdoorSVG(p, o, L, Dp) {
     const c = p.color, arc = `fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"`;
     const gh = (o.wt || WT0) + 2.8, g2 = gh / 2;
+    if (p.style === "sliding" && isGarage(p.fs)) return R(0, Dp / 2 - g2, L, gh, PAPER) + R(0, Dp / 2 - 2, L, 4, c) + `<path d="M0 ${f(Dp / 2 + 9)}H${f(L)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"/>` + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
     if (p.style === "sliding") return R(0, Dp / 2 - g2, L, gh, PAPER) + R(0, Dp / 2 - 5, L * 0.55, 4, c) + R(L * 0.45, Dp / 2 + 1, L * 0.55, 4, c) + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
     const gap = R(0, Dp - g2, L, gh, PAPER) + R(-2, Dp - g2, 4, gh, INK) + R(L - 2, Dp - g2, 4, gh, INK);
     if (p.style === "pair") { const h = L / 2; return gap + `<path d="M2 ${f(Dp)}V0M${f(L - 2)} ${f(Dp)}V0" stroke="${c}" stroke-width="4"/><path d="M2 0A${f(h - 2)} ${f(Dp)} 0 0 1 ${f(h)} ${f(Dp)}M${f(L - 2)} 0A${f(h - 2)} ${f(Dp)} 0 0 0 ${f(h)} ${f(Dp)}" ${arc}/>`; }
@@ -1936,6 +1972,22 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       for (let i = 0; i < n; i++) { const y = T + H * i / n; leaf += R(X, y + H / n - 2.5, W, 2.5, "#000", 'opacity=".3"') + R(X, y, W, 1.2, "#fff", 'opacity=".18"'); }
       const k = Math.max(2, Math.round(W / 70)), gw = W / k;
       for (let i = 0; i < k; i++) leaf += glass(X + i * gw + gw * 0.12, T + H * 0.05, gw * 0.76, H * 0.14);
+    } else if (p.style === "carriage") {
+      let ln = ""; for (let x = X + 12; x < X + W - 6; x += 12) ln += `M${f(x)} ${f(T + H * 0.3)}V${f(B)}`;
+      leaf += `<path d="${ln}" stroke="#000" stroke-opacity=".22" stroke-width="1"/>`;
+      [0, 1].forEach(i => {
+        const lx = X + i * W / 2, lw = W / 2, k = Math.max(2, Math.round(lw / 45)), gw = (lw - lw * 0.12) / k, y0 = T + H * 0.34, y1 = B - H * 0.06;
+        for (let j = 0; j < k; j++) leaf += glass(lx + lw * 0.06 + j * gw + 2, T + H * 0.06, gw - 4, H * 0.18);
+        leaf += R(lx + 4, y0, lw - 8, 4, shade(c, 0.06)) + R(lx + 4, y1 - 4, lw - 8, 4, shade(c, 0.06)) + `<path d="M${f(lx + 6)} ${f(y0 + 4)}L${f(lx + lw - 6)} ${f(y1 - 4)}M${f(lx + lw - 6)} ${f(y0 + 4)}L${f(lx + 6)} ${f(y1 - 4)}" stroke="${shade(c, 0.06)}" stroke-width="4"/><path d="M${f(lx + 6)} ${f(y0 + 6)}L${f(lx + lw - 6)} ${f(y1 - 2)}" stroke="#000" stroke-opacity=".25" stroke-width="1"/>`;
+        [0.3, 0.8].forEach(t => { leaf += R(i ? lx + lw * 0.62 : lx + 2, T + H * t, lw * 0.36, 3.2, "#1e1e1c"); });
+      });
+      leaf += R(X + W / 2 - 0.6, T, 1.2, H, "#000", 'opacity=".45"') + R(X + W / 2 - 10, T + H * 0.55, 3, 14, "#1e1e1c") + R(X + W / 2 + 7, T + H * 0.55, 3, 14, "#1e1e1c");
+    } else if (p.style === "gmodern") {
+      const n = Math.max(3, Math.round(W / 55)), cw = W / n, rh = H / 4, m = clamp(W * 0.012, 2, 4);
+      for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) leaf += glass(X + i * cw + m, T + r * rh + m, cw - 2 * m, rh - 2 * m);
+    } else if (p.style === "rollup") {
+      for (let y = T + H * 0.1; y < B - 3; y += 6) leaf += R(X, y, W, 1, "#000", 'opacity=".22"') + R(X, y + 1, W, 0.8, "#fff", 'opacity=".15"');
+      leaf += R(X - 2, T, W + 4, H * 0.08, shade(c, 0.08)) + R(X - 2, T + H * 0.08 - 1.5, W + 4, 1.5, "#000", 'opacity=".3"') + R(X, B - 6, W, 6, shade(c, -0.3)) + R(X + W / 2 - 8, B - 12, 16, 3, "#1e1e1c");
     } else if (p.style === "slider") {
       const fw = clamp(W * 0.035, 3, 6), m = X + W / 2;
       leaf += glass(X + fw, T + fw, W / 2 - fw * 1.5, H - fw * 2.6) + glass(m + fw / 2, T + fw, W / 2 - fw * 1.5, H - fw * 2.6) + R(m - fw * 0.5, T, fw, H, "#000", 'opacity=".25"') + R(X + W - fw * 2.2, T + H * 0.42, fw * 0.7, H * 0.16, "#1e1e1c");
@@ -2609,7 +2661,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (k === "line" || k === "dim") return fmtLen(Math.hypot(p.x2 - p.x1, p.y2 - p.y1)) + " long";
     const b = box(p); return fmtLen(b.w) + " × " + fmtLen(b.h);
   }
-  function partName(p) { const T = TYPES[p.t]; if (p.t === "room") return p.text || "Room"; if (T.bare) return NAMES[p.style]; return (p.style && T.styles ? NAMES[p.style] + " " + T.name.toLowerCase() : T.name).replace(/^(\w)/, c => c.toUpperCase()); }
+  function partName(p) { const T = TYPES[p.t]; if (p.t === "room") return p.text || "Room"; if (p.t === "pdoor" && isGarage(p.fs)) return p.fs === "garage" ? "Garage door" : NAMES[p.fs] + " door"; if (T.bare) return NAMES[p.style]; return (p.style && T.styles ? NAMES[p.style] + " " + T.name.toLowerCase() : T.name).replace(/^(\w)/, c => c.toUpperCase()); }
   function renderDock() {
     const p = selPart(), list = selList(), many = list.length > 1;
     $("ctx").hidden = !p || !!wallPick;
@@ -2635,7 +2687,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const ap = $("areaPill"), pt = pillText();
     ap.hidden = !pt; ap.textContent = pt;
     document.querySelectorAll("#viewSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === (view3d ? "3d" : D.mode)));
-    const lb = document.querySelector('.tool[data-t="lib"] span'); if (lb) lb.textContent = tool === "lib" && libItem ? libItem.n : "Library";
+    const lb = document.querySelector('.tool[data-t="lib"] span'); if (lb) lb.textContent = tool === "lib" && libItem && !libFrom ? libItem.n : "Library";
     if (merged) { $("ctxName").textContent = partName(list[0]); $("ctxSize").textContent = sizeText(list[0]); }
     else if (rsel) { $("ctxName").textContent = list.length + " rooms"; $("ctxSize").textContent = fmtArea(list.reduce((t, q) => t + q.w * q.h, 0)); }
     else if (many) { const U = unionBox(list); $("ctxName").textContent = (grouped ? "Group of " : "") + list.length + " parts"; $("ctxSize").textContent = fmtLen(U.w) + " × " + fmtLen(U.h); }
@@ -2644,7 +2696,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     $("gridChip").textContent = "Grid " + GRID_NAMES[S().units][GRIDS[S().units].indexOf(S().grid)];
     $("gridChip").setAttribute("aria-pressed", S().snap); $("osnapChip").setAttribute("aria-pressed", S().osnap); $("orthoChip").setAttribute("aria-pressed", S().ortho);
     $("dname").textContent = D.name;
-    document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === tool));
+    document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", tool === "lib" && libFrom ? b.dataset.t === libFrom : b.dataset.t === tool));
     document.querySelectorAll(".tool .dot").forEach(d => { d.style.background = store.paint.color; });
     setCursor();
   }
@@ -2677,7 +2729,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const lx = linkOff(E);
     if (p.t === "window") return { t: "pwindow", x: r1(p.x - lx), y: r1(E.y - 7.6), w: p.w, h: 15.2 };
     if (p.t === "door") {
-      const st = p.style === "garage" || p.style === "slider" ? "sliding" : p.style === "double" || p.style === "french" ? "pair" : "swing", x = r1(p.x - lx);
+      const st = isGarage(p.style) || p.style === "slider" ? "sliding" : p.style === "double" || p.style === "french" ? "pair" : "swing", x = r1(p.x - lx);
       return st === "sliding" ? { t: "pdoor", style: st, x, y: r1(E.y - 7.6), w: p.w, h: 15.2 } : { t: "pdoor", style: st, x, y: E.y, w: p.w, h: r1(st === "pair" ? p.w / 2 : p.w) };
     }
     const x = r1(p.x + lx), wall = groundWalls().find(w => inWallX(x + p.w / 2, w));
@@ -3067,7 +3119,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       else { q.w = r1(deep); if (s.sign > 0 && s.ext) { q.x = r1(s.c - q.w); q.rot = 3; } else { q.x = r1(s.c); q.rot = 1; } }
     }
   }
-  const planStyleFor = fs => fs === "garage" || fs === "slider" ? "sliding" : fs === "double" || fs === "french" ? "pair" : "swing";
+  const planStyleFor = fs => isGarage(fs) || fs === "slider" ? "sliding" : fs === "double" || fs === "french" ? "pair" : "swing";
   function newOpening(d, door, fs) {
     const q = { id: d.next++, t: door ? "pdoor" : "pwindow", layer: "openings", color: door ? "#3e4a4f" : TYPES.pwindow.color, x: 0, y: 0, w: 91.4, h: 15.2 };
     if (door) q.style = planStyleFor(fs);
@@ -3373,7 +3425,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
         Object.assign(p, Sy.roof); n++;
       }
       else if (p.t === "window" && p.style !== "round") { Object.assign(p, Sy.window); n++; }
-      else if (p.t === "door" && p.style !== "garage") { Object.assign(p, Sy.door); n++; }
+      else if (p.t === "door" && !isGarage(p.style)) { Object.assign(p, Sy.door); n++; }
     });
     syncLinks();
     return n;
@@ -3976,7 +4028,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   }
   function hitHandle(sp) { let best = null, bd = 24; handles.forEach(h => { const d = Math.hypot(h[1] - sp.x, h[2] - sp.y); if (d < bd) { bd = d; best = h[0]; } }); return best; }
   const DRAW_TOOLS = ["wall", "roof", "window", "door", "trim", "plant", "steps", "chimney", "label", "room", "pdoor", "pwindow", "stairs", "furn", "fixture", "pplant", "lib"];
-  let libItem = null;
+  let libItem = null, libFrom = null;
   const curType = () => tool === "lib" ? (libItem ? libItem.t : "select") : tool;
   function beginAct(sp, pan) {
     const w = toW(sp.x, sp.y);
@@ -4634,6 +4686,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   }
   function setTool(t) {
     if (t === "lib") { renderLib(); openSheet("libSheet"); return; }
+    /* Tools with ready-made parts (Door, Window, Room, Stairs, Furniture...) open the Library at that kind of part. */
+    if (LIBFOR[t]) { renderLib(t); openSheet("libSheet"); return; }
     if (t === tool && t !== "select") {
       if (t === "paint" || t === "pen" || t === "line") { renderPaint(); openSheet("paintSheet"); }
       else if (TYPES[t] && (TYPES[t].styles || TYPES[t].texs || TYPES[t].kind !== "label")) { renderToolSheet(t); openSheet("toolSheet"); }
@@ -4700,7 +4754,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   });
   function setMode(m) {
     if (D.mode === m) return;
-    cancelAct(); D.mode = m; selectPart(null); tool = "select"; libItem = null;
+    cancelAct(); D.mode = m; selectPart(null); tool = "select"; libItem = null; libFrom = null;
     buildTools(); save(); render(); fit(); SFX.tap();
     if (m === "plan" && !store.hinted.plan) { store.hinted.plan = true; save(); toast("Floor plan: draw rooms from above. Front and Plan belong to the same design."); }
   }
@@ -5468,6 +5522,41 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
               for (let i = 0; i < n; i++) { const pa = a + i * pw + 5, pb = a + (i + 1) * pw - 5; if (k === 3) put(pa, pb, sa + 6, sb - 6, d0, d0 + 0.6, glassMat); else { put(pa, pb, sa + 6, sb - 6, d0 - 0.1, d0 + 0.4, field); } } }
             return;
           }
+          if (st === "carriage") {
+            /* carriage house: board leaves, a row of windows on top, framed braces below, black strap hinges and pulls */
+            const m = (a + b) / 2, wy = y1 - (y1 - y0) * 0.24;
+            put(a, b, y0, y1, d0 + 0.6, d1, core);
+            [[a, m - 0.4], [m + 0.4, b]].forEach(([la, lb], li) => {
+              const lw = lb - la;
+              put(la, lb, y0, wy, d0, d1, dm);
+              for (let x = la + 12; x < lb - 6; x += 12) put(x - 0.4, x + 0.4, y0, wy, d0 - 0.15, d0, dark);
+              put(la, lb, wy, y1, d0, d0 + 0.6, dm);
+              const k = Math.max(2, Math.round(lw / 45)), gw = (lw - 10) / k;
+              for (let j = 0; j < k; j++) put(la + 5 + j * gw + 2, la + 5 + (j + 1) * gw - 2, wy + 5, y1 - 5, d0 - 0.2, d0 + 0.3, glassMat);
+              const fy0 = y0 + 8, fy1 = wy - 8; put(la + 5, lb - 5, fy1 - 6, fy1, d0 - 1.4, d0, field); put(la + 5, lb - 5, fy0, fy0 + 6, d0 - 1.4, d0, field); put(la + 5, la + 11, fy0, fy1, d0 - 1.4, d0, field); put(lb - 11, lb - 5, fy0, fy1, d0 - 1.4, d0, field);
+              const n = 10; for (let q = 0; q < n; q++) { const u0b = la + 11 + (lw - 22) * q / n, u1b = u0b + (lw - 22) / n, va = fy0 + 6 + (fy1 - fy0 - 12) * q / n, vb = fy0 + 6 + (fy1 - fy0 - 12) * (q + 1) / n, vc = fy1 - 6 - (fy1 - fy0 - 12) * (q + 1) / n, vd = fy1 - 6 - (fy1 - fy0 - 12) * q / n;
+                put(u0b, u1b, va, vb + 3, d0 - 1.4, d0, field); put(u0b, u1b, vc - 3, vd, d0 - 1.4, d0, field); }
+              [0.3, 0.75].forEach(t => { const v = y0 + (y1 - y0) * t; put(li ? lb - lw * 0.36 : la, li ? lb : la + lw * 0.36, v - 1.6, v + 1.6, d0 - 2, d0 - 1.4, dark); });
+            });
+            put(m - 9, m - 6, y0 + 88, y0 + 104, d0 - 2.5, d0, dark); put(m + 6, m + 9, y0 + 88, y0 + 104, d0 - 2.5, d0, dark);
+            return;
+          }
+          if (st === "gmodern") {
+            /* full-view: a thin aluminum grid holding glass */
+            const n = Math.max(3, Math.round((b - a) / 60)), cw = (b - a) / n, rh = (y1 - y0) / 4, mm = 2.5;
+            put(a, b, y0, y0 + mm, d0, d1, dm); put(a, b, y1 - mm, y1, d0, d1, dm);
+            for (let r = 1; r < 4; r++) put(a, b, y0 + r * rh - mm, y0 + r * rh + mm, d0, d1, dm);
+            for (let i = 0; i <= n; i++) { const u = a + i * cw; put(Math.max(a, u - mm), Math.min(b, u + mm), y0, y1, d0, d1, dm); }
+            put(a, b, y0 + mm, y1 - mm, (d0 + d1) / 2 - 0.3, (d0 + d1) / 2 + 0.3, glassMat);
+            return;
+          }
+          if (st === "rollup") {
+            /* roll-up: slats, a bottom bar and the coil hood */
+            put(a, b, y0, y1, d0 + 0.5, d1, dm);
+            for (let v = y0 + 8; v < y1 - 4; v += 7) put(a, b, v - 0.5, v + 0.5, d0 + 0.2, d0 + 0.5, dark);
+            put(a, b, y0, y0 + 6, d0 - 0.8, d1, dark); put(a - 3, b + 3, y1 - 14, y1, d0 - 6, d0 + 0.5, field);
+            return;
+          }
           if (st === "arched") {
             /* plank door: boards, iron straps and a ring pull */
             put(a, b, y0, y1, d0, d1, dm); const n = Math.max(4, Math.round((b - a) / 14));
@@ -5520,10 +5609,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
             put(u0, u0 + 3, o.y0, o.y1, -4.6, -2, gm); put(u1 - 3, u1, o.y0, o.y1, -4.6, -2, gm); put(u0, u1, o.y1 - 3, o.y1, -4.6, -2, gm);
           }
           put(u0 - 8, u0, o.y0, o.y1 + 8, -2, 1, frameMat); put(u1, u1 + 8, o.y0, o.y1 + 8, -2, 1, frameMat); put(u0, u1, o.y1, o.y1 + 8, -2, 1, frameMat);
-          if (st === "garage") for (let k = 1; k < 4; k++) put(u0, u1, o.y0 + (o.y1 - o.y0) * k / 4 - 1, o.y0 + (o.y1 - o.y0) * k / 4 + 1, 8.5, 9, solid("#000", 1));
+          if (isGarage(st)) for (let k = 1; k < 4; k++) put(u0, u1, o.y0 + (o.y1 - o.y0) * k / 4 - 1, o.y0 + (o.y1 - o.y0) * k / 4 + 1, 8.5, 9, solid("#000", 1));
           if (st === "glass" || st === "french") put(u0 + W * 0.15, u1 - W * 0.15, o.y0 + (o.y1 - o.y0) * (st === "french" ? 0.08 : 0.55), o.y1 - (o.y1 - o.y0) * 0.07, 8.5, 9.5, glassMat);
           if (st === "double" || st === "french") put((u0 + u1) / 2 - 0.6, (u0 + u1) / 2 + 0.6, o.y0, o.y1, 8.6, 9, solid("#111", 1));
-          if (st !== "garage") { const k = new THREE.Mesh(new THREE.SphereGeometry(3, 12, 8), solid("#b8954f", 0.3, 0.9)), ku = st === "double" || st === "french" || st === "criollo" ? (u0 + u1) / 2 - 8 : u1 - 9, ky = o.y0 + 100; if (s.h) k.position.set(ku, ky, Zo - dz * 7); else k.position.set(Xo - wx * 7, ky, -ku); k.userData.tag = TAG3; g.add(k); }
+          if (!isGarage(st)) { const k = new THREE.Mesh(new THREE.SphereGeometry(3, 12, 8), solid("#b8954f", 0.3, 0.9)), ku = st === "double" || st === "french" || st === "criollo" ? (u0 + u1) / 2 - 8 : u1 - 9, ky = o.y0 + 100; if (s.h) k.position.set(ku, ky, Zo - dz * 7); else k.position.set(Xo - wx * 7, ky, -ku); k.userData.tag = TAG3; g.add(k); }
           return;
         }
         if (p.style === "shutters") { u0 += W * 0.22 + 2; u1 -= W * 0.22 + 2; }
@@ -5965,7 +6054,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   const LIB = {
     front: [
       ["Windows", [["window", "double", 36, 60, "Double hung"], ["window", "single", 72, 54, "Picture"], ["window", "casement", 36, 54, "Casement"], ["window", "arched", 36, 66, "Arched"], ["window", "round", 30, 30, "Round"], ["window", "shutters", 60, 54, "Shuttered"], ["window", "double", 24, 36, "Small"], ["window", "single", 96, 24, "Clerestory"], ["window", "frosted", 24, 24, "Bathroom window"]]],
-      ["Doors", [["door", "panel", 36, 80, "Panel"], ["door", "glass", 36, 80, "Glass top"], ["door", "double", 60, 80, "Double"], ["door", "french", 72, 80, "French"], ["door", "slider", 72, 80, "Sliding glass"], ["door", "arched", 42, 90, "Arched"], ["door", "garage", 108, 84, "Garage"], ["door", "garage", 192, 84, "Double garage"]]],
+      ["Doors", [["door", "panel", 36, 80, "Panel"], ["door", "glass", 36, 80, "Glass top"], ["door", "double", 60, 80, "Double"], ["door", "french", 72, 80, "French"], ["door", "slider", 72, 80, "Sliding glass"], ["door", "arched", 42, 90, "Arched"]]],
+      ["Garage doors", [["door", "garage", 108, 84, "Single garage"], ["door", "garage", 192, 84, "Double garage"], ["door", "carriage", 108, 84, "Carriage, single"], ["door", "carriage", 192, 84, "Carriage, double"], ["door", "gmodern", 108, 84, "Glass, single"], ["door", "gmodern", 192, 84, "Glass, double"], ["door", "rollup", 120, 96, "Roll-up"], ["door", "rollup", 192, 96, "Wide roll-up"]]],
       ["Roofs and structure", [["roof", "gable", 360, 108, "Gable roof"], ["roof", "hip", 360, 96, "Hip roof"], ["roof", "mansard", 360, 102, "Mansard roof"], ["roof", "gambrel", 360, 120, "Gambrel roof"], ["roof", "flat", 336, 10, "Flat roof"], ["chimney", null, 24, 72, "Brick chimney", { tex: "brick" }], ["chimney", null, 28, 72, "Stone chimney", { tex: "stone", color: "#9c968a" }], ["steps", "steps", 64, 21, "Steps"], ["steps", "stoop", 80, 28, "Stoop"]]],
       ["Trim", [["trim", "cornice", 336, 16, "Cornice"], ["trim", "band", 312, 8, "Band"], ["trim", "column", 16, 120, "Column"], ["trim", "pilaster", 14, 120, "Pilaster"], ["trim", "quoins", 16, 120, "Quoins"], ["trim", "frame", 60, 72, "Surround"]]],
       ["Garden", [["plant", "shrub", 60, 36, "Shrub"], ["plant", "tree", 102, 190, "Tree"], ["plant", "palm", 118, 252, "Palm"], ["plant", "hedge", 120, 40, "Hedge"], ["plant", "flowers", 42, 18, "Flower box"], ["plant", "ivy", 48, 120, "Ivy"], ["plant", "ivy", 60, 108, "Bougainvillea", { color: "#b8466a" }]]],
@@ -5974,6 +6064,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     ],
     plan: [
       ["Doors and windows", [["pdoor", "swing", 30, 30, "Narrow door"], ["pdoor", "swing", 36, 36, "Door"], ["pdoor", "pair", 60, 30, "Double door"], ["pdoor", "sliding", 72, 6, "Sliding door"], ["pwindow", null, 36, 6, "Small window"], ["pwindow", null, 48, 6, "Window"], ["pwindow", null, 72, 6, "Wide window"], ["pwindow", null, 24, 6, "Bathroom window", { fs: "frosted", sill: 152.4, oh: 61 }], ["pwindow", null, 36, 6, "High frosted window", { fs: "frosted", sill: 167.6, oh: 45.7 }]]],
+      ["Garage doors", [["pdoor", "sliding", 108, 6, "Single garage", { fs: "garage", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Double garage", { fs: "garage", oh: 213.4 }], ["pdoor", "sliding", 108, 6, "Carriage, single", { fs: "carriage", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Carriage, double", { fs: "carriage", oh: 213.4 }], ["pdoor", "sliding", 108, 6, "Glass, single", { fs: "gmodern", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Glass, double", { fs: "gmodern", oh: 213.4 }], ["pdoor", "sliding", 120, 6, "Roll-up", { fs: "rollup", oh: 243.8 }], ["pdoor", "sliding", 192, 6, "Wide roll-up", { fs: "rollup", oh: 243.8 }]]],
       ["Kitchen cabinets", [["cabinet", "base", 36, 24, "Base cabinet"], ["cabinet", "base", 18, 24, "Narrow base"], ["cabinet", "drawers", 18, 24, "Drawer base"], ["cabinet", "sinkbase", 36, 24, "Sink base"], ["cabinet", "sinkbase", 72, 24, "Sink cabinet run"], ["cabinet", "sinkdw", 60, 24, "Sink and dishwasher"], ["cabinet", "dsinkbase", 48, 24, "Double sink base"], ["cabinet", "dsinkdw", 72, 24, "Double sink and dishwasher"], ["cabinet", "dwbase", 48, 24, "Cabinets with dishwasher"], ["cabinet", "upper", 36, 13, "Wall cabinet"], ["cabinet", "upper", 18, 13, "Narrow wall cabinet"], ["cabinet", "upper", 30, 24, "Cabinet over fridge"], ["cabinet", "tall", 24, 24, "Pantry"], ["cabinet", "island", 72, 42, "Island with stools"], ["cabinet", "island", 96, 48, "Large island"], ["cabinet", "shelf", 36, 10, "Open shelf", { color: "#b98a4e" }], ["cabinet", "corner", 36, 36, "Corner cabinet"], ["cabinet", "oven", 30, 24, "Wall oven tower"], ["cabinet", "hood", 30, 20, "Range hood"], ["cabinet", "wine", 24, 24, "Wine fridge"], ["fixture", "counter", 96, 25, "Counter"]]],
       ["Kitchen appliances", [["fixture", "fridge", 36, 30, "Fridge"], ["fixture", "stove", 30, 26, "Range"], ["fixture", "sink", 33, 22, "Kitchen sink"], ["fixture", "dsink", 36, 22, "Double sink"], ["fixture", "dishwasher", 24, 24, "Dishwasher"]]],
       ["Laundry", [["fixture", "washer", 27, 30, "Washer"], ["fixture", "dryer", 27, 30, "Dryer"], ["fixture", "wheater", 24, 24, "Water heater"], ["cabinet", "upper", 54, 13, "Laundry cabinets"], ["fixture", "sink", 24, 22, "Utility sink"]]],
@@ -5991,7 +6082,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     ]
   };
   let libThumbs = {};
-  function libPart(it) { const T = TYPES[it.t]; const p = { id: 1, t: it.t, layer: T.layer, color: (it.ex && it.ex.color) || T.color, x: 0, y: 0, w: it.w, h: it.h }; if (T.styles) p.style = it.s; if (T.texs) p.tex = (it.ex && it.ex.tex) || T.tex; if (it.ex && it.ex.text) p.text = it.ex.text; return p; }
+  function libPart(it) { const T = TYPES[it.t]; const p = { id: 1, t: it.t, layer: T.layer, color: (it.ex && it.ex.color) || T.color, x: 0, y: 0, w: it.w, h: it.h }; if (T.styles) p.style = it.s; if (T.texs) p.tex = (it.ex && it.ex.tex) || T.tex; if (it.ex && it.ex.text) p.text = it.ex.text; if (it.ex && it.ex.fs) p.fs = it.ex.fs; return p; }
   function libThumb(it, mode, key) {
     if (libThumbs[key]) return libThumbs[key];
     const p = libPart(it), a = artSVG([p], "day", null, mode, true), pad = Math.max(it.w, it.h) * 0.12 + 4, side = Math.max(it.w, it.h) + pad * 2;
@@ -6004,22 +6095,50 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (pr && i > 0) cats.unshift(cats.splice(i, 1)[0]);
     return cats.map(c => [c[0], c[1].map(q => ({ t: q[0], s: q[1], w: r1(q[2] * 2.54), h: r1(q[3] * 2.54), n: q[4], ex: q[5] }))]);
   }
-  function renderLib() {
-    const m = D.mode;
-    let h = `<div class="grab"></div><h2>Library</h2><p class="lede">${m === "plan" ? "Doors, windows, cabinets, appliances, furniture, closets, plants and paving for the floor plan. Cabinets, counters, beds and sofas tapped near a wall go back against it." : "Ready-made windows, doors, roofs, trim and plants for the front."} Pick one, then tap the board to place it, or drag to size it.</p>`;
+  /* Which library parts each tool opens to. Tools left out (Select, Wall in plan, Label, Line, Pen, Paint, Measure) work as before. */
+  const LIBFOR = {
+    pdoor: ["pdoor"], pwindow: ["pwindow"], room: ["room"], stairs: ["stairs"], furn: ["furn", "closet"], fixture: ["fixture", "cabinet"],
+    window: ["window"], door: ["door"], roof: ["roof", "chimney"], trim: ["trim"], plant: ["plant"], steps: ["steps"]
+  };
+  const LIBTITLE = { pdoor: "Doors", pwindow: "Windows", room: "Rooms", stairs: "Stairs", furn: "Furniture", fixture: "Fixtures and cabinets", window: "Windows", door: "Doors", roof: "Roofs", trim: "Trim", plant: "Plants", steps: "Steps" };
+  const LIBOWN = { room: "Draw a room", stairs: "Your stairs", roof: "Your roof" };
+  function renderLib(ft) {
+    const m = D.mode, only = ft && LIBFOR[ft];
+    let h;
+    if (only) {
+      const T = TYPES[ft], st = (store.mem[ft] || {}).style || (T && T.style), own = tool === ft;
+      h = `<div class="grab"></div><h2>${LIBTITLE[ft]}</h2><p class="lede">Pick one, then tap the board to place it, or drag to size it. ${ft === "room" ? "Draw a room to size it yourself." : "Your own uses the style and color you set last."}</p>`;
+      h += `<div class="libgrid"><button class="libitem libown" data-own="${ft}" aria-pressed="${own}"><span class="ownico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[ft]}</svg></span><b>${esc(LIBOWN[ft] || "Your " + (T ? T.name.toLowerCase() : ft))}</b><small>${st && T && T.styles ? esc(NAMES[st] || st) : "Any size"}</small></button>`;
+      h += `</div>`;
+    } else h = `<div class="grab"></div><h2>Library</h2><p class="lede">${m === "plan" ? "Doors, windows, cabinets, appliances, furniture, closets, plants and paving for the floor plan. Cabinets, counters, beds and sofas tapped near a wall go back against it." : "Ready-made windows, doors, roofs, trim and plants for the front."} Pick one, then tap the board to place it, or drag to size it.</p>`;
     libItems(m).forEach((c, ci) => {
+      if (only && !c[1].some(it => only.indexOf(it.t) >= 0)) return;
       h += `<h3>${esc(c[0])}</h3><div class="libgrid">`;
-      c[1].forEach((it, ii) => { const on = tool === "lib" && libItem && libItem.n === it.n && libItem.t === it.t; h += `<button class="libitem" data-c="${ci}" data-i="${ii}" aria-pressed="${!!on}"><img alt="" src="${libThumb(it, m, m + it.t + it.n)}"><b>${esc(it.n)}</b><small>${esc(fmtLen(it.w))} × ${esc(fmtLen(it.h))}</small></button>`; });
+      c[1].forEach((it, ii) => {
+        if (only && only.indexOf(it.t) < 0) return; const on = tool === "lib" && libItem && libItem.n === it.n && libItem.t === it.t; h += `<button class="libitem" data-c="${ci}" data-i="${ii}" aria-pressed="${!!on}"><img alt="" src="${libThumb(it, m, m + it.t + it.n)}"><b>${esc(it.n)}</b><small>${esc(fmtLen(it.w))} × ${esc(fmtLen(it.h))}</small></button>`; });
       h += `</div>`;
     });
+    if (only) {
+      const T = TYPES[ft];
+      h += `<div class="b3row libfoot">${T && (T.styles || T.texs) ? `<button class="secondary" data-libstyle="${ft}">Style and color</button>` : ""}<button class="secondary" data-liball>Whole library</button></div>`;
+    }
     h += `<button class="secondary" data-close>Close</button>`;
-    $("libSheet").innerHTML = h;
+    const sh = $("libSheet"); sh.innerHTML = h; sh.dataset.ft = only ? ft : "";
   }
   $("libSheet").addEventListener("click", e => {
+    if (e.target.closest("[data-liball]")) { SFX.tap(); renderLib(); $("libSheet").scrollTop = 0; return; }
+    const sb = e.target.closest("[data-libstyle]"); if (sb) { SFX.tap(); renderToolSheet(sb.dataset.libstyle); openSheet("toolSheet"); return; }
+    const ob = e.target.closest("[data-own]");
+    if (ob) {
+      const t = ob.dataset.own; closeSheets(); libItem = null; libFrom = null;
+      if (tool === t) { SFX.tap(); renderDock(); return; }
+      tool = t; if (t !== "room") outline = null; wallPick = null; wallSel = null; SFX.tap(); renderDock(); renderGrid(); queue(false);
+      toast(HINTS[t] || "Tap the board to place it."); return;
+    }
     const b = e.target.closest(".libitem"); if (!b) return;
-    const it = libItems(D.mode)[+b.dataset.c][1][+b.dataset.i];
-    libItem = it; tool = "lib"; SFX.tap(); closeSheets(); renderDock();
-    toast("Tap the board to place the " + it.n.toLowerCase() + ". Tap Library to pick another.");
+    const it = libItems(D.mode)[+b.dataset.c][1][+b.dataset.i], ft = $("libSheet").dataset.ft || null;
+    libItem = it; libFrom = ft; tool = "lib"; outline = null; wallPick = null; wallSel = null; SFX.tap(); closeSheets(); renderDock(); renderGrid(); queue(false);
+    toast("Tap the board to place the " + it.n.toLowerCase() + ". Tap " + (ft ? TOOLS[D.mode].find(q => q[0] === ft)[1] : "Library") + " to pick another.");
   });
 
   /* ---------- sheets ---------- */
@@ -6349,7 +6468,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       save(); renderDesigns();
     }
   });
-  function switchTo(d) { close3D(); try { seatItems(d); } catch (e) { } D = d; store.cur = d.id; selectPart(null); tool = "select"; libItem = null; undoStack = []; redoStack = []; buildTools(); save(); render(); fit(); }
+  function switchTo(d) { close3D(); try { seatItems(d); } catch (e) { } D = d; store.cur = d.id; selectPart(null); tool = "select"; libItem = null; libFrom = null; undoStack = []; redoStack = []; buildTools(); save(); render(); fit(); }
   let newThumbs = {};
   function renderNew() {
     let h = `<div class="grab"></div><h2>New design</h2><p class="lede">Start from a base plan, an empty lot, or a finished house to remix. The floor plan is the house: the front and 3D are built from it.</p><div class="cards">`;
