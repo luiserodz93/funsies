@@ -6015,9 +6015,12 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     else if (m === "house") openHouse();
     else if (m === "style") { renderStyles(); openSheet("styleSheet"); }
     else if (m === "clear") {
-      if (!D.parts.length) { toast("The drawing is already empty."); return; }
+      if (!D.front.length && !D.plan.length) { toast("The drawing is already empty."); return; }
       if (Date.now() - clearArmed > 3000) { clearArmed = Date.now(); b.textContent = "Tap again to clear"; return; }
-      clearArmed = 0; withUndo(() => { D.parts = []; selectPart(null); }); closeSheets(); toast("Cleared. Undo brings it back.");
+      /* The plan is the house and the front is built from it, so clearing empties both (and every floor), leaving the lot. */
+      clearArmed = 0; cancelAct(); outline = null; wallPick = null; wallSel = null;
+      withUndo(() => { D.front = []; D.plan = []; D.lvl = 0; selectPart(null); });
+      closeSheets(); renderDock(); if (view3d) rebuild3D(); toast("Cleared. Undo brings it back.");
     }
   });
   $("menuSheet").addEventListener("change", e => { if (e.target.id === "nameIn") { D.name = cleanText(e.target.value, 40) || "Untitled house"; changed(); } });
