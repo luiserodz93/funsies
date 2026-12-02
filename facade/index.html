@@ -277,6 +277,44 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 /* Toasts sit at the bottom of the board, above the snap chips, so they never cover the title or the view switch. */
 .toast{position:fixed; left:var(--toastX, 50%); top:var(--toastY, calc(14px + env(safe-area-inset-top, 0px))); transform:translate(-50%, var(--toastTy, 0%)); z-index:60; background:var(--ink); color:var(--panel-solid); padding:10px 16px; border-radius:10px; font-weight:500; font-size:13.5px; line-height:1.4; box-shadow:0 12px 30px -12px var(--shadow); max-width:var(--toastW, calc(100vw - 32px)); width:max-content; text-align:center; animation:drop .25s ease-out; overflow-wrap:anywhere; pointer-events:none}
 @keyframes drop{from{transform:translate(-50%, calc(var(--toastTy, 0%) - 10px)); opacity:0}}
+/* Laptops and desktops (mouse or trackpad, wide window). Phones and touch-only tablets never match this, so their layouts stay as above.
+   Tools become a labelled rail on the left, sheets open as a side panel on the right with the board still usable, and controls show hover states. */
+.tool kbd, .deskonly, #shX{display:none}
+@media (hover:hover) and (pointer:fine) and (min-width:900px) and (min-height:540px){
+  .app{display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); padding-bottom:10px}
+  header.top{grid-column:1 / -1; padding:4px 12px 8px 16px}
+  .brand small{max-width:40vw}
+  #stage{grid-column:2; grid-row:2; margin:0 10px 0 8px}
+  .dock{grid-column:1; grid-row:2; padding:0 0 0 10px; display:flex; flex-direction:column; min-height:0}
+  .tools{flex:1; grid-template-columns:78px; grid-auto-rows:minmax(0,1fr); min-height:0; max-height:820px}
+  .tool{height:auto; min-height:0; border-right:0; border-bottom:1px solid var(--panel-line); font-size:10.5px; gap:4px}
+  .tool:nth-last-child(-n+7){border-bottom:1px solid var(--panel-line)}
+  .tool:last-child{border-bottom:0}
+  .tool svg{width:20px; height:20px}
+  .tool kbd{display:block; position:absolute; left:6px; top:5px; font:500 9px var(--font-mono); color:var(--ink3); letter-spacing:0}
+  .tool[aria-pressed="true"] kbd{color:var(--panel-solid); opacity:.6}
+  .tool .dot{right:6px; top:6px}
+  .deskonly{display:revert}
+  .scrim{display:none !important}
+  body.panel #stage{margin-right:420px}
+  .sheet{left:auto; right:10px; top:var(--stT, 56px); bottom:10px; width:400px; max-height:none; margin:0; border-radius:12px;
+    padding:18px 22px 22px; box-shadow:0 0 0 1px var(--panel-line), 0 24px 60px -20px var(--shadow); animation:slidein .22s cubic-bezier(.2,.8,.3,1)}
+  .sheet .grab{display:none}
+  .sheet h2{font-size:28px; padding-right:28px}
+  .scrim:not([hidden]) ~ #shX{display:grid; position:fixed; top:calc(var(--stT, 56px) + 12px); right:22px; z-index:51; width:30px; height:30px; place-items:center; border:0; border-radius:8px; background:var(--panel-solid); color:var(--ink2); cursor:pointer; padding:0}
+  .shx svg{width:16px; height:16px}
+  .shx:hover{background:var(--hover); color:var(--ink)}
+  .tool:hover:not([aria-pressed="true"]), .iconbtn:hover:not(:disabled), .mini:hover, .chip:hover, .viewseg button:hover:not([aria-pressed="true"]),
+  .ctxbtns button:not(.txt):hover, .acts button:hover, .links button:hover, .chips button:hover:not([aria-pressed="true"]), .libitem:hover,
+  .seg button:hover:not([aria-pressed="true"]), .card:hover, .lots button:hover, .styles button:hover, .secondary:hover, .tog:hover:not([aria-pressed="true"]),
+  .nudge button:hover, .apill:hover{background-color:var(--hover)}
+  .b3row button:hover:not(.on){filter:brightness(.96)}
+  .primary:hover{filter:brightness(1.12)}
+  .brand:hover h1{color:var(--accent)}
+  .ctx{max-width:620px}
+  .pbar{max-width:620px}
+}
+@keyframes slidein{from{transform:translateX(24px); opacity:0}}
 @media (prefers-reduced-motion: reduce){ *{animation-duration:.01ms !important; transition-duration:.01ms !important} }
 </style>
 </head>
@@ -350,6 +388,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 </div>
 
 <div id="scrim" class="scrim" hidden></div>
+<button id="shX" class="shx" data-close aria-label="Close panel" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <section class="sheet" id="propSheet" hidden aria-label="Part settings"></section>
 <section class="sheet" id="toolSheet" hidden aria-label="Tool settings"></section>
 <section class="sheet" id="libSheet" hidden aria-label="Library"></section>
@@ -384,6 +423,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     <li><b>Library.</b> Ready-made windows, doors, roofs, trim and plants for the front, and doors, windows, appliances, bathroom fixtures and furniture for the plan. Pick one, then tap the board to place it.</li>
     <li><b>Measure.</b> Measure drags a dimension between two points. Drag its middle handle to move it away from the wall.</li>
     <li><b>Move around.</b> Pinch to zoom and drag with two fingers, or use the + and − buttons. The corner button fits the drawing to the screen.</li>
+    <li class="deskonly"><b>On a Mac.</b> Scroll with two fingers on the trackpad to move around and pinch to zoom. With a mouse, the wheel zooms; hold Space and drag, or drag with the middle button, to move. ⌘ + scroll always zooms. In 3D, drag to turn, scroll to turn and tilt, pinch to zoom, and Shift-drag or right-drag to slide. Hover a button to see its key.</li>
+    <li class="deskonly"><b>Keys.</b> Tools: V Select, B Library, W Wall, R Roof or Room, N Window, D Door, T Trim, G Plant, S Steps or Stairs, F Furniture, X Fixtures, A Label, L Line, P Pen, K Paint, M Measure (press a tool's key again for its styles). 1 2 3 switch Front, Plan and 3D. + − zoom and 0 fits. Return edits the selected part, arrows nudge it (Shift for bigger steps), Delete removes it, Esc lets go. ⌘Z undo, ⇧⌘Z redo, ⌘C ⌘V copy and paste, ⌘D duplicate, ⌘G group, ⌘A select all.</li>
   </ol>
   <button class="primary" data-close>Start drawing</button>
   <button class="secondary" id="helpStarter">Open a starter house instead</button>
@@ -2337,6 +2378,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   function measure() {
     const r = stage.getBoundingClientRect(); stageW = r.width || 300; stageH = r.height || 300;
     const de = document.documentElement.style;
+    de.setProperty("--stT", Math.round(r.top) + "px");
     /* Tall board: toasts sit at its bottom, above the snap chips. Short (sideways) board: they drop over the header instead, off the house. */
     if (r.height > 120) {
       const tall = r.height > 520;
@@ -2517,6 +2559,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     $("dname").textContent = D.name;
     document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === tool));
     document.querySelectorAll(".tool .dot").forEach(d => { d.style.background = store.paint.color; });
+    setCursor();
   }
   let rafQ = 0, rafArt = false;
   function queue(art) { if (art) rafArt = true; if (rafQ) return; rafQ = requestAnimationFrame(() => { rafQ = 0; if (rafArt) renderArt(); rafArt = false; renderUI(); }); }
@@ -3726,16 +3769,18 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   stage.addEventListener("pointerdown", e => {
     if (view3d || (e.target.closest && e.target.closest("button"))) return; // the 3D canvas handles its own gestures
     if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) return;
+    if (deskWide() && !$("scrim").hidden && $("propSheet").hidden) closeSheets();
     stageRect = stage.getBoundingClientRect();
     try { stage.setPointerCapture(e.pointerId); } catch (x) {}
     ptrs.set(e.pointerId, spos(e));
     if (ptrs.size === 2) { cancelAct(); startPinch(); return; }
     if (ptrs.size > 2) return;
     e.preventDefault();
-    beginAct(spos(e), e.button === 1);
+    beginAct(spos(e), e.button === 1 || spaceDown);
+    setCursor();
   });
   stage.addEventListener("pointermove", e => {
-    if (!ptrs.has(e.pointerId)) return;
+    if (!ptrs.has(e.pointerId)) { if (e.pointerType === "mouse") hoverAt(spos(e)); return; }
     ptrs.set(e.pointerId, spos(e));
     if (pinch) { movePinch(); return; }
     if (act) moveAct(spos(e));
@@ -3745,16 +3790,70 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     ptrs.delete(e.pointerId);
     if (pinch) { if (ptrs.size < 2) pinch = null; return; }
     if (act) { if (cancel) cancelAct(); else endAct(spos(e)); }
+    setCursor();
   }
   stage.addEventListener("pointerup", e => up(e, false));
   stage.addEventListener("pointercancel", e => up(e, true));
+  /* Mac input. A trackpad's two-finger scroll pans the board and its pinch zooms (Chrome and Firefox send pinch as
+     ctrl+wheel, Safari as gesture events). A mouse wheel, or Cmd+scroll on a trackpad, zooms at the pointer. */
+  const FINE = window.matchMedia ? matchMedia("(hover:hover) and (pointer:fine)") : null;
+  const deskWide = () => !!(FINE && FINE.matches && window.innerWidth >= 900 && window.innerHeight >= 540);
+  let padAt = 0, gest = null, spaceDown = false, hoverRaf = 0;
+  function wheelKind(e) {
+    const now = performance.now();
+    if (e.deltaX !== 0 || e.deltaY % 1 !== 0) padAt = now;
+    if (e.ctrlKey) return "pinch";
+    if (e.metaKey) return "zoom";
+    const wd = e.wheelDeltaY;
+    if (e.deltaMode === 1 || (now - padAt > 500 && wd && Math.abs(wd) % 120 === 0)) return "zoom";
+    return "pan";
+  }
   stage.addEventListener("wheel", e => {
     if (view3d) return;
     e.preventDefault();
-    const p = spos(e), k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022));
+    if (gest) return;
+    const p = spos(e), kind = wheelKind(e), m = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? stageH : 1;
+    if (kind === "pan") {
+      let dx = e.deltaX * m, dy = e.deltaY * m; if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+      view.tx -= dx; view.ty -= dy; renderView(); return;
+    }
+    const k = Math.exp(-e.deltaY * m * (kind === "pinch" ? 0.01 : 0.0022));
     zoomAt(p, view.s * k);
   }, { passive: false });
-  document.addEventListener("gesturestart", e => e.preventDefault());
+  document.addEventListener("gesturestart", e => {
+    e.preventDefault();
+    if (!deskWide() && !(FINE && FINE.matches)) return; // on iPhone, pinch runs through the touch pointers
+    if (ptrs.size) return;
+    if (view3d) { gest = v3 ? { r0: v3.orb.r } : null; return; }
+    stageRect = stage.getBoundingClientRect(); gest = { s0: view.s, p: spos(e) };
+  });
+  document.addEventListener("gesturechange", e => {
+    if (!gest) return; e.preventDefault();
+    if (gest.r0 != null) { if (v3) { v3.orb.r = clamp(gest.r0 / (e.scale || 1), 150, 20000); draw3D(); } return; }
+    zoomAt(gest.p, gest.s0 * (e.scale || 1));
+  });
+  document.addEventListener("gestureend", () => { gest = null; });
+  /* The pointer shows what a click will do: grab with Space held, a cross for drawing tools, move over a part. */
+  function setCursor(c) {
+    if (c == null) {
+      if (act && act.k === "pan") c = "grabbing";
+      else if (spaceDown) c = "grab";
+      else if (act) c = "";
+      else c = tool === "select" ? "" : tool === "paint" ? "cell" : "crosshair";
+    }
+    if (stage.style.cursor !== c) stage.style.cursor = c;
+  }
+  function hoverAt(sp) {
+    if (hoverRaf || view3d) return;
+    hoverRaf = requestAnimationFrame(() => {
+      hoverRaf = 0;
+      if (act || spaceDown || tool !== "select" || wallPick) { setCursor(); return; }
+      const p = selPart();
+      if (p && editable(p) && !fixedGen(p) && hitHandle(sp) != null) { setCursor("nwse-resize"); return; }
+      let h = null; try { h = hitPart(toW(sp.x, sp.y)); } catch (x) {}
+      setCursor(h && !fixedGen(h) ? "move" : h ? "pointer" : "");
+    });
+  }
   function zoomAt(p, s) { s = clamp(s, 0.02, 8); const w = toW(p.x, p.y); view.s = s; view.tx = p.x - w.x * s; view.ty = p.y + w.y * s; renderView(); }
   function startPinch() {
     const [a, b] = Array.from(ptrs.values());
@@ -4392,6 +4491,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     front: [["select", "Select"], ["lib", "Library"], ["wall", "Wall"], ["roof", "Roof"], ["window", "Window"], ["door", "Door"], ["trim", "Trim"], ["plant", "Plant"], ["steps", "Steps"], ["label", "Label"], ["line", "Line"], ["pen", "Pen"], ["paint", "Paint"], ["dim", "Measure"]],
     plan: [["select", "Select"], ["lib", "Library"], ["room", "Room"], ["pwall", "Wall"], ["pdoor", "Door"], ["pwindow", "Window"], ["stairs", "Stairs"], ["furn", "Furniture"], ["fixture", "Fixtures"], ["label", "Label"], ["line", "Line"], ["pen", "Pen"], ["paint", "Paint"], ["dim", "Measure"]]
   };
+  /* One-letter tool keys for a keyboard. The same letter picks the matching tool in Front and in Plan. */
+  const TKEY = { select: "V", lib: "B", wall: "W", pwall: "W", roof: "R", room: "R", window: "N", pwindow: "N", door: "D", pdoor: "D", trim: "T", plant: "G", steps: "S", stairs: "S", furn: "F", fixture: "X", label: "A", line: "L", pen: "P", paint: "K", dim: "M" };
   const HINTS = {
     select: "Tap a part to select it, drag to move it, tap it twice for exact sizes.",
     wall: "Tap to place a wall, or drag to draw one at any size. Tap Wall again for textures.",
@@ -4416,7 +4517,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     pplant: "Tap to place a plant."
   };
   function buildTools() {
-    $("tools").innerHTML = TOOLS[D.mode].map(t => `<button class="tool" data-t="${t[0]}" aria-label="${t[1]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg><span>${t[1]}</span>${t[0] === "paint" || t[0] === "pen" ? '<i class="dot"></i>' : ""}</button>`).join("");
+    $("tools").innerHTML = TOOLS[D.mode].map(t => `<button class="tool" data-t="${t[0]}" aria-label="${t[1]}"${TKEY[t[0]] ? ` title="${t[1]} (${TKEY[t[0]]})" aria-keyshortcuts="${TKEY[t[0]]}"` : ""}>${TKEY[t[0]] ? "<kbd>" + TKEY[t[0]] + "</kbd>" : ""}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg><span>${t[1]}</span>${t[0] === "paint" || t[0] === "pen" ? '<i class="dot"></i>' : ""}</button>`).join("");
   }
   function setTool(t) {
     if (t === "lib") { renderLib(); openSheet("libSheet"); return; }
@@ -5415,14 +5516,16 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, 0.02).texture; pm.dispose();
     scene.environmentIntensity = 0.7;
     const P = v3.ptrs;
-    cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); v3.tap = P.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
+    cv.addEventListener("contextmenu", e => e.preventDefault());
+    cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.pointerType === "mouse" && (e.button === 2 || e.button === 1 || e.shiftKey || spaceDown) }); v3.tap = P.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
     /* a short tap that didn't turn the view picks what's under it */
     const end = e => { const t = v3.tap; if (e.type === "pointerup" && t && P.size === 1 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8 && performance.now() - t.t < 600) pick3D(e.clientX, e.clientY); v3.tap = null; P.delete(e.pointerId); };
     cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
     cv.addEventListener("pointermove", e => {
       const q = P.get(e.pointerId); if (!q) return; const o = v3.orb;
       if (v3.tap && Math.hypot(e.clientX - v3.tap.x, e.clientY - v3.tap.y) >= 8) v3.tap = null;
-      if (P.size === 1) { o.th -= (e.clientX - q.x) * 0.008; o.ph = clamp(o.ph - (e.clientY - q.y) * 0.006, 0.15, 1.52); }
+      if (P.size === 1 && q.pan) { const k = o.r * 0.0009, dx = (e.clientX - q.x) * k, dy = (e.clientY - q.y) * k; o.tx -= Math.cos(o.th) * dx; o.tz += Math.sin(o.th) * dx; o.ty = clamp(o.ty + dy, 0, 3000); }
+      else if (P.size === 1) { o.th -= (e.clientX - q.x) * 0.008; o.ph = clamp(o.ph - (e.clientY - q.y) * 0.006, 0.15, 1.52); }
       else if (P.size === 2) {
         const pts = Array.from(P.values()), other = pts.find(p => p !== q), d0 = Math.hypot(q.x - other.x, q.y - other.y), d1 = Math.hypot(e.clientX - other.x, e.clientY - other.y);
         if (d0 > 0 && d1 > 0) o.r = clamp(o.r * d0 / d1, 150, 20000);
@@ -5431,7 +5534,13 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       }
       q.x = e.clientX; q.y = e.clientY; draw3D();
     });
-    cv.addEventListener("wheel", e => { e.preventDefault(); v3.orb.r = clamp(v3.orb.r * Math.exp(e.deltaY * 0.0012), 150, 20000); draw3D(); }, { passive: false });
+    cv.addEventListener("wheel", e => {
+      e.preventDefault(); if (gest) return;
+      const o = v3.orb, kind = wheelKind(e), m = e.deltaMode === 1 ? 16 : 1;
+      if (kind === "pan") { o.th += e.deltaX * m * 0.006; o.ph = clamp(o.ph + e.deltaY * m * 0.004, 0.15, 1.52); }
+      else o.r = clamp(o.r * Math.exp(e.deltaY * m * (kind === "pinch" ? 0.01 : 0.0012)), 150, 20000);
+      draw3D();
+    }, { passive: false });
   }
   function size3D() { if (!v3) return; const r = stage.getBoundingClientRect(); v3.renderer.setSize(r.width, r.height, false); v3.camera.aspect = r.width / Math.max(1, r.height); v3.camera.updateProjectionMatrix(); draw3D(); }
   function draw3D() {
@@ -5652,8 +5761,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   });
 
   /* ---------- sheets ---------- */
-  function openSheet(id) { document.querySelectorAll(".sheet").forEach(s => { s.hidden = s.id !== id; }); $("scrim").hidden = false; const sh = $(id); sh.scrollTop = 0; }
-  function closeSheets() { document.querySelectorAll(".sheet").forEach(s => { s.hidden = true; }); $("scrim").hidden = true; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+  function openSheet(id) { document.querySelectorAll(".sheet").forEach(s => { s.hidden = s.id !== id; }); $("scrim").hidden = false; const sh = $(id); sh.scrollTop = 0; document.body.classList.add("panel"); }
+  function closeSheets() { document.querySelectorAll(".sheet").forEach(s => { s.hidden = true; }); $("scrim").hidden = true; document.body.classList.remove("panel"); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
   $("scrim").addEventListener("click", closeSheets);
   document.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheets(); });
   const chips = (k, list, cur) => `<div class="chips" data-k="${k}">${list.map(v => `<button data-v="${v}" aria-pressed="${v === cur}">${esc(NAMES[v] || v)}</button>`).join("")}</div>`;
@@ -6120,9 +6229,18 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   $("cFront").addEventListener("click", () => arrange(true));
   $("cBack").addEventListener("click", () => arrange(false));
   $("cDel").addEventListener("click", del);
+  const MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl+";
+  [["undoBtn", "Undo (" + MOD + "Z)"], ["redoBtn", "Redo (⇧" + MOD + "Z)"], ["layersBtn", "Layers"], ["menuBtn", "Menu"], ["zoomIn", "Zoom in (+)"], ["zoomOut", "Zoom out (−)"], ["fitBtn", "Fit to screen (0)"],
+   ["helpBtn", "How to draw (?)"], ["pasteBtn", "Paste (" + MOD + "V)"], ["cEdit", "Edit (Return)"], ["cCopy", "Duplicate (" + MOD + "D)"], ["cRot", "Rotate 90°"], ["cAng", "Turn 15°"], ["cGroup", "Group (" + MOD + "G)"],
+   ["cMirror", "Mirror copy"], ["cFront", "Bring to front"], ["cBack", "Send to back"], ["cDel", "Delete (⌫)"]].forEach(a => { const b = $(a[0]); if (b) b.title = a[1]; });
+  document.querySelectorAll("#viewSeg button").forEach((b, i) => { b.title = b.textContent + " (" + (i + 1) + ")"; });
+  const typing = t => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+  document.addEventListener("keyup", e => { if (e.key === " " && spaceDown) { spaceDown = false; setCursor(); } });
+  window.addEventListener("blur", () => { if (spaceDown) { spaceDown = false; setCursor(); } });
   document.addEventListener("keydown", e => {
-    if (e.target.tagName === "INPUT") return;
+    if (typing(e.target)) return;
     const mod = e.metaKey || e.ctrlKey;
+    if (!mod && !e.altKey && handleKey(e)) { e.preventDefault(); return; }
     if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
     else if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
     else if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); duplicate(); }
@@ -6131,9 +6249,27 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     else if (mod && e.key.toLowerCase() === "v") { if (clip) { e.preventDefault(); paste(); } }
     else if (mod && e.key.toLowerCase() === "g") { e.preventDefault(); groupSel(); }
     else if (mod && e.key.toLowerCase() === "a") { e.preventDefault(); selectIds(D.parts.filter(editable).map(p => p.id)); render(); }
-    else if (e.key.indexOf("Arrow") === 0 && sel != null) { e.preventDefault(); nudge(e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0, e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0); }
+    else if (e.key.indexOf("Arrow") === 0 && sel != null) { e.preventDefault(); const k = e.shiftKey ? 4 : 1; nudge((e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0) * k, (e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0) * k); }
     else if (e.key === "Escape") { if (!$("scrim").hidden) closeSheets(); else { selectPart(null); tool = "select"; render(); } }
   });
+  /* Plain keys: tool letters, 1 2 3 for Front, Plan and 3D, + − 0 to zoom and fit, Return to edit, ? for help, Space to pan. */
+  function handleKey(e) {
+    const k = e.key;
+    if (k === " ") { if (!e.repeat && !act) { spaceDown = true; setCursor(); } return true; }
+    if (e.repeat) return false;
+    if (k === "1" || k === "2" || k === "3") { const b = document.querySelector(`#viewSeg button[data-v="${k === "1" ? "front" : k === "2" ? "plan" : "3d"}"]`); if (b) b.click(); return true; }
+    if (k === "=" || k === "+") { $("zoomIn").click(); return true; }
+    if (k === "-" || k === "_") { $("zoomOut").click(); return true; }
+    if (k === "0") { $("fitBtn").click(); return true; }
+    if (k === "?") { openSheet("helpSheet"); return true; }
+    if (k === "Enter" && sel != null && !view3d && $("scrim").hidden) { openProps(); return true; }
+    if (k.length === 1 && /[a-z]/i.test(k) && !e.shiftKey) {
+      const L = k.toUpperCase(), t = TOOLS[D.mode].map(q => q[0]).find(id => TKEY[id] === L);
+      const b = t && document.querySelector(`.tool[data-t="${t}"]`);
+      if (b) { b.click(); return true; }
+    }
+    return false;
+  }
   let rsT = 0;
   const onResize = () => { screenFit(); clearTimeout(rsT); rsT = setTimeout(() => { if (view3d) size3D(); const ow = stageW, oh = stageH; measure(); if (Math.abs(stageW - ow) < 1 && Math.abs(stageH - oh) < 1) return; if ((ow > oh) !== (stageW > stageH)) { fit(); return; } view.tx += (stageW - ow) / 2; view.ty += (stageH - oh) / 2; renderView(); }, 60); };
   window.addEventListener("resize", onResize);
