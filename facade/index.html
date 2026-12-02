@@ -350,7 +350,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       <g id="ui"></g>
     </svg>
         <div class="viewseg" id="viewSeg" role="group" aria-label="View"><button data-v="front" aria-pressed="true">Front</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="3d" aria-pressed="false">3D</button></div><div class="viewseg lvlseg" id="lvlSeg" role="group" aria-label="Floor" hidden></div>
-    <div id="v3" hidden><canvas id="c3"></canvas><div class="v3bar"><button class="chip" id="roof3" aria-pressed="true">Roof on</button><button class="chip" id="reset3">Reset view</button></div><div id="v3msg" class="v3msg" hidden></div><div id="bar3" class="bar3" hidden></div></div>
+    <div id="v3" hidden><canvas id="c3"></canvas><div class="v3bar"><button class="chip" id="roof3" aria-pressed="true">Roof on</button><button class="chip" id="eye3" aria-pressed="false">Eye level</button><button class="chip" id="reset3">Reset view</button></div><div id="v3msg" class="v3msg" hidden></div><div id="bar3" class="bar3" hidden></div></div>
     <button class="apill" id="areaPill" hidden aria-label="Lot size"></button>
     <div class="corner">
       <button class="mini" id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -415,7 +415,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     <li><b>Floors and stairs.</b> In Plan, Floor 1 2 + at the top picks the floor you're drawing. Tap + to start a floor above: the floor below shows faintly so rooms line up, and you can draw its rooms or start with a room over each room below. Put stairs on the lower floor with the Stairs tool: straight, L or U with a landing, or spiral. They climb the wall height, so their steps and length refit when you change it; tap them to pick the tread depth, the tallest step, where the landing goes, which way they turn, and their handrails (left, right or both sides, in wood, black metal, white or glass). They show on the floor above as the way down, and in 3D they climb through an opening with a rail around it.</li>
     <li><b>Merge rooms and take out walls.</b> Turn on Multi, tap two or more rooms that touch, then tap Merge. If there's more than one wall between them, tap the walls to keep or take out, then Merge: they become one room, like a hallway or a great room. To take out a single wall and keep both rooms' names, tap the wall between them in Plan, then Take out this wall. Split, or Put the wall back, undoes it.</li>
     <li><b>Rooms of any shape.</b> With Room, turn on Any shape and tap each corner of the room: an L, a T or any outline with square corners. Tap the first corner to close it. Each side shows its length as you go.</li>
-    <li><b>Build in 3D.</b> Drag to turn the house and pinch to zoom. Tap a wall, then Add a window or Add a door, or pick Window or Door below and tap a wall. Tap a window or door to slide it, resize it, change its style or delete it, and tap the roof to change its style.</li>
+    <li><b>Look around in 3D.</b> Drag with one finger to turn. Drag with two fingers to move anywhere on the lot, and pinch to zoom toward the spot between your fingers. Double-tap a room, wall or corner to fly there. Eye level stands you inside the house at a person's height (tap it again for the next floor); then two fingers walk and double-tap walks to a spot. Reset view brings back the whole house.</li>
+    <li><b>Build in 3D.</b> Tap a wall, then Add a window or Add a door, or pick Window or Door below and tap a wall. Tap a window or door to slide it, resize it, change its style or delete it, and tap the roof to change its style.</li>
     <li><b>Place parts.</b> Pick Window, Door or another part, then tap the board to drop one, or drag to draw it at any size. A window or door placed on the house's wall goes into the plan. A wall drawn beside the house adds a room, and a wall drawn on top adds a story.</li>
     <li><b>Select and adjust.</b> With Select, tap a part, drag it to move, and drag its round handles to resize. The turn button spins furniture and fixtures 90°, and the angle button turns them 15° at a time. Tap a part twice, or the sliders button, to type exact sizes, change its style, texture and color, repeat it, mirror it or add its dimensions.</li>
     <li><b>Select several.</b> With Select, drag across empty board to box-select, or turn on Multi and tap parts to add them. Then move them together, group them, align and distribute them, or copy and paste them into the other view or another design.</li>
@@ -427,7 +428,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     <li><b>Library.</b> Ready-made windows, doors, roofs, trim and plants for the front, and doors, windows, appliances, bathroom fixtures and furniture for the plan. Pick one, then tap the board to place it.</li>
     <li><b>Measure.</b> Measure drags a dimension between two points. Drag its middle handle to move it away from the wall.</li>
     <li><b>Move around.</b> Pinch to zoom and drag with two fingers, or use the + and − buttons. The corner button fits the drawing to the screen.</li>
-    <li class="deskonly"><b>On a Mac.</b> Scroll with two fingers on the trackpad to move around and pinch to zoom. With a mouse, the wheel zooms; hold Space and drag, or drag with the middle button, to move. ⌘ + scroll always zooms. In 3D, drag to turn, scroll to turn and tilt, pinch to zoom, and Shift-drag or right-drag to slide. Hover a button to see its key.</li>
+    <li class="deskonly"><b>On a Mac.</b> Scroll with two fingers on the trackpad to move around and pinch to zoom. With a mouse, the wheel zooms; hold Space and drag, or drag with the middle button, to move. ⌘ + scroll always zooms. In 3D, drag to turn, scroll with two fingers to move around the lot, pinch or use the wheel to zoom toward the pointer, double-click a spot to fly there, and Shift-scroll to turn and tilt. Shift-drag or right-drag also moves. Arrow keys walk forward and back and turn (⌥ arrows step sideways), Page Up and Page Down raise and lower the view, E is eye level and 0 resets. Hover a button to see its key.</li>
     <li class="deskonly"><b>Keys.</b> Tools: V Select, B Library, W Wall, R Roof or Room, N Window, D Door, T Trim, G Plant, S Steps or Stairs, F Furniture, X Fixtures, A Label, L Line, P Pen, K Paint, M Measure (press a tool's key again for its styles). 1 2 3 switch Front, Plan and 3D. + − zoom and 0 fits. Return edits the selected part, arrows nudge it (Shift for bigger steps), Delete removes it, Esc lets go. ⌘Z undo, ⇧⌘Z redo, ⌘C ⌘V copy and paste, ⌘D duplicate, ⌘G group, ⌘A select all.</li>
   </ol>
   <button class="primary" data-close>Start drawing</button>
@@ -4056,12 +4057,12 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     e.preventDefault();
     if (!deskWide() && !(FINE && FINE.matches)) return; // on iPhone, pinch runs through the touch pointers
     if (ptrs.size) return;
-    if (view3d) { gest = v3 ? { r0: v3.orb.r } : null; return; }
+    if (view3d) { gest = v3 ? { r0: v3.orb.r, sc: 1 } : null; if (v3) v3.anchor = null; return; }
     stageRect = stage.getBoundingClientRect(); gest = { s0: view.s, p: spos(e) };
   });
   document.addEventListener("gesturechange", e => {
     if (!gest) return; e.preventDefault();
-    if (gest.r0 != null) { if (v3) { v3.orb.r = clamp(gest.r0 / (e.scale || 1), 150, 20000); draw3D(); } return; }
+    if (gest.r0 != null) { if (v3) { const sc = e.scale || 1, L = v3.last || {}, r = v3.renderer.domElement.getBoundingClientRect(); stopAnim3(); zoom3(gest.sc / sc, L.x != null ? L.x : r.left + r.width / 2, L.y != null ? L.y : r.top + r.height / 2); gest.sc = sc; draw3D(); } return; }
     zoomAt(gest.p, gest.s0 * (e.scale || 1));
   });
   document.addEventListener("gestureend", () => { gest = null; });
@@ -5989,13 +5990,13 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 10, 50000);
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 5, 50000);
     const hemi = new THREE.HemisphereLight(0xdde8f0, 0x5f6a4c, 0.6), sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.5;
     scene.add(hemi, sun, sun.target);
     const lawn = new THREE.Mesh(new THREE.CircleGeometry(30000, 48), new THREE.MeshStandardMaterial({ color: 0x7f8c66, roughness: 1 }));
     lawn.rotation.x = -Math.PI / 2; lawn.position.y = -0.5; lawn.receiveShadow = true; scene.add(lawn);
-    v3 = { renderer, scene, camera, hemi, sun, lawn, model: null, orb: { th: -0.45, ph: 1.2, r: 2000, tx: 0, ty: 150, tz: 0 }, roof: true, pend: false, ptrs: new Map() };
+    v3 = { renderer, scene, camera, hemi, sun, lawn, model: null, eye: null, orb: { th: -0.45, ph: 1.2, r: 2000, tx: 0, ty: 150, tz: 0 }, roof: true, pend: false, ptrs: new Map() };
     const env = new THREE.Scene(), sg = new THREE.SphereGeometry(100, 32, 16), col = [], pos = sg.attributes.position;
     for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 100, c = new THREE.Color(y > 0 ? 0xbfd3e2 : 0x6d7462).lerp(new THREE.Color(y > 0 ? 0x7fa0bf : 0x4a4f42), Math.abs(y)); col.push(c.r, c.g, c.b); }
     sg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
@@ -6004,30 +6005,160 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     scene.environmentIntensity = 0.7;
     const P = v3.ptrs;
     cv.addEventListener("contextmenu", e => e.preventDefault());
-    cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.pointerType === "mouse" && (e.button === 2 || e.button === 1 || e.shiftKey || spaceDown) }); v3.tap = P.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
-    /* a short tap that didn't turn the view picks what's under it */
-    const end = e => { const t = v3.tap; if (e.type === "pointerup" && t && P.size === 1 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8 && performance.now() - t.t < 600) pick3D(e.clientX, e.clientY); v3.tap = null; P.delete(e.pointerId); };
+    cv.addEventListener("pointerdown", e => {
+      cv.setPointerCapture(e.pointerId); stopAnim3(); v3.last = { x: e.clientX, y: e.clientY };
+      P.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.pointerType === "mouse" && (e.button === 2 || e.button === 1 || e.shiftKey || spaceDown) });
+      v3.tap = P.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+      v3.anchor = null; // a new pinch finds the point under the fingers again
+    });
+    /* A short tap that didn't turn the view picks what's under it; a second tap on the same spot (or a double-click)
+       flies there, so any room or corner can be looked at up close. */
+    const end = e => {
+      const t = v3.tap;
+      if (e.type === "pointerup" && t && P.size === 1 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8 && performance.now() - t.t < 600) {
+        const lt = v3.lastTap, now = performance.now();
+        /* the pick waits a moment so a second tap can land before the bar for a picked wall covers the spot */
+        if (lt && now - lt.t < 320 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 30) { clearTimeout(lt.tm); v3.lastTap = null; focus3(e.clientX, e.clientY); }
+        else { const x = e.clientX, y = e.clientY; v3.lastTap = { x, y, t: now, tm: setTimeout(() => { if (v3.lastTap && v3.lastTap.x === x && v3.lastTap.y === y) v3.lastTap = null; pick3D(x, y); }, 300) }; }
+      }
+      v3.tap = null; P.delete(e.pointerId); v3.anchor = null;
+    };
     cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
     cv.addEventListener("pointermove", e => {
+      v3.last = { x: e.clientX, y: e.clientY };
       const q = P.get(e.pointerId); if (!q) return; const o = v3.orb;
       if (v3.tap && Math.hypot(e.clientX - v3.tap.x, e.clientY - v3.tap.y) >= 8) v3.tap = null;
-      if (P.size === 1 && q.pan) { const k = o.r * 0.0009, dx = (e.clientX - q.x) * k, dy = (e.clientY - q.y) * k; o.tx -= Math.cos(o.th) * dx; o.tz += Math.sin(o.th) * dx; o.ty = clamp(o.ty + dy, 0, 3000); }
-      else if (P.size === 1) { o.th -= (e.clientX - q.x) * 0.008; o.ph = clamp(o.ph - (e.clientY - q.y) * 0.006, 0.15, 1.52); }
+      if (P.size === 1 && q.pan) pan3(e.clientX - q.x, e.clientY - q.y, e.clientX, e.clientY);
+      else if (P.size === 1) turn3(e.clientX - q.x, e.clientY - q.y);
       else if (P.size === 2) {
-        const pts = Array.from(P.values()), other = pts.find(p => p !== q), d0 = Math.hypot(q.x - other.x, q.y - other.y), d1 = Math.hypot(e.clientX - other.x, e.clientY - other.y);
-        if (d0 > 0 && d1 > 0) o.r = clamp(o.r * d0 / d1, 150, 20000);
-        const k = o.r * 0.0009 / 2, dx = (e.clientX - q.x) * k, dy = (e.clientY - q.y) * k;
-        o.tx -= Math.cos(o.th) * dx; o.tz += Math.sin(o.th) * dx; o.ty = clamp(o.ty + dy, 0, 3000);
+        /* two fingers: the midpoint walks the view across the ground, and the pinch zooms toward the point under them */
+        const other = Array.from(P.values()).find(p => p !== q);
+        const m0x = (q.x + other.x) / 2, m0y = (q.y + other.y) / 2, m1x = (e.clientX + other.x) / 2, m1y = (e.clientY + other.y) / 2;
+        const d0 = Math.hypot(q.x - other.x, q.y - other.y), d1 = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+        pan3(m1x - m0x, m1y - m0y, m1x, m1y);
+        if (d0 > 0 && d1 > 0) zoom3(d0 / d1, m1x, m1y);
       }
       q.x = e.clientX; q.y = e.clientY; draw3D();
     });
+    /* Mac: two-finger scroll moves around the lot (Shift + scroll turns and tilts), pinch and the mouse wheel zoom
+       toward the pointer. */
     cv.addEventListener("wheel", e => {
-      e.preventDefault(); if (gest) return;
-      const o = v3.orb, kind = wheelKind(e), m = e.deltaMode === 1 ? 16 : 1;
-      if (kind === "pan") { o.th += e.deltaX * m * 0.006; o.ph = clamp(o.ph + e.deltaY * m * 0.004, 0.15, 1.52); }
-      else o.r = clamp(o.r * Math.exp(e.deltaY * m * (kind === "pinch" ? 0.01 : 0.0012)), 150, 20000);
+      e.preventDefault(); if (gest) return; stopAnim3();
+      const kind = wheelKind(e), m = e.deltaMode === 1 ? 16 : 1, now = performance.now();
+      if (now - (v3.wheelAt || 0) > 220) v3.anchor = null; v3.wheelAt = now;
+      if (kind === "pan") { if (e.shiftKey) turn3(-e.deltaX * m * 0.75, -e.deltaY * m * 0.65); else pan3(-e.deltaX * m, -e.deltaY * m, e.clientX, e.clientY); }
+      else zoom3(Math.exp(e.deltaY * m * (kind === "pinch" ? 0.01 : 0.0012)), e.clientX, e.clientY);
       draw3D();
     }, { passive: false });
+  }
+  /* ---------- the 3D camera ----------
+     The camera circles a point (tx, ty, tz) at distance r. Moving slides that point across the ground, zooming
+     pulls it toward whatever is under the fingers or pointer, so nothing keeps the view tied to the middle of the lot.
+     Eye level puts the camera at standing height on a floor, to look around inside rooms. */
+  const R3MIN = 40, R3MAX = 20000;
+  function phMax3() { return v3.eye != null ? 2.5 : 1.52; }
+  function turn3(dx, dy) { const o = v3.orb; o.th -= dx * 0.008; o.ph = clamp(o.ph - dy * 0.006, 0.15, phMax3()); }
+  /* puts the camera where the orbit says now, so rays cast between frames line up with the fingers */
+  function sync3() {
+    const o = v3.orb, c = v3.camera;
+    c.position.set(o.tx + o.r * Math.sin(o.ph) * Math.sin(o.th), o.ty + o.r * Math.cos(o.ph), o.tz + o.r * Math.sin(o.ph) * Math.cos(o.th));
+    c.lookAt(o.tx, o.ty, o.tz); c.updateMatrixWorld();
+  }
+  function ray3(cx, cy) {
+    const r = v3.renderer.domElement.getBoundingClientRect(), rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1), v3.camera); return rc;
+  }
+  /* Moving grabs the ground: the spot under the finger stays under it, like dragging a map. Near the horizon, where
+     that would fling the view, it moves at a steady pace instead. cx, cy is where the finger is now. */
+  function pan3(dx, dy, cx, cy) {
+    const o = v3.orb, c = v3.camera, el = v3.renderer.domElement, R = el.getBoundingClientRect(), H = R.height || 600;
+    if (cx == null) { cx = R.left + R.width / 2; cy = R.top + R.height * 0.6; }
+    sync3();
+    const u = 2 * Math.tan(c.fov * Math.PI / 360) * Math.max(o.r, v3.eye != null ? 400 : 250) / H, cap = u * 3 * Math.hypot(dx, dy);
+    const gy = v3.eye != null ? o.ty - 160 : Math.min(o.ty, 0), at = (x, y) => { const d = ray3(x, y).ray; if (d.direction.y > -0.06) return null; const t = (gy - d.origin.y) / d.direction.y; return d.origin.clone().addScaledVector(d.direction, t); };
+    const p0 = at(cx - dx, cy - dy), p1 = at(cx, cy);
+    let mx, mz;
+    if (p0 && p1) { mx = p0.x - p1.x; mz = p0.z - p1.z; const L = Math.hypot(mx, mz); if (L > cap && L > 0) { mx *= cap / L; mz *= cap / L; } }
+    else { const kv = u * 1.5; mx = -Math.cos(o.th) * dx * u - Math.sin(o.th) * dy * kv; mz = Math.sin(o.th) * dx * u - Math.cos(o.th) * dy * kv; }
+    o.tx += mx; o.tz += mz;
+    bound3();
+  }
+  /* keeps the point the camera looks at on or near the lot, so the view can't get lost */
+  function bound3() {
+    const o = v3.orb, b = v3.box; if (!b) return; let x0 = b.x0, x1 = b.x1, z0 = Math.min(b.z0, b.z1), z1 = Math.max(b.z0, b.z1);
+    if (D.lot) { const L = D.lot; x0 = Math.min(x0, L.x); x1 = Math.max(x1, L.x + L.w); z0 = Math.min(z0, -(L.y + L.h)); z1 = Math.max(z1, -L.y); }
+    const pad = 1500; o.tx = clamp(o.tx, x0 - pad, x1 + pad); o.tz = clamp(o.tz, z0 - pad, z1 + pad); o.ty = clamp(o.ty, 0, Math.max(3000, b.top + 600));
+  }
+  /* the spot under a screen point: the house, else the ground, else straight ahead */
+  function hit3(cx, cy) {
+    sync3(); const rc = ray3(cx, cy), o = v3.orb;
+    const h = v3.model && rc.intersectObject(v3.model, true).find(q => visChain(q.object));
+    if (h) return { p: h.point.clone(), house: true, n: h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null };
+    const d = rc.ray.direction;
+    if (d.y < -0.02) { const t = -rc.ray.origin.y / d.y; if (t < 30000) return { p: rc.ray.origin.clone().addScaledVector(d, t) }; }
+    return { p: rc.ray.origin.clone().addScaledVector(d, Math.max(o.r, 400)) };
+  }
+  /* f < 1 zooms in. The camera moves straight toward the anchor, so the spot under the fingers stays put, and once
+     it's as close as it goes it keeps traveling forward instead of stopping. */
+  function zoom3(f, cx, cy) {
+    const o = v3.orb; if (!v3.anchor) v3.anchor = hit3(cx, cy).p; const a = v3.anchor;
+    if (f > 1 && o.r >= R3MAX) return;
+    let k = 1 - f; if (f > 1 && o.r * f > R3MAX) k = 1 - R3MAX / o.r;
+    if (f < 1) { const dx = a.x - o.tx, dy = a.y - o.ty, dz = a.z - o.tz, far = Math.hypot(dx, dy, dz); if (far < 60 && o.r <= R3MIN) { const c = v3.camera.getWorldDirection(new THREE.Vector3()); o.tx += c.x * (1 - f) * 300; o.tz += c.z * (1 - f) * 300; bound3(); return; } }
+    o.tx += (a.x - o.tx) * k; o.tz += (a.z - o.tz) * k;
+    if (v3.eye == null) o.ty += (a.y - o.ty) * k;
+    o.r = clamp(o.r * (1 - k), R3MIN, R3MAX);
+    if (v3.eye != null && o.r > 600) setEye3(null);
+    bound3();
+  }
+  let anim3 = 0;
+  function stopAnim3() { if (anim3) { cancelAnimationFrame(anim3); anim3 = 0; } }
+  function fly3(to, ms) {
+    stopAnim3(); const o = v3.orb, from = Object.assign({}, o), t0 = performance.now(), keys = Object.keys(to);
+    let dth = to.th != null ? to.th - from.th : 0; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+    const step = () => {
+      const u = Math.min(1, (performance.now() - t0) / (ms || 420)), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      keys.forEach(k => { o[k] = k === "th" ? from.th + dth * e : from[k] + (to[k] - from[k]) * e; });
+      v3.pend = false; draw3D(); anim3 = u < 1 ? requestAnimationFrame(step) : 0;
+    };
+    anim3 = requestAnimationFrame(step);
+  }
+  /* double tap: fly to that spot. At eye level, walk there instead, stopping short of the wall that was tapped. */
+  function focus3(cx, cy) {
+    if (!v3 || !v3.box) return; const h = hit3(cx, cy), o = v3.orb, p = h.p;
+    if (v3.eye != null) {
+      const c = v3.camera.position, dx = p.x - c.x, dz = p.z - c.z, dd = Math.hypot(dx, dz) || 1, back = h.house ? Math.min(dd, 120) : 0;
+      fly3({ tx: p.x - dx / dd * back - Math.sin(o.th) * o.r, tz: p.z - dz / dd * back - Math.cos(o.th) * o.r }, 520);
+    } else fly3({ tx: p.x, ty: Math.max(0, p.y), tz: p.z, r: o.r > 1100 ? 900 : Math.max(R3MIN * 4, o.r * 0.6) }, 480);
+  }
+  /* Eye level: standing height (5'3") on a floor. Tapping it again climbs to the next floor, then back down. */
+  function floors3() { return 1 + D.plan.reduce((m, p) => Math.max(m, p.fl === 1 || p.fl === 2 ? p.fl : 0), 0); }
+  function setEye3(k) {
+    v3.eye = k; const b = $("eye3"); if (!b) return;
+    b.setAttribute("aria-pressed", k != null); b.textContent = k == null ? "Eye level" : floors3() > 1 ? "Floor " + (k + 1) : "Eye level";
+  }
+  function eye3() {
+    if (!v3 || !v3.box) return; const o = v3.orb, B = bldOf(D), n = floors3();
+    const k = v3.eye == null ? 0 : (v3.eye + 1) % n;
+    if (v3.eye != null && n === 1) { setEye3(null); reset3D(); return; }
+    setEye3(k);
+    const y = (B.base || 0) + k * B.fh + 160;
+    /* stand in the middle of the room the view was looking at, or the biggest room on that floor */
+    const rs = model(D).rooms.filter(r => lvOf(r) === k), px = o.tx, py = -o.tz;
+    const rm = rs.find(r => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) || rs.slice().sort((a, b) => b.w * b.h - a.w * a.h)[0];
+    const cx = rm ? rm.x + rm.w / 2 : (v3.box.x0 + v3.box.x1) / 2, cz = rm ? -(rm.y + rm.h / 2) : (v3.box.z0 + v3.box.z1) / 2;
+    fly3({ tx: cx, tz: cz, ty: y, r: R3MIN, ph: 1.5 }, 600);
+  }
+  function key3(e) {
+    const k = e.key, o = v3.orb;
+    if (k === "ArrowUp" || k === "ArrowDown") { stopAnim3(); pan3(0, (k === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 90 : 30)); draw3D(); return true; }
+    if (k === "ArrowLeft" || k === "ArrowRight") { stopAnim3(); if (e.altKey) pan3((k === "ArrowLeft" ? 1 : -1) * 30, 0); else o.th += (k === "ArrowLeft" ? 1 : -1) * (e.shiftKey ? 0.12 : 0.05); draw3D(); return true; }
+    if (k === "PageUp" || k === "PageDown") { o.ty = clamp(o.ty + (k === "PageUp" ? 30 : -30), 0, 3000); draw3D(); return true; }
+    if (e.repeat) return false;
+    if (k === "=" || k === "+" || k === "-" || k === "_") { const r = v3.renderer.domElement.getBoundingClientRect(); v3.anchor = null; zoom3(k === "-" || k === "_" ? 1.35 : 0.74, r.left + r.width / 2, r.top + r.height / 2); v3.anchor = null; draw3D(); return true; }
+    if (k === "0") { reset3D(); return true; }
+    if (k === "e" || k === "E") { eye3(); return true; }
+    return false;
   }
   function size3D() { if (!v3) return; const r = stage.getBoundingClientRect(); v3.renderer.setSize(r.width, r.height, false); v3.camera.aspect = r.width / Math.max(1, r.height); v3.camera.updateProjectionMatrix(); draw3D(); }
   function draw3D() {
@@ -6041,6 +6172,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   function reset3D() {
     const b = v3.box; if (!b) return; const o = v3.orb, c = v3.camera, w = Math.hypot(b.x1 - b.x0, b.z1 - b.z0) + 200, h = b.top + 100;
     const vf = c.fov * Math.PI / 360, hf = Math.atan(Math.tan(vf) * c.aspect), R = Math.hypot(b.x1 - b.x0, b.z1 - b.z0, b.top) / 2, r = Math.max(Math.max(w / 2 / Math.tan(hf), h / 2 / Math.tan(vf)) * 1.15, R / Math.sin(Math.min(vf, hf)) * 1.08); // the sphere term keeps wide, short screens from cropping
+    stopAnim3(); setEye3(null);
     Object.assign(o, { th: -0.55, ph: 1.32, r: clamp(r, 300, 20000), tx: (b.x0 + b.x1) / 2, ty: b.top * 0.38, tz: (b.z0 + b.z1) / 2 });
     draw3D();
   }
@@ -6072,7 +6204,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       s.target.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2); s.position.set(s.target.position.x - span * 0.8, span * 1.3, s.target.position.z + span * 0.9);
       Object.assign(s.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 10, far: span * 5 }); s.shadow.camera.updateProjectionMatrix();
       msg.hidden = true; size3D(); reset3D();
-      if (!store.hinted.v3) { store.hinted.v3 = true; save(); toast("Drag to turn the house and pinch to zoom. Tap a wall to add a window or door, or tap one to change it."); }
+      if (!store.hinted.v3) { store.hinted.v3 = true; save(); toast("Drag to turn, drag two fingers to move around, pinch to zoom, and double-tap any spot to fly there. Tap a wall to add a window or door."); }
       track("view_3d", { rooms: D.plan.filter(p => p.t === "room").length });
     } catch (e) { console.error(e); msg.hidden = true; close3D(); toast("Something went wrong building the 3D view."); }
   }
@@ -6185,6 +6317,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   }
   $("roof3").addEventListener("click", () => { SFX.tap(); if (!bldOf(D).roof.on) openHouse(); else setRoof3D(!v3.roof); });
   $("reset3").addEventListener("click", () => { SFX.tap(); reset3D(); });
+  $("eye3").addEventListener("click", () => { SFX.tap(); eye3(); });
   /* ---------- library ---------- */
   /* Library sizes are standard US sizes, in inches. */
   const LIB = {
@@ -6799,7 +6932,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   document.addEventListener("keydown", e => {
     if (typing(e.target)) return;
     const mod = e.metaKey || e.ctrlKey;
-    if (!mod && !e.altKey && handleKey(e)) { e.preventDefault(); return; }
+    if (!mod && (!e.altKey || (view3d && e.key.indexOf("Arrow") === 0)) && handleKey(e)) { e.preventDefault(); return; }
     if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
     else if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
     else if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); duplicate(); }
@@ -6815,6 +6948,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   function handleKey(e) {
     const k = e.key;
     if (k === " ") { if (!e.repeat && !act) { spaceDown = true; setCursor(); } return true; }
+    if (view3d && v3 && $("scrim").hidden && key3(e)) return true;
     if (e.repeat) return false;
     if (k === "1" || k === "2" || k === "3") { const b = document.querySelector(`#viewSeg button[data-v="${k === "1" ? "front" : k === "2" ? "plan" : "3d"}"]`); if (b) b.click(); return true; }
     if (k === "=" || k === "+") { $("zoomIn").click(); return true; }
