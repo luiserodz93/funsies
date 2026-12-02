@@ -486,7 +486,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     cabinet: { name: "Cabinet", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 91.4, h: 61, color: "#ebe7df", style: "base", styles: ["base", "drawers", "sinkbase", "sinkdw", "dsinkbase", "dsinkdw", "dwbase", "upper", "tall", "island", "vanity", "shelf", "corner", "hood", "oven", "wine"] },
     closet: { name: "Closet", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 61, color: "#e3d6c2", style: "rod", styles: ["rod", "dblrod", "cshelf", "shoes", "cdrawer", "cisland", "hamper"] },
     pplant: { name: "Plant", kind: "rect", layer: "details", mode: "plan", bare: true, w: 60, h: 60, color: "#7d8f6e", style: "pot", styles: ["pot", "fern", "monstera", "snake", "fiddle", "succulent", "areca", "orchid", "shrub", "hedge", "fbed", "grass", "hibiscus", "bougain", "croton", "banana", "bamboo", "cactus", "planter", "palm", "tree", "flamboyan"] },
-    column: { name: "Column", kind: "rect", layer: "structure", mode: "plan", bare: true, w: 20.3, h: 20.3, color: "#f1eee8", style: "square", styles: ["square", "round", "tapered", "classic", "steel", "brick"] },
+    column: { name: "Column", kind: "rect", layer: "structure", mode: "plan", bare: true, w: 20.3, h: 20.3, color: "#f1eee8", style: "square", styles: ["square", "rect", "round", "tapered", "classic", "steel", "brick"] },
     pave: { name: "Paving", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 121.9, color: "#cfcac0", style: "concrete", styles: ["concrete", "pavers", "brick", "flagstone", "stepping", "gravel", "deck", "ptile", "asphalt", "lawn", "mulch", "pool"] },
     label: { name: "Label", kind: "label", layer: "details", mode: "both", w: 200, h: 30, color: "#2a2a28" },
     line: { name: "Line", kind: "line", layer: "sketch", mode: "both", color: "#2a2a28" },
@@ -507,11 +507,11 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     cabinet: { base: [91.4, 61], drawers: [45.7, 61], sinkbase: [91.4, 61], sinkdw: [152.4, 61], dsinkbase: [121.9, 61], dsinkdw: [182.9, 61], dwbase: [121.9, 61], upper: [91.4, 33], tall: [61, 61], island: [182.9, 106.7], vanity: [121.9, 55.9], shelf: [91.4, 25.4], corner: [91.4, 91.4], hood: [76.2, 50.8], oven: [76.2, 61], wine: [61, 61] },
     closet: { rod: [121.9, 61], dblrod: [121.9, 61], cshelf: [91.4, 40.6], shoes: [91.4, 35.6], cdrawer: [76.2, 50.8], cisland: [121.9, 76.2], hamper: [45.7, 40.6] },
     pplant: { pot: [61, 61], fern: [76.2, 76.2], monstera: [91.4, 91.4], snake: [40.6, 40.6], fiddle: [76.2, 76.2], succulent: [30.5, 30.5], areca: [91.4, 91.4], orchid: [35.6, 35.6], shrub: [91.4, 91.4], hedge: [243.8, 76.2], fbed: [182.9, 76.2], grass: [76.2, 76.2], hibiscus: [121.9, 121.9], bougain: [152.4, 152.4], croton: [76.2, 76.2], banana: [213.4, 213.4], bamboo: [121.9, 121.9], cactus: [61, 61], planter: [121.9, 45.7], palm: [365.8, 365.8], tree: [304.8, 304.8], flamboyan: [609.6, 609.6] },
-    column: { square: [20.3, 20.3], round: [25.4, 25.4], tapered: [30.5, 30.5], classic: [30.5, 30.5], steel: [10.2, 10.2], brick: [40.6, 40.6] },
+    column: { square: [20.3, 20.3], rect: [20.3, 40.6], round: [25.4, 25.4], tapered: [30.5, 30.5], classic: [30.5, 30.5], steel: [10.2, 10.2], brick: [40.6, 40.6] },
     pave: { concrete: [121.9, 365.8], pavers: [243.8, 243.8], brick: [121.9, 304.8], flagstone: [243.8, 243.8], stepping: [61, 304.8], gravel: [304.8, 182.9], deck: [365.8, 304.8], ptile: [304.8, 304.8], asphalt: [304.8, 609.6], lawn: [365.8, 365.8], mulch: [243.8, 91.4], pool: [487.7, 243.8] }
   };
   const NAMES = {
-    square: "Square", classic: "Classical", steel: "Steel post",
+    square: "Square", rect: "Rectangular", classic: "Classical", steel: "Steel post",
     recliner: "Recliner", chaise: "Chaise longue", ottoman: "Ottoman", stool: "Bar stool", bunk: "Bunk bed", crib: "Crib", piano: "Upright piano", grand: "Grand piano", fan: "Ceiling fan", car: "Car", suv: "SUV", pickup: "Pickup truck", person: "Person",
     corner: "Corner cabinet", hood: "Range hood", oven: "Wall oven", wine: "Wine fridge", bidet: "Bidet", cbath: "Corner tub",
     gable: "Gable", side: "Side gable", parapet: "Flat with parapet", hip: "Hip", flat: "Flat", shed: "Shed", mansard: "Mansard", gambrel: "Gambrel",
@@ -3622,8 +3622,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       else if (grp === "color" && hexOk(v)) R.color = v.toLowerCase();
       else if (grp === "cstyle" && TYPES.column.styles.indexOf(v) >= 0) D.plan.forEach(p => {
         if (p.t !== "column") return;
-        const was = (SIZES.column[p.style] || [p.w])[0], sz = SIZES.column[v][0], cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-        if (Math.abs(p.w - was) < 1 && Math.abs(p.h - was) < 1) { p.w = sz; p.h = sz; p.x = r1(cx - sz / 2); p.y = r1(cy - sz / 2); }
+        const was = SIZES.column[p.style] || [p.w, p.h], sz = SIZES.column[v], cx = p.x + p.w / 2, cy = p.y + p.h / 2, turned = Math.abs(p.w - was[1]) < 1 && Math.abs(p.h - was[0]) < 1;
+        if ((Math.abs(p.w - was[0]) < 1 && Math.abs(p.h - was[1]) < 1) || turned) { p.w = sz[turned ? 1 : 0]; p.h = sz[turned ? 0 : 1]; p.x = r1(cx - p.w / 2); p.y = r1(cy - p.h / 2); }
         if (COL_COLOR[v]) p.color = COL_COLOR[v]; else if (COL_COLOR[p.style] === p.color || p.style === "steel" || p.style === "brick") p.color = TYPES.column.color;
         p.style = v;
       });
@@ -4289,9 +4289,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       if (r.csig === sig) return;
       r.csig = sig;
       if (r.cman) { d.plan = d.plan.filter(p => p.t !== "column" || p.own !== r.id || (p.x + p.w > r.x - 30 && p.x < r.x + r.w + 30 && p.y + p.h > r.y - 30 && p.y < r.y + r.h + 30)); return; }
-      const mine = d.plan.filter(p => p.t === "column" && p.own === r.id), proto = mine[0] || { style: "square", color: TYPES.column.color }, sz = (SIZES.column[proto.style] || [20.3])[0];
+      const mine = d.plan.filter(p => p.t === "column" && p.own === r.id), proto = mine[0] || { style: "square", color: TYPES.column.color }, cs = SIZES.column[proto.style] || [20.3, 20.3], sz = Math.max(cs[0], cs[1]);
       d.plan = d.plan.filter(p => mine.indexOf(p) < 0);
-      colSpots(r, ground, sz).forEach(([x, y]) => d.plan.push({ id: d.next++, t: "column", layer: "structure", own: r.id, style: proto.style, color: proto.color, x: r1(x - sz / 2), y: r1(y - sz / 2), w: sz, h: sz }));
+      colSpots(r, ground, sz).forEach(([x, y]) => d.plan.push({ id: d.next++, t: "column", layer: "structure", own: r.id, style: proto.style, color: proto.color, x: r1(x - cs[0] / 2), y: r1(y - cs[1] / 2), w: cs[0], h: cs[1] }));
       r.cset = colPrint(d.plan, r.id);
     });
   }
@@ -5506,11 +5506,12 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       const m = await colMat(p), y0 = B.base + lvOf(p) * B.fh, y1 = y0 + B.fh, w = Math.min(p.w, p.h), cx = p.x + p.w / 2, cz = -(p.y + p.h / 2), H = y1 - y0;
       const cyl = (r0, r1_, ya, yb, seg, rot) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1_, r0, yb - ya, seg), m); c.position.set(cx, (ya + yb) / 2, cz); if (rot) c.rotation.y = Math.PI / 4; c.castShadow = c.receiveShadow = true; g.add(c); };
       const sq = (hw, ya, yb) => boxW(g, cx - hw, cx + hw, ya, yb, cz - hw, cz + hw, m, m.userData && m.userData.tile);
+      const bx2 = (gr, ya, yb) => boxW(g, cx - p.w / 2 - gr, cx + p.w / 2 + gr, ya, yb, cz - p.h / 2 - gr, cz + p.h / 2 + gr, m, m.userData && m.userData.tile);
       if (p.style === "round") { sq(w * 0.56, y0, y0 + 6); cyl(w / 2, w * 0.46, y0 + 6, y1 - 6, 24); sq(w * 0.56, y1 - 6, y1); }
       else if (p.style === "classic") { sq(w / 2, y0, y0 + 18); cyl(w * 0.4, w * 0.33, y0 + 18, y1 - 16, 28); for (let k = 0; k < 2; k++) cyl(w * 0.44, w * 0.44, y0 + 18 + k * 5, y0 + 21 + k * 5, 28); sq(w * 0.42, y1 - 16, y1 - 10); sq(w / 2, y1 - 10, y1); }
       else if (p.style === "tapered") { const ph = Math.min(H * 0.38, 95); sq(w / 2, y0, y0 + ph); sq(w * 0.54, y0 + ph - 4, y0 + ph); cyl(w * 0.36 * Math.SQRT2, w * 0.25 * Math.SQRT2, y0 + ph, y1 - 10, 4, true); sq(w * 0.34, y1 - 10, y1); }
-      else if (p.style === "steel") { sq(w / 2 + 4, y0, y0 + 1.5); sq(w / 2, y0, y1); sq(w / 2 + 4, y1 - 1.5, y1); }
-      else { sq(w / 2, y0, y1); if (p.style !== "brick") { sq(w / 2 + 2, y0, y0 + 10); sq(w / 2 + 2, y1 - 10, y1); } }
+      else if (p.style === "steel") { bx2(4, y0, y0 + 1.5); bx2(0, y0, y1); bx2(4, y1 - 1.5, y1); }
+      else { bx2(0, y0, y1); if (p.style !== "brick") { bx2(2, y0, y0 + 10); bx2(2, y1 - 10, y1); } }
     }
     const ground = rooms.filter(r => !lvOf(r)), beamM = solid(shade(B.wall.color, 0.04), 0.75);
     for (const r of openRooms.filter(r => !lvOf(r))) {
@@ -5884,7 +5885,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       ["Paths and paving", [["pave", "concrete", 48, 144, "Sidewalk", { color: "#cfcac0" }], ["pave", "concrete", 120, 240, "Driveway", { color: "#cfcac0" }], ["pave", "asphalt", 120, 240, "Asphalt driveway", { color: "#55575b" }], ["pave", "pavers", 96, 96, "Pavers", { color: "#bfb3a3" }], ["pave", "brick", 48, 144, "Brick path", { color: "#a0705a" }], ["pave", "flagstone", 96, 96, "Flagstone patio", { color: "#b5ab98" }], ["pave", "stepping", 24, 120, "Stepping stones", { color: "#b5b0a6" }], ["pave", "gravel", 120, 72, "Gravel", { color: "#cfc6b4" }], ["pave", "ptile", 120, 120, "Tile patio", { color: "#c49a74" }], ["pave", "deck", 144, 120, "Wood deck", { color: "#a77b55" }], ["pave", "lawn", 144, 144, "Lawn", { color: "#8fa66a" }], ["pave", "mulch", 96, 36, "Mulch bed", { color: "#6e5240" }], ["pave", "pool", 192, 96, "Pool", { color: "#e6e1d6" }]]],
       ["Stairs", [["stairs", "straight", 36, 130, "Stairs"], ["stairs", "lstair", 96, 96, "L stairs with landing"], ["stairs", "ustair", 76, 96, "U stairs with landing"], ["stairs", "spiral", 60, 60, "Spiral stairs"]]],
       ["Cars and people", [["furn", "car", 72, 180, "Car", { color: "#8a2f2f" }], ["furn", "suv", 78, 192, "SUV", { color: "#3a3d40" }], ["furn", "pickup", 80, 230, "Pickup truck", { color: "#e8e6e1" }], ["furn", "person", 22, 12, "Person", { color: "#5d7b91" }], ["furn", "person", 16, 9, "Child", { color: "#b8466a" }]]],
-      ["Columns", [["column", "square", 8, 8, "Square column"], ["column", "round", 10, 10, "Round column"], ["column", "tapered", 12, 12, "Tapered column"], ["column", "classic", 12, 12, "Classical column"], ["column", "steel", 4, 4, "Steel post", { color: "#3a3d40" }], ["column", "brick", 16, 16, "Brick pier", { color: "#9b5a43" }]]],
+      ["Columns", [["column", "square", 8, 8, "Square column"], ["column", "rect", 8, 16, "Rectangular column"], ["column", "round", 10, 10, "Round column"], ["column", "tapered", 12, 12, "Tapered column"], ["column", "classic", 12, 12, "Classical column"], ["column", "steel", 4, 4, "Steel post", { color: "#3a3d40" }], ["column", "brick", 16, 16, "Brick pier", { color: "#9b5a43" }]]],
       ["Open rooms", [["room", null, 168, 240, "Marquesina", { tex: "concrete", color: "#d5d2cb", text: "Marquesina" }], ["room", null, 144, 60, "Balcón", { tex: "ftile", color: "#cbb59a", text: "Balcón" }], ["room", null, 144, 144, "Terraza", { tex: "ftile", color: "#cbb59a", text: "Terraza" }], ["room", null, 240, 96, "Front porch", { tex: "wood", color: "#b9a58a", text: "Porch" }], ["room", null, 240, 264, "Carport", { tex: "concrete", color: "#d5d2cb", text: "Carport" }]]]
     ]
   };
@@ -6039,7 +6040,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (k === "line") h += `<div class="row"><label>Dashed</label><button class="switch" data-sw="dash" role="switch" aria-checked="${!!p.dash}" aria-label="Dashed"></button></div>`;
     h += `<h3>Layer</h3><div class="seg" data-k="layer">${LAYERS.map(l => `<button data-v="${l.id}" aria-pressed="${p.layer === l.id}">${l.name}</button>`).join("")}</div>`;
     if (canAng(p)) h += `<h3>Angle</h3><div class="acts angs"><button data-a="angm" aria-label="Turn 15 degrees counterclockwise">↺ 15°</button><b>${turnOf(p)}°</b><button data-a="angp" aria-label="Turn 15 degrees clockwise">↻ 15°</button></div>`;
-    h += `<h3>Arrange</h3><div class="acts">${TYPES[p.t].rot ? '<button data-a="rot">Rotate 90°</button>' : ""}${k === "rect" || k === "label" ? `<button data-a="center">${plan ? "Center in room" : "Center on wall"}</button>` : ""}${k === "rect" ? '<button data-a="dims">Add dimensions</button>' : ""}${linkBtn(p)}<button data-a="copy">Copy</button><button data-a="mirror">Mirror copy</button><button data-a="dup">Duplicate</button><button data-a="front">Bring to front</button><button data-a="back">Send to back</button><button data-a="del" class="danger">Delete</button></div>`;
+    h += `<h3>Arrange</h3><div class="acts">${TYPES[p.t].rot ? '<button data-a="rot">Rotate 90°</button>' : ""}${p.t === "column" && Math.abs(p.w - p.h) > 0.5 ? '<button data-a="colturn">Turn 90°</button>' : ""}${k === "rect" || k === "label" ? `<button data-a="center">${plan ? "Center in room" : "Center on wall"}</button>` : ""}${k === "rect" ? '<button data-a="dims">Add dimensions</button>' : ""}${linkBtn(p)}<button data-a="copy">Copy</button><button data-a="mirror">Mirror copy</button><button data-a="dup">Duplicate</button><button data-a="front">Bring to front</button><button data-a="back">Send to back</button><button data-a="del" class="danger">Delete</button></div>`;
     h += nudgePad();
     h += `<h3>Repeat</h3><div class="rep">${fld("Copies", "repN", "2").replace('data-f="repN"', 'id="repN" inputmode="numeric"')}${fld("Gap", "repG", fmtIn(gsnap(60))).replace('data-f="repG"', 'id="repG"')}</div>
       <div class="seg" id="repDir" style="margin-top:8px"><button data-v="right" aria-pressed="true">To the right</button><button data-v="up" aria-pressed="false">Upward</button></div>
@@ -6069,6 +6070,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (a === "house") { openHouse(); return; }
     if (a === "center") { centerOnWall(); buildProps(p); }
     else if (a === "rot") { rotate(90); buildProps(p); }
+    else if (a === "colturn") { withUndo(() => { const cx = p.x + p.w / 2, cy = p.y + p.h / 2, w = p.w; p.w = p.h; p.h = w; p.x = r1(cx - p.w / 2); p.y = r1(cy - p.h / 2); if (p.own != null) p.mv = true; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); }
     else if (a === "angp" || a === "angm") { rotate(a === "angp" ? 15 : -15); buildProps(p); }
     else if (a === "split") { selectPart(p); mergeRooms(); closeSheets(); }
     else if (a === "cols") { withUndo(() => resetColumns(p)); SFX.tap(); buildProps(p); }
