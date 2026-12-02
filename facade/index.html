@@ -408,7 +408,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   <p class="lede">Every part snaps to real sizes, so the facade you draw is a measured drawing. Sizes are in feet and inches (metres are in the menu).</p>
   <ol class="help">
     <li><b>The plan is the house.</b> Rooms in the floor plan set where the walls stand, and their windows and doors are the house's openings. The front view and 3D are built from the plan, so a change in any view shows in the others. Make a room open (a porch, marquesina, terrace or balcony) by tapping it twice in Plan. Tap the house's walls or roof on the front to change their finish, the number of floors or the roof style.</li>
-    <li><b>Floors and stairs.</b> In Plan, Floor 1 2 + at the top picks the floor you're drawing. Tap + to start a floor above: the floor below shows faintly so rooms line up, and you can draw its rooms or start with a room over each room below. Put stairs on the lower floor with the Stairs tool: straight, L or U with a landing, or spiral. They climb the wall height, so their steps and length refit when you change it; tap them to pick the tread depth, the tallest step, where the landing goes and which way they turn. They show on the floor above as the way down, and in 3D they climb through an opening with a rail around it.</li>
+    <li><b>Floors and stairs.</b> In Plan, Floor 1 2 + at the top picks the floor you're drawing. Tap + to start a floor above: the floor below shows faintly so rooms line up, and you can draw its rooms or start with a room over each room below. Put stairs on the lower floor with the Stairs tool: straight, L or U with a landing, or spiral. They climb the wall height, so their steps and length refit when you change it; tap them to pick the tread depth, the tallest step, where the landing goes, which way they turn, and their handrails (left, right or both sides, in wood, black metal, white or glass). They show on the floor above as the way down, and in 3D they climb through an opening with a rail around it.</li>
     <li><b>Merge rooms and take out walls.</b> Turn on Multi, tap two or more rooms that touch, then tap Merge. If there's more than one wall between them, tap the walls to keep or take out, then Merge: they become one room, like a hallway or a great room. To take out a single wall and keep both rooms' names, tap the wall between them in Plan, then Take out this wall. Split, or Put the wall back, undoes it.</li>
     <li><b>Rooms of any shape.</b> With Room, turn on Any shape and tap each corner of the room: an L, a T or any outline with square corners. Tap the first corner to close it. Each side shows its length as you go.</li>
     <li><b>Build in 3D.</b> Drag to turn the house and pinch to zoom. Tap a wall, then Add a window or Add a door, or pick Window or Door below and tap a wall. Tap a window or door to slide it, resize it, change its style or delete it, and tap the roof to change its style.</li>
@@ -605,6 +605,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (q.t === "stairs") {
       if (num(q.tr) != null) p.tr = clamp(num(q.tr), 20.3, 35.6); if (num(q.sw) != null) p.sw = clamp(num(q.sw), 61, 182.9); if (num(q.sd) != null) p.sd = clamp(num(q.sd), 121.9, 243.8);
       if (STAIR_MR.indexOf(q.mr) >= 0) p.mr = q.mr; if (Number.isInteger(q.nb) && q.nb >= 2 && q.nb <= 38) p.nb = q.nb;
+      if (RAIL_SIDES.indexOf(q.rl) >= 0) p.rl = q.rl; if (RAIL_STYLES.indexOf(q.rs) >= 0) p.rs = q.rs; if (q.rg === false) p.rg = false;
     }
     if (q.t === "column") { if (Number.isInteger(q.own) && q.own > 0) p.own = q.own; if (q.mv === true) p.mv = true; }
     if (q.t === "room" && typeof q.csig === "string" && q.csig.length < 4000) p.csig = q.csig;
@@ -1330,22 +1331,24 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${c}" stroke="${e}" stroke-width="1.5"/><path d="${d}" stroke="${e}" stroke-width=".9"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.12)}" fill="${shade(c, -0.25)}" stroke="${e}" stroke-width="1"/>` + arrow(pts, -Math.sin(ae), Math.cos(ae));
     }
     const sw = sp.sw, tr = sp.tr, st = stk(e, 1.5); let s = "", d = "";
+    /* handrails show as a thin double line along the railed sides */
+    const rails = () => { const sd = railSides(p); let q = ""; stairFlights(sp).forEach(fl => ["left", "right"].forEach(side => { if (!sd[side]) return; const nx = side === "left" ? fl.dz : -fl.dz, nz = side === "left" ? -fl.dx : fl.dx, off = sw / 2 - 4, at = t => [(fl.sx + fl.dx * t * tr + nx * off) * sx, (fl.sz + fl.dz * t * tr + nz * off) * sy], a = at(0), b = at(fl.nt); q += `M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`; })); return q ? `<path d="${q}" stroke="${e}" stroke-width="3.2" stroke-linecap="round"/><path d="${q}" stroke="${shade(c, 0.4)}" stroke-width="1.4" stroke-linecap="round"/>` : ""; };
     if (sp.st === "straight") {
       s = R(0, 0, L, Dp, c, st);
       for (let i = 1; i < sp.n - 1; i++) d += `M0 ${Y(sp.Dp - i * tr)}H${f(L)}`;
-      return s + `<path d="${d}" stroke="${e}" stroke-width=".9"/>` + arrow([[L / 2, Dp - Math.min(10, Dp * 0.05)], [L / 2, Math.min(8, Dp * 0.05)]], 0, -1);
+      return s + `<path d="${d}" stroke="${e}" stroke-width=".9"/>` + rails() + arrow([[L / 2, Dp - Math.min(10, Dp * 0.05)], [L / 2, Math.min(8, Dp * 0.05)]], 0, -1);
     }
     if (sp.st === "lstair") {
       s = `<path d="M0 0H${X(sp.L)}V${Y(sw)}H${X(sw)}V${Y(sp.Dp)}H0Z" fill="${c}" ${st}/>`;
       for (let j = 0; j < sp.k1 - 1; j++) d += `M0 ${Y(sw + j * tr)}H${X(sw)}`;
       for (let j = 0; j < sp.k2 - 1; j++) d += `M${X(sw + j * tr)} 0V${Y(sw)}`;
-      return s + `<path d="${d}" stroke="${e}" stroke-width=".9"/>` + arrow([[sw / 2 * sx, Dp - 8], [sw / 2 * sx, sw / 2 * sy], [L - 7, sw / 2 * sy]], 1, 0);
+      return s + `<path d="${d}" stroke="${e}" stroke-width=".9"/>` + rails() + arrow([[sw / 2 * sx, Dp - 8], [sw / 2 * sx, sw / 2 * sy], [L - 7, sw / 2 * sy]], 1, 0);
     }
     const xr = sw + STAIR_GAP;
     s = R(0, 0, L, sw * sy, c, st) + R(0, sw * sy, sw * sx, sp.r1 * sy, c, st) + R(xr * sx, sw * sy, sw * sx, sp.r2 * sy, c, st) + R(sw * sx, sw * sy, STAIR_GAP * sx, Math.max(sp.r1, sp.r2) * sy, shade(c, -0.3), stk(e, 1));
     for (let j = 1; j < sp.k1 - 1; j++) d += `M0 ${Y(sw + j * tr)}H${X(sw)}`;
     for (let j = 1; j < sp.k2 - 1; j++) d += `M${X(xr)} ${Y(sw + j * tr)}H${f(L)}`;
-    return s + `<path d="${d}" stroke="${e}" stroke-width=".9"/>` + arrow([[sw / 2 * sx, (sw + sp.r1) * sy - 7], [sw / 2 * sx, sw / 2 * sy], [(xr + sw / 2) * sx, sw / 2 * sy], [(xr + sw / 2) * sx, (sw + sp.r2) * sy - 7]], 0, 1);
+    return s + `<path d="${d}" stroke="${e}" stroke-width=".9"/>` + rails() + arrow([[sw / 2 * sx, (sw + sp.r1) * sy - 7], [sw / 2 * sx, sw / 2 * sy], [(xr + sw / 2) * sx, sw / 2 * sy], [(xr + sw / 2) * sx, (sw + sp.r2) * sy - 7]], 0, 1);
   }
   /* Furniture, fixtures, cabinets and closet fittings in plan: drawn in their own frame (length L across, depth Dp down,
      the back edge at the top, against the wall), in quiet drafting tones with a little shading so they read at a glance. */
@@ -3660,7 +3663,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   let act = null;
   const tol = () => 12 / view.s;
   function snapTargets(skip, forType) {
-    const xs = [], ys = [], pts = [];
+    const xs = [], ys = [], pts = [], segs = [];
     const one = Array.isArray(skip) ? skip : skip ? [skip] : [], item = D.mode === "plan" && (forType ? ITEM_T[forType] || forType === "pave" : one.length && one.every(q => ITEM_T[q.t] || q.t === "pave"));
     const lvRooms = item ? D.plan.filter(q => q.t === "room" && lvOf(q) === (D.lvl || 0)) : [];
     if (S().osnap) {
@@ -3678,12 +3681,14 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
         }
         if (k === "rect" || k === "label") {
           xs.push(p.x, p.x + p.w / 2, p.x + p.w); ys.push(p.y, p.y + p.h / 2, p.y + p.h);
-          [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h], [p.x + p.w / 2, p.y], [p.x + p.w / 2, p.y + p.h], [p.x, p.y + p.h / 2], [p.x + p.w, p.y + p.h / 2]].forEach(q => pts.push({ x: q[0], y: q[1] }));
+          (p.t === "stairs" && D.v2 && p.style !== "spiral" ? [] : [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]]).concat([[p.x + p.w / 2, p.y], [p.x + p.w / 2, p.y + p.h], [p.x, p.y + p.h / 2], [p.x + p.w, p.y + p.h / 2]]).forEach(q => pts.push({ x: q[0], y: q[1] }));
           if (p.t === "roof" && p.style !== "flat" && p.style !== "parapet") pts.push({ x: p.x + p.w / 2, y: p.y + p.h });
-        } else if (k === "line" || k === "dim") { pts.push({ x: p.x1, y: p.y1 }, { x: p.x2, y: p.y2 }); xs.push(p.x1, p.x2); ys.push(p.y1, p.y2); }
+          /* the corners of L and U stairs' outlines, and of stairs turned at an angle */
+          if (p.t === "stairs" && D.v2) { const sw = stairSpec(p); if (sw.st !== "spiral") stairHoles(p).forEach(r => [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]].forEach(q => pts.push({ x: q[0], y: q[1], sx: q[0] > (r.x0 + r.x1) / 2 ? 1 : -1, sy: q[1] > (r.y0 + r.y1) / 2 ? 1 : -1 }))); }
+        } else if (k === "line" || k === "dim") { pts.push({ x: p.x1, y: p.y1, e: 1 }, { x: p.x2, y: p.y2, e: 1 }); xs.push(p.x1, p.x2); ys.push(p.y1, p.y2); if (p.t === "pwall") segs.push(p); }
       });
     }
-    return { xs, ys, pts };
+    return { xs, ys, pts, segs };
   }
   function snap1(raw, cands, axis) {
     let best = null, bd = tol();
@@ -3697,14 +3702,33 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (best != null) { guides[axis].push(g); return r1(best); }
     return gsnap(raw);
   }
+  /* A point snaps to a corner or the end of a wall when it comes near one (walls reach a little further, so they join
+     corner to corner), then onto the side of a wall it touches; a corner it lands on wins over Ortho. */
   function snapPoint(w, ref) {
-    let x, y, hit = null, bd = tol() * 1.2;
-    act.tg.pts.forEach(q => { const d = Math.hypot(q.x - w.x, q.y - w.y); if (d < bd) { bd = d; hit = q; } });
-    if (hit) { x = hit.x; y = hit.y; guides.x.push(x); guides.y.push(y); }
-    else { x = snap1(w.x, act.tg.xs, "x"); y = snap1(w.y, act.tg.ys, "y"); }
+    let x, y, hit = null, bd = tol() * (tool === "pwall" ? 1.8 : 1.2);
+    act.tg.pts.forEach(q => { const d = Math.hypot(q.x - w.x, q.y - w.y) - (q.e && tool === "pwall" ? tol() * 0.4 : 0); if (d < bd) { bd = d; hit = q; } });
+    if (hit) {
+      x = hit.x; y = hit.y;
+      /* a wall drawn around stairs stands just outside them, its face flush with their edge */
+      if (hit.sx && tool === "pwall") { const t = 15.24; x += hit.sx * t / 2; y += hit.sy * t / 2; }
+      /* with Ortho a wall still runs straight: a corner just off its line pulls only its length */
+      if (ref && S().ortho) { const dx = Math.abs(x - ref.x), dy = Math.abs(y - ref.y); if (Math.min(dx, dy) < tol() * 1.8) { if (dx >= dy) y = ref.y; else x = ref.x; } }
+      guides.x.push(x); guides.y.push(y); return { x: r1(x), y: r1(y) };
+    }
+    x = snap1(w.x, act.tg.xs, "x"); y = snap1(w.y, act.tg.ys, "y");
     if (ref && S().ortho) {
       if (Math.abs(x - ref.x) >= Math.abs(y - ref.y)) y = ref.y; else x = ref.x;
       guides = { x: [], y: [] };
+    }
+    if (tool === "pwall" && act.tg.segs) {
+      /* onto a wall it reaches, for a T: along the wall when Ortho holds the other direction */
+      let best = null, bs = tol();
+      act.tg.segs.forEach(q => {
+        const vx = q.x2 - q.x1, vy = q.y2 - q.y1, L2 = vx * vx + vy * vy; if (L2 < 1) return;
+        const t = clamp(((x - q.x1) * vx + (y - q.y1) * vy) / L2, 0, 1), px = q.x1 + vx * t, py = q.y1 + vy * t, d = Math.hypot(px - x, py - y);
+        if (d < bs && d > 0.05) { bs = d; best = { x: px, y: py }; }
+      });
+      if (best && (!ref || !S().ortho || Math.abs(best.x - ref.x) < 0.5 || Math.abs(best.y - ref.y) < 0.5 || Math.abs(x - ref.x) < 0.5 && Math.abs(best.x - x) < 0.5 || Math.abs(y - ref.y) < 0.5 && Math.abs(best.y - y) < 0.5)) { x = best.x; y = best.y; }
     }
     return { x: r1(x), y: r1(y) };
   }
@@ -3953,7 +3977,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     act = { sp0: sp, w0: w, moved: false, before: null };
     if (pan) { act.k = "pan"; act.v0 = Object.assign({}, view); return; }
     const p = selPart();
-    const h = p && editable(p) && !fixedGen(p) && !(multiMode && tool === "select") && (tool === "select" || p.t === curType()) ? hitHandle(sp) : null;
+    /* drawing walls, lines or dimensions always starts a new one, even on the end of the one just drawn, so they chain corner to corner */
+    const h = p && editable(p) && !fixedGen(p) && !(multiMode && tool === "select") && (tool === "select" || (p.t === curType() && ["pwall", "line", "dim"].indexOf(tool) < 0)) ? hitHandle(sp) : null;
     if (h != null) { act.k = "handle"; act.h = h; act.orig = JSON.parse(JSON.stringify(p)); act.tg = snapTargets(p); return; }
     const hit = hitPart(w);
     if (wallSel) { wallSel = null; renderPlanBar(); queue(false); }
@@ -4026,7 +4051,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
           showReadout(sp, act.group.length ? "Moved " + fmtLen(ddx) + " across, " + fmtLen(ddy) + " up" : "X " + fmtLen(p.x) + "   Y " + fmtLen(p.y));
         } else {
           if (k === "pen") { ddx = gsnap(dx); ddy = gsnap(dy); }
-          else { const q = snapPoint({ x: o.x1 + dx, y: o.y1 + dy }); ddx = q.x - o.x1; ddy = q.y - o.y1; }
+          else {
+            const a = { x: o.x1 + dx, y: o.y1 + dy }, b = { x: o.x2 + dx, y: o.y2 + dy }, near = v => Math.min(Infinity, ...act.tg.pts.map(q => Math.hypot(q.x - v.x, q.y - v.y)));
+            if (near(b) < near(a)) { const q = snapPoint(b); ddx = q.x - o.x2; ddy = q.y - o.y2; } else { const q = snapPoint(a); ddx = q.x - o.x1; ddy = q.y - o.y1; }
+          }
           if (k === "pen") p.pts = o.pts.map((v, i) => r1(v + (i % 2 ? ddy : ddx)));
           else { p.x1 = r1(o.x1 + ddx); p.y1 = r1(o.y1 + ddy); p.x2 = r1(o.x2 + ddx); p.y2 = r1(o.y2 + ddy); }
           showReadout(sp, "Moved " + fmtLen(Math.hypot(ddx, ddy)));
@@ -4587,7 +4615,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     paint: "Tap any part to paint it. Tap Paint again to pick a color or texture.",
     dim: "Drag between two points to measure. Snap locks onto corners and centers.",
     room: "Drag to draw a room, or tap to drop one. Corners snap to the grid and to other rooms. For an L-shape or any outline, turn on Any shape. Tap a room twice to name it.",
-    pwall: "Drag to draw a wall. Ortho keeps it straight.",
+    pwall: "Drag to draw a wall. Its ends snap to corners and other walls, and around stairs it stands just outside them.",
     pdoor: "Tap on a wall to place a door. Rotate and Mirror turn its swing. Tap Door again for double and sliding doors.",
     pwindow: "Tap on a wall to place a window. Rotate it for side walls.",
     stairs: "Tap to place stairs. The arrow points up, and they fit the wall height. Tap Stairs again for L, U or spiral.",
@@ -4856,9 +4884,27 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), mat); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.castShadow = true; g.add(m);
   }
+  /* Railings: a handrail on either or both sides of each flight (as you climb), in wood, black metal, white or glass,
+     and the guard around the opening upstairs. rl holds the sides as seen climbing, so mirrored stairs keep them. */
+  const RAIL_SIDES = ["none", "left", "right", "both"], RAIL_STYLES = ["wood", "metal", "white", "glass"];
+  const RAIL_COLOR = { wood: "#6b4a32", metal: "#2b2d30", white: "#f2efe9", glass: "#8a8f94" };
+  function railSides(p) {
+    const v = RAIL_SIDES.indexOf(p.rl) >= 0 ? p.rl : "right", sw = v === "left" ? "right" : v === "right" ? "left" : v;
+    const loc = p.fx ? sw : v; return { left: loc === "left" || loc === "both", right: loc === "right" || loc === "both" };
+  }
+  /* each flight in the stairs' own frame: the middle of its foot, the way it climbs, risers before it and its treads */
+  function stairFlights(sp) {
+    const sw = sp.sw, tr = sp.tr;
+    if (sp.st === "straight") return [{ sx: sw / 2, sz: sp.Dp, dx: 0, dz: -1, k0: 0, nt: sp.n - 1 }];
+    if (sp.st === "lstair") return [{ sx: sw / 2, sz: sw + sp.r1, dx: 0, dz: -1, k0: 0, nt: sp.k1 - 1 }, { sx: sw, sz: sw / 2, dx: 1, dz: 0, k0: sp.k1, nt: sp.k2 - 1 }];
+    if (sp.st === "ustair") return [{ sx: sw / 2, sz: sw + sp.r1, dx: 0, dz: -1, k0: 0, nt: sp.k1 - 1 }, { sx: sw + STAIR_GAP + sw / 2, sz: sw, dx: 0, dz: 1, k0: sp.k1, nt: sp.k2 - 1 }];
+    return [];
+  }
   function stairs3(g, p, B, rooms, wallMat) {
     const sp = stairSpec(p, B), lv = lvOf(p), y0 = B.base + lv * B.fh + (lv ? 4 : 2), y1 = B.base + (lv + 1) * B.fh + 4, rise = (y1 - y0) / sp.n, tr = sp.tr, sw = sp.sw;
-    const m = solid(p.color, 0.75), nose = solid(shade(p.color, -0.12), 0.7), railM = solid("#4a3f36", 0.5, 0.1), above = floorAbove(p, rooms);
+    const rs = RAIL_STYLES.indexOf(p.rs) >= 0 ? p.rs : "wood", glass = rs === "glass", sides = railSides(p);
+    const m = solid(p.color, 0.75), nose = solid(shade(p.color, -0.12), 0.7), railM = solid(RAIL_COLOR[rs], rs === "metal" || glass ? 0.4 : 0.55, rs === "metal" || glass ? 0.5 : 0.05), above = floorAbove(p, rooms);
+    const glassM = new THREE.MeshStandardMaterial({ color: 0xcfe3ea, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false });
     const r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h;
     const outer = new THREE.Group(), inner = new THREE.Group(), c = new THREE.Group();
     outer.position.set(p.x + p.w / 2, 0, -(p.y + p.h / 2)); outer.rotation.y = -(r * 90 + (p.ang || 0)) * Math.PI / 180;
@@ -4866,46 +4912,57 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     outer.userData.stairs = p.id; outer.add(inner); inner.add(c); g.add(outer);
     /* a solid step: from the floor up to its tread, with a darker nosing strip */
     const step = (xa, xb, za, zb, k, edge) => { const yt = y0 + k * rise; boxW(c, xa, xb, y0, yt, za, zb, m); if (edge === "z0") boxW(c, xa, xb, yt - 0.6, yt + 0.4, za - 0.8, za + 2.5, nose); else if (edge === "z1") boxW(c, xa, xb, yt - 0.6, yt + 0.4, zb - 2.5, zb + 0.8, nose); else if (edge === "x1") boxW(c, xb - 2.5, xb + 0.8, yt - 0.6, yt + 0.4, za, zb, nose); };
-    /* a handrail 34" over the nosings, with a baluster on every tread */
-    const rail = (pts) => { for (let i = 0; i < pts.length - 1; i++) bar3(c, pts[i], pts[i + 1], 2.2, railM); pts.forEach((q, i) => { if (i === 0 || i === pts.length - 1) bar3(c, [q[0], q[1] - 86 - 4, q[2]], q, 2.6, railM); }); };
-    const bal = (x, z, k) => bar3(c, [x, y0 + k * rise, z], [x, y0 + k * rise + 86, z], 0.9, railM);
+    /* a glass panel standing between two points on the floor plan of the stairs, from ya to yb */
+    const pane = (ax, az, bx, bz, ya, yb) => { const len = Math.hypot(bx - ax, bz - az); if (len < 1) return; const ms = new THREE.Mesh(new THREE.BoxGeometry(len, yb - ya, 1.2), glassM); ms.position.set((ax + bx) / 2, (ya + yb) / 2, (az + bz) / 2); ms.rotation.y = -Math.atan2(bz - az, bx - ax); c.add(ms); };
+    /* a handrail 34" over the nosings of one side of a flight, with a baluster (or a glass panel) on every tread */
+    const flightRail = (fl, side) => {
+      const nx = side === "left" ? fl.dz : -fl.dz, nz = side === "left" ? -fl.dx : fl.dx, off = sw / 2 - 4, at = t => [fl.sx + fl.dx * t * tr + nx * off, fl.sz + fl.dz * t * tr + nz * off];
+      for (let i = 1; i <= fl.nt; i++) {
+        const k = fl.k0 + i, yt = y0 + k * rise, q = at(i - 0.5);
+        if (glass) { const a = at(i - 1), b = at(i); pane(a[0], a[1], b[0], b[1], yt + 2, yt + 84); } else bar3(c, [q[0], yt, q[1]], [q[0], yt + 86, q[1]], 0.9, railM);
+      }
+      const a = at(0.5), b = at(fl.nt - 0.5), ya = y0 + (fl.k0 + 1) * rise + 86, yb = y0 + (fl.k0 + fl.nt) * rise + 86;
+      bar3(c, [a[0], ya, a[1]], [b[0], yb, b[1]], 2.2, railM);
+      bar3(c, [a[0], ya - 90, a[1]], [a[0], ya + 3, a[1]], 2.6, railM); bar3(c, [b[0], yb - 90, b[1]], [b[0], yb + 3, b[1]], 2.6, railM);
+    };
     if (sp.st === "spiral") {
-      const R0 = sw / 2, cx = R0, cz = R0, da = STAIR_TURN * Math.PI / 180, a0 = Math.PI / 2;
+      const R0 = sw / 2, cx = R0, cz = R0, da = STAIR_TURN * Math.PI / 180, a0 = Math.PI / 2, railed = sides.left || sides.right;
       bar3(c, [cx, y0, cz], [cx, y1 + 90, cz], Math.max(4, R0 * 0.08), solid("#3a3d40", 0.5, 0.4));
       const railPts = [];
       for (let i = 1; i < sp.n; i++) {
         const a = a0 + (i - 1) * da, sh = new THREE.Shape(), rr = R0 - 1;
         sh.moveTo(0, 0); for (let k = 0; k <= 6; k++) { const t = a + da * 1.08 * k / 6; sh.lineTo(Math.cos(t) * rr, -Math.sin(t) * rr); } sh.lineTo(0, 0);
         const ms = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 4, bevelEnabled: false }), m); ms.rotation.x = -Math.PI / 2; ms.position.set(cx, y0 + i * rise - 4, cz); ms.castShadow = ms.receiveShadow = true; c.add(ms);
-        const am = a + da / 2, bx = cx + Math.cos(am) * (R0 - 5), bz = cz + Math.sin(am) * (R0 - 5); bar3(c, [bx, y0 + i * rise, bz], [bx, y0 + i * rise + 86, bz], 0.9, railM); railPts.push([bx, y0 + i * rise + 86, bz]);
+        if (!railed) continue;
+        const am = a + da / 2, bx = cx + Math.cos(am) * (R0 - 5), bz = cz + Math.sin(am) * (R0 - 5), yt = y0 + i * rise;
+        if (glass) { const p0 = [cx + Math.cos(a) * (R0 - 5), cz + Math.sin(a) * (R0 - 5)], p1 = [cx + Math.cos(a + da) * (R0 - 5), cz + Math.sin(a + da) * (R0 - 5)]; pane(p0[0], p0[1], p1[0], p1[1], yt + 2, yt + 84); }
+        else bar3(c, [bx, yt, bz], [bx, yt + 86, bz], 0.9, railM);
+        railPts.push([bx, yt + 86, bz]);
       }
       if (railPts.length > 1) { const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts.map(q => new THREE.Vector3(q[0], q[1], q[2]))), railPts.length * 4, 2.2, 6), railM); tube.castShadow = true; c.add(tube); }
-    } else if (sp.st === "straight") {
-      for (let i = 1; i < sp.n; i++) step(0, sw, sp.Dp - i * tr, sp.Dp - (i - 1) * tr, i, "z0");
-      for (let i = 1; i < sp.n; i++) bal(sw - 4, sp.Dp - (i - 0.5) * tr, i);
-      rail([[sw - 4, y0 + rise + 86, sp.Dp - 0.5 * tr], [sw - 4, y0 + (sp.n - 1) * rise + 86, sp.Dp - (sp.n - 1.5) * tr]]);
     } else {
-      const k1 = sp.k1, k2 = sp.k2, ra = sp.r1, rb = sp.r2, lt = y0 + k1 * rise;
-      for (let i = 1; i < k1; i++) step(0, sw, sw + ra - i * tr, sw + ra - (i - 1) * tr, i, "z0");
-      boxW(c, 0, sp.st === "ustair" ? sp.L : sw, y0, lt, 0, sw, m);
-      if (sp.st === "lstair") {
-        for (let j = 1; j < k2; j++) step(sw + (j - 1) * tr, sw + j * tr, 0, sw, k1 + j, "x1");
-        for (let i = 1; i < k1; i++) bal(sw - 4, sw + ra - (i - 0.5) * tr, i);
-        for (let j = 1; j < k2; j++) bal(sw + (j - 0.5) * tr, sw - 4, k1 + j);
-        rail([[sw - 4, y0 + rise + 86, sw + ra - 0.5 * tr], [sw - 4, lt + 86, sw - 4], [sw + (k2 - 1.5) * tr, y0 + (k1 + k2 - 1) * rise + 86, sw - 4]]);
-      } else {
-        const xr = sw + STAIR_GAP;
-        for (let j = 1; j < k2; j++) step(xr, sp.L, sw + (j - 1) * tr, sw + j * tr, k1 + j, "z1");
-        boxW(c, sw, xr, y0, Math.min(y1, lt + 92), sw, sw + Math.max(ra, rb), wallMat);
+      if (sp.st === "straight") for (let i = 1; i < sp.n; i++) step(0, sw, sp.Dp - i * tr, sp.Dp - (i - 1) * tr, i, "z0");
+      else {
+        const k1 = sp.k1, k2 = sp.k2, ra = sp.r1, rb = sp.r2, lt = y0 + k1 * rise;
+        for (let i = 1; i < k1; i++) step(0, sw, sw + ra - i * tr, sw + ra - (i - 1) * tr, i, "z0");
+        boxW(c, 0, sp.st === "ustair" ? sp.L : sw, y0, lt, 0, sw, m);
+        if (sp.st === "lstair") for (let j = 1; j < k2; j++) step(sw + (j - 1) * tr, sw + j * tr, 0, sw, k1 + j, "x1");
+        else {
+          const xr = sw + STAIR_GAP;
+          for (let j = 1; j < k2; j++) step(xr, sp.L, sw + (j - 1) * tr, sw + j * tr, k1 + j, "z1");
+          /* without rails on the inside, a half wall fills the gap between the two flights */
+          if (!sides.right) boxW(c, sw, xr, y0, Math.min(y1, lt + 92), sw, sw + Math.max(ra, rb), wallMat);
+        }
       }
+      stairFlights(sp).forEach(fl => { if (sides.left) flightRail(fl, "left"); if (sides.right) flightRail(fl, "right"); });
     }
     /* the guard around the opening upstairs, leaving the side the stairs arrive on open */
-    if (!above) return;
-    const gy = y1, gt = y1 + 91, guard = (pts) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), nb = Math.max(1, Math.round(len / 12)); bar3(c, [a[0], gt, a[1]], [b[0], gt, b[1]], 2.4, railM); for (let k = 0; k <= nb; k++) { if (k === nb && i < pts.length - 2) continue; const t = k / nb, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; bar3(c, [x, gy, z], [x, gt, z], k === 0 || k === nb ? 2.4 : 0.9, railM); } } };
+    if (!above || p.rg === false) return;
+    const gy = y1, gt = y1 + 91, guard = (pts) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), nb = Math.max(1, Math.round(len / 12)); bar3(c, [a[0], gt, a[1]], [b[0], gt, b[1]], 2.4, railM); if (glass) pane(a[0], a[1], b[0], b[1], gy + 2, gt - 2); for (let k = 0; k <= nb; k++) { if (k === nb && i < pts.length - 2) continue; if (glass && k > 0 && k < nb) continue; const t = k / nb, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; bar3(c, [x, gy, z], [x, gt, z], k === 0 || k === nb ? 2.4 : 0.9, railM); } } };
     if (sp.st === "straight") guard([[0, 0], [0, sp.Dp], [sw, sp.Dp], [sw, 0]]);
     else if (sp.st === "lstair") guard([[sp.L, sw], [sw, sw], [sw, sp.Dp], [0, sp.Dp], [0, 0], [sp.L, 0]]);
     else if (sp.st === "ustair") guard([[sp.L, sw + sp.r2], [sp.L, 0], [0, 0], [0, sw + sp.r1], [sw, sw + sp.r1], [sw, sw + sp.r2], [sw + STAIR_GAP, sw + sp.r2]].filter((q, i, a) => i === 0 || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 1));
-    else { const a = Math.PI / 2 + (sp.n - 1) * STAIR_TURN * Math.PI / 180, ex = Math.cos(a), ez = Math.sin(a), D = sp.sw, sides = [[[0, 0], [D, 0]], [[D, 0], [D, D]], [[D, D], [0, D]], [[0, D], [0, 0]]], open = Math.abs(ex) > Math.abs(ez) ? (ex > 0 ? 1 : 3) : (ez > 0 ? 2 : 0); for (let i = 1; i < 4; i++) { const sd = sides[(open + i) % 4]; guard(sd); } }
+    else { const a = Math.PI / 2 + (sp.n - 1) * STAIR_TURN * Math.PI / 180, ex = Math.cos(a), ez = Math.sin(a), D = sp.sw, sides4 = [[[0, 0], [D, 0]], [[D, 0], [D, D]], [[D, D], [0, D]], [[0, D], [0, 0]]], open = Math.abs(ex) > Math.abs(ez) ? (ex > 0 ? 1 : 3) : (ez > 0 ? 2 : 0); for (let i = 1; i < 4; i++) guard(sides4[(open + i) % 4]); }
   }
   async function items3(g, plan, B, rooms, rnd) {
     const mats = {}, M = (c, r, mt) => mats[c + r + mt] || (mats[c + r + mt] = solid(c, r == null ? 0.8 : r, mt || 0));
@@ -5979,9 +6036,11 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     return h + `<button class="primary" data-close>Done</button>`;
   }
   /* What stairs do with the wall height, and the choices that shape them: steps, treads, landing and which way they turn. */
-  const STAIR_KEYS = { tr: 1, mr: 1, nb: 1, turn: 1, sw: 1, sd: 1 };
+  const STAIR_KEYS = { tr: 1, mr: 1, nb: 1, turn: 1, sw: 1, sd: 1, rl: 1, rs: 1 };
   function setStairOpt(p, k, v) {
     if (k === "turn") { if (v === "left") p.fx = true; else delete p.fx; return; }
+    if (k === "rl") { if (RAIL_SIDES.indexOf(v) >= 0) p.rl = v; if (p.rl === "right") delete p.rl; return; }
+    if (k === "rs") { if (RAIL_STYLES.indexOf(v) >= 0) p.rs = v; if (p.rs === "wood") delete p.rs; return; }
     v = +v; if (!isFinite(v)) return;
     if (k === "tr") p.tr = clamp(r1(v), 20.3, 35.6);
     else if (k === "sw") p.sw = clamp(r1(v), 61, 182.9);
@@ -6000,6 +6059,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       h += `<h3>Steps before the landing</h3><div class="chips" data-k="nb">${Array.from({ length: sp.n - 3 }, (_, i) => i + 2).map(v => `<button data-v="${v}" aria-pressed="${sp.k1 === v}">${v}</button>`).join("")}</div>`;
       h += `<h3>Turns at the landing</h3><div class="seg" data-k="turn"><button data-v="right" aria-pressed="${!p.fx}">Right</button><button data-v="left" aria-pressed="${!!p.fx}">Left</button></div>`;
     }
+    const rl = RAIL_SIDES.indexOf(p.rl) >= 0 ? p.rl : "right", rs = RAIL_STYLES.indexOf(p.rs) >= 0 ? p.rs : "wood";
+    h += `<h3>Handrail</h3>` + (sp.st === "spiral" ? `<div class="seg" data-k="rl"><button data-v="none" aria-pressed="${rl === "none"}">None</button><button data-v="right" aria-pressed="${rl !== "none"}">Outside</button></div>` : `<div class="seg" data-k="rl">${RAIL_SIDES.map(v => `<button data-v="${v}" aria-pressed="${rl === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div><p class="note">Left and right as you walk up.</p>`);
+    h += `<h3>Railing style</h3><div class="chips" data-k="rs">${RAIL_STYLES.map(v => `<button data-v="${v}" aria-pressed="${rs === v}">${{ wood: "Wood", metal: "Black metal", white: "White", glass: "Glass" }[v]}</button>`).join("")}</div>`;
+    h += `<div class="row"><div><label>Guard rail upstairs</label><small>Around the opening in the floor above</small></div><button class="switch" data-sw="rg" role="switch" aria-checked="${p.rg !== false}" aria-label="Guard rail upstairs"></button></div>`;
     return h;
   }
   function buildProps(p) {
@@ -6065,6 +6128,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     }
     if (b.parentElement && b.parentElement.id === "repDir") { b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
     if (b.dataset.sw === "dash") { withUndo(() => { if (p.dash) delete p.dash; else p.dash = true; }); buildProps(p); return; }
+    if (b.dataset.sw === "rg") { withUndo(() => { if (p.rg === false) delete p.rg; else p.rg = false; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); return; }
     if (b.dataset.sw === "op") { withUndo(() => { p.op = !isOpenRoom(p); }); SFX.tap(); buildProps(p); return; }
     const a = b.dataset.a;
     if (a === "house") { openHouse(); return; }
