@@ -105,7 +105,9 @@ header.top{display:flex; align-items:center; justify-content:space-between; gap:
 .pbar p{margin:3px 0 8px; font-size:12px; line-height:1.4; color:var(--ink2)}
 .pbar .pline{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap}
 .pbar:has(.pline){padding:6px 6px 6px 12px}
-.lvlseg[hidden], body.is3d .lvlseg{display:none}
+.lvlseg[hidden], body.is3d #lvlSeg{display:none}
+#fl3{right:8px; top:8px}
+#fl3 button.all{padding:9px 10px; font-size:10px; letter-spacing:.1em}
 .apill{position:absolute; left:8px; top:52px; z-index:2; cursor:pointer; text-align:left; border:1px solid var(--panel-line); background:var(--panel); border-radius:6px; padding:8px 10px; font-family:var(--font-mono); font-size:10.5px; font-weight:500; letter-spacing:.04em; color:var(--ink2); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); font-variant-numeric:tabular-nums}
 .nudge{display:grid; grid-template-columns:repeat(3, 48px); grid-template-rows:repeat(2, 40px); gap:6px; justify-content:center}
 .nudge button{border:1px solid var(--panel-line); background:transparent; border-radius:8px; font-weight:500; font-size:16px; cursor:pointer}
@@ -350,7 +352,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       <g id="ui"></g>
     </svg>
         <div class="viewseg" id="viewSeg" role="group" aria-label="View"><button data-v="front" aria-pressed="true">Front</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="3d" aria-pressed="false">3D</button></div><div class="viewseg lvlseg" id="lvlSeg" role="group" aria-label="Floor" hidden></div>
-    <div id="v3" hidden><canvas id="c3"></canvas><div class="v3bar"><button class="chip" id="roof3" aria-pressed="true">Roof on</button><button class="chip" id="eye3" aria-pressed="false">Eye level</button><button class="chip" id="reset3">Reset view</button></div><div id="v3msg" class="v3msg" hidden></div><div id="bar3" class="bar3" hidden></div></div>
+    <div id="v3" hidden><canvas id="c3"></canvas><div class="v3bar"><button class="chip" id="roof3" aria-pressed="true">Roof on</button><button class="chip" id="eye3" aria-pressed="false">Eye level</button><button class="chip" id="reset3">Reset view</button></div><div class="viewseg lvlseg" id="fl3" role="group" aria-label="Floor to show" hidden></div><div id="v3msg" class="v3msg" hidden></div><div id="bar3" class="bar3" hidden></div></div>
     <button class="apill" id="areaPill" hidden aria-label="Lot size"></button>
     <div class="corner">
       <button class="mini" id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -416,6 +418,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     <li><b>Merge rooms and take out walls.</b> Turn on Multi, tap two or more rooms that touch, then tap Merge. If there's more than one wall between them, tap the walls to keep or take out, then Merge: they become one room, like a hallway or a great room. To take out a single wall and keep both rooms' names, tap the wall between them in Plan, then Take out this wall. Split, or Put the wall back, undoes it.</li>
     <li><b>Rooms of any shape.</b> With Room, turn on Any shape and tap each corner of the room: an L, a T or any outline with square corners. Tap the first corner to close it. Each side shows its length as you go.</li>
     <li><b>Look around in 3D.</b> Drag with one finger to turn. Drag with two fingers to move anywhere on the lot, and pinch to zoom toward the spot between your fingers. Double-tap a room, wall or corner to fly there. Eye level stands you inside the house at a person's height (tap it again for the next floor); then two fingers walk and double-tap walks to a spot. Reset view brings back the whole house.</li>
+    <li><b>See one floor at a time.</b> In a house with more than one floor, pick a floor at the top right of the 3D view (or press 1, 2 or 3 on a keyboard). Everything above it comes off so you can look into its rooms. All puts the whole house back.</li>
     <li><b>Build in 3D.</b> Tap a wall, then Add a window or Add a door, or pick Window or Door below and tap a wall. Tap a window or door to slide it, resize it, change its style or delete it, and tap the roof to change its style.</li>
     <li><b>Place parts.</b> Pick Window, Door or another part, then tap the board to drop one, or drag to draw it at any size. A window or door placed on the house's wall goes into the plan. A wall drawn beside the house adds a room, and a wall drawn on top adds a story.</li>
     <li><b>Select and adjust.</b> With Select, tap a part, drag it to move, and drag its round handles to resize. The turn button spins furniture and fixtures 90°, and the angle button turns them 15° at a time. Tap a part twice, or the sliders button, to type exact sizes, change its style, texture and color, repeat it, mirror it or add its dimensions.</li>
@@ -6144,11 +6147,11 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     v3.eye = k; const b = $("eye3"); if (!b) return;
     b.setAttribute("aria-pressed", k != null); b.textContent = k == null ? "Eye level" : floors3() > 1 ? "Floor " + (k + 1) : "Eye level";
   }
-  function eye3() {
+  function eye3(to) {
     if (!v3 || !v3.box) return; const o = v3.orb, B = bldOf(D), n = floors3();
-    const k = v3.eye == null ? 0 : (v3.eye + 1) % n;
+    const k = to != null ? Math.min(to, n - 1) : v3.eye == null ? (v3.fl || 0) : (v3.eye + 1) % n;
     if (v3.eye != null && n === 1) { setEye3(null); reset3D(); return; }
-    setEye3(k);
+    setEye3(k); if (v3.fl != null && v3.fl !== k) { v3.fl = k; floor3(); setRoof3D(v3.roof); }
     const y = (B.base || 0) + k * B.fh + 160;
     /* stand in the middle of the room the view was looking at, or the biggest room on that floor */
     const rs = model(D).rooms.filter(r => lvOf(r) === k), px = o.tx, py = -o.tz;
@@ -6165,6 +6168,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (k === "=" || k === "+" || k === "-" || k === "_") { const r = v3.renderer.domElement.getBoundingClientRect(); v3.anchor = null; zoom3(k === "-" || k === "_" ? 1.35 : 0.74, r.left + r.width / 2, r.top + r.height / 2); v3.anchor = null; draw3D(); return true; }
     if (k === "0") { reset3D(); return true; }
     if (k === "e" || k === "E") { eye3(); return true; }
+    if ((k === "1" || k === "2" || k === "3") && +k <= floorCount(D) && floorCount(D) > 1) { SFX.tap(); pickFloor3(v3.fl === +k - 1 ? null : +k - 1); return true; }
     return false;
   }
   function size3D() { if (!v3) return; const r = stage.getBoundingClientRect(); v3.renderer.setSize(r.width, r.height, false); v3.camera.aspect = r.width / Math.max(1, r.height); v3.camera.updateProjectionMatrix(); draw3D(); }
@@ -6206,7 +6210,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       if (!res) { msg.textContent = "Draw walls on the front, or rooms in the plan, to see them in 3D."; v3.box = null; size3D(); return; }
       v3.model = res.group; v3.box = res.box; v3.scene.add(res.group);
       v3.roofs = [res.roofs];
-      setRoof3D(v3.roof);
+      if (v3.fl != null && v3.fl >= floorCount(D)) v3.fl = null; floor3(); setRoof3D(v3.roof);
       const b = res.box, span = Math.max(b.x1 - b.x0, b.z1 - b.z0, b.top) + 600, s = v3.sun;
       s.target.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2); s.position.set(s.target.position.x - span * 0.8, span * 1.3, s.target.position.z + span * 0.9);
       Object.assign(s.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 10, far: span * 5 }); s.shadow.camera.updateProjectionMatrix();
@@ -6225,7 +6229,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const tok = ++b3tok, res = await build3D();
     if (!view3d || tok !== b3tok) return;
     if (v3.model) { v3.scene.remove(v3.model); dispose3D(v3.model); v3.model = null; }
-    if (res) { v3.model = res.group; v3.box = res.box; v3.scene.add(res.group); v3.roofs = [res.roofs]; setRoof3D(v3.roof); mark3D(); }
+    if (res) { v3.model = res.group; v3.box = res.box; v3.scene.add(res.group); v3.roofs = [res.roofs]; floor3(); setRoof3D(v3.roof); mark3D(); }
     renderBar3(); draw3D();
   }
   /* Tints the selected opening so it's clear what the bar below acts on. */
@@ -6313,16 +6317,44 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   }
   $("bar3").addEventListener("click", e => { const t = e.target.closest("button[data-b]"); if (t) edit3D(t.dataset.b); });
   function setRoof3D(on) {
-    const has = bldOf(D).roof.on; v3.roof = on; (v3.roofs || []).forEach(m => { m.visible = on; });
+    const has = bldOf(D).roof.on; v3.roof = on; (v3.roofs || []).forEach(m => { m.visible = on && v3.fl == null; });
     $("roof3").setAttribute("aria-pressed", has && on); $("roof3").textContent = !has ? "Add roof" : on ? "Roof on" : "Roof off"; draw3D();
   }
+  /* Floor switcher: showing one floor takes away everything above it (the floors, walls and roof over it), so the
+     rooms on that floor are open from above. "All" puts the whole house back. */
+  function renderFl3() {
+    const el = $("fl3"); if (!el) return; const n = v3 && v3.box ? floorCount(D) : 1;
+    if (n < 2) { el.hidden = true; return; }
+    const cur = v3.fl;
+    el.hidden = false;
+    el.innerHTML = `<span>Floor</span>` + Array.from({ length: n }, (_, i) => `<button data-f="${i}" aria-pressed="${cur === i}" aria-label="Show floor ${i + 1}">${i + 1}</button>`).join("")
+      + `<button data-f="all" class="all" aria-pressed="${cur == null}" aria-label="Show all floors">All</button>`;
+  }
+  function floor3() {
+    if (!v3 || !v3.model) { renderFl3(); return; }
+    const B = bldOf(D), k = v3.fl, cut = k == null ? Infinity : (B.base || 0) + (k + 1) * B.fh - 15, bb = new THREE.Box3();
+    v3.model.updateMatrixWorld(true);
+    v3.model.traverse(m => {
+      if (!m.geometry) return; const u = m.userData;
+      if (u.y0 == null) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); u.y0 = bb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld).min.y; u.vis0 = m.visible; }
+      m.visible = u.vis0 && u.y0 < cut;
+    });
+    renderFl3();
+  }
+  function pickFloor3(k) {
+    if (!v3 || !v3.box) return; v3.fl = k; sel3 = null; renderBar3(); floor3(); setRoof3D(v3.roof);
+    if (k != null && v3.eye != null && v3.eye !== k) eye3(k); // standing on another floor: go up or down to the chosen one
+    else if (k != null && v3.eye == null) { const B = bldOf(D), o = v3.orb; fly3({ ph: Math.min(o.ph, 0.9), ty: (B.base || 0) + k * B.fh + B.fh * 0.3 }, 450); } // tip the view down to look into the rooms
+    draw3D();
+  }
+  $("fl3").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (!b) return; SFX.tap(); pickFloor3(b.dataset.f === "all" ? null : +b.dataset.f); });
   function close3D() { if (!view3d) return; view3d = false; sel3 = null; renderBar3(); document.body.classList.remove("is3d"); $("v3").hidden = true; renderDock(); }
   function save3DPNG() {
     if (!v3) return; v3.renderer.render(v3.scene, v3.camera);
     v3.renderer.domElement.toBlob(b => { if (b) shareOrDownload(b, fileName("png").replace(/(-plan)?\.png$/, "-3d.png")); }, "image/png");
     track("export", { kind: "png3d" });
   }
-  $("roof3").addEventListener("click", () => { SFX.tap(); if (!bldOf(D).roof.on) openHouse(); else setRoof3D(!v3.roof); });
+  $("roof3").addEventListener("click", () => { SFX.tap(); if (!bldOf(D).roof.on) openHouse(); else if (v3.fl != null) { v3.roof = true; pickFloor3(null); } else setRoof3D(!v3.roof); });
   $("reset3").addEventListener("click", () => { SFX.tap(); reset3D(); });
   $("eye3").addEventListener("click", () => { SFX.tap(); eye3(); });
   /* ---------- library ---------- */
