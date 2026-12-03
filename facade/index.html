@@ -367,6 +367,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       <button class="chip" id="orthoChip" aria-pressed="true">Ortho</button>
       <button class="chip" id="multiChip" aria-pressed="false">Multi</button>
       <button class="chip" id="gravChip" aria-pressed="true">Gravity</button>
+      <button class="chip" id="labelChip" aria-pressed="true">Labels</button>
       <button class="chip" id="shapeChip" aria-pressed="false" hidden>Any shape</button>
     </div>
     <div id="readout" class="readout" hidden></div>
@@ -551,7 +552,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 
   /* ---------- state ---------- */
   const STORE = "brick-blueprint-v1";
-  const DEF_SETTINGS = { units: "ft", grid: 15.24, snap: true, osnap: true, ortho: true, sizes: true, sound: true, stats: true, link: true, render: "real", gravity: true, figure: false, figv: 2 };
+  const DEF_SETTINGS = { units: "ft", grid: 15.24, snap: true, osnap: true, ortho: true, sizes: true, sound: true, stats: true, link: true, render: "real", gravity: true, figure: false, figv: 2, labels: true };
   let store = null, D = null, sel = null, tool = "select", outline = null, multi = [], clip = null, pickColor = false, multiMode = false;
   let undoStack = [], redoStack = [];
   const view = { s: 0.4, tx: 0, ty: 0 };
@@ -654,7 +655,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       st.units = s.units === "m" ? "m" : "ft";
       st.render = s.render === "draft" ? "draft" : "real";
       st.grid = GRIDS[st.units].find(g => Math.abs(g - s.grid) < 0.01) || GRIDS[st.units][st.units === "ft" ? 2 : 1];
-      ["snap", "osnap", "ortho", "sizes", "sound", "stats", "link", "gravity"].forEach(k => { if (typeof s[k] === "boolean") st[k] = s[k]; });
+      ["snap", "osnap", "ortho", "sizes", "sound", "stats", "link", "gravity", "labels"].forEach(k => { if (typeof s[k] === "boolean") st[k] = s[k]; });
       if (s.figv === 2 && typeof s.figure === "boolean") st.figure = s.figure; // the person is off unless turned on since it became optional
       if (Array.isArray(d.designs)) d.designs.slice(0, 100).forEach(x => { const c = cleanDesign(x); if (c && !store.designs.some(y => y.id === c.id)) store.designs.push(c); });
       store.cur = typeof d.cur === "string" ? d.cur : null;
@@ -756,7 +757,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     return Math.hypot(px - ax - t * dx, py - ay - t * dy);
   }
   const onFloor = p => D.mode !== "plan" || (p.fl || 0) === (D.lvl || 0);
-  const visible = p => !D.layers[p.layer].hide && onFloor(p);
+  const visible = p => !D.layers[p.layer].hide && onFloor(p) && !(p.t === "label" && S().labels === false);
   const editable = p => visible(p) && !D.layers[p.layer].lock;
   const isRug = p => p.t === "furn" && p.style === "rug", isFan = p => !!p && p.t === "furn" && (p.style === "fan" || p.style === "chand");
   /* wall cabinets, range hoods and wall shelves hang above the counters: in the plan they show over the base cabinets under them */
@@ -1323,7 +1324,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const { X, T, W, H } = bx(p), mates = matesOf(p, o.all || []), all = mates.concat([p]);
     /* a merged room is labeled once, on its biggest piece, with the area of the whole room */
     const lead = all.slice().sort((a, b) => b.w * b.h - a.w * a.h || a.id - b.id)[0], area = all.reduce((t, q) => t + q.w * q.h, 0);
-    if (lead === p && !p._ghost) {
+    if (lead === p && !p._ghost && S().labels !== false) {
       const name = (p.text || "Room").toUpperCase(), fs = clamp(Math.min(W / (name.length * 0.78 + 2), H / 6), 9, 30), cx = X + W / 2, cy = T + H / 2, halo = `stroke="${shade(p.color, 0.55)}" stroke-width="${f(fs * 0.3)}" paint-order="stroke" stroke-linejoin="round"`;
       o.top += `<text x="${f(cx)}" y="${f(cy - fs * 0.05)}" text-anchor="middle" font-size="${f(fs)}" font-family="Inter Tight, system-ui, sans-serif" font-weight="600" letter-spacing="${f(fs * 0.12)}" fill="${INK}" ${halo}>${esc(name)}</text>` +
         `<text x="${f(cx)}" y="${f(cy + fs * 1.1)}" text-anchor="middle" font-size="${f(fs * 0.78)}" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="400" fill="#5e5c57" ${halo}>${esc(fmtArea(area))}</text>`;
@@ -2216,6 +2217,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     o.all = parts;
     parts.forEach(p => {
       if (layers && layers[p.layer] && layers[p.layer].hide) return;
+      if (p.t === "label" && S().labels === false) return;
       const T = TYPES[p.t], draw = real && REAL[p.t] ? REAL[p.t] : DRAW[p.t]; let s;
       o.wt = mode === "plan" && (p.t === "pdoor" || p.t === "pwindow") ? opWallT(p, parts) : 0;
       if (T.rot) {
@@ -2766,7 +2768,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     else if (p) { $("ctxName").textContent = partName(p) + (p.tex && p.tex !== "plain" ? " · " + NAMES[p.tex] : "") + (p.lk && S().link ? " · linked" : ""); $("ctxSize").textContent = sizeText(p); }
     $("undoBtn").disabled = !undoStack.length; $("redoBtn").disabled = !redoStack.length;
     $("gridChip").textContent = "Grid " + GRID_NAMES[S().units][GRIDS[S().units].indexOf(S().grid)];
-    $("gridChip").setAttribute("aria-pressed", S().snap); $("osnapChip").setAttribute("aria-pressed", S().osnap); $("orthoChip").setAttribute("aria-pressed", S().ortho);
+    $("gridChip").setAttribute("aria-pressed", S().snap); $("osnapChip").setAttribute("aria-pressed", S().osnap); $("orthoChip").setAttribute("aria-pressed", S().ortho); $("labelChip").setAttribute("aria-pressed", S().labels !== false);
     $("dname").textContent = D.name;
     document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", tool === "lib" && libFrom ? b.dataset.t === libFrom : b.dataset.t === tool));
     document.querySelectorAll(".tool .dot").forEach(d => { d.style.background = store.paint.color; });
@@ -3624,7 +3626,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     }
     return b ? { x0: Math.min(b.x0, q.x0), x1: Math.max(b.x1, q.x1), y0: Math.min(b.y0, q.y0), y1: Math.max(b.y1, q.y1) } : q;
   }
-  const mono = (x, y, fs, fill, extra, t) => `<text x="${f(x)}" y="${f(y)}" font-size="${f(fs)}" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="500" fill="${fill}" ${extra || ""}>${esc(t)}</text>`;
+  const mono = (x, y, fs, fill, extra, t) => S().labels === false ? "" : `<text x="${f(x)}" y="${f(y)}" font-size="${f(fs)}" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="500" fill="${fill}" ${extra || ""}>${esc(t)}</text>`;
   /* Plan: street, curb and sidewalk below the front line, a lawn tint, the setback (buildable) line and the property line. */
   function lotPlanSVG(site) {
     const L = site.lot, X0 = L.x, X1 = L.x + L.w, Y0 = L.y, Y1 = L.y + L.h, ext = Math.max(L.w * 0.3, 600);
@@ -4316,7 +4318,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     return out.slice(0, 4000);
   }
   function remember(p) { const T = TYPES[p.t], m = store.mem[p.t] || (store.mem[p.t] = {}); m.color = p.color; if (T.styles) m.style = p.style; if (T.texs) m.tex = p.tex; save(); }
-  function unhideFor(p) { const l = D.layers[p.layer]; if (l.hide || l.lock) { l.hide = false; l.lock = false; toast("Turned the " + LAYERS.find(x => x.id === p.layer).name + " layer back on."); } }
+  function unhideFor(p) { if (p.t === "label" && S().labels === false) { S().labels = true; save(); toast("Turned labels back on."); } const l = D.layers[p.layer]; if (l.hide || l.lock) { l.hide = false; l.lock = false; toast("Turned the " + LAYERS.find(x => x.id === p.layer).name + " layer back on."); } }
   function mk(type, props, temp) {
     const T = TYPES[type], m = store.mem[type] || {};
     const p = { id: temp ? -1 : D.next++, t: type, layer: T.layer, color: m.color || T.color };
@@ -6944,6 +6946,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   $("helpBtn").addEventListener("click", () => openSheet("helpSheet"));
   $("gridChip").addEventListener("click", () => { S().snap = !S().snap; save(); renderDock(); toast(S().snap ? "Grid snap on." : "Grid snap off: parts move freely."); });
   $("osnapChip").addEventListener("click", () => { S().osnap = !S().osnap; save(); renderDock(); toast(S().osnap ? "Snap on: parts line up with each other and the ground." : "Snap to other parts is off."); });
+  $("labelChip").addEventListener("click", () => { S().labels = S().labels === false; save(); SFX.tap(); if (S().labels === false) selectPart(null); render(); toast(S().labels ? "Labels on." : "Labels hidden: room names, areas, lot names and text labels are off, in pictures too."); });
   $("orthoChip").addEventListener("click", () => { S().ortho = !S().ortho; save(); renderDock(); toast(S().ortho ? "Ortho on: lines stay level or upright." : "Ortho off: lines go at any angle."); });
   $("cEdit").addEventListener("click", () => { SFX.tap(); openProps(); });
   $("cCopy").addEventListener("click", duplicate);
