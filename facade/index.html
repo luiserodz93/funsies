@@ -266,6 +266,11 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 .styles b{font-size:14px; font-weight:500}
 .styles small{font-size:12px; color:var(--ink2); line-height:1.35}
 .styles .sw i{display:block}
+.styles.pals{grid-template-columns:repeat(auto-fill, minmax(230px, 1fr))}
+.pparts{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px}
+.pparts button{display:flex; align-items:center; gap:8px; border:1px solid var(--panel-line); background:transparent; border-radius:8px; padding:7px 9px; font:inherit; font-size:13px; line-height:1.2; color:inherit; text-align:left; cursor:pointer; min-height:40px}
+.pparts button[aria-pressed="true"]{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
+.pparts i{width:22px; height:22px; border-radius:5px; flex:none; box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .card{border:1px solid var(--panel-line); background:transparent; border-radius:10px; padding:8px; cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:6px; min-width:0}
 .card.cur{border-color:var(--ink)}
 .card img{width:100%; aspect-ratio:4/3; object-fit:contain; border-radius:4px; background:linear-gradient(180deg,#e9edef,#f6f5f1); display:block}
@@ -405,6 +410,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 <section class="sheet" id="lotSheet" hidden aria-label="Lot size"></section>
 <section class="sheet" id="houseSheet" hidden aria-label="Walls and roof"></section>
 <section class="sheet" id="styleSheet" hidden aria-label="Building style"></section>
+<section class="sheet" id="colorSheet" hidden aria-label="House colors"></section>
 <section class="sheet" id="layersSheet" hidden aria-label="Layers"></section>
 <section class="sheet" id="designsSheet" hidden aria-label="Your designs"></section>
 <section class="sheet" id="newSheet" hidden aria-label="New design"></section>
@@ -942,9 +948,11 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     }
     return null;
   }
+  /* door casings take the window frame color of the house colors */
+  const casingColor = () => D && D.bld && D.bld.pal ? palOf(D.bld).frame : "#eeebe4";
   function doorSVG(p, o) {
     if (p.style === "criollo" || p.style === "gate") return specialDoor(p, o, false);
-    const { X, T, W, H, B } = bx(p), c = p.color, e = shade(c, -0.38), lt = shade(c, 0.1), fr = clamp(W * 0.05, 3, 8), cas = "#eeebe4", ce = shade(cas, -0.35);
+    const { X, T, W, H, B } = bx(p), c = p.color, e = shade(c, -0.38), lt = shade(c, 0.1), fr = clamp(W * 0.05, 3, 8), cas = casingColor(), ce = shade(cas, -0.35);
     const st = stk(e, 1), cst = stk(ce, 1);
     const knob = (x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(clamp(W * 0.035, 2.5, 5))}" fill="#b8a170" stroke="#6e5a33" stroke-width=".8"/>`;
     const pan = (x, y, w, h) => R(x, y, w, h, lt, st);
@@ -1123,7 +1131,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 
   /* Criollo double doors (tall louvered leaves under a transom) and a wood door behind a reja gate. */
   function specialDoor(p, o, real) {
-    const { X, T, W, H, B } = bx(p), c = p.color, fr = clamp(W * 0.05, 3, 8), cas = "#eeebe4", e = shade(c, -0.4), edge = real ? "" : stk(e, 1);
+    const { X, T, W, H, B } = bx(p), c = p.color, fr = clamp(W * 0.05, 3, 8), cas = casingColor(), e = shade(c, -0.4), edge = real ? "" : stk(e, 1);
     let s = real ? R(X - fr - 1.5, T - fr - 1.5, W + 2 * fr + 3, H + fr + 1.5, "#000", 'opacity=".18"') : "";
     s += R(X - fr, T - fr, W + 2 * fr, H + fr, cas, real ? "" : stk(shade(cas, -0.35), 1));
     if (p.style === "criollo") {
@@ -1824,7 +1832,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   const vary = (c, r, a) => shade(c, (r() - 0.5) * 2 * a);
   const grad = (id, x2, y2, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(s => `<stop offset="${s[0]}" stop-color="${s[1]}" stop-opacity="${s[2] == null ? 1 : s[2]}"/>`).join("")}</linearGradient>`;
   function realDefs(sky) {
-    const glass = { day: [["0", "#e3ebef"], [".45", "#9fb3bf"], ["1", "#56697a"]], dusk: [["0", "#f0d3b8"], [".5", "#8c7f93"], ["1", "#3f3d52"]], night: [["0", "#f6e2ae"], [".6", "#d8a45d"], ["1", "#8a5a2c"]] }[sky] || [];
+    let glass = { day: [["0", "#e3ebef"], [".45", "#9fb3bf"], ["1", "#56697a"]], dusk: [["0", "#f0d3b8"], [".5", "#8c7f93"], ["1", "#3f3d52"]], night: [["0", "#f6e2ae"], [".6", "#d8a45d"], ["1", "#8a5a2c"]] }[sky] || [];
+    /* tinted glass from the house colors; lit windows at night stay warm */
+    const tint = sky !== "night" && D && D.bld && GLASS[palOf(D.bld).glass][1];
+    if (tint) glass = glass.map((g, i) => [g[0], mix(g[1], tint, [0.35, 0.5, 0.45][i])]);
     return (NOISE ? `<pattern id="noise" patternUnits="userSpaceOnUse" width="64" height="64"><image href="${NOISE}" width="64" height="64"/></pattern>` : "") +
       grad("gGlassR", 0.35, 1, glass) +
       grad("gLight", 1, 1, [[0, "#fff", 0.08], [0.5, "#fff", 0], [1, "#000", 0.12]]) +
@@ -2029,7 +2040,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   }
   function realDoor(p, o) {
     if (p.style === "criollo" || p.style === "gate") return specialDoor(p, o, true);
-    const { X, T, W, H, B } = bx(p), c = p.color, fr = clamp(W * 0.05, 3, 8), cas = "#eeebe4", id = "dc" + p.id;
+    const { X, T, W, H, B } = bx(p), c = p.color, fr = clamp(W * 0.05, 3, 8), cas = casingColor(), id = "dc" + p.id;
     const knob = (x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(clamp(W * 0.035, 2.5, 5))}" fill="url(#gKnob)"/>`;
     const panel = (x, y, w, h) => R(x, y, w, h, shade(c, 0.04)) + `<path d="M${f(x)} ${f(y + h)}V${f(y)}H${f(x + w)}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.1"/><path d="M${f(x + w)} ${f(y)}V${f(y + h)}H${f(x)}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.1"/>` + R(x + 3, y + 3, w - 6, h - 6, "none", `stroke="#000" stroke-opacity=".12" stroke-width=".8"`);
     const glass = (x, y, w, h) => R(x, y, w, h, "url(#gGlassR)") + P(`M${f(x + w * 0.2)} ${f(y + h)}L${f(x + w * 0.6)} ${f(y)}L${f(x + w * 0.8)} ${f(y)}L${f(x + w * 0.4)} ${f(y + h)}Z`, "#fff", 'opacity=".12"') + R(x, y, w, Math.min(8, h * 0.12), "url(#gRevT)") + R(x, y, w, h, "none", `stroke="#000" stroke-opacity=".4" stroke-width=".8"`);
@@ -2916,8 +2927,48 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       if (num(r.ov) != null) b.roof.ov = clamp(num(r.ov), 0, 120);
       if (num(r.ph) != null) b.roof.ph = clamp(num(r.ph), 15, 200);
     }
+    if (num(o.head) != null) b.head = clamp(num(o.head), 182.9, 400);
+    const q = o.pal;
+    if (q && typeof q === "object") {
+      const P = {};
+      PAL_KEYS.forEach(k => { if (hexOk(q[k])) P[k] = q[k].toLowerCase(); });
+      PAL_FLOORS.forEach(k => { const v = q[k]; if (v && typeof v === "object" && hexOk(v.color)) P[k] = { color: v.color.toLowerCase(), tex: TYPES.room.texs.indexOf(v.tex) >= 0 ? v.tex : "plain" }; });
+      if (GLASS[q.glass]) P.glass = q.glass;
+      if (q.link === true) P.link = true;
+      if (typeof q.k === "string" && PALS[q.k]) P.k = q.k;
+      if (Object.keys(P).length) b.pal = P;
+    }
     return b;
   }
+  /* ---------- house colors ----------
+     One color scheme for the whole house, inside and out. Outside walls and the roof keep their colors in wall and roof;
+     the rest lives in bld.pal. Doors and windows follow it unless one has its own outside color (fc); rooms and columns
+     take it when a scheme is picked or a part of it is changed, and keep any color given to them one by one after that. */
+  const PAL_KEYS = ["in", "frame", "door", "idoor", "col"], PAL_FLOORS = ["floor", "tile", "porch"];
+  const GLASS = { clear: ["Clear", null], blue: ["Blue", "#4f7fa3"], green: ["Green", "#5f927c"], gray: ["Gray", "#4d5358"], bronze: ["Bronze", "#86643f"], mirror: ["Reflective", "#a9b6bf"] };
+  const PAL0 = { in: "#eeebe5", frame: "#f1efe9", door: "#3e4a4f", idoor: "#e9e2d4", col: "#f1eee8", glass: "clear" };
+  const PALS = {
+    sanjuan: { n: "Old San Juan", d: "Sunny yellow walls, deep green doors and frames, terracotta floors.", wall: "#e9b44c", roof: "#f5f0e4", in: "#f6efe0", frame: "#2f6b5a", door: "#2f6b5a", link: true, idoor: "#f5f3ee", col: "#f5f0e4", glass: "clear", floor: { tex: "ftile", color: "#b5654a" }, tile: { tex: "ftile", color: "#e8e2d6" }, porch: { tex: "ftile", color: "#b5654a" } },
+    ponce: { n: "Ponce", d: "Coral pink walls with crisp white doors and frames, wood floors inside.", wall: "#e3a493", roof: "#f5f0e4", in: "#f8f4ec", frame: "#f5f3ee", door: "#f5f3ee", link: true, idoor: "#f5f3ee", col: "#f5f3ee", glass: "clear", floor: { tex: "wood", color: "#8a5a3a" }, tile: { tex: "ftile", color: "#f0ece4" }, porch: { tex: "ftile", color: "#c8b8a2" } },
+    urb: { n: "Urbanización", d: "The cream concrete house: aluminum doors and frames, bronze glass, light ceramic floors.", wall: "#f0e2b6", roof: "#ece7dc", in: "#f4f0e6", frame: "#c9ccce", door: "#c9ccce", link: true, idoor: "#f5f3ee", col: "#f5f3ee", glass: "bronze", floor: { tex: "ftile", color: "#e8e2d6" }, tile: { tex: "ftile", color: "#d8cdbb" }, porch: { tex: "concrete", color: "#bdb7ad" } },
+    campo: { n: "Country house", d: "Sea green wood walls, white doors and frames, a red zinc roof, warm wood floors.", wall: "#7fb3a8", roof: "#a2513f", in: "#f5f1e6", frame: "#f5f3ee", door: "#f5f3ee", link: true, idoor: "#f5f3ee", col: "#f5f3ee", glass: "clear", floor: { tex: "wood", color: "#a0705a" }, tile: { tex: "ftile", color: "#e8e2d6" }, porch: { tex: "wood", color: "#8a6a4c" } },
+    beach: { n: "Beach house", d: "White walls, ocean blue doors and frames, blue glass, pale sandy tile.", wall: "#f5f3ee", roof: "#f5f3ee", in: "#fbfaf7", frame: "#2f5f8f", door: "#2f5f8f", link: true, idoor: "#fbfaf7", col: "#f5f3ee", glass: "blue", floor: { tex: "ftile", color: "#ebe4d6" }, tile: { tex: "ftile", color: "#d8e0e2" }, porch: { tex: "ftile", color: "#d8cdbb" } },
+    concrete: { n: "Modern concrete", d: "Gray concrete, black doors and frames, gray glass, polished concrete floors.", wall: "#cfcbc4", roof: "#3a3b3d", in: "#f2f1ee", frame: "#2a2a28", door: "#2a2a28", link: true, idoor: "#f2f1ee", col: "#cfcbc4", glass: "gray", floor: { tex: "concrete", color: "#c9c6bf" }, tile: { tex: "ftile", color: "#8e8c86" }, porch: { tex: "concrete", color: "#b7b2a9" } },
+    farm: { n: "Farmhouse", d: "White walls, black doors and frames, a dark roof and oak floors.", wall: "#f5f3ee", roof: "#2a2a28", in: "#f7f5f0", frame: "#2a2a28", door: "#2a2a28", link: true, idoor: "#f7f5f0", col: "#f5f3ee", glass: "clear", floor: { tex: "wood", color: "#b98a4e" }, tile: { tex: "ftile", color: "#f0ece4" }, porch: { tex: "wood", color: "#8a6a4c" } },
+    brick: { n: "Red brick", d: "Red brick walls, white window frames, a black front door, walnut floors.", wall: "#9c4f3f", roof: "#3d3f42", in: "#f3efe6", frame: "#f5f3ee", door: "#2a2a28", idoor: "#f5f3ee", col: "#f5f3ee", glass: "clear", floor: { tex: "wood", color: "#6e4a32" }, tile: { tex: "ftile", color: "#e8e2d6" }, porch: { tex: "concrete", color: "#bdb7ad" } },
+    sand: { n: "Sandstone", d: "Warm sand walls, brown doors and frames, a clay roof and stone floors.", wall: "#d8c3a0", roof: "#8a5444", in: "#f4ecdc", frame: "#6e5a4c", door: "#6e5a4c", link: true, idoor: "#efe6d4", col: "#e8dcc4", glass: "bronze", floor: { tex: "stone", color: "#c8b8a2" }, tile: { tex: "ftile", color: "#d8cdbb" }, porch: { tex: "stone", color: "#b39a7c" } }
+  };
+  /* the colors the house uses now: its scheme, with what's missing taken from how houses looked before schemes */
+  function palOf(B) {
+    const q = (B && B.pal) || {}, P = Object.assign({}, PAL0, q);
+    if (q.link) P.frame = P.door;
+    return P;
+  }
+  const WET_RX = /bath|ba[ñn]o|powder|toilet|w\.?c\b|kitchen|cocina|laundry|lavander|utility|mud/i;
+  /* which floor of the scheme a room takes: tile for baths, kitchens and laundry, porch for open rooms, floor for the rest */
+  const floorKind = r => isOpenRoom(r) ? "porch" : WET_RX.test(r.text || "") ? "tile" : "floor";
+  /* the head height every window and door hangs from: 8 ft, or 35 cm under the ceiling on low floors, unless set */
+  const headOf = B => num(B.head) != null ? Math.min(B.head, B.fh - 15) : Math.min(243.8, B.fh - 35);
   function bldOf(d) { if (!d.bld) d.bld = cleanBld(null); return d.bld; }
   const stOf = r => r.st === 2 || r.st === 3 ? r.st : 1;
   /* Floors: a plan part's fl is the floor it is on (0 is the ground floor, 1 the second, 2 the third). */
@@ -3029,16 +3080,20 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   /* How a plan opening looks from outside: its facade style and color, which floor, and how high it sits. */
   /* sill and height pairs the library and templates used to set, from before windows shared a head height */
   const OLD_SILLS = [[152.4, 61], [167.6, 45.7], [121.9, 61], [150, 61]];
+  const OLD_DOOR_OH = [["pivot", 243.8], ["arched", 228.6], ["barn", 213.4]];
   function opSpec(p, B) {
     const door = p.t === "pdoor", styles = door ? TYPES.door.styles : TYPES.window.styles;
     const fs = styles.indexOf(p.fs) >= 0 ? p.fs : door ? ({ pair: "double", sliding: "slider", bifold: "bifold", bypass: "bypass", pocket: "flush", barn: "barn" }[p.style] || "panel") : "double";
     /* Windows hang from one head height (8 ft, or 35 cm under the ceiling on low floors), so short ones like bathroom
        windows line up across the top with the rest and only their sills sit higher. A sill set by dragging on the front stays. */
-    const dh = door ? (SIZES.door[fs] ? SIZES.door[fs][1] : 203.2) : 152.4, head = Math.min(243.8, B.fh - 35);
+    const dh = door ? (SIZES.door[fs] ? SIZES.door[fs][1] : 203.2) : 152.4, head = headOf(B), Pl = palOf(B);
     const own = num(p.sill) != null && !(!door && num(p.oh) != null && OLD_SILLS.some(v => Math.abs(v[0] - p.sill) < 0.2 && Math.abs(v[1] - p.oh) < 0.2));
-    const oh = num(p.oh) != null ? p.oh : door ? Math.min(dh, B.fh - 30) : Math.min(dh, head - (own ? p.sill : 91.4));
+    /* Doors stand as tall as the window heads so their tops line up, except garage doors. Heights the library used to give
+       some doors (barn, arched, pivot) count as not set. A height set by dragging on the front stays. */
+    const dOwn = num(p.oh) != null && !(door && OLD_DOOR_OH.some(v => v[0] === fs && Math.abs(v[1] - p.oh) < 0.2));
+    const oh = dOwn ? p.oh : door ? (isGarage(fs) ? Math.min(dh, B.fh - 30) : head) : Math.min(dh, head - (own ? p.sill : 91.4));
     const sill = own ? clamp(p.sill, 0, B.fh) : door ? 0 : Math.max(0, head - oh);
-    return { fs, fc: hexOk(p.fc) ? p.fc : door ? TYPES.door.color : TYPES.window.color, sill, oh: clamp(oh, 20, B.fh * 2), fl: p.fl === 1 || p.fl === 2 ? p.fl : 0 };
+    return { fs, fc: hexOk(p.fc) ? p.fc : door ? Pl.door : Pl.frame, sill, oh: clamp(oh, 20, B.fh * 2), fl: p.fl === 1 || p.fl === 2 ? p.fl : 0 };
   }
   /* Splits the union of some rooms into a few rectangles: strips across or strips deep, whichever gives fewer pieces. */
   function rectsOf(rs) {
@@ -3292,7 +3347,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
         if (!s || p.y < s.y0 - 30 || p.y > s.y1 - 15) return;
         const q = newOpening(d, p.t === "door", p.style);
         placeOpeningOn(q, s, p.x, p.w); if (fl) q.fl = fl;
-        const sill = r1(p.y - B.base - fl * B.fh); q.sill = p.t === "door" && sill < 8 ? 0 : clamp(sill, 0, B.fh - 20); q.oh = r1(p.h); q.fc = p.color;
+        const sill = r1(p.y - B.base - fl * B.fh); q.sill = p.t === "door" && sill < 8 ? 0 : clamp(sill, 0, B.fh - 20); q.oh = r1(p.h);
+        /* a door dropped at its usual size lines up with the window heads, and parts in the house's colors keep following them */
+        if (p.t === "door" && !q.sill && !isGarage(p.style) && Math.abs(p.h - ((SIZES.door[p.style] || [0, TYPES.door.h])[1])) < 1) delete q.oh;
+        const Pl = palOf(B); if ([TYPES[p.t].color, p.t === "door" ? Pl.door : Pl.frame].indexOf(p.color) < 0) q.fc = p.color;
         drop.push(p); if (sel === p.id) reSel = GEN * 2 + q.id; return;
       }
       if (p.t === "wall" && p.h >= 120) {
@@ -3545,6 +3603,98 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     } else if (b.dataset.sa === "new") { const t = STYLES[D.style].tpl; startTemplate(t); track("design_new", { template: t, from: "style" }); }
   });
 
+  /* ---------- house colors sheet ---------- */
+  const PAL_PARTS = [["wall", "Outside walls"], ["in", "Inside walls"], ["frame", "Window frames and sills"], ["door", "Outside doors"], ["idoor", "Inside doors"], ["glass", "Glass"], ["roof", "Roof"], ["col", "Columns"], ["floor", "Floors"], ["tile", "Bath and kitchen tile"], ["porch", "Porch and carport floors"]];
+  let palPart = "wall";
+  function palVal(B, k) { const P = palOf(B); return k === "wall" ? B.wall.color : k === "roof" ? B.roof.color : k === "glass" ? (GLASS[P.glass][1] || "#cfdde4") : PAL_FLOORS.indexOf(k) >= 0 ? (P[k] ? P[k].color : null) : P[k]; }
+  /* recolors the rooms whose floor is of this kind; with old, only those still in the old color */
+  function paintRooms(d, k, v, old) {
+    let n = 0;
+    d.plan.forEach(r => { if (r.t !== "room" || floorKind(r) !== k || (old && !(r.color === old.color && r.tex === old.tex))) return; r.color = v.color; r.tex = v.tex; n++; });
+    return n;
+  }
+  function paintCols(d, c, old) { d.plan.forEach(p => { if (p.t === "column" && !COL_COLOR[p.style] && (!old || p.color === old)) p.color = c; }); }
+  /* puts every part back on the house colors: doors and windows lose their own colors, rooms and columns take the scheme's */
+  function palEverywhere(d) {
+    const B = bldOf(d), P = palOf(B);
+    d.plan.forEach(p => { if (isOpening(p)) delete p.fc; });
+    paintCols(d, P.col);
+    PAL_FLOORS.forEach(k => { if (P[k]) paintRooms(d, k, P[k]); });
+  }
+  function usePal(k) {
+    const Q = PALS[k]; if (!Q) return;
+    const B = bldOf(D);
+    B.wall.color = Q.wall; B.roof.color = Q.roof;
+    B.pal = { k };
+    PAL_KEYS.forEach(x => { B.pal[x] = Q[x]; });
+    PAL_FLOORS.forEach(x => { B.pal[x] = Object.assign({}, Q[x]); });
+    B.pal.glass = Q.glass; if (Q.link) B.pal.link = true;
+    palEverywhere(D);
+  }
+  function setPalPart(k, v) {
+    const B = bldOf(D), had = B.pal && B.pal[k], old = palOf(B)[k];
+    if (k === "wall") B.wall.color = v;
+    else if (k === "roof") B.roof.color = v;
+    else {
+      const P = B.pal || (B.pal = {});
+      if (k === "glass") P.glass = v;
+      else if (PAL_FLOORS.indexOf(k) >= 0) { P[k] = v; paintRooms(D, k, v, had ? old : null); }
+      else {
+        if (k === "frame") delete P.link;
+        P[k] = v;
+        if (k === "col") paintCols(D, v, old);
+      }
+    }
+    if (B.pal) delete B.pal.k;
+  }
+  const palSw = (k, cur) => `<div class="swatches" data-pc="${k}">${PALETTE.map(c => `<button class="sw" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === cur}"></button>`).join("")}<label class="sw custom" aria-label="Any color"><input type="color" data-pc="${k}" value="${hexOk(cur) ? cur : "#cccccc"}"></label></div>`;
+  function renderColors() {
+    const B = bldOf(D), P = palOf(B), cur = B.pal && B.pal.k, k = palPart, name = PAL_PARTS.find(q => q[0] === k)[1];
+    let h = `<div class="grab"></div><h2>House colors</h2><p class="lede">One color scheme for the whole house, inside and out, in the front, plan and 3D. Pick a scheme to start, then change any part of it. A door, window or room you color by itself keeps its own color.</p>`;
+    h += `<h3>Schemes</h3><div class="styles pals">`;
+    Object.keys(PALS).forEach(q => { const Q = PALS[q]; h += `<button data-pal="${q}" aria-pressed="${cur === q}"><span class="sw">${[Q.wall, Q.door, Q.roof, Q.floor.color].map(c => `<i style="background:${c}"></i>`).join("")}</span><b>${esc(Q.n)}</b><small>${esc(Q.d)}</small></button>`; });
+    h += `</div>`;
+    h += `<h3>Change one part${B.pal && !cur ? " · your own scheme" : ""}</h3><div class="pparts">${PAL_PARTS.map(q => { const c = palVal(B, q[0]); return `<button data-pp="${q[0]}" aria-pressed="${q[0] === k}"><i style="background:${c || "repeating-linear-gradient(45deg,#ddd 0 4px,#f6f6f6 4px 8px)"}"></i><span>${esc(q[1])}</span></button>`; }).join("")}</div>`;
+    h += `<h3>${esc(name)}</h3>`;
+    if (k === "glass") h += `<div class="chips" data-pc="glass">${Object.keys(GLASS).map(g => `<button data-v="${g}" aria-pressed="${P.glass === g}">${GLASS[g][0]}</button>`).join("")}</div><p class="note">Tints the glass in every window and glass door.</p>`;
+    else if (PAL_FLOORS.indexOf(k) >= 0) {
+      const v = P[k] || { tex: k === "porch" ? "concrete" : k === "tile" ? "ftile" : "wood", color: null };
+      h += `<div class="chips" data-pc="${k}t">${TYPES.room.texs.map(t => `<button data-v="${t}" aria-pressed="${v.tex === t}">${esc(NAMES[t] || t)}</button>`).join("")}</div><div style="margin-top:8px">${palSw(k, v.color)}</div>`;
+      h += `<p class="note">${k === "tile" ? "Rooms named bath, baño, kitchen, cocina or laundry." : k === "porch" ? "Rooms open to the outside: porches, marquesinas, carports and terrazas." : "Every other room."} Rooms you've colored by themselves keep their floor.</p>`;
+    } else {
+      h += palSw(k, palVal(B, k));
+      if (k === "frame") h += `<div class="row" style="margin-top:8px"><div><label>Match the doors</label><small>Window frames and sills take the outside door color</small></div><button class="switch" data-psw="link" role="switch" aria-checked="${!!(B.pal && B.pal.link)}" aria-label="Match the doors"></button></div>`;
+      if (k === "door" && B.pal && B.pal.link) h += `<p class="note">Window frames and sills match this color.</p>`;
+      if (k === "in") h += `<p class="note">The paint on every inside face of the walls, seen in 3D.</p>`;
+      if (k === "col") h += `<p class="note">Steel and brick columns keep their own look.</p>`;
+    }
+    h += `<div class="links" style="margin-top:14px;grid-template-columns:1fr"><button data-pa="all">Put every part back on the house colors</button></div>`;
+    h += `<button class="primary" data-close>Done</button>`;
+    const sh = $("colorSheet"), top = sh.scrollTop; sh.innerHTML = h; sh.scrollTop = top;
+  }
+  function colorsChanged() { libThumbs = {}; if (view3d) rebuild3D(); renderColors(); }
+  $("colorSheet").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.pal) { const k = b.dataset.pal; withUndo(() => usePal(k)); SFX.place(); colorsChanged(); toast(PALS[k].n + " colors on the whole house. Undo brings the old colors back."); track("colors_pick", { scheme: k }); return; }
+    if (b.dataset.pp) { palPart = b.dataset.pp; SFX.tap(); renderColors(); return; }
+    if (b.dataset.psw === "link") { withUndo(() => { const B = bldOf(D), P = B.pal || (B.pal = {}); if (P.link) { delete P.link; P.frame = palOf(B).door; } else P.link = true; delete P.k; }); SFX.tap(); colorsChanged(); return; }
+    if (b.dataset.pa === "all") { const ok = withUndo(() => palEverywhere(D)); SFX.tap(); colorsChanged(); toast(ok ? "Every door, window, room and column is back on the house colors." : "Everything already follows the house colors."); return; }
+    const grp = b.parentElement && b.parentElement.dataset.pc, v = b.dataset.v; if (!grp || v == null) return;
+    withUndo(() => {
+      if (grp === "glass") setPalPart("glass", v);
+      else if (/t$/.test(grp) && PAL_FLOORS.indexOf(grp.slice(0, -1)) >= 0) { const k = grp.slice(0, -1), P = palOf(bldOf(D)); setPalPart(k, { tex: v, color: (P[k] && P[k].color) || TYPES.room.color }); }
+      else if (PAL_FLOORS.indexOf(grp) >= 0) { const P = palOf(bldOf(D)); setPalPart(grp, { tex: (P[grp] && P[grp].tex) || (grp === "porch" ? "concrete" : grp === "tile" ? "ftile" : "wood"), color: v }); }
+      else setPalPart(grp, v);
+    });
+    SFX.tap(); colorsChanged();
+  });
+  $("colorSheet").addEventListener("change", e => {
+    const t = e.target, grp = t.dataset.pc; if (!grp || !hexOk(t.value)) return;
+    const v = t.value.toLowerCase();
+    withUndo(() => { if (PAL_FLOORS.indexOf(grp) >= 0) { const P = palOf(bldOf(D)); setPalPart(grp, { tex: (P[grp] && P[grp].tex) || "plain", color: v }); } else setPalPart(grp, v); });
+    colorsChanged();
+  });
+
   /* ---------- lot ----------
      A design can sit on a lot: width along the street, depth back from it, and minimum yards (setbacks).
      The lot is kept in plan coordinates (x across, y back from the street), so the front view adds the link offset. */
@@ -3734,6 +3884,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     let h = `<div class="grab"></div><h2>Walls and roof</h2><p class="lede">For the whole house. The plan, front and 3D views follow.</p>`;
     h += `<h3>Wall height</h3><div class="chips" data-hk="fh">${FHS.map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(q[0] - B.fh) < 1}">${q[1]}</button>`).join("")}</div>`;
     h += `<div class="fields" style="margin-top:8px"><label class="fld"><span>Floor to ceiling, each floor</span><input data-hf="fh" value="${esc(fmtIn(B.fh))}" inputmode="${S().units === "ft" ? "text" : "decimal"}" autocomplete="off" enterkeyhint="done"></label></div>`;
+    const hd = headOf(B), HEADS = [[203.2, "6' 8\""], [213.4, "7'"], [228.6, "7' 6\""], [243.8, "8'"], [274.3, "9'"]].filter(q => q[0] <= B.fh - 15);
+    h += `<h3>Door and window height</h3><div class="chips" data-hk="head">${HEADS.map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(q[0] - hd) < 1}">${q[1]}</button>`).join("")}</div><p class="note">Doors stand this tall and windows hang from the same line, so their tops match. Garage doors and any door or window you've sized yourself keep their height.</p>`;
     h += `<h3>Roof</h3>` + (R.on ? `<p class="note">${esc(roofName(R))} over every room, carport and terraza.</p>` : `<p class="note">The house has no roof yet. Pick a style${flat ? "" : " and pitch"}, then add it when the plan is ready.</p>`);
     h += `<div class="chips" data-hk="style">${ROOF_ORDER.map(v => `<button data-v="${v}" aria-pressed="${v === R.style}">${esc(NAMES[v])}</button>`).join("")}</div>`;
     if (!flat) h += `<h3>Pitch</h3><div class="chips" data-hk="pitch">${PITCHES.map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(+q[0] - R.pitch) < 0.041}">${q[1]}</button>`).join("")}</div><p class="note">Inches of rise for every 12 inches across. 4/12 to 6/12 is usual; 8/12 and up is steep.</p>`;
@@ -3760,6 +3912,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (!grp || v == null) return;
     withUndo(() => {
       if (grp === "fh") B.fh = clamp(+v, 200, 500);
+      else if (grp === "head") B.head = clamp(+v, 182.9, B.fh - 15);
       else if (grp === "style" && ROOF_ORDER.indexOf(v) >= 0) R.style = v;
       else if (grp === "pitch") R.pitch = clamp(+v, 0.1, 1.4);
       else if (grp === "ov") R.ov = clamp(+v, 0, 120);
@@ -5510,7 +5663,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const vis = p => !D.layers[p.layer].hide, frontAll = D.front.filter(vis), front = frontAll.filter(p => !p.src), plan = D.plan.filter(vis);
     const M = model(D), B = M.B, rooms = M.rooms, openRooms = M.open, encl = M.encl;
     if (!rooms.length) return null;
-    const lx = 0, facade = await matFor(B.wall.tex, B.wall.color), plaster = solid(PLASTER, 0.95), wallTop = B.base + B.fh;
+    const lx = 0, facade = await matFor(B.wall.tex, B.wall.color), plaster = solid(PLASTER, 0.95), wallTop = B.base + B.fh, Pl = palOf(B), inMat = solid(Pl.in, 0.95);
     const F = houseFoot(D), PX0 = F.x0, PX1 = F.x1, PY0 = F.y0, PY1 = F.y1;
     /* Floors: each room's finish at floor level, a deck under a raised house, and slabs between stories. */
     TAG3 = null;
@@ -5519,10 +5672,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     for (const r of rooms) { const fm = await matFor(r.tex, r.color, { draft: true, rough: 0.7 }), y = B.base + lvOf(r) * B.fh + (lvOf(r) ? 2 : 0); holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, y, y + 2, holes[lvOf(r)], fm, fm.userData.tile); }
     if (B.base > 5) rooms.filter(r => !lvOf(r)).forEach(r => boxW(g, r.x - 4, r.x + r.w + 4, B.base - 18, B.base, -(r.y + r.h) - 4, -r.y + 4, plaster));
     for (let k = 1; k < M.levels; k++) rooms.filter(r => onLv(r, k)).forEach(r => holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, B.base + k * B.fh - 14, B.base + k * B.fh + 2, holes[k], plaster));
-    const doorMat = {}, frameMat = solid("#f1efe9", 0.6), glassMat = new THREE.MeshStandardMaterial({ color: D.sky === "night" ? 0xf0c27a : 0xb4c6d2, roughness: 0.08, metalness: 0.35, emissive: D.sky === "night" ? 0x6b4a1c : 0x000000 });
+    const tint = GLASS[Pl.glass][1], doorMat = {}, frameMat = solid(Pl.frame, 0.6), glassMat = new THREE.MeshStandardMaterial({ color: D.sky === "night" ? 0xf0c27a : tint ? new THREE.Color(mix("#b4c6d2", tint, 0.55)) : 0xb4c6d2, roughness: 0.08, metalness: 0.35, emissive: D.sky === "night" ? 0x6b4a1c : 0x000000 });
     const grilleQ = [];
     for (let si = 0; si < M.segs.length; si++) {
-      const s = Object.assign({}, M.segs[si], { mat: M.segs[si].ext ? facade : plaster });
+      const s = Object.assign({}, M.segs[si], { mat: M.segs[si].ext ? facade : inMat });
       /* holes for the openings on this wall and for any that pass through it from a wall right beside it; fittings only on the opening's own wall */
       const cutAll = M.ops.filter(o => o.seg === M.segs[si] || o.thru.indexOf(M.segs[si]) >= 0).map(o => ({ u0: o.u0, u1: o.u1, y0: clamp(o.y0, s.y0, s.y1), y1: clamp(o.y1, s.y0, s.y1), own: o.seg === M.segs[si], src: { t: o.door ? "door" : "window", style: o.fs, color: o.fc, id: o.p.id, own: hexOk(o.p.fc) } })).filter(o => o.y1 - o.y0 > 5);
       const ops = cutAll.filter(o => o.own);
@@ -5530,7 +5683,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       cutAll.forEach(o => cuts.push(clamp(o.u0, A, Bq), clamp(o.u1, A, Bq)));
       cuts.sort((a, b) => a - b);
       const wz = s.h ? -s.sign : 0, wx = s.h ? 0 : s.sign, outIdx = s.h ? (wz > 0 ? 4 : 5) : (wx > 0 ? 0 : 1);
-      const inIdx = outIdx ^ 1, mats = s.ext ? [0, 1, 2, 3, 4, 5].map(i => i === inIdx ? plaster : s.mat) : plaster, tile = s.ext ? s.mat.userData.tile : null;
+      const inIdx = outIdx ^ 1, mats = s.ext ? [0, 1, 2, 3, 4, 5].map(i => i === inIdx ? inMat : s.mat) : inMat, tile = s.ext ? s.mat.userData.tile : null;
       const piece = (ua, ub, y0, y1) => s.h ? boxW(g, ua, ub, y0, y1, -s.c - s.t / 2, -s.c + s.t / 2, mats, tile) : boxW(g, s.c - s.t / 2, s.c + s.t / 2, y0, y1, -ub, -ua, mats, tile);
       TAG3 = { seg: si };
       for (let i = 0; i < cuts.length - 1; i++) {
@@ -5550,7 +5703,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
         if (isDoor && p.style !== "criollo" && p.style !== "gate") {
           /* Doors built like real ones: jambs lining the opening, casings on both faces, a threshold outside, and leaves made of stiles and
              rails around raised panels or glass, with a handleset outside and levers inside. Depths are measured in from the outer face. */
-          const st = p.style, T = s.t, inside = !s.ext, col = inside && !p.own ? "#e9e2d4" : p.color, Hd = o.y1 - o.y0;
+          const st = p.style, T = s.t, inside = !s.ext, col = inside && !p.own ? Pl.idoor : p.color, Hd = o.y1 - o.y0;
           const mk = (k, c, r, m) => doorMat[k + c] || (doorMat[k + c] = solid(c, r, m));
           /* a brace board from (ua, va) to (ub, vb) across the leaf, bw wide, between depths e0 and e1 */
           const diag = (ua, va, ub, vb, bw, e0, e1, m) => {
@@ -5561,7 +5714,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
           };
           const dm = mk("d", col, 0.5), core = mk("c", shade(col, -0.07), 0.55), field = mk("e", shade(col, 0.05), 0.5);
           const hw = inside ? mk("h", "#b9b8b2", 0.3, 0.9) : mk("h", "#8a7350", 0.35, 0.85), dark = mk("k", "#2a2a28", 0.6, 0.4);
-          const jm = inside ? frameMat : mk("j", "#f4f2ec", 0.55);
+          const jm = frameMat;
           /* jambs and head jamb line the opening; casings frame it on both faces */
           put(u0, u0 + 2, o.y0, o.y1, 0, T, jm); put(u1 - 2, u1, o.y0, o.y1, 0, T, jm); put(u0, u1, o.y1 - 2, o.y1, 0, T, jm);
           const cw = inside ? 7 : 9;
@@ -6379,7 +6532,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       ["Craftsman and farmhouse", [["trim", "tapered", 20, 93, "Tapered column", { color: "#efe9dd" }], ["trim", "post", 9, 102, "Porch post", { color: "#2a2a28" }], ["roof", "side", 360, 96, "Side gable roof"], ["roof", "side", 360, 28, "Porch roof", { tex: "metal", color: "#2a2a28" }], ["roof", "gable", 216, 60, "Porch gable"], ["trim", "railing", 120, 36, "Porch railing", { color: "#efe9dd" }]]]
     ],
     plan: [
-      ["Doors", [["pdoor", "swing", 30, 30, "Narrow door"], ["pdoor", "swing", 36, 36, "Door"], ["pdoor", "swing", 32, 32, "Flush door", { fs: "flush" }], ["pdoor", "swing", 36, 36, "Glass top door", { fs: "glass" }], ["pdoor", "swing", 36, 36, "Dutch door", { fs: "dutch" }], ["pdoor", "swing", 48, 48, "Pivot door", { fs: "pivot", oh: 243.8 }], ["pdoor", "swing", 42, 42, "Arched door", { fs: "arched", oh: 228.6 }], ["pdoor", "pair", 60, 30, "Double door"], ["pdoor", "pair", 72, 36, "French doors", { fs: "french" }], ["pdoor", "sliding", 72, 6, "Sliding door"], ["pdoor", "sliding", 96, 6, "Sliding patio door", { fs: "slider" }], ["pdoor", "pocket", 30, 6, "Pocket door"], ["pdoor", "barn", 36, 6, "Barn door", { fs: "barn", oh: 213.4 }]]],
+      ["Doors", [["pdoor", "swing", 30, 30, "Narrow door"], ["pdoor", "swing", 36, 36, "Door"], ["pdoor", "swing", 32, 32, "Flush door", { fs: "flush" }], ["pdoor", "swing", 36, 36, "Glass top door", { fs: "glass" }], ["pdoor", "swing", 36, 36, "Dutch door", { fs: "dutch" }], ["pdoor", "swing", 48, 48, "Pivot door", { fs: "pivot" }], ["pdoor", "swing", 42, 42, "Arched door", { fs: "arched" }], ["pdoor", "pair", 60, 30, "Double door"], ["pdoor", "pair", 72, 36, "French doors", { fs: "french" }], ["pdoor", "sliding", 72, 6, "Sliding door"], ["pdoor", "sliding", 96, 6, "Sliding patio door", { fs: "slider" }], ["pdoor", "pocket", 30, 6, "Pocket door"], ["pdoor", "barn", 36, 6, "Barn door", { fs: "barn" }]]],
       ["Closet doors", [["pdoor", "bifold", 36, 9, "Bifold", { fs: "bifold" }], ["pdoor", "bifold", 48, 12, "Wide bifold", { fs: "bifold" }], ["pdoor", "bifold", 72, 18, "Double bifold", { fs: "bifold" }], ["pdoor", "bifold", 48, 12, "Louvered bifold", { fs: "louvered" }], ["pdoor", "bypass", 60, 6, "Bypass", { fs: "bypass" }], ["pdoor", "bypass", 72, 6, "Wide bypass", { fs: "bypass" }], ["pdoor", "bypass", 72, 6, "Mirrored bypass", { fs: "mirror" }], ["pdoor", "pair", 48, 24, "Double closet doors", { fs: "double" }], ["pdoor", "swing", 30, 30, "Louvered door", { fs: "louvered" }], ["pdoor", "pocket", 30, 6, "Pocket closet door", { fs: "flush" }]]],
       ["Windows", [["pwindow", null, 36, 6, "Small window"], ["pwindow", null, 48, 6, "Window"], ["pwindow", null, 72, 6, "Wide window"], ["pwindow", null, 36, 6, "Casement", { fs: "casement" }], ["pwindow", null, 36, 6, "Awning", { fs: "awning", oh: 61 }], ["pwindow", null, 48, 6, "Sliding window", { fs: "hslider" }], ["pwindow", null, 72, 6, "Picture window", { fs: "single" }], ["pwindow", null, 36, 6, "Colonial", { fs: "colonial" }], ["pwindow", null, 96, 6, "Bay window", { fs: "bay" }], ["pwindow", null, 36, 6, "Arched window", { fs: "arched", oh: 167.6 }], ["pwindow", null, 36, 6, "Miami window", { fs: "miami", fc: "#c9ccce", oh: 121.9 }], ["pwindow", null, 48, 6, "Jalousie (persianas)", { fs: "jalousie", fc: "#c9ccce", oh: 121.9 }], ["pwindow", null, 44, 6, "Louvered window", { fs: "louver" }], ["pwindow", null, 24, 6, "Bathroom window", { fs: "frosted", oh: 61 }], ["pwindow", null, 36, 6, "High frosted window", { fs: "frosted", oh: 45.7 }]]],
       ["Garage doors", [["pdoor", "sliding", 108, 6, "Single garage", { fs: "garage", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Double garage", { fs: "garage", oh: 213.4 }], ["pdoor", "sliding", 108, 6, "Carriage, single", { fs: "carriage", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Carriage, double", { fs: "carriage", oh: 213.4 }], ["pdoor", "sliding", 108, 6, "Glass, single", { fs: "gmodern", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Glass, double", { fs: "gmodern", oh: 213.4 }], ["pdoor", "sliding", 120, 6, "Roll-up", { fs: "rollup", oh: 243.8 }], ["pdoor", "sliding", 192, 6, "Wide roll-up", { fs: "rollup", oh: 243.8 }]]],
@@ -6566,6 +6719,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (isOpening(p) && D.v2) {
       const S0 = opSpec(p, bldOf(D)), lv = model(D).levels;
       h += `<h3>Seen from outside</h3>` + chips("fs", p.t === "pdoor" ? TYPES.door.styles : TYPES.window.styles, S0.fs);
+      h += `<h3>Outside color${hexOk(p.fc) ? "" : " · house colors"}</h3><div class="swatches" data-k="fc">${PALETTE.map(c => `<button class="sw" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === S0.fc}"></button>`).join("")}<label class="sw custom" aria-label="Any color"><input type="color" data-k="fc" value="${S0.fc}"></label></div>`;
+      if (hexOk(p.fc)) h += `<div class="acts" style="grid-template-columns:1fr;margin-top:8px"><button data-a="housecol">Use the house colors</button></div>`;
       if (lv > 1) h += `<h3>Floor</h3><div class="chips" data-k="fl">${Array.from({ length: lv }, (_, i) => `<button data-v="${i}" aria-pressed="${S0.fl === i}">${i + 1}</button>`).join("")}</div>`;
     }
     if (T.styles) h += `<h3>${isOpening(p) ? "Plan symbol" : "Style"}</h3>` + chips("style", T.styles, p.style);
@@ -6613,6 +6768,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (b.dataset.sw === "op") { withUndo(() => { p.op = !isOpenRoom(p); }); SFX.tap(); buildProps(p); return; }
     const a = b.dataset.a;
     if (a === "house") { openHouse(); return; }
+    if (a === "housecol") { withUndo(() => { delete p.fc; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); return; }
     if (a === "center") { centerOnWall(); buildProps(p); }
     else if (a === "rot") { rotate(90); buildProps(p); }
     else if (a === "colturn") { withUndo(() => { const cx = p.x + p.w / 2, cy = p.y + p.h / 2, w = p.w; p.w = p.h; p.h = w; p.x = r1(cx - p.w / 2); p.y = r1(cy - p.h / 2); if (p.own != null) p.mv = true; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); }
@@ -6637,6 +6793,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   });
   $("propSheet").addEventListener("change", e => {
     const p = selPart(); if (!p) return; const t = e.target;
+    if (t.type === "color" && t.dataset.k === "fc") { if (hexOk(t.value)) { withUndo(() => { p.fc = t.value.toLowerCase(); }); buildProps(p); if (view3d) rebuild3D(); } return; }
     if (t.type === "color") { if (hexOk(t.value)) { withUndo(() => { p.color = t.value.toLowerCase(); }); remember(p); buildProps(p); } return; }
     const key = t.dataset.f; if (!key || key === "repN" || key === "repG") return;
     if (key === "text") { const v = cleanText(t.value, p.t === "room" ? 40 : 60); if (v) withUndo(() => { p.text = v; if (p.t === "label") p.w = labelW(v, p.h); }); buildProps(p); return; }
@@ -6708,6 +6865,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       <div class="field"><label for="nameIn">Design name</label><input id="nameIn" maxlength="40" value="${esc(D.name)}" autocomplete="off" enterkeyhint="done"></div>
       <div class="links" style="margin-top:10px"><button data-m="designs">Your designs (${store.designs.length})</button><button data-m="new">New design</button></div>
       <h3>Building style</h3><div class="links" style="grid-template-columns:1fr"><button data-m="style">${D.style ? esc(STYLES[D.style].n) + " · " + (STYLES[D.style].r === "pr" ? "Puerto Rico" : "US mainland") + " · change" : "Pick a Puerto Rico or US style"}</button></div>
+      <h3>House colors</h3><div class="links" style="grid-template-columns:1fr"><button data-m="colors">${bldOf(D).pal && bldOf(D).pal.k ? esc(PALS[bldOf(D).pal.k].n) + " · change" : bldOf(D).pal ? "Your own scheme · change" : "Pick a color scheme"}</button></div>
       <h3>Walls and roof</h3><div class="links" style="grid-template-columns:1fr"><button data-m="house">${esc(houseLine())} · change</button></div>
       <h3>Lot</h3><div class="links" style="grid-template-columns:1fr"><button data-m="lot">${D.lot ? esc(lotName(D.lot)) + " · change" : "Set the lot size"}</button></div>
       <h3>Share</h3><div class="links three"><button data-m="link">Share link</button><button data-m="png">Save picture</button><button data-m="svg">Save SVG</button></div>
@@ -6749,6 +6907,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     else if (m === "lot") { renderLot(); openSheet("lotSheet"); }
     else if (m === "house") openHouse();
     else if (m === "style") { renderStyles(); openSheet("styleSheet"); }
+    else if (m === "colors") { renderColors(); openSheet("colorSheet"); }
     else if (m === "clear") {
       if (!D.front.length && !D.plan.length) { toast("The drawing is already empty."); return; }
       if (Date.now() - clearArmed > 3000) { clearArmed = Date.now(); b.textContent = "Tap again to clear"; return; }
