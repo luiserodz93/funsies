@@ -485,7 +485,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     wall: { name: "Wall", kind: "rect", layer: "structure", w: 731.5, h: 274.3, color: "#c8b8a2", tex: "brick", texs: ["brick", "stone", "siding", "board", "stucco", "block", "concrete", "shingle", "plain"] },
     roof: { name: "Roof", kind: "rect", layer: "structure", w: 900, h: 260, color: "#4a4b4d", tex: "shingle", style: "gable", styles: ["gable", "side", "hip", "flat", "parapet", "shed", "mansard", "gambrel"], texs: ["shingle", "tile", "slate", "metal", "zinc", "concrete", "plain"] },
     window: { name: "Window", kind: "rect", layer: "openings", w: 91.4, h: 152.4, color: "#f1efe9", style: "double", styles: ["double", "single", "casement", "awning", "hslider", "colonial", "bay", "arched", "round", "shutters", "jalousie", "louver", "miami", "frosted"] },
-    door: { name: "Door", kind: "rect", layer: "openings", w: 91.4, h: 203.2, color: "#3e4a4f", style: "panel", styles: ["panel", "glass", "double", "french", "slider", "arched", "garage", "carriage", "gmodern", "rollup", "flush", "dutch", "pivot", "barn", "louvered", "bifold", "bypass", "mirror", "criollo", "gate"] },
+    door: { name: "Door", kind: "rect", layer: "openings", w: 91.4, h: 203.2, color: "#3e4a4f", style: "panel", styles: ["panel", "glass", "double", "french", "slider", "arched", "garage", "carriage", "gmodern", "rollup", "flush", "dutch", "pivot", "barn", "louvered", "bifold", "bypass", "mirror", "criollo", "gate", "cased", "opening", "archway", "passthru"] },
     trim: { name: "Trim", kind: "rect", layer: "details", w: 800, h: 20, color: "#ece8df", style: "band", styles: ["band", "cornice", "column", "pilaster", "quoins", "frame", "post", "tapered", "railing", "reja"] },
     plant: { name: "Plant", kind: "rect", layer: "details", w: 150, h: 90, color: "#7d8f6e", style: "shrub", styles: ["shrub", "tree", "palm", "hedge", "flowers", "ivy"] },
     steps: { name: "Steps", kind: "rect", layer: "structure", w: 160, h: 51, color: "#bdb7ad", style: "steps", styles: ["steps", "stoop"] },
@@ -493,7 +493,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     chimney: { name: "Chimney", kind: "rect", layer: "structure", w: 60, h: 180, color: "#8a6f60", tex: "brick", texs: ["brick", "stone", "stucco", "plain"] },
     room: { name: "Room", kind: "rect", layer: "structure", mode: "plan", w: 426.7, h: 365.8, color: "#e6dccb", tex: "wood", texs: ["wood", "ftile", "carpet", "stone", "concrete", "plain"] },
     pwall: { name: "Wall", kind: "line", layer: "structure", mode: "plan", color: "#2a2a28" },
-    pdoor: { name: "Door", kind: "rect", layer: "openings", mode: "plan", rot: true, w: 91.4, h: 91.4, color: "#2a2a28", style: "swing", styles: ["swing", "pair", "sliding", "bifold", "bypass", "pocket", "barn"] },
+    pdoor: { name: "Door", kind: "rect", layer: "openings", mode: "plan", rot: true, w: 91.4, h: 91.4, color: "#2a2a28", style: "swing", styles: ["swing", "pair", "sliding", "bifold", "bypass", "pocket", "barn", "open"] },
     pwindow: { name: "Window", kind: "rect", layer: "openings", mode: "plan", rot: true, w: 121.9, h: 15.2, color: "#5d7b91" },
     stairs: { name: "Stairs", kind: "rect", layer: "structure", mode: "plan", rot: true, w: 100, h: 300, color: "#e4dfd5", style: "straight", styles: ["straight", "lstair", "ustair", "spiral"] },
     furn: { name: "Furniture", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 210, h: 90, color: "#d6cfc3", style: "sofa", styles: ["sofa", "sectional", "armchair", "chair", "coffee", "sidetbl", "table", "rtable", "bench", "bed", "nightstand", "dresser", "wardrobe", "bookcase", "china", "desk", "tv", "tvwall", "rug", "lounger", "grill", "recliner", "chaise", "ottoman", "stool", "bunk", "crib", "piano", "grand", "fan", "chand", "car", "suv", "pickup", "person"] },
@@ -512,10 +512,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     plant: { shrub: [150, 90], tree: [260, 480], palm: [300, 640], hedge: [300, 100], flowers: [110, 45], ivy: [120, 300] },
     trim: { band: [800, 20], cornice: [840, 40], column: [40, 300], pilaster: [35, 300], quoins: [40, 300], frame: [150, 180], post: [22, 260], tapered: [50, 236], railing: [300, 100], reja: [136, 166] },
     equip: { tank: [110, 140], solar: [210, 110], ac: [85, 60] },
-    door: { pivot: [121.9, 243.8], dutch: [91.4, 203.2], barn: [106.7, 213.4], bifold: [121.9, 203.2], bypass: [152.4, 203.2], mirror: [182.9, 203.2], garage: [260, 220], carriage: [274, 213], gmodern: [274, 213], rollup: [305, 244], double: [160, 220], french: [160, 220], slider: [182.9, 203.2], criollo: [130, 270], gate: [91.4, 213] },
+    door: { pivot: [121.9, 243.8], dutch: [91.4, 203.2], barn: [106.7, 213.4], bifold: [121.9, 203.2], bypass: [152.4, 203.2], mirror: [182.9, 203.2], garage: [260, 220], carriage: [274, 213], gmodern: [274, 213], rollup: [305, 244], double: [160, 220], french: [160, 220], slider: [182.9, 203.2], criollo: [130, 270], gate: [91.4, 213], cased: [91.4, 203.2], opening: [91.4, 203.2], archway: [106.7, 213.4], passthru: [121.9, 106.7] },
     window: { bay: [243.8, 152.4], miami: [91.4, 121.9], awning: [91.4, 61], hslider: [121.9, 91.4], round: [80, 80], arched: [100, 170], jalousie: [120, 120], louver: [110, 150], frosted: [61, 61] },
     roof: { flat: [840, 25], parapet: [840, 60] },
-    pdoor: { swing: [91.4, 91.4], pair: [152.4, 76.2], sliding: [182.9, 15.2], bifold: [121.9, 30.5], bypass: [152.4, 15.2], pocket: [76.2, 15.2], barn: [91.4, 15.2] },
+    pdoor: { swing: [91.4, 91.4], pair: [152.4, 76.2], sliding: [182.9, 15.2], bifold: [121.9, 30.5], bypass: [152.4, 15.2], pocket: [76.2, 15.2], barn: [91.4, 15.2], open: [91.4, 15.2] },
     stairs: { straight: [91.4, 330.2], lstair: [243.8, 243.8], ustair: [193, 243.8], spiral: [152.4, 152.4] },
     furn: { sofa: [213.4, 91.4], sectional: [274.3, 182.9], armchair: [86.4, 86.4], chair: [45.7, 50.8], coffee: [121.9, 61], sidetbl: [50.8, 50.8], table: [198.1, 162.6], rtable: [167.6, 167.6], bench: [121.9, 40.6], bed: [152.4, 203.2], nightstand: [55.9, 45.7], dresser: [152.4, 50.8], wardrobe: [121.9, 61], bookcase: [91.4, 33], desk: [137.2, 71.1], tv: [182.9, 45.7], rug: [243.8, 167.6], lounger: [71.1, 198.1], grill: [137.2, 61] , recliner: [91.4, 96.5], chaise: [76.2, 165.1], ottoman: [76.2, 61], stool: [40.6, 40.6], bunk: [99.1, 203.2], crib: [76.2, 137.2], piano: [149.9, 61], grand: [149.9, 182.9], fan: [132, 132], car: [182.9, 457.2], suv: [198.1, 487.7], pickup: [203.2, 584.2], person: [55.9, 30.5] },
     fixture: { toilet: [45.7, 71.1], sink: [61, 45.7], dsink: [91.4, 55.9], bath: [152.4, 76.2], fsbath: [167.6, 81.3], shower: [91.4, 91.4], stove: [76.2, 66], fridge: [91.4, 76.2], counter: [243.8, 63.5], dishwasher: [61, 61], washer: [68.6, 76.2], dryer: [68.6, 76.2], wheater: [61, 61], bidet: [38.1, 58.4], cbath: [152.4, 152.4] },
@@ -530,7 +530,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     recliner: "Recliner", chaise: "Chaise longue", ottoman: "Ottoman", stool: "Bar stool", bunk: "Bunk bed", crib: "Crib", piano: "Upright piano", grand: "Grand piano", fan: "Ceiling fan", car: "Car", suv: "SUV", pickup: "Pickup truck", person: "Person",
     ofridge: "Above-fridge cabinet", corner: "Corner cabinet", hood: "Range hood", oven: "Wall oven", wine: "Wine fridge", bidet: "Bidet", cbath: "Corner tub",
     gable: "Gable", side: "Side gable", parapet: "Flat with parapet", hip: "Hip", flat: "Flat", shed: "Shed", mansard: "Mansard", gambrel: "Gambrel",
-    double: "Double hung", single: "Picture", casement: "Casement", arched: "Arched", round: "Round", shutters: "Shuttered", jalousie: "Jalousie", louver: "Louvered", frosted: "Frosted", awning: "Awning", hslider: "Sliding window", colonial: "Colonial", bay: "Bay", miami: "Miami", flush: "Flush", dutch: "Dutch", pivot: "Pivot", barn: "Barn", louvered: "Louvered", bifold: "Bifold", bypass: "Bypass", mirror: "Mirrored", pocket: "Pocket",
+    double: "Double hung", single: "Picture", casement: "Casement", arched: "Arched", round: "Round", shutters: "Shuttered", jalousie: "Jalousie", louver: "Louvered", frosted: "Frosted", awning: "Awning", hslider: "Sliding window", colonial: "Colonial", bay: "Bay", miami: "Miami", flush: "Flush", dutch: "Dutch", pivot: "Pivot", barn: "Barn", louvered: "Louvered", bifold: "Bifold", bypass: "Bypass", mirror: "Mirrored", pocket: "Pocket", open: "Opening", cased: "Cased opening", opening: "Plain opening", archway: "Arched opening", passthru: "Pass-through",
     panel: "Panel", glass: "Glass top", french: "French", slider: "Sliding glass", garage: "Garage", carriage: "Carriage garage", gmodern: "Glass garage", rollup: "Roll-up garage", criollo: "Criollo", gate: "Reja",
     band: "Band", cornice: "Cornice", column: "Column", pilaster: "Pilaster", quoins: "Quoins", frame: "Surround", post: "Post", tapered: "Tapered column", railing: "Railing", reja: "Reja grille",
     shrub: "Shrub", tree: "Tree", palm: "Palm", tank: "Water tank", solar: "Solar water heater", ac: "Mini-split AC", hedge: "Hedge", flowers: "Flower box", ivy: "Ivy",
@@ -913,6 +913,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   }
   /* Garage doors: sectional, carriage house, full-view glass and roll-up. In the plan they are a sliding-style opening with fs set. */
   const GARAGES = ["garage", "carriage", "gmodern", "rollup"];
+  /* Wall openings: a doorway with no door. Cased has trim around it, plain is just the wall turned in, arched curves across
+     the top, and a pass-through is a half-wall opening with a ledge, like a kitchen window. In the plan they are the "open" kind. */
+  const OPEN_LOOKS = ["cased", "opening", "archway", "passthru"], isOpenLook = st => OPEN_LOOKS.indexOf(st) >= 0;
   function isGarage(st) { return GARAGES.indexOf(st) >= 0; }
   /* Door looks drawn on the leaf: flush, Dutch, pivot, barn, louvered, bifold, bypass and mirrored closet doors.
      K holds the painters of the view: pan (raised panel), mir (mirror), dark (hardware color), line (stroke color, opacity). */
@@ -950,7 +953,23 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   }
   /* door casings take the window frame color of the house colors */
   const casingColor = () => D && D.bld && D.bld.pal ? palOf(D.bld).frame : "#eeebe4";
+  /* A wall opening seen from the front: the dark room beyond, trim around it unless it is plain, a ledge under a pass-through. */
+  function openingFront(p, o, real) {
+    const { X, T, W, H, B } = bx(p), st = p.style, cas = casingColor(), arch = st === "archway", fr = st === "opening" || arch ? 0 : clamp(W * 0.05, 3, 8);
+    const shape = arch ? winPath("arched", X, T, W, H) : `M${f(X)} ${f(T)}h${f(W)}v${f(H)}h${f(-W)}z`, id = "oc" + p.id;
+    let out = "";
+    if (fr) out += (real ? R(X - fr - 1.5, T - fr - 1.5, W + 2 * fr + 3, H + fr + 1.5, "#000", 'opacity=".16"') : "") + R(X - fr, T - fr, W + 2 * fr, H + fr, cas, real ? "" : stk(shade(cas, -0.35), 1));
+    if (arch) out += P(winPath("arched", X - 3, T - 3, W + 6, H + 3), "none", `stroke="${real ? "#000" : INK}" stroke-opacity="${real ? 0.22 : 0.8}" stroke-width="${real ? 2 : 1.2}"`);
+    let in_ = R(X, T, W, H, real ? "#2c2925" : "#5a554d");
+    if (st !== "passthru") in_ += R(X, B - Math.min(H * 0.07, 14), W, Math.min(H * 0.07, 14), real ? "#5a4c3f" : "#8a8276");
+    if (real) in_ += R(X, T, W, Math.min(18, H * 0.1), "url(#gRevT)") + R(X, T, Math.min(10, W * 0.08), H, "url(#gRevL)");
+    else in_ += R(X, T, Math.min(8, W * 0.06), H, "#fff", 'opacity=".18"');
+    out += `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${in_}</g>` + (real || fr ? "" : P(shape, "none", stk(INK, 1.2)));
+    if (st === "passthru") out += R(X - fr - 4, B, W + 2 * fr + 8, 4, real ? shade(cas, -0.05) : cas, real ? "" : stk(shade(cas, -0.35), 1)) + (real ? R(X - fr - 4, B + 4, W + 2 * fr + 8, 4, "#000", 'opacity=".18"') : "");
+    return out;
+  }
   function doorSVG(p, o) {
+    if (isOpenLook(p.style)) return openingFront(p, o, false);
     if (p.style === "criollo" || p.style === "gate") return specialDoor(p, o, false);
     const { X, T, W, H, B } = bx(p), c = p.color, e = shade(c, -0.38), lt = shade(c, 0.1), fr = clamp(W * 0.05, 3, 8), cas = casingColor(), ce = shade(cas, -0.35);
     const st = stk(e, 1), cst = stk(ce, 1);
@@ -1361,6 +1380,16 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const c = p.color, arc = `fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"`;
     const gh = (o.wt || WT0) + 2.8, g2 = gh / 2;
     if (p.style === "sliding" && isGarage(p.fs)) return R(0, Dp / 2 - g2, L, gh, PAPER) + R(0, Dp / 2 - 2, L, 4, c) + `<path d="M0 ${f(Dp / 2 + 9)}H${f(L)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"/>` + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
+    if (p.style === "open") {
+      /* an opening: the wall stops at two jambs, dashed lines show the head above; a pass-through shows its half-wall and ledge */
+      const fs = isOpenLook(p.fs) ? p.fs : "cased", y0 = Dp / 2 - g2, y1 = Dp / 2 + g2;
+      let s = R(0, y0, L, gh, PAPER);
+      if (fs === "passthru") s += R(0, y0 + 1.4, L, gh - 2.8, "#e4dfd5") + `<path d="M0 ${f(y0 + 1.4)}H${f(L)}M0 ${f(y1 - 1.4)}H${f(L)}" stroke="${INK}" stroke-width="1"/>`;
+      else s += `<path d="M2 ${f(y0 + 1)}H${f(L - 2)}M2 ${f(y1 - 1)}H${f(L - 2)}" stroke="${INK}" stroke-width=".9" stroke-dasharray="5 4" opacity=".55"/>`;
+      if (fs === "archway") s += `<path d="M2 ${f(Dp / 2)}Q${f(L / 2)} ${f(Dp / 2 - Math.min(L * 0.18, 14))} ${f(L - 2)} ${f(Dp / 2)}" fill="none" stroke="${INK}" stroke-width=".9" stroke-dasharray="3 3" opacity=".55"/>`;
+      if (fs === "cased" || fs === "passthru") s += R(-5, y0 - 1.6, 7, 1.6, INK) + R(L - 2, y0 - 1.6, 7, 1.6, INK) + R(-5, y1, 7, 1.6, INK) + R(L - 2, y1, 7, 1.6, INK);
+      return s + R(-2, y0, 4, gh, INK) + R(L - 2, y0, 4, gh, INK);
+    }
     if (p.style === "bypass") return R(0, Dp / 2 - g2, L, gh, PAPER) + R(0, Dp / 2 - 4.5, L * 0.53, 3, c) + R(L * 0.47, Dp / 2 + 1.5, L * 0.53, 3, c) + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
     if (p.style === "pocket") return R(0, Dp / 2 - g2, L, gh, PAPER) + `<path d="M${f(-L * 0.95)} ${f(Dp / 2)}H0" stroke="${c}" stroke-width="1.3" stroke-dasharray="5 4"/>` + R(0, Dp / 2 - 1.6, L * 0.9, 3.2, c) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
     if (p.style === "barn") return R(0, Dp / 2 - g2, L, gh, PAPER) + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK) + R(-L * 0.05, Dp / 2 + g2 + 1, L * 1.1, 3.5, c) + `<path d="M${f(-L)} ${f(Dp / 2 + g2 + 6.5)}H${f(L * 1.05)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
@@ -2039,6 +2068,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     return out;
   }
   function realDoor(p, o) {
+    if (isOpenLook(p.style)) return openingFront(p, o, true);
     if (p.style === "criollo" || p.style === "gate") return specialDoor(p, o, true);
     const { X, T, W, H, B } = bx(p), c = p.color, fr = clamp(W * 0.05, 3, 8), cas = casingColor(), id = "dc" + p.id;
     const knob = (x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(clamp(W * 0.035, 2.5, 5))}" fill="url(#gKnob)"/>`;
@@ -2746,7 +2776,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (k === "line" || k === "dim") return fmtLen(Math.hypot(p.x2 - p.x1, p.y2 - p.y1)) + " long";
     const b = box(p); return fmtLen(b.w) + " × " + fmtLen(b.h);
   }
-  function partName(p) { const T = TYPES[p.t]; if (p.t === "room") return p.text || "Room"; if (p.t === "pdoor" && isGarage(p.fs)) return p.fs === "garage" ? "Garage door" : NAMES[p.fs] + " door"; if (T.bare) return NAMES[p.style]; return (p.style && T.styles ? NAMES[p.style] + " " + T.name.toLowerCase() : T.name).replace(/^(\w)/, c => c.toUpperCase()); }
+  function partName(p) { const T = TYPES[p.t]; if (p.t === "room") return p.text || "Room"; if (p.t === "pdoor" && p.style === "open") return NAMES[isOpenLook(p.fs) ? p.fs : "cased"]; if (p.t === "pdoor" && isGarage(p.fs)) return p.fs === "garage" ? "Garage door" : NAMES[p.fs] + " door"; if (T.bare) return NAMES[p.style]; return (p.style && T.styles ? NAMES[p.style] + " " + T.name.toLowerCase() : T.name).replace(/^(\w)/, c => c.toUpperCase()); }
   function renderDock() {
     const p = selPart(), list = selList(), many = list.length > 1;
     $("ctx").hidden = !p || !!wallPick;
@@ -2815,11 +2845,13 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (p.t === "window") return { t: "pwindow", x: r1(p.x - lx), y: r1(E.y - 7.6), w: p.w, h: 15.2 };
     if (p.t === "door") {
       const st = planStyleFor(p.style), x = r1(p.x - lx);
+      if (st === "open") return { t: "pdoor", style: st, fs: p.style, x, y: r1(E.y - 7.6), w: p.w, h: 15.2 };
       return pdThin(st) ? { t: "pdoor", style: st, x, y: r1(E.y - 7.6), w: p.w, h: 15.2 } : st === "bifold" ? { t: "pdoor", style: st, x, y: E.y, w: p.w, h: r1(p.w / 4) } : st === "sliding" ? { t: "pdoor", style: st, x, y: r1(E.y - 7.6), w: p.w, h: 15.2 } : { t: "pdoor", style: st, x, y: E.y, w: p.w, h: r1(st === "pair" ? p.w / 2 : p.w) };
     }
     const x = r1(p.x + lx), wall = groundWalls().find(w => inWallX(x + p.w / 2, w));
     if (!wall) return null;
     if (p.t === "pwindow") { const y = r1(wall.y + Math.min(91.4, wall.h * 0.3)); return { t: "window", x, y, w: p.w, h: r1(clamp(wall.h - (y - wall.y) - 45, 30, 152.4)) }; }
+    if (p.style === "open") return { t: "door", style: isOpenLook(p.fs) ? p.fs : "cased", x, y: wall.y, w: p.w, h: r1(clamp(wall.h - 20, 60, 203.2)) };
     return { t: "door", style: p.style === "pair" ? "double" : p.style === "sliding" ? "slider" : "panel", x, y: wall.y, w: p.w, h: r1(clamp(wall.h - 20, 60, 203.2)) };
   }
   const overlapX = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
@@ -3083,7 +3115,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   const OLD_DOOR_OH = [["pivot", 243.8], ["arched", 228.6], ["barn", 213.4]];
   function opSpec(p, B) {
     const door = p.t === "pdoor", styles = door ? TYPES.door.styles : TYPES.window.styles;
-    const fs = styles.indexOf(p.fs) >= 0 ? p.fs : door ? ({ pair: "double", sliding: "slider", bifold: "bifold", bypass: "bypass", pocket: "flush", barn: "barn" }[p.style] || "panel") : "double";
+    const opn = door && p.style === "open";
+    const fs = opn ? (isOpenLook(p.fs) ? p.fs : "cased") : styles.indexOf(p.fs) >= 0 && !(door && isOpenLook(p.fs)) ? p.fs : door ? ({ pair: "double", sliding: "slider", bifold: "bifold", bypass: "bypass", pocket: "flush", barn: "barn" }[p.style] || "panel") : "double";
     /* Windows hang from one head height (8 ft, or 35 cm under the ceiling on low floors), so short ones like bathroom
        windows line up across the top with the rest and only their sills sit higher. A sill set by dragging on the front stays. */
     const dh = door ? (SIZES.door[fs] ? SIZES.door[fs][1] : 203.2) : 152.4, head = headOf(B), Pl = palOf(B);
@@ -3091,8 +3124,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     /* Doors stand as tall as the window heads so their tops line up, except garage doors. Heights the library used to give
        some doors (barn, arched, pivot) count as not set. A height set by dragging on the front stays. */
     const dOwn = num(p.oh) != null && !(door && OLD_DOOR_OH.some(v => v[0] === fs && Math.abs(v[1] - p.oh) < 0.2));
-    const oh = dOwn ? p.oh : door ? (isGarage(fs) ? Math.min(dh, B.fh - 30) : head) : Math.min(dh, head - (own ? p.sill : 91.4));
-    const sill = own ? clamp(p.sill, 0, B.fh) : door ? 0 : Math.max(0, head - oh);
+    /* An opening's top lines up with the door heads too; a pass-through starts at counter height (36") unless its sill is set. */
+    const osill = opn ? (own ? clamp(p.sill, 0, head - 30) : fs === "passthru" ? Math.min(91.4, head - 40) : 0) : 0;
+    const oh = dOwn ? p.oh : opn ? head - osill : door ? (isGarage(fs) ? Math.min(dh, B.fh - 30) : head) : Math.min(dh, head - (own ? p.sill : 91.4));
+    const sill = opn ? osill : own ? clamp(p.sill, 0, B.fh) : door ? 0 : Math.max(0, head - oh);
     return { fs, fc: hexOk(p.fc) ? p.fc : door ? Pl.door : Pl.frame, sill, oh: clamp(oh, 20, B.fh * 2), fl: p.fl === 1 || p.fl === 2 ? p.fl : 0 };
   }
   /* Splits the union of some rooms into a few rectangles: strips across or strips deep, whichever gives fewer pieces. */
@@ -3254,11 +3289,11 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     }
   }
   /* Plan door kinds: swing and bifold doors open into the room; sliding, bypass, pocket and barn doors sit in the wall line. */
-  const pdThin = st => st === "sliding" || st === "bypass" || st === "pocket" || st === "barn";
+  const pdThin = st => st === "sliding" || st === "bypass" || st === "pocket" || st === "barn" || st === "open";
   const pdDeep = (st, w) => st === "pair" ? w / 2 : st === "bifold" ? w / 4 : w;
   const PLAN_FOR = { slider: "sliding", double: "pair", french: "pair", bifold: "bifold", bypass: "bypass", mirror: "bypass", barn: "barn" };
   /* A look that is only a leaf (panel, flush, louvered...) keeps the plan kind it already has. */
-  const planStyleFor = (fs, cur) => isGarage(fs) ? "sliding" : PLAN_FOR[fs] || (cur && cur !== "pair" && cur !== "sliding" && ["panel", "glass", "flush", "louvered", "dutch", "pivot", "arched"].indexOf(fs) >= 0 && (cur !== "bypass" || fs === "flush" || fs === "louvered") ? cur : "swing");
+  const planStyleFor = (fs, cur) => isGarage(fs) ? "sliding" : isOpenLook(fs) ? "open" : PLAN_FOR[fs] || (cur && cur !== "pair" && cur !== "sliding" && cur !== "open" && ["panel", "glass", "flush", "louvered", "dutch", "pivot", "arched"].indexOf(fs) >= 0 && (cur !== "bypass" || fs === "flush" || fs === "louvered") ? cur : "swing");
   function newOpening(d, door, fs) {
     const q = { id: d.next++, t: door ? "pdoor" : "pwindow", layer: "openings", color: door ? "#3e4a4f" : TYPES.pwindow.color, x: 0, y: 0, w: 91.4, h: 15.2 };
     if (door) q.style = planStyleFor(fs);
@@ -4911,7 +4946,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     dim: "Drag between two points to measure. Snap locks onto corners and centers.",
     room: "Drag to draw a room, or tap to drop one. Corners snap to the grid and to other rooms. For an L-shape or any outline, turn on Any shape. Tap a room twice to name it.",
     pwall: "Drag to draw a wall. Its ends snap to corners and other walls, and around stairs it stands just outside them.",
-    pdoor: "Tap on a wall to place a door. Rotate and Mirror turn its swing. Tap Door again for double and sliding doors.",
+    pdoor: "Tap on a wall to place a door. Rotate and Mirror turn its swing. Tap Door again for double and sliding doors, and wall openings with no door.",
     pwindow: "Tap on a wall to place a window. Rotate it for side walls.",
     stairs: "Tap to place stairs. The arrow points up, and they fit the wall height. Tap Stairs again for L, U or spiral.",
     furn: "Tap to place furniture. Tap Furniture again for beds, tables and more, or open the Library.",
@@ -5700,6 +5735,35 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
         TAG3 = { op: p.id };
         let u0 = o.u0, u1 = o.u1;
         if (p.t === "window" && p.style === "shutters") { const sw = W * 0.22, sm = solid("#3e4a4f", 0.7); put(u0, u0 + sw, o.y0, o.y1, -3, 0, sm); put(u1 - sw, u1, o.y0, o.y1, -3, 0, sm); }
+        if (isDoor && isOpenLook(p.style)) {
+          /* An opening with no door. Cased and pass-through get jambs and casings on both faces like a door; plain and arched
+             openings are the wall turned in. An arch is filled in above a half-ellipse; a pass-through gets a ledge both ways. */
+          const st = p.style, T = s.t, inside = !s.ext, Hd = o.y1 - o.y0, arch = st === "archway", r = arch ? Math.min(W / 2, Hd * 0.45) : 0, ys = o.y1 - r;
+          if (arch) {
+            /* the wall above the arch: a smooth half-ellipse cut from a block, outer half in the outside finish, inner half plaster */
+            const sh = new THREE.Shape(), hw = W / 2, cu = u0 + hw;
+            sh.moveTo(u0, o.y1 + 0.2); sh.lineTo(u0, ys);
+            for (let i = 1; i < 48; i++) { const t = Math.PI - Math.PI * i / 48; sh.lineTo(cu + hw * Math.cos(t), ys + r * Math.sin(t)); }
+            sh.lineTo(u1, ys); sh.lineTo(u1, o.y1 + 0.2); sh.closePath();
+            const half = (d0, d1, cap, tl) => {
+              const geo = new THREE.ExtrudeGeometry(sh, { depth: d1 - d0, bevelEnabled: false, curveSegments: 1 });
+              const pos = geo.attributes.position, uv = geo.attributes.uv; if (tl) for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / tl[0], pos.getY(i) / tl[1]);
+              const m = new THREE.Mesh(geo, [cap, inMat]); m.castShadow = true; m.receiveShadow = true; m.userData.tag = TAG3;
+              if (s.h) { const zo = -s.c + dz * s.t / 2; m.position.set(0, 0, dz > 0 ? zo - d1 : zo + d0); }
+              else { m.rotation.y = Math.PI / 2; const xo = Xo; m.position.set(wx > 0 ? xo - d1 : xo + d0, 0, 0); }
+              g.add(m);
+            };
+            if (s.ext) { half(0, T / 2, s.mat, tile); half(T / 2, T, inMat, null); } else half(0, T, inMat, null);
+          }
+          if (st === "cased" || st === "passthru") {
+            const cw = inside ? 7 : 9;
+            put(u0, u0 + 2, o.y0, o.y1, 0, T, frameMat); put(u1 - 2, u1, o.y0, o.y1, 0, T, frameMat); put(u0, u1, o.y1 - 2, o.y1, 0, T, frameMat);
+            [[-2.2, 0.4], [T - 0.4, T + 1.6]].forEach(([c0, c1], i) => { if (i === 0 && inside) { c0 = -1.6; c1 = 0.4; }
+              put(u0 - cw, u0, o.y0, o.y1 + cw, c0, c1, frameMat); put(u1, u1 + cw, o.y0, o.y1 + cw, c0, c1, frameMat); put(u0, u1, o.y1, o.y1 + cw, c0, c1, frameMat); put(u0 - cw - 1, u1 + cw + 1, o.y1 + cw, o.y1 + cw + 2, c0 - 0.4, c1, frameMat); });
+          }
+          if (st === "passthru") put(u0 - 10, u1 + 10, o.y0 - 3.5, o.y0, -6, T + 6, doorMat.ledge || (doorMat.ledge = solid("#dcd6cb", 0.35)));
+          return;
+        }
         if (isDoor && p.style !== "criollo" && p.style !== "gate") {
           /* Doors built like real ones: jambs lining the opening, casings on both faces, a threshold outside, and leaves made of stiles and
              rails around raised panels or glass, with a handleset outside and levers inside. Depths are measured in from the outer face. */
@@ -6522,7 +6586,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   const LIB = {
     front: [
       ["Windows", [["window", "double", 36, 60, "Double hung"], ["window", "single", 72, 54, "Picture"], ["window", "casement", 36, 54, "Casement"], ["window", "arched", 36, 66, "Arched"], ["window", "round", 30, 30, "Round"], ["window", "shutters", 60, 54, "Shuttered"], ["window", "double", 24, 36, "Small"], ["window", "single", 96, 24, "Clerestory"], ["window", "frosted", 24, 24, "Bathroom window"], ["window", "awning", 36, 24, "Awning"], ["window", "hslider", 48, 36, "Sliding window"], ["window", "colonial", 36, 60, "Colonial"], ["window", "bay", 96, 60, "Bay window"], ["window", "miami", 36, 48, "Miami window", { color: "#c9ccce" }]]],
-      ["Doors", [["door", "panel", 36, 80, "Panel"], ["door", "glass", 36, 80, "Glass top"], ["door", "double", 60, 80, "Double"], ["door", "french", 72, 80, "French"], ["door", "slider", 72, 80, "Sliding glass"], ["door", "arched", 42, 90, "Arched"], ["door", "flush", 32, 80, "Flush"], ["door", "dutch", 36, 80, "Dutch"], ["door", "pivot", 48, 96, "Pivot"], ["door", "barn", 42, 84, "Barn"]]],
+      ["Doors", [["door", "cased", 36, 80, "Cased opening"], ["door", "archway", 42, 84, "Arched opening"], ["door", "passthru", 48, 42, "Pass-through"], ["door", "panel", 36, 80, "Panel"], ["door", "glass", 36, 80, "Glass top"], ["door", "double", 60, 80, "Double"], ["door", "french", 72, 80, "French"], ["door", "slider", 72, 80, "Sliding glass"], ["door", "arched", 42, 90, "Arched"], ["door", "flush", 32, 80, "Flush"], ["door", "dutch", 36, 80, "Dutch"], ["door", "pivot", 48, 96, "Pivot"], ["door", "barn", 42, 84, "Barn"]]],
       ["Closet doors", [["door", "bifold", 48, 80, "Bifold"], ["door", "louvered", 30, 80, "Louvered"], ["door", "bypass", 60, 80, "Bypass"], ["door", "mirror", 72, 80, "Mirrored bypass"]]],
       ["Garage doors", [["door", "garage", 108, 84, "Single garage"], ["door", "garage", 192, 84, "Double garage"], ["door", "carriage", 108, 84, "Carriage, single"], ["door", "carriage", 192, 84, "Carriage, double"], ["door", "gmodern", 108, 84, "Glass, single"], ["door", "gmodern", 192, 84, "Glass, double"], ["door", "rollup", 120, 96, "Roll-up"], ["door", "rollup", 192, 96, "Wide roll-up"]]],
       ["Roofs and structure", [["roof", "gable", 360, 108, "Gable roof"], ["roof", "hip", 360, 96, "Hip roof"], ["roof", "mansard", 360, 102, "Mansard roof"], ["roof", "gambrel", 360, 120, "Gambrel roof"], ["roof", "flat", 336, 10, "Flat roof"], ["chimney", null, 24, 72, "Brick chimney", { tex: "brick" }], ["chimney", null, 28, 72, "Stone chimney", { tex: "stone", color: "#9c968a" }], ["steps", "steps", 64, 21, "Steps"], ["steps", "stoop", 80, 28, "Stoop"]]],
@@ -6533,6 +6597,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     ],
     plan: [
       ["Doors", [["pdoor", "swing", 30, 30, "Narrow door"], ["pdoor", "swing", 36, 36, "Door"], ["pdoor", "swing", 32, 32, "Flush door", { fs: "flush" }], ["pdoor", "swing", 36, 36, "Glass top door", { fs: "glass" }], ["pdoor", "swing", 36, 36, "Dutch door", { fs: "dutch" }], ["pdoor", "swing", 48, 48, "Pivot door", { fs: "pivot" }], ["pdoor", "swing", 42, 42, "Arched door", { fs: "arched" }], ["pdoor", "pair", 60, 30, "Double door"], ["pdoor", "pair", 72, 36, "French doors", { fs: "french" }], ["pdoor", "sliding", 72, 6, "Sliding door"], ["pdoor", "sliding", 96, 6, "Sliding patio door", { fs: "slider" }], ["pdoor", "pocket", 30, 6, "Pocket door"], ["pdoor", "barn", 36, 6, "Barn door", { fs: "barn" }]]],
+      ["Wall openings", [["pdoor", "open", 36, 6, "Cased opening", { fs: "cased" }], ["pdoor", "open", 60, 6, "Wide cased opening", { fs: "cased" }], ["pdoor", "open", 36, 6, "Plain opening", { fs: "opening" }], ["pdoor", "open", 96, 6, "Wide plain opening", { fs: "opening" }], ["pdoor", "open", 42, 6, "Arched opening", { fs: "archway" }], ["pdoor", "open", 72, 6, "Wide arch", { fs: "archway" }], ["pdoor", "open", 48, 6, "Pass-through", { fs: "passthru" }], ["pdoor", "open", 72, 6, "Wide pass-through", { fs: "passthru" }]]],
       ["Closet doors", [["pdoor", "bifold", 36, 9, "Bifold", { fs: "bifold" }], ["pdoor", "bifold", 48, 12, "Wide bifold", { fs: "bifold" }], ["pdoor", "bifold", 72, 18, "Double bifold", { fs: "bifold" }], ["pdoor", "bifold", 48, 12, "Louvered bifold", { fs: "louvered" }], ["pdoor", "bypass", 60, 6, "Bypass", { fs: "bypass" }], ["pdoor", "bypass", 72, 6, "Wide bypass", { fs: "bypass" }], ["pdoor", "bypass", 72, 6, "Mirrored bypass", { fs: "mirror" }], ["pdoor", "pair", 48, 24, "Double closet doors", { fs: "double" }], ["pdoor", "swing", 30, 30, "Louvered door", { fs: "louvered" }], ["pdoor", "pocket", 30, 6, "Pocket closet door", { fs: "flush" }]]],
       ["Windows", [["pwindow", null, 36, 6, "Small window"], ["pwindow", null, 48, 6, "Window"], ["pwindow", null, 72, 6, "Wide window"], ["pwindow", null, 36, 6, "Casement", { fs: "casement" }], ["pwindow", null, 36, 6, "Awning", { fs: "awning", oh: 61 }], ["pwindow", null, 48, 6, "Sliding window", { fs: "hslider" }], ["pwindow", null, 72, 6, "Picture window", { fs: "single" }], ["pwindow", null, 36, 6, "Colonial", { fs: "colonial" }], ["pwindow", null, 96, 6, "Bay window", { fs: "bay" }], ["pwindow", null, 36, 6, "Arched window", { fs: "arched", oh: 167.6 }], ["pwindow", null, 36, 6, "Miami window", { fs: "miami", fc: "#c9ccce", oh: 121.9 }], ["pwindow", null, 48, 6, "Jalousie (persianas)", { fs: "jalousie", fc: "#c9ccce", oh: 121.9 }], ["pwindow", null, 44, 6, "Louvered window", { fs: "louver" }], ["pwindow", null, 24, 6, "Bathroom window", { fs: "frosted", oh: 61 }], ["pwindow", null, 36, 6, "High frosted window", { fs: "frosted", oh: 45.7 }]]],
       ["Garage doors", [["pdoor", "sliding", 108, 6, "Single garage", { fs: "garage", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Double garage", { fs: "garage", oh: 213.4 }], ["pdoor", "sliding", 108, 6, "Carriage, single", { fs: "carriage", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Carriage, double", { fs: "carriage", oh: 213.4 }], ["pdoor", "sliding", 108, 6, "Glass, single", { fs: "gmodern", oh: 213.4 }], ["pdoor", "sliding", 192, 6, "Glass, double", { fs: "gmodern", oh: 213.4 }], ["pdoor", "sliding", 120, 6, "Roll-up", { fs: "rollup", oh: 243.8 }], ["pdoor", "sliding", 192, 6, "Wide roll-up", { fs: "rollup", oh: 243.8 }]]],
@@ -6718,9 +6783,15 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     }
     if (isOpening(p) && D.v2) {
       const S0 = opSpec(p, bldOf(D)), lv = model(D).levels;
-      h += `<h3>Seen from outside</h3>` + chips("fs", p.t === "pdoor" ? TYPES.door.styles : TYPES.window.styles, S0.fs);
+      h += p.t === "pdoor" && p.style === "open" ? `<h3>Kind of opening</h3>` + chips("fs", OPEN_LOOKS, S0.fs) + `<p class="note">To put a door here instead, pick a plan symbol below.</p>` : `<h3>Seen from outside</h3>` + chips("fs", p.t === "pdoor" ? TYPES.door.styles : TYPES.window.styles, S0.fs);
       h += `<h3>Outside color${hexOk(p.fc) ? "" : " · house colors"}</h3><div class="swatches" data-k="fc">${PALETTE.map(c => `<button class="sw" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === S0.fc}"></button>`).join("")}<label class="sw custom" aria-label="Any color"><input type="color" data-k="fc" value="${S0.fc}"></label></div>`;
       if (hexOk(p.fc)) h += `<div class="acts" style="grid-template-columns:1fr;margin-top:8px"><button data-a="housecol">Use the house colors</button></div>`;
+      if (p.t === "pdoor" && p.style === "open") {
+        const B0 = bldOf(D);
+        h += `<h3>Opening size</h3><div class="fields">${fld("Width", "w", fmtIn(opVert(p) ? p.h : p.w))}${fld("Height", "oh", fmtIn(S0.oh))}${S0.fs === "passthru" || S0.sill > 0 ? fld(S0.fs === "passthru" ? "Ledge height" : "Bottom above floor", "sill", fmtIn(S0.sill)) : ""}</div>`;
+        h += `<p class="note">${num(p.oh) != null || num(p.sill) != null ? "Sized by you." : `The top lines up with the doors and windows (${esc(fmtLen(headOf(B0)))}).`}</p>`;
+        if (num(p.oh) != null || num(p.sill) != null) h += `<div class="acts" style="grid-template-columns:1fr"><button data-a="ophead">Line the top up with the doors</button></div>`;
+      }
       if (lv > 1) h += `<h3>Floor</h3><div class="chips" data-k="fl">${Array.from({ length: lv }, (_, i) => `<button data-v="${i}" aria-pressed="${S0.fl === i}">${i + 1}</button>`).join("")}</div>`;
     }
     if (T.styles) h += `<h3>${isOpening(p) ? "Plan symbol" : "Style"}</h3>` + chips("style", T.styles, p.style);
@@ -6759,6 +6830,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
         if (grp === "style" && p.t !== "roof") { const z = SIZES[p.t] && SIZES[p.t][p.style]; if (z && p.t === "plant") { p.w = z[0]; p.h = z[1]; } }
         if (grp === "fs" && p.t === "pdoor") { const ns = planStyleFor(v, p.style); if (ns !== p.style) { p.style = ns; if (o0 && o0.seg) placeOpeningOn(p, o0.seg, o0.seg.h ? p.x : p.y, o0.seg.h ? p.w : p.h); } delete p.oh; }
         if (grp === "fs" && p.t === "pwindow") delete p.oh;
+        if (grp === "fs" && p.t === "pdoor" && !isOpenLook(v)) delete p.sill;
+        if (grp === "style" && p.t === "pdoor") { if (v === "open" && !isOpenLook(p.fs)) { p.fs = "cased"; delete p.oh; delete p.sill; } else if (v !== "open" && isOpenLook(p.fs)) { delete p.fs; delete p.oh; delete p.sill; } if (o0 && o0.seg) placeOpeningOn(p, o0.seg, o0.seg.h ? p.x : p.y, o0.seg.h ? p.w : p.h); }
       });
       if (!p.src) remember(p); SFX.tap(); buildProps(selPart() || p); if (view3d) rebuild3D(); return;
     }
@@ -6768,6 +6841,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (b.dataset.sw === "op") { withUndo(() => { p.op = !isOpenRoom(p); }); SFX.tap(); buildProps(p); return; }
     const a = b.dataset.a;
     if (a === "house") { openHouse(); return; }
+    if (a === "ophead") { withUndo(() => { delete p.oh; delete p.sill; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); return; }
     if (a === "housecol") { withUndo(() => { delete p.fc; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); return; }
     if (a === "center") { centerOnWall(); buildProps(p); }
     else if (a === "rot") { rotate(90); buildProps(p); }
@@ -6802,6 +6876,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     withUndo(() => {
       const val = clamp(r1(v), -50000, 50000);
       if (p.t === "stairs" && (key === "sw" || key === "sd" || key === "tr")) setStairOpt(p, key, Math.abs(val));
+      else if (isOpening(p) && (key === "oh" || key === "sill")) { const fh = bldOf(D).fh, S1 = opSpec(p, bldOf(D)); if (key === "oh") { p.oh = clamp(Math.abs(val), 30, fh - S1.sill - 8); if (num(p.sill) == null && S1.sill) p.sill = S1.sill; } else { p.sill = clamp(Math.abs(val), 0, fh - 38); if (num(p.oh) == null) p.oh = clamp(S1.sill + S1.oh - p.sill, 30, fh - p.sill - 8); } }
+      else if (isOpening(p) && key === "w" && opVert(p)) p.h = Math.max(20, Math.abs(val));
       else if (key === "w" || key === "h") { p[key] = Math.max(1, Math.abs(val)); if (p.t === "label") p.w = labelW(p.text, p.h); }
       else if (key === "len") { const L = Math.hypot(p.x2 - p.x1, p.y2 - p.y1) || 1, nl = Math.max(1, Math.abs(val)); p.x2 = r1(p.x1 + (p.x2 - p.x1) / L * nl); p.y2 = r1(p.y1 + (p.y2 - p.y1) / L * nl); if (L === 1 && p.x2 === p.x1) p.x2 = r1(p.x1 + nl); }
       else if (key === "lw") p.lw = clamp(Math.abs(val), 0.2, 200);
