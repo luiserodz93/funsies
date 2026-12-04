@@ -142,6 +142,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 .wtrow span{font-size:12px; color:var(--ink2); margin-right:2px}
 .wtrow button{padding:7px 10px}
 .wtrow button.on{background:var(--ink); color:var(--panel-solid); border-color:var(--ink)}
+.lenrow input{width:112px; border:1px solid var(--panel-line); background:transparent; border-radius:6px; padding:6px 7px; font:400 16px var(--font-mono); font-variant-numeric:tabular-nums}
+.lenrow input:focus{border-color:var(--ink); outline:none}
+.lenrow .lenhint{margin:0 0 0 2px}
+@media (max-width:389px){ .lenrow .lenhint{display:none} }
 @media (max-height:520px){ .bar3{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 8px; bottom:50px} .bar3 b{margin:0 4px 0 2px} .b3row{gap:5px} .b3row button{padding:7px 9px} }
 .corner{position:absolute; right:8px; top:8px; z-index:2; display:grid; gap:0; border-radius:8px; border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); overflow:hidden}
 .mini{width:36px; height:36px; border-radius:0; border:0; border-bottom:1px solid var(--panel-line); background:transparent; display:grid; place-items:center; cursor:pointer; padding:0}
@@ -423,6 +427,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     <li><b>The plan is the house.</b> Rooms in the floor plan set where the walls stand, and their windows and doors are the house's openings. The front view and 3D are built from the plan, so a change in any view shows in the others. Make a room open (a porch, marquesina, terrace or balcony) by tapping it twice in Plan. Tap the house's walls or roof on the front to change their finish, the number of floors or the roof style.</li>
     <li><b>Floors and stairs.</b> In Plan, Floor 1 2 + at the top picks the floor you're drawing. Tap + to start a floor above: the floor below shows faintly so rooms line up, and you can draw its rooms or start with a room over each room below. Put stairs on the lower floor with the Stairs tool: straight, L or U with a landing, or spiral. They climb the wall height, so their steps and length refit when you change it; tap them to pick the tread depth, the tallest step, where the landing goes, which way they turn, and their handrails (left, right or both sides, in wood, black metal, white or glass). They show on the floor above as the way down, and in 3D they climb through an opening with a rail around it.</li>
     <li><b>Merge rooms and take out walls.</b> Turn on Multi, tap two or more rooms that touch, then tap Merge. If there's more than one wall between them, tap the walls to keep or take out, then Merge: they become one room, like a hallway or a great room. To take out a single wall and keep both rooms' names, tap the wall between them in Plan, then Take out this wall. Split, or Put the wall back, undoes it.</li>
+    <li><b>Shorten a wall.</b> In Plan, tap a wall and drag the round handle at either end along it, or type its length; Left and Right (Bottom and Top on walls running up the page) pick which end a typed length moves. The cut-off stretch is left open, doors and windows on the wall slide along to stay on it, and Full length brings the wall back. Walls of different thicknesses meet in clean square corners.</li>
     <li><b>Rooms of any shape.</b> With Room, turn on Any shape and tap each corner of the room: an L, a T or any outline with square corners. Tap the first corner to close it. Each side shows its length as you go.</li>
     <li><b>Look around in 3D.</b> Drag with one finger to turn. Drag with two fingers to move anywhere on the lot, and pinch to zoom toward the spot between your fingers. Double-tap a room, wall or corner to fly there. Eye level stands you inside the house at a person's height (tap it again for the next floor); then two fingers walk and double-tap walks to a spot. Reset view brings back the whole house.</li>
     <li><b>See one floor at a time.</b> In a house with more than one floor, pick a floor at the top right of the 3D view (or press 1, 2 or 3 on a keyboard). Everything above it comes off so you can look into its rooms. All puts the whole house back.</li>
@@ -616,7 +621,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (typeof q.src === "string" && /^[a-z]:\d{1,9}$/.test(q.src)) p.src = q.src;
     if ((mode === "plan" || T.mode === "plan") && (q.fl === 1 || q.fl === 2)) p.fl = q.fl;
     if (q.t === "room") { if (q.st === 2 || q.st === 3) p.st = q.st; if (typeof q.op === "boolean") p.op = q.op; if (q.one === true && p.g) p.one = true; if (Array.isArray(q.nw)) { const nw = q.nw.filter(v => Number.isInteger(v) && v > 0).slice(0, 40); if (nw.length) p.nw = nw; }
-      if (q.wt && typeof q.wt === "object" && !Array.isArray(q.wt)) { const wt = {}; Object.keys(q.wt).slice(0, 60).forEach(k => { const v = num(q.wt[k]); if (v != null && (SIDES.indexOf(k) >= 0 || /^[1-9]\d{0,6}$/.test(k))) wt[k] = clamp(r1(v), 5, 61); }); if (Object.keys(wt).length) p.wt = wt; } }
+      if (q.wt && typeof q.wt === "object" && !Array.isArray(q.wt)) { const wt = {}; Object.keys(q.wt).slice(0, 60).forEach(k => { const v = num(q.wt[k]); if (v != null && (SIDES.indexOf(k) >= 0 || /^[1-9]\d{0,6}$/.test(k))) wt[k] = clamp(r1(v), 5, 61); }); if (Object.keys(wt).length) p.wt = wt; }
+      if (q.wg && typeof q.wg === "object" && !Array.isArray(q.wg)) { const wg = {}; SIDES.forEach(k => { const L = Array.isArray(q.wg[k]) ? q.wg[k].slice(0, 12).map(v => Array.isArray(v) ? [num(v[0]), num(v[1])] : []).filter(v => v[0] != null && v[1] != null && v[1] - v[0] > 0.4 && Math.abs(v[0]) < 1e5 && Math.abs(v[1]) < 1e5).map(v => [r1(v[0]), r1(v[1])]) : []; if (L.length) wg[k] = L; }); if (Object.keys(wg).length) p.wg = wg; } }
     if (q.t === "stairs") {
       if (num(q.tr) != null) p.tr = clamp(num(q.tr), 20.3, 35.6); if (num(q.sw) != null) p.sw = clamp(num(q.sw), 61, 182.9); if (num(q.sd) != null) p.sd = clamp(num(q.sd), 121.9, 243.8);
       if (STAIR_MR.indexOf(q.mr) >= 0) p.mr = q.mr; if (Number.isInteger(q.nb) && q.nb >= 2 && q.nb <= 38) p.nb = q.nb;
@@ -1359,23 +1365,39 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const same = (o.all || []).filter(q => q.t === "room" && q !== p && !!q._ghost === !!p._ghost && lvOf(q) === lvOf(p)), open = same.filter(q => noWall(p, q));
     /* an open room (carport, porch, terraza, balcony) has no walls of its own: the slab's edge is a fine line, drawn under the house walls it meets */
     if (isOpenRoom(p)) return R(X, T, W, H, o.pat(p.tex, p.color)) + R(X, T, W, H, "none", stk(INK, 2.5));
-    if (!open.length && !p.wt && !same.some(q => q.wt && q.wt[p.id])) return R(X, T, W, H, o.pat(p.tex, p.color)) + R(X, T, W, H, "none", stk(INK, WT0));
-    /* walls only where they weren't taken out, each at its own thickness; between two named rooms a fine dashed line still marks where one ends */
-    const d = {}; let dd = "";
+    /* the walls themselves are drawn for the whole floor at once (planWallsSVG), so corners join cleanly; between two named
+       rooms with the wall taken out a fine dashed line still marks where one ends */
+    /* where a wall was cut back between two rooms, the same fine dashed line shows where one room ends */
+    const G = {}; SIDES.forEach(k => { G[k] = gapsOf(p, k, same); });
+    if (!open.length && SIDES.every(k => !G[k].length)) return R(X, T, W, H, o.pat(p.tex, p.color));
+    let dd = "";
     const edge = (h, c, a, b, sign) => {
-      const cuts = [a, b].concat(same.flatMap(q => h ? [q.x, q.x + q.w] : [q.y, q.y + q.h]).filter(v => v > a + 0.5 && v < b - 0.5)).sort((u, v) => u - v);
+      const g = G[sideKey(h, sign)], cuts = [a, b].concat(same.flatMap(q => h ? [q.x, q.x + q.w] : [q.y, q.y + q.h]), g.flat()).filter((v, i) => i < 2 || (v > a + 0.5 && v < b - 0.5)).sort((u, v) => u - v);
       for (let i = 0; i < cuts.length - 1; i++) {
-        const u = cuts[i], v = cuts[i + 1]; if (v - u < 0.5) continue;
-        const x = h ? (u + v) / 2 : c + sign * 4, y = h ? c + sign * 4 : (u + v) / 2, seg = h ? `M${f(u)} ${f(-c)}H${f(v)}` : `M${f(c)} ${f(-u)}V${f(-v)}`;
-        const by = open.filter(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h);
-        if (by.length) { if (!by.every(q => oneRoom(p, q))) dd += seg; continue; }
-        const t = r1(wallTOf(p, h, sign, (u + v) / 2, same));
-        d[t] = (d[t] || "") + seg;
+        const u = cuts[i], v = cuts[i + 1], m = (u + v) / 2; if (v - u < 0.5) continue;
+        const x = h ? m : c + sign * 4, y = h ? c + sign * 4 : m;
+        const cut = g.some(q => m > q[0] && m < q[1]), by = (cut ? same : open).filter(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h && (cut ? !isOpenRoom(q) : true));
+        if (by.length && !by.every(q => oneRoom(p, q))) dd += h ? `M${f(u)} ${f(-c)}H${f(v)}` : `M${f(c)} ${f(-u)}V${f(-v)}`;
       }
     };
     edge(true, p.y, p.x, p.x + p.w, -1); edge(true, p.y + p.h, p.x, p.x + p.w, 1); edge(false, p.x, p.y, p.y + p.h, -1); edge(false, p.x + p.w, p.y, p.y + p.h, 1);
-    return R(X, T, W, H, o.pat(p.tex, p.color)) + Object.keys(d).sort((a, b) => a - b).map(t => `<path d="${d[t]}" fill="none" stroke="${INK}" stroke-width="${t}" stroke-linecap="square"/>`).join("") + (dd ? `<path d="${dd}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-dasharray="8 6" opacity=".55"/>` : "");
+    return R(X, T, W, H, o.pat(p.tex, p.color)) + (dd ? `<path d="${dd}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-dasharray="8 6" opacity=".55"/>` : "");
   }
+  /* A floor's walls in the plan, from the same pieces the 3D house is built of: solid, each at its own thickness, with
+     their ends carried into the corners they turn (joinSegs). ghost: the floor below, shown faintly. */
+  const straightWall = p => p.t === "pwall" && (Math.abs(p.x1 - p.x2) < 0.5 || Math.abs(p.y1 - p.y2) < 0.5);
+  function planWallsSVG(parts, layers, ghost) {
+    const vis = p => !!p._ghost === ghost && !(layers && layers[p.layer] && layers[p.layer].hide);
+    const rooms = parts.filter(p => p.t === "room" && vis(p)), on = rooms.filter(r => !isOpenRoom(r)), pw = parts.filter(p => straightWall(p) && vis(p));
+    if (!on.length && !pw.length) return "";
+    let d = "";
+    levelSegs(on, pw, rooms).forEach(s => {
+      const a = s.a - s.ea, b = s.b + s.eb, t2 = s.t / 2;
+      d += s.h ? `M${f(a)} ${f(-(s.c + t2))}H${f(b)}V${f(-(s.c - t2))}H${f(a)}Z` : `M${f(s.c - t2)} ${f(-b)}H${f(s.c + t2)}V${f(-a)}H${f(s.c - t2)}Z`;
+    });
+    return d ? `<path d="${d}" fill="${INK}"${ghost ? ' opacity=".22"' : ""}/>` : "";
+  }
+  function pwallSVG(p, o) { return o.sky === "plan" && straightWall(p) ? "" : lineSVG(p); }
   function pdoorSVG(p, o, L, Dp) {
     const c = p.color, arc = `fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"`;
     const gh = (o.wt || WT0) + 2.8, g2 = gh / 2;
@@ -2215,7 +2237,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     }
   }
   const REAL = { wall: realWall, roof: realRoof, window: realWindow, door: realDoor, steps: realSteps, chimney: realChimney, trim: realTrim, plant: realPlant, equip: (p, o) => equipSVG(p, o, true) };
-  const DRAW = { room: roomSVG, pdoor: pdoorSVG, pwindow: pwindowSVG, stairs: stairsSVG, furn: furnSVG, fixture: fixtureSVG, cabinet: cabinetSVG, closet: closetSVG, pplant: pplantSVG, pave: paveSVG, column: columnSVG, pwall: lineSVG, wall: wallSVG, roof: roofSVG, window: windowSVG, door: doorSVG, trim: trimSVG, steps: stepsSVG, chimney: chimneySVG, plant: plantSVG, equip: (p, o) => equipSVG(p, o, false), label: labelSVG, line: lineSVG, pen: penSVG, dim: dimSVG };
+  const DRAW = { room: roomSVG, pdoor: pdoorSVG, pwindow: pwindowSVG, stairs: stairsSVG, furn: furnSVG, fixture: fixtureSVG, cabinet: cabinetSVG, closet: closetSVG, pplant: pplantSVG, pave: paveSVG, column: columnSVG, pwall: pwallSVG, wall: wallSVG, roof: roofSVG, window: windowSVG, door: doorSVG, trim: trimSVG, steps: stepsSVG, chimney: chimneySVG, plant: plantSVG, equip: (p, o) => equipSVG(p, o, false), label: labelSVG, line: lineSVG, pen: penSVG, dim: dimSVG };
   const SKY = {
     day: { rtop: "#9fbad0", rbot: "#e6ecee", lawn: "#87956f", top: "#e9edef", bot: "#f6f5f1", soil: "#efece6", line: "#2a2a28", hatch: "rgba(42,42,40,.28)", halo: "rgba(246,245,241,.9)", glass: "url(#gDay)" },
     dusk: { rtop: "#4a5470", rbot: "#e0b796", lawn: "#626a52", top: "#5f6577", bot: "#d9c3b0", soil: "#c9bcb0", line: "#2b2a2e", hatch: "rgba(43,42,46,.3)", halo: "rgba(240,230,220,.85)", glass: "url(#gDusk)" },
@@ -2256,7 +2278,11 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     /* rugs lie on the floor, under the furniture standing on them, wall cabinets show over the base cabinets below them, and ceiling fans hang over everything, whatever order they were placed in */
     if (mode === "plan") parts = parts.filter(p => p.t === "pave").concat(parts.filter(p => p.t === "room" && isOpenRoom(p)), parts.filter(p => p.t === "room" && !isOpenRoom(p)), parts.filter(isRug), parts.filter(p => p.t !== "pave" && p.t !== "room" && !isRug(p) && !isFan(p) && !isHung(p)), parts.filter(isHung), parts.filter(isFan));
     o.all = parts;
+    let gw = mode === "plan" ? planWallsSVG(parts, layers, true) : "", cw = mode === "plan" ? planWallsSVG(parts, layers, false) : "";
     parts.forEach(p => {
+      /* the floor below's walls go under this floor's rooms, this floor's walls over them and under everything else */
+      if (gw && !(p.t === "room" && (p._ghost || isOpenRoom(p))) && p.t !== "pave") { body += gw; gw = ""; }
+      if (cw && p.t !== "room" && p.t !== "pave") { body += cw; cw = ""; }
       if (layers && layers[p.layer] && layers[p.layer].hide) return;
       if (p.t === "label" && S().labels === false) return;
       const T = TYPES[p.t], draw = real && REAL[p.t] ? REAL[p.t] : DRAW[p.t]; let s;
@@ -2275,6 +2301,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       /* In the realistic view plants stand in front of the eave shadows. */
       if (real && p.t === "plant") after += s; else body += s;
     });
+    body += gw + cw;
     const shadows = real && o.shad && o.clip ? `<clipPath id="wallsClip">${o.clip}</clipPath><g clip-path="url(#wallsClip)">${o.shad}</g>` : "";
     const fig = mode !== "plan" && !noGround && S().figure ? figureSVG(parts.filter(p => !(layers && layers[p.layer] && layers[p.layer].hide)), o) : "";
     const lotS = site && site.lot ? (mode === "plan" ? lotPlanSVG(site) : noGround ? "" : lotFrontSVG(site, b, sky, real)) : "";
@@ -2717,7 +2744,14 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const segS = (q, st) => { const a = q.h ? toS(q.u0, q.c) : toS(q.c, q.u0), b = q.h ? toS(q.u1, q.c) : toS(q.c, q.u1); return `<path d="M${f(a.x)} ${f(a.y)}L${f(b.x)} ${f(b.y)}" ${st} stroke-linecap="round"/>`; };
     if (wallPick && D.mode === "plan") wallPick.pairs.forEach(q => { s += q.out ? segS(q, 'stroke="#c2453a" stroke-width="11"') + segS(q, 'stroke="#fff" stroke-width="2.5" stroke-dasharray="6 5"') : segS(q, 'stroke="#c2453a" stroke-width="11" fill="none" opacity=".18"'); });
     const ws = wallSelResolve();
-    if (ws) s += segS(ws, 'stroke="var(--accent)" stroke-width="10" opacity=".8"');
+    if (ws) {
+      /* a tapped wall: what stands is marked strongly, a cut-back stretch faintly, with a round handle at each end to drag */
+      const st = wallStanding(ws), open = ws.b && noWall(ws.a, ws.b);
+      if (st.cut) s += segS(ws, 'stroke="var(--accent)" stroke-width="10" opacity=".22" stroke-dasharray="2 9"');
+      s += segS(Object.assign({}, ws, { u0: st.s0, u1: st.s1 }), 'stroke="var(--accent)" stroke-width="10" opacity=".8"');
+      if (!open && !act) { const ac = ws.h ? toS((st.s0 + st.s1) / 2, ws.c) : toS(ws.c, (st.s0 + st.s1) / 2); s += `<text x="${f(ac.x + (ws.h ? 0 : 14))}" y="${f(ac.y + (ws.h ? -12 : 4))}" text-anchor="${ws.h ? "middle" : "start"}" class="szt">${esc(fmtLen(st.s1 - st.s0))}</text>`; }
+      if (!open) wallEndHandles(ws).forEach(h => { s += `<circle cx="${f(h[1])}" cy="${f(h[2])}" r="8" fill="var(--panel-solid)" stroke="var(--accent)" stroke-width="2.5"/>`; });
+    }
     handles = [];
     if (act && act.k === "box" && act.bx) {
       const a = toS(Math.min(act.bx.a.x, act.bx.b.x), Math.max(act.bx.a.y, act.bx.b.y)), z = toS(Math.max(act.bx.a.x, act.bx.b.x), Math.min(act.bx.a.y, act.bx.b.y));
@@ -3186,36 +3220,85 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     }
     return out;
   }
+  /* Shortened walls. A room keeps the stretches of each side where its wall was cut back (wg: side -> [[from, to], ...],
+     measured along that side from the room's own corner, so they move with the room). A wall two rooms share is cut
+     back wherever either room says so. */
+  const sideLine = (r, s) => s === "y0" ? r.y : s === "y1" ? r.y + r.h : s === "x0" ? r.x : r.x + r.w;
+  const oppSide = s => ({ x0: "x1", x1: "x0", y0: "y1", y1: "y0" })[s];
+  const gapBase = (r, s) => s[0] === "y" ? r.x : r.y;
+  /* the stretches cut out of the wall on room r's side s, in plan coordinates, from r and any room lined up against that side */
+  function gapsOf(r, s, rooms) {
+    const out = [], add = (q, k) => { const L = q.wg && q.wg[k]; if (L) L.forEach(v => out.push([gapBase(q, k) + v[0], gapBase(q, k) + v[1]])); };
+    add(r, s);
+    const o = oppSide(s), c = sideLine(r, s);
+    rooms.forEach(q => { if (q !== r && q.t === "room" && q.wg && q.wg[o] && lvOf(q) === lvOf(r) && !!q._ghost === !!r._ghost && Math.abs(sideLine(q, o) - c) < 0.6) add(q, o); });
+    return out;
+  }
+  /* The walls standing on one floor: from its enclosed rooms (on) and the straight walls drawn on it (pw); rooms is every
+     room on that floor, open ones too. An edge is an outside wall where nothing enclosed lies just beyond it; it is
+     checked piece by piece between other rooms' corners and the ends of shortened stretches. */
+  function levelSegs(on, pw, rooms) {
+    const groups = new Map(), inside = (q, x, y) => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h;
+    const edge = (h, c, a, b, sign, me, lw) => {
+      const G = me ? gapsOf(me, sideKey(h, sign), rooms) : [];
+      const cuts = [a, b].concat(on.flatMap(r => h ? [r.x, r.x + r.w] : [r.y, r.y + r.h]), G.flat()).filter((v, i) => i < 2 || (v > a + 0.5 && v < b - 0.5)).sort((p, q) => p - q);
+      for (let i = 0; i < cuts.length - 1; i++) {
+        const u = cuts[i], v = cuts[i + 1], m = (u + v) / 2; if (v - u < 0.5) continue;
+        if (G.some(g => m > g[0] && m < g[1])) continue; // cut back
+        const mx = h ? m : c + sign * 12, my = h ? c + sign * 12 : m, ext = !on.some(r => inside(r, mx, my));
+        if (me) { const bey = rooms.filter(r => r !== me && inside(r, mx, my)); if (bey.length && bey.every(r => noWall(me, r))) continue; } // a wall taken out
+        const t = me ? wallTOf(me, h, sign, m, rooms) : (lw || WT0);
+        const key = (h ? "h" : "v") + r1(c) + (ext ? "e" + sign : "i") + "t" + r1(t);
+        if (!groups.has(key)) groups.set(key, { h, c, ext, sign: ext ? sign : -1, t, iv: [] });
+        groups.get(key).iv.push([u, v]);
+      }
+    };
+    on.forEach(r => { edge(true, r.y, r.x, r.x + r.w, -1, r); edge(true, r.y + r.h, r.x, r.x + r.w, 1, r); edge(false, r.x, r.y, r.y + r.h, -1, r); edge(false, r.x + r.w, r.y, r.y + r.h, 1, r); });
+    pw.forEach(p => {
+      if (Math.abs(p.y1 - p.y2) < 0.5) edge(true, p.y1, Math.min(p.x1, p.x2), Math.max(p.x1, p.x2), -1, null, p.lw);
+      else if (Math.abs(p.x1 - p.x2) < 0.5) edge(false, p.x1, Math.min(p.y1, p.y2), Math.max(p.y1, p.y2), -1, null, p.lw);
+    });
+    const segs = [];
+    groups.forEach(gr => {
+      gr.iv.sort((a, b) => a[0] - b[0]); const merged = [];
+      gr.iv.forEach(v => { const l = merged[merged.length - 1]; if (l && v[0] <= l[1] + 0.5) l[1] = Math.max(l[1], v[1]); else merged.push(v.slice()); });
+      merged.forEach(v => segs.push({ h: gr.h, c: gr.c, a: v[0], b: v[1], ext: gr.ext, sign: gr.sign, t: gr.t }));
+    });
+    /* a slanted wall drawn to the end of a straight one: the straight one runs on into the joint, as drawn walls always did */
+    joinSegs(segs, pw.filter(p => !(Math.abs(p.y1 - p.y2) < 0.5 || Math.abs(p.x1 - p.x2) < 0.5)).flatMap(p => [[p.x1, p.y1], [p.x2, p.y2]]));
+    return segs;
+  }
+  /* Where walls meet, each end reaches just far enough to close the joint with nothing doubled up (ea, eb: how far past a
+     and b it goes; less than 0 stops short). At a corner the wall running across covers the corner out to the other
+     wall's outer face and the other wall stops against it, so a 9 in wall meets a 6 in one in a clean square corner. A wall
+     ending against one that runs on stops at its face; where two lines cross, the one running across goes through; a
+     free end, like a wall cut short, stops where it ends. */
+  function joinSegs(segs, pins) {
+    const E = 0.6;
+    segs.forEach(s => {
+      const at = (u, dir) => {
+        const perp = segs.filter(q => q.h !== s.h && Math.abs(q.c - u) < E && s.c > q.a - E && s.c < q.b + E);
+        if (!perp.length) return (pins || []).some(v => Math.abs((s.h ? v[0] : v[1]) - u) < 1 && Math.abs((s.h ? v[1] : v[0]) - s.c) < 1) ? s.t / 2 : 0;
+        const thru = perp.filter(q => q.a < s.c - E && q.b > s.c + E), both = perp.some(q => q.a < s.c - E) && perp.some(q => q.b > s.c + E);
+        const cont = segs.some(q => q !== s && q.h === s.h && Math.abs(q.c - s.c) < E && Math.abs((dir < 0 ? q.b : q.a) - u) < E);
+        const face = -Math.min.apply(null, (thru.length ? thru : perp).map(q => q.t)) / 2;
+        if (thru.length) return face;
+        if (both) return cont && s.h ? 0 : face;
+        if (cont) return 0;
+        const tq = Math.max.apply(null, perp.map(q => q.t)) / 2;
+        return s.h ? tq : -tq;
+      };
+      s.ea = at(s.a, -1); s.eb = at(s.b, 1);
+      if (s.b - s.a + s.ea + s.eb < 1) { s.ea = 0; s.eb = 0; }
+    });
+  }
   function model(d) {
     const B = bldOf(d), hid = p => d.layers && d.layers[p.layer] && d.layers[p.layer].hide;
     const rooms = d.plan.filter(p => p.t === "room" && !hid(p)), encl = rooms.filter(r => !isOpenRoom(r)), open = rooms.filter(isOpenRoom);
     const levels = encl.reduce((m, r) => Math.max(m, lvOf(r) + stOf(r)), 0), segs = [];
     for (let k = 0; k < levels; k++) {
-      const on = encl.filter(r => onLv(r, k)), groups = new Map();
-      const inRoom = (x, y) => on.some(r => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h);
-      /* An edge is outside where nothing enclosed lies just beyond it; it is checked piece by piece between other rooms' corners. */
-      const edge = (h, c, a, b, sign, me, lw) => {
-        const cuts = [a, b].concat(on.flatMap(r => h ? [r.x, r.x + r.w] : [r.y, r.y + r.h]).filter(v => v > a + 0.5 && v < b - 0.5)).sort((p, q) => p - q);
-        for (let i = 0; i < cuts.length - 1; i++) {
-          const u = cuts[i], v = cuts[i + 1]; if (v - u < 0.5) continue;
-          const mx = h ? (u + v) / 2 : c + sign * 12, my = h ? c + sign * 12 : (u + v) / 2, ext = !inRoom(mx, my);
-          if (!ext && me && (me.nw || on.some(r => r.nw && r.nw.indexOf(me.id) >= 0))) { const bey = on.filter(r => r !== me && mx > r.x && mx < r.x + r.w && my > r.y && my < r.y + r.h); if (bey.every(r => noWall(me, r))) continue; } // a wall taken out
-          const t = me ? wallTOf(me, h, sign, (u + v) / 2, rooms) : (lw || WT0);
-          const key = (h ? "h" : "v") + r1(c) + (ext ? "e" + sign : "i") + "t" + r1(t);
-          if (!groups.has(key)) groups.set(key, { h, c, ext, sign: ext ? sign : -1, t, iv: [] });
-          groups.get(key).iv.push([u, v]);
-        }
-      };
-      on.forEach(r => { edge(true, r.y, r.x, r.x + r.w, -1, r); edge(true, r.y + r.h, r.x, r.x + r.w, 1, r); edge(false, r.x, r.y, r.y + r.h, -1, r); edge(false, r.x + r.w, r.y, r.y + r.h, 1, r); });
-      d.plan.filter(p => p.t === "pwall" && !hid(p) && lvOf(p) === k).forEach(p => {
-        if (Math.abs(p.y1 - p.y2) < 0.5) edge(true, p.y1, Math.min(p.x1, p.x2), Math.max(p.x1, p.x2), -1, null, p.lw);
-        else if (Math.abs(p.x1 - p.x2) < 0.5) edge(false, p.x1, Math.min(p.y1, p.y2), Math.max(p.y1, p.y2), -1, null, p.lw);
-      });
-      groups.forEach(gr => {
-        gr.iv.sort((a, b) => a[0] - b[0]); const merged = [];
-        gr.iv.forEach(v => { const l = merged[merged.length - 1]; if (l && v[0] <= l[1] + 0.5) l[1] = Math.max(l[1], v[1]); else merged.push(v.slice()); });
-        merged.forEach(v => segs.push({ h: gr.h, c: gr.c, a: v[0], b: v[1], ext: gr.ext, sign: gr.sign, lv: k, y0: B.base + k * B.fh, y1: B.base + (k + 1) * B.fh, t: gr.t }));
-      });
+      const on = encl.filter(r => onLv(r, k)), pw = d.plan.filter(p => p.t === "pwall" && !hid(p) && lvOf(p) === k);
+      levelSegs(on, pw, rooms.filter(r => isOpenRoom(r) ? lvOf(r) === k : onLv(r, k))).forEach(s => segs.push(Object.assign(s, { lv: k, y0: B.base + k * B.fh, y1: B.base + (k + 1) * B.fh })));
     }
     const ops = d.plan.filter(p => isOpening(p) && !hid(p)).map(p => {
       const S = opSpec(p, B), vert = opVert(p), line = opLine(p), u0 = vert ? p.y : p.x, u1 = vert ? p.y + p.h : p.x + p.w, mid = (u0 + u1) / 2;
@@ -4102,7 +4185,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
         if (whole) {
           /* the rooms make one rectangle with nothing standing between them: they become one room */
           const q = rs[0], nw = Array.from(new Set(C.flatMap(r => r.nw || []))).filter(id => !ids.has(id));
+          const was = { x: lead.x, y: lead.y, w: lead.w, h: lead.h };
           Object.assign(lead, { x: r1(q.x0), y: r1(q.y0), w: r1(q.x1 - q.x0), h: r1(q.y1 - q.y0) }); delete lead.g; delete lead.one;
+          /* walls it had cut back stay cut back where its sides didn't move */
+          if (lead.wg) SIDES.forEach(k => { if (!lead.wg || !lead.wg[k]) return; if (Math.abs(sideLine(was, k) - sideLine(lead, k)) > 0.6) setGaps(lead, k, null); else { const d = gapBase(was, k) - gapBase(lead, k); setGaps(lead, k, lead.wg[k].map(g => [r1(g[0] + d), r1(g[1] + d)])); } });
           if (nw.length) lead.nw = nw; else delete lead.nw;
           D.plan = D.plan.filter(r => r === lead || !ids.has(r.id));
           D.plan.forEach(r => { if (r.nw && r !== lead) { const L2 = Array.from(new Set(r.nw.map(id => ids.has(id) ? lead.id : id))); r.nw = L2; } });
@@ -4152,6 +4238,96 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     }
     else wallSel = null;
     renderPlanBar(); queue(false);
+  }
+
+  /* ---------- shortening a wall ----------
+     A tapped wall can be cut back from either end, by dragging the round handle at that end or by typing its length.
+     The cut-off stretch is kept on the room (wg) as a gap, so the wall can be brought back to full length any time.
+     Doors, windows and openings on it slide along to stay on what is left, get narrower if they must, and only come
+     off when the wall is shorter than they can be. */
+  const WALL_MIN = 15.24;
+  let wallEnd = 1; // which end typing a length cuts back: 0 the left (or bottom) end, 1 the right (or top) end
+  const wallSide = w => w.s || (w.h ? (Math.abs(w.c - w.a.y) < 0.6 ? "y0" : "y1") : (Math.abs(w.c - w.a.x) < 0.6 ? "x0" : "x1"));
+  const levelRooms = r => D.plan.filter(q => q.t === "room" && lvOf(q) === lvOf(r));
+  /* the part of the tapped stretch still standing: from its first end to its last, past any cut-back ends */
+  function wallStanding(w) {
+    const G = gapsOf(w.a, wallSide(w), levelRooms(w.a)).map(g => [Math.max(g[0], w.u0), Math.min(g[1], w.u1)]).filter(g => g[1] - g[0] > 0.4).sort((a, b) => a[0] - b[0]);
+    let s0 = w.u0, s1 = w.u1;
+    G.forEach(g => { if (g[0] <= s0 + 0.5) s0 = Math.max(s0, g[1]); });
+    G.slice().reverse().forEach(g => { if (g[1] >= s1 - 0.5) s1 = Math.min(s1, g[0]); });
+    if (s1 - s0 < 0.5) { s0 = w.u0; s1 = w.u1; }
+    return { s0, s1, cut: s0 > w.u0 + 0.5 || s1 < w.u1 - 0.5 };
+  }
+  /* cuts L, a list of [from, to] measured from base, by [a, b] in plan coordinates */
+  const gapMinus = (L, base, a, b) => (L || []).flatMap(g => { const g0 = g[0] + base, g1 = g[1] + base, out = []; if (g0 < a - 0.4) out.push([g[0], r1(Math.min(g1, a) - base)]); if (g1 > b + 0.4) out.push([r1(Math.max(g0, b) - base), g[1]]); return g1 <= a || g0 >= b ? [g] : out; });
+  function setGaps(q, k, L) { L = (L || []).filter(g => g[1] - g[0] > 0.4).sort((a, b) => a[0] - b[0]); if (L.length) { if (!q.wg) q.wg = {}; q.wg[k] = L; } else if (q.wg) { delete q.wg[k]; if (!Object.keys(q.wg).length) delete q.wg; } }
+  /* stands the tapped stretch from s0 to s1 and cuts back the rest of it */
+  function setStanding(w, s0, s1) {
+    const sd = wallSide(w), o = oppSide(sd), c = w.c;
+    levelRooms(w.a).forEach(q => { if (q !== w.a && Math.abs(sideLine(q, o) - c) < 0.6 && q.wg && q.wg[o]) setGaps(q, o, gapMinus(q.wg[o], gapBase(q, o), w.u0, w.u1)); });
+    const base = gapBase(w.a, sd), L = gapMinus(w.a.wg && w.a.wg[sd], base, w.u0, w.u1);
+    if (s0 > w.u0 + 0.4) L.push([r1(w.u0 - base), r1(s0 - base)]);
+    if (s1 < w.u1 - 0.4) L.push([r1(s1 - base), r1(w.u1 - base)]);
+    setGaps(w.a, sd, L);
+  }
+  /* the doors, windows and openings standing in the tapped stretch, as they are now */
+  function wallOps(w) {
+    return D.plan.filter(p => isOpening(p) && lvOf(p) === lvOf(w.a) && opVert(p) === !w.h && Math.abs(opLine(p) - w.c) < Math.max(12, (w.b ? pairT(w.a, w.b) : sideT(w.a, wallSide(w))) / 2 + 8))
+      .filter(p => { const m = w.h ? p.x + p.w / 2 : p.y + p.h / 2; return m > w.u0 && m < w.u1; }).map(p => ({ p, o: JSON.parse(JSON.stringify(p)) }));
+  }
+  /* puts each one back where it was, then moves the ones off the wall onto what is left of it, doors first, each into
+     the nearest free stretch that holds it, clear of the others; one that can't fit gets narrower, down to 18 in, or comes off.
+     Returns how many moved and the ones that came off. */
+  function fitWallOps(w, ops, s0, s1) {
+    let moved = 0; const gone = [];
+    ops.forEach(({ p }) => { if (D.plan.indexOf(p) < 0) D.plan.push(p); });
+    ops.forEach(({ p, o }) => { Object.keys(p).forEach(k => { if (!(k in o)) delete p[k]; }); Object.assign(p, JSON.parse(JSON.stringify(o))); });
+    const span = p => w.h ? [p.x, p.x + p.w] : [p.y, p.y + p.h];
+    const busy = ops.filter(({ p }) => { const v = span(p); return v[0] >= s0 - 0.5 && v[1] <= s1 + 0.5; }).map(({ p }) => span(p));
+    ops.filter(({ p }) => { const v = span(p); return !(v[0] >= s0 - 0.5 && v[1] <= s1 + 0.5); }).sort((a, b) => (b.p.t === "pdoor") - (a.p.t === "pdoor") || span(a.p)[0] - span(b.p)[0]).forEach(({ p }) => {
+      const v = span(p), L = v[1] - v[0], free = [];
+      let at = s0; busy.slice().sort((a, b) => a[0] - b[0]).forEach(q => { if (q[0] > at) free.push([at, Math.min(q[0], s1)]); at = Math.max(at, q[1]); }); if (at < s1) free.push([at, s1]);
+      const fits = free.filter(f => f[1] - f[0] >= L - 0.5), near = f => Math.abs(clamp(v[0], f[0], f[1] - Math.min(L, f[1] - f[0])) - v[0]);
+      let f = fits.sort((a, b) => near(a) - near(b))[0], nl = L;
+      if (!f) { f = free.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0]; if (!f || f[1] - f[0] < Math.min(L, 45.7)) { gone.push(p); return; } nl = f[1] - f[0]; }
+      const na = clamp(v[0], f[0], f[1] - nl), far = w.h ? p.rot === 2 : p.rot === 3;
+      placeOpeningOn(p, { h: w.h, c: w.c, a: f[0], b: f[1], sign: far ? 1 : -1, ext: far }, na, nl); busy.push(span(p)); moved++;
+    });
+    if (gone.length) D.plan = D.plan.filter(q => gone.indexOf(q) < 0);
+    return { moved, gone };
+  }
+  function wallFitNote(r) {
+    if (r.gone.length) return " The " + (r.gone.length === 1 ? (r.gone[0].t === "pwindow" ? "window" : "door") + " on it no longer fit and came off" : r.gone.length + " openings on it no longer fit and came off") + "; Undo brings " + (r.gone.length === 1 ? "it" : "them") + " back.";
+    if (r.moved) return " " + (r.moved === 1 ? "An opening on it slid over" : r.moved + " openings on it slid over") + " to stay on the wall.";
+    return "";
+  }
+  function shortenWall(w, s0, s1, quiet) {
+    const ops = wallOps(w); let r = null;
+    withUndo(() => { setStanding(w, s0, s1); r = fitWallOps(w, ops, s0, s1); });
+    SFX.tap(); renderPlanBar(); queue(false);
+    if (quiet) return r;
+    toast((s1 - s0 >= w.u1 - w.u0 - 0.5 ? "Wall back to its full length, " + fmtLen(s1 - s0) + "." : "Wall shortened to " + fmtLen(s1 - s0) + ".") + wallFitNote(r));
+  }
+  /* A tapped wall low on the screen would sit under the wall's bar: the view slides up just enough to show it, its ends and handles. */
+  function clearOfBar(w) {
+    const pb = $("planBar"); if (!pb || pb.hidden) return;
+    const br = pb.getBoundingClientRect(), sr = stage.getBoundingClientRect(), top = br.top - sr.top - 28;
+    const pts = [w.u0, w.u1].map(u => w.h ? toS(u, w.c) : toS(w.c, u)), x0 = Math.min(pts[0].x, pts[1].x), x1 = Math.max(pts[0].x, pts[1].x);
+    if (x1 < br.left - sr.left || x0 > br.right - sr.left) return;
+    const lo = Math.max(pts[0].y, pts[1].y), hi = Math.min(pts[0].y, pts[1].y), dy = lo - top;
+    if (dy <= 0) return;
+    const room = hi - 70; if (room <= 0) return;
+    view.ty -= Math.min(dy, room); renderView();
+  }
+  /* the round handles at the two ends of the standing part of a tapped wall, on screen */
+  function wallEndHandles(w) {
+    const st = wallStanding(w);
+    return [st.s0, st.s1].map((u, i) => { const q = w.h ? toS(u, w.c) : toS(w.c, u); return [i, q.x, q.y]; });
+  }
+  function wallHandleAt(sp) {
+    const w = wallSelResolve(); if (!w || (w.b && noWall(w.a, w.b))) return null;
+    let best = null, bd = 26; wallEndHandles(w).forEach(h => { const d = Math.hypot(h[1] - sp.x, h[2] - sp.y); if (d < bd) { bd = d; best = h[0]; } });
+    return best;
   }
 
   const polyOn = () => !!(store.mem.room && store.mem.room.poly);
@@ -4310,6 +4486,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     /* drawing walls, lines or dimensions always starts a new one, even on the end of the one just drawn, so they chain corner to corner */
     const h = p && editable(p) && !fixedGen(p) && !(multiMode && tool === "select") && (tool === "select" || (p.t === curType() && ["pwall", "line", "dim"].indexOf(tool) < 0)) ? hitHandle(sp) : null;
     if (h != null) { act.k = "handle"; act.h = h; act.orig = JSON.parse(JSON.stringify(p)); act.tg = snapTargets(p); return; }
+    const we = wallSel && D.mode === "plan" && tool === "select" ? wallHandleAt(sp) : null;
+    if (we != null) { const ws = wallSelResolve(); act.k = "wend"; act.end = we; act.ws = ws; act.st = wallStanding(ws); act.ops = wallOps(ws); return; }
     const hit = hitPart(w);
     if (wallSel) { wallSel = null; renderPlanBar(); queue(false); }
     if (wallPick && D.mode === "plan") {
@@ -4321,7 +4499,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     }
     if (tool === "select" && !multiMode && D.mode === "plan" && D.v2 && (!hit || hit.t === "room")) {
       const wn = wallNear(sp);
-      if (wn) { wallSel = wn.b ? { a: wn.a.id, b: wn.b.id } : { a: wn.a.id, s: wn.s, u: (wn.u0 + wn.u1) / 2 }; selectPart(null); SFX.tap(); renderDock(); renderPlanBar(); queue(false); act.k = "none"; return; }
+      if (wn) { wallSel = wn.b ? { a: wn.a.id, b: wn.b.id } : { a: wn.a.id, s: wn.s, u: (wn.u0 + wn.u1) / 2 }; selectPart(null); SFX.tap(); renderDock(); renderPlanBar(); clearOfBar(wn); queue(false); act.k = "none"; return; }
     }
     if (tool === "select") {
       if (hit && multiMode) {
@@ -4372,6 +4550,16 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       case "pan":
         view.tx = act.v0.tx + (sp.x - act.sp0.x); view.ty = act.v0.ty + (sp.y - act.sp0.y); renderView(); return;
       case "box": act.bx = { a: act.w0, b: w }; queue(false); return;
+      case "wend": {
+        /* dragging an end of a tapped wall along it: cut it back, or bring it back out as far as its full length */
+        const W = act.ws, u = gsnap(W.h ? w.x : w.y), st = act.st;
+        let s0 = st.s0, s1 = st.s1;
+        if (act.end === 0) s0 = clamp(u, W.u0, s1 - WALL_MIN); else s1 = clamp(u, s0 + WALL_MIN, W.u1);
+        if (Math.abs(s0 - W.u0) < 8 / view.s) s0 = W.u0; if (Math.abs(s1 - W.u1) < 8 / view.s) s1 = W.u1;
+        setStanding(W, s0, s1); act.fit = fitWallOps(W, act.ops, s0, s1); wallEnd = act.end;
+        showReadout(sp, fmtLen(s1 - s0) + (s1 - s0 >= W.u1 - W.u0 - 0.5 ? " · full length" : ""));
+        renderPlanBar(); queue(true); return;
+      }
       case "none": return;
       case "move": {
         const p = selPart(), o = act.orig, k = kindOf(p); let ddx, ddy;
@@ -4466,6 +4654,10 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       preview = null; renderUI(); return;
     }
     if (a.k === "pan" || a.k === "none") return;
+    if (a.k === "wend") {
+      if (snapshot() !== a.before) { pushUndo(a.before); changed(); SFX.tap(); const n = a.fit ? wallFitNote(a.fit) : ""; if (n) toast(n.trim()); }
+      renderPlanBar(); if (a.ws) clearOfBar(a.ws); return;
+    }
     if (a.k === "box") {
       const bx = a.bx; if (!bx) return;
       const x0 = Math.min(bx.a.x, bx.b.x), x1 = Math.max(bx.a.x, bx.b.x), y0 = Math.min(bx.a.y, bx.b.y), y1 = Math.max(bx.a.y, bx.b.y);
@@ -4993,11 +5185,14 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       h = `<div class="pline"><b>Tap walls · ${n} of ${wallPick.pairs.length} in red come out</b><div class="b3row"><button data-pb="domerge">Merge</button><button data-pb="nomerge">Cancel</button></div></div>`;
     } else if (ws && !view3d) {
       const open = ws.b && noWall(ws.a, ws.b), t = ws.b ? pairT(ws.a, ws.b) : sideT(ws.a, ws.s);
-      const thick = open ? "" : `<div class="b3row wtrow"><span>Thickness</span>${WT_OPTS.map(v => `<button data-pb="wt${v}"${Math.abs(v - t) < 0.2 ? ' class="on"' : ""}>${S().units === "ft" ? Math.round(v / 2.54) + " in" : Math.round(v) + " cm"}</button>`).join("")}</div>`;
-      if (!ws.b) h = `<div class="pline"><b>Outside wall of ${esc(ws.a.text || "Room")}</b><div class="b3row"><button data-pb="wdone">Done</button></div></div>` + thick;
+      const st = wallStanding(ws), ends = ws.h ? ["left", "right"] : ["bottom", "top"];
+      const thick = open ? "" : `<div class="b3row wtrow"><span>Thickness</span>${WT_OPTS.map(v => `<button data-pb="wt${v}"${Math.abs(v - t) < 0.2 ? ' class="on"' : ""}>${S().units === "ft" ? Math.round(v / 2.54) + " in" : Math.round(v) + " cm"}</button>`).join("")}</div>`
+        + `<div class="b3row wtrow lenrow"><span>Length</span><input id="wLen" value="${esc(fmtIn(st.s1 - st.s0))}" inputmode="${S().units === "ft" ? "text" : "decimal"}" autocomplete="off" enterkeyhint="done" aria-label="Wall length"><span class="lenhint">moves</span>${ends.map((n, i) => `<button data-pb="wend${i}"${wallEnd === i ? ' class="on"' : ""} aria-label="A typed length moves the ${n} end">${n === "left" ? "◂ " : n === "bottom" ? "▾ " : ""}${n[0].toUpperCase() + n.slice(1)}${n === "right" ? " ▸" : n === "top" ? " ▴" : ""}</button>`).join("")}</div>`;
+      const full = !open && st.cut ? '<button data-pb="wfull">Full length</button>' : "";
+      if (!ws.b) h = `<div class="pline"><b>Outside wall of ${esc(ws.a.text || "Room")}</b><div class="b3row">${full}<button data-pb="wdone">Done</button></div></div>` + thick;
       else {
         const names = esc(ws.a.text || "Room") + " and " + esc(ws.b.text || "Room"), inside = matesOf(ws.a, D.plan).indexOf(ws.b) >= 0;
-        h = `<div class="pline"><b>${open ? "Opening" : "Wall"} ${inside ? "inside " + esc(ws.a.text || "Room") : "between " + names}</b><div class="b3row">${open ? '<button data-pb="wback">Put the wall back</button>' : '<button data-pb="wout">Take out this wall</button>'}${matesOf(ws.a, D.plan).indexOf(ws.b) < 0 ? '<button data-pb="wmerge">Merge rooms</button>' : ""}<button data-pb="wdone">Done</button></div></div>` + thick;
+        h = `<div class="pline"><b>${open ? "Opening" : "Wall"} ${inside ? "inside " + esc(ws.a.text || "Room") : "between " + names}</b><div class="b3row">${open ? '<button data-pb="wback">Put the wall back</button>' : '<button data-pb="wout">Take out this wall</button>'}${full}${matesOf(ws.a, D.plan).indexOf(ws.b) < 0 ? '<button data-pb="wmerge">Merge rooms</button>' : ""}<button data-pb="wdone">Done</button></div></div>` + thick;
       }
     } else if (show) {
       const stairs = D.plan.some(q => q.t === "stairs" && lvOf(q) === lv - 1);
@@ -5021,9 +5216,25 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (k === "wback") { wallAct("back"); return; }
     if (k === "wmerge") { wallAct("merge"); return; }
     if (k === "wdone") { wallAct("done"); return; }
+    if (k === "wend0" || k === "wend1") { wallEnd = +k.slice(4); SFX.tap(); renderPlanBar(); return; }
+    if (k === "wfull") { const w = wallSelResolve(); if (w) shortenWall(w, w.u0, w.u1); return; }
     if (k.indexOf("wt") === 0) { wallAct(k); return; }
     if (k === "cancel") { outline = null; SFX.tap(); renderPlanBar(); queue(true); }
   });
+  /* typing a wall's length cuts it back from the chosen end, or brings that end back out, up to its full length */
+  $("planBar").addEventListener("change", e => {
+    if (e.target.id !== "wLen") return;
+    const w = wallSelResolve(); if (!w) return;
+    const v = parseLen(e.target.value), st = wallStanding(w), full = w.u1 - w.u0;
+    if (!(v > 0)) { e.target.value = fmtIn(st.s1 - st.s0); toast("Type a length, like 10' 6\"."); return; }
+    const L = clamp(v, WALL_MIN, full);
+    let s0 = st.s0, s1 = st.s1;
+    if (wallEnd === 1) { s1 = s0 + L; if (s1 > w.u1) { s0 = Math.max(w.u0, w.u1 - L); s1 = w.u1; } }
+    else { s0 = s1 - L; if (s0 < w.u0) { s1 = Math.min(w.u1, w.u0 + L); s0 = w.u0; } }
+    const r = shortenWall(w, r1(s0), r1(s1), true);
+    toast((v > full + 0.5 ? "That's longer than the wall can go here; it's back to its full length, " : "Wall is now ") + fmtLen(s1 - s0) + "." + (v < WALL_MIN ? " Walls can't go shorter than " + fmtLen(WALL_MIN) + "." : "") + (r ? wallFitNote(r) : ""));
+  });
+  $("planBar").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.blur(); });
   function setMode(m) {
     if (D.mode === m) return;
     cancelAct(); D.mode = m; selectPart(null); tool = "select"; libItem = null; libFrom = null;
@@ -5714,7 +5925,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       /* holes for the openings on this wall and for any that pass through it from a wall right beside it; fittings only on the opening's own wall */
       const cutAll = M.ops.filter(o => o.seg === M.segs[si] || o.thru.indexOf(M.segs[si]) >= 0).map(o => ({ u0: o.u0, u1: o.u1, y0: clamp(o.y0, s.y0, s.y1), y1: clamp(o.y1, s.y0, s.y1), own: o.seg === M.segs[si], src: { t: o.door ? "door" : "window", style: o.fs, color: o.fc, id: o.p.id, own: hexOk(o.p.fc) } })).filter(o => o.y1 - o.y0 > 5);
       const ops = cutAll.filter(o => o.own);
-      const ext = s.ext ? s.t / 2 : 0, A = s.a - ext, Bq = s.b + ext, cuts = [A, Bq];
+      const A = s.a - (s.ea || 0), Bq = s.b + (s.eb || 0), cuts = [A, Bq];
       cutAll.forEach(o => cuts.push(clamp(o.u0, A, Bq), clamp(o.u1, A, Bq)));
       cuts.sort((a, b) => a - b);
       const wz = s.h ? -s.sign : 0, wx = s.h ? 0 : s.sign, outIdx = s.h ? (wz > 0 ? 4 : 5) : (wx > 0 ? 0 : 1);
