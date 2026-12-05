@@ -564,6 +564,8 @@ button.trow:active{background:var(--hover)}
     fence: { name: "Fence", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 304.8, h: 15.2, color: "#ece7dc", style: "verja", styles: ["block", "verja", "iron", "wood", "picket", "chain", "sgate", "dgate", "pgate"] },
     pequip: { name: "Equipment", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 152.4, h: 152.4, color: "#2f5f8f", style: "cistern", styles: ["cistern", "tank", "solar", "pv", "ac", "gen"] },
     pave: { name: "Paving", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 121.9, color: "#cfcac0", style: "concrete", styles: ["concrete", "pavers", "brick", "flagstone", "stepping", "gravel", "deck", "ptile", "asphalt", "lawn", "mulch", "pool"] },
+    yard: { name: "Backyard", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 365.8, h: 304.8, color: "#a77b55", style: "rdeck", styles: ["rdeck", "gazebo", "pergola", "okitchen", "spa", "firepit"] },
+    ylight: { name: "Outdoor light", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 20.3, h: 20.3, color: "#2a2a28", style: "plight", styles: ["plight", "lamppost", "bollard", "uplight", "slights"] },
     label: { name: "Label", kind: "label", layer: "details", mode: "both", w: 200, h: 30, color: "#2a2a28" },
     line: { name: "Line", kind: "line", layer: "sketch", mode: "both", color: "#2a2a28" },
     pen: { name: "Pen stroke", kind: "pen", layer: "sketch", mode: "both", color: "#2a2a28" },
@@ -586,9 +588,12 @@ button.trow:active{background:var(--hover)}
     column: { square: [20.3, 20.3], rect: [20.3, 40.6], round: [25.4, 25.4], tapered: [30.5, 30.5], classic: [30.5, 30.5], steel: [10.2, 10.2], brick: [40.6, 40.6] },
     fence: { block: [304.8, 15.2], verja: [304.8, 15.2], iron: [243.8, 10.2], wood: [243.8, 10.2], picket: [243.8, 10.2], chain: [304.8, 7.6], sgate: [365.8, 15.2], dgate: [365.8, 15.2], pgate: [106.7, 15.2] },
     pequip: { cistern: [152.4, 152.4], tank: [111.8, 111.8], solar: [213.4, 106.7], pv: [365.8, 198.1], ac: [86.4, 35.6], gen: [121.9, 71.1] },
+    yard: { rdeck: [365.8, 304.8], gazebo: [365.8, 365.8], pergola: [365.8, 487.7], okitchen: [304.8, 76.2], spa: [213.4, 213.4], firepit: [121.9, 121.9] },
+    ylight: { plight: [20.3, 20.3], lamppost: [30.5, 30.5], bollard: [20.3, 20.3], uplight: [20.3, 20.3], slights: [609.6, 15.2] },
     pave: { concrete: [121.9, 365.8], pavers: [243.8, 243.8], brick: [121.9, 304.8], flagstone: [243.8, 243.8], stepping: [61, 304.8], gravel: [304.8, 182.9], deck: [365.8, 304.8], ptile: [304.8, 304.8], asphalt: [304.8, 609.6], lawn: [365.8, 365.8], mulch: [243.8, 91.4], pool: [487.7, 243.8] }
   };
   const NAMES = {
+    rdeck: "Raised deck", gazebo: "Gazebo", pergola: "Pergola", okitchen: "Outdoor kitchen", spa: "Hot tub", firepit: "Fire pit", plight: "Path light", lamppost: "Lamp post", bollard: "Bollard", uplight: "Uplight", slights: "String lights",
     verja: "Block and reja", iron: "Iron", picket: "Picket", chain: "Chain link", sgate: "Sliding gate", dgate: "Double gate", pgate: "Walk gate", cistern: "Cisterna", pv: "Solar panels", gen: "Generator",
     tubshower: "Tub and shower", wshower: "Walk-in shower", herring: "Chevron wood", ltile: "Large tile", hex: "Hexagon tile", cement: "Cement tile", terrazzo: "Terrazzo",
     square: "Square", rect: "Rectangular", classic: "Classical", steel: "Steel post",
@@ -618,6 +623,8 @@ button.trow:active{background:var(--hover)}
   const ALL_TEX = ["brick", "stone", "siding", "board", "stucco", "shingle", "tile", "slate", "metal", "zinc", "wood", "herring", "ftile", "ltile", "hex", "cement", "terrazzo", "carpet", "concrete", "plain"];
   const LINKABLE = { window: 1, door: 1, pwindow: 1, pdoor: 1 };
   const modeOf = t => TYPES[t].mode || "front";
+  /* paving, raised decks, gazebos and pergolas lie under everything else in the plan (what stands on them shows over them) */
+  const isUnder = p => p.t === "pave" || (p.t === "yard" && (p.style === "rdeck" || p.style === "gazebo" || p.style === "pergola"));
   const GRIDS = { m: [5, 10, 25, 50, 100], ft: [2.54, 7.62, 15.24, 30.48, 60.96] };
   const GRID_NAMES = { m: ["5 cm", "10 cm", "25 cm", "50 cm", "1 m"], ft: ["1″", "3″", "6″", "1′", "2′"] };
 
@@ -691,6 +698,14 @@ button.trow:active{background:var(--hover)}
     if (q.t === "column") { if (Number.isInteger(q.own) && q.own > 0) p.own = q.own; if (q.mv === true) p.mv = true; }
     /* finishes: fence height and reja color, countertops, shower glass, wall tile, and a room's angled corners and bay */
     if (q.t === "fence") { if (num(q.ht) != null) p.ht = clamp(num(q.ht), 30, 400); if (hexOk(q.ic)) p.ic = q.ic.toLowerCase(); }
+    /* pools: shape, depths and steps; backyard builds: deck height, railing, stairs side, gazebo roof, kitchen bar; light color */
+    if (q.t === "pave" && q.style === "pool") { if (POOL_SHAPES.some(v => v[0] === q.ps)) p.ps = q.ps; if (POOL_STEPS.some(v => v[0] === q.pst)) p.pst = q.pst; if (num(q.dsh) != null) p.dsh = clamp(num(q.dsh), 60, 300); if (num(q.ddp) != null) p.ddp = clamp(num(q.ddp), 60, 400); }
+    if (q.t === "yard") {
+      if (num(q.ht) != null) p.ht = clamp(num(q.ht), 15, 400); if (["auto", "on", "off"].indexOf(q.rl) >= 0) p.rl = q.rl; if (DECK_SIDES.some(v => v[0] === q.sd)) p.sd = q.sd;
+      if (GAZ_ROOFS.some(v => v[0] === q.gr)) p.gr = q.gr; if (hexOk(q.rc)) p.rc = q.rc.toLowerCase(); if (q.bar === true) p.bar = true;
+      if (typeof q.ct === "string" && Object.prototype.hasOwnProperty.call(CTOPS, q.ct)) p.ct = q.ct;
+    }
+    if (q.t === "ylight" && LIGHT_COLS.some(v => v[0] === q.lc)) p.lc = q.lc;
     if ((q.t === "cabinet" || q.t === "fixture") && typeof q.ct === "string" && Object.prototype.hasOwnProperty.call(CTOPS, q.ct)) p.ct = q.ct;
     if (q.t === "fixture" && SHOWER_GLASS.some(v => v[0] === q.sg)) p.sg = q.sg;
     if (q.t === "room") {
@@ -850,7 +865,7 @@ button.trow:active{background:var(--hover)}
   function hitPart(w) {
     const tol = 10 / view.s, n = D.parts.length;
     /* ceiling fans are found first, then wall cabinets, then doors, windows and furniture, then the rugs and rooms under them, and paving last of all */
-    const tier = p => D.mode !== "plan" ? 3 : p.t === "pave" ? 0 : p.t === "room" ? 1 : isRug(p) ? 2 : isFan(p) ? 5 : isHung(p) ? 4 : 3;
+    const tier = p => D.mode !== "plan" ? 3 : isUnder(p) ? 0 : p.t === "room" ? 1 : isRug(p) ? 2 : isFan(p) ? 5 : isHung(p) ? 4 : 3;
     for (let j = 6 * n - 1; j >= 0; j--) {
       const p = D.parts[j % n]; if (!editable(p) || tier(p) !== Math.floor(j / n)) continue;
       const k = kindOf(p);
@@ -1992,12 +2007,7 @@ button.trow:active{background:var(--hover)}
         for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = along ? X + W / 2 + (i % 2 ? 1 : -1) * m * 0.08 : X + W * t, y = along ? T + H * t : T + H / 2 + (i % 2 ? 1 : -1) * m * 0.08; s += `<path d="${cloud(x, y, m * 0.4, m * 0.36, 9, rnd, rnd())}" fill="${c}" stroke="${e}" stroke-width="1"/>`; }
         return s;
       }
-      case "pool": {
-        const cp = Math.min(30, m * 0.12);
-        let s = rr(X, T, W, H, cp, c, stk(e, 1)) + rr(X + cp, T + cp, W - 2 * cp, H - 2 * cp, cp * 0.6, "#7fb6c9", stk("#3f6f80", 1.2));
-        let wv = ""; for (let i = 0; i < 6; i++) { const y = T + cp + (H - 2 * cp) * (i + 0.6) / 6.5, x = X + cp + (W - 2 * cp) * (0.1 + rnd() * 0.5); wv += `M${f(x)} ${f(y)}q${f(8)} -4 ${f(16)} 0t${f(16)} 0`; }
-        return s + ln(wv, "#d8eef4", 1.2, 'opacity=".8"') + R(X + cp + 6, T + cp + 6, Math.min(70, W * 0.2), (H - 2 * cp) - 12, "#a9d3e0", 'opacity=".35"');
-      }
+      case "pool": return poolSVG(p, W, H, c, e);
       case "lawn": return R(X, T, W, H, o.pat("lawn", c), stk(shade(c, -0.25), 0.8));
       default: {
         const tex = { concrete: "concrete", pavers: "pavers", brick: "pbrick", flagstone: "flag", gravel: "gravel", deck: "deck", ptile: "ptile", asphalt: "asphalt", mulch: "mulch" }[p.style] || "concrete";
@@ -2065,6 +2075,151 @@ button.trow:active{background:var(--hover)}
       default: s = rr(0, 0, L, Dp, 2, c, stk(e, 1));
     }
     return up ? `<g opacity=".8">${s}</g>` + R(0, 0, L, Dp, "none", stk(e, 1) + ' stroke-dasharray="6 4"') : s;
+  }
+  /* ---------- pool and backyard ----------
+     Pools take a shape (Luis picks it), a shallow and a deep end, and steps. The outline is worked out in the part's own
+     turned frame (u across 0..L, v deep 0..Dp), so the plan, the 3D basin and the hole in the ground all agree.
+     The shallow end is at u = 0 and the deep end at u = L. */
+  const POOL_SHAPES = [["rect", "Rectangle"], ["stadium", "Rounded ends"], ["oval", "Oval"], ["kidney", "Kidney"], ["lshape", "L-shaped"], ["free", "Freeform"]];
+  const POOL_STEPS = [["wide", "Wide steps"], ["corner", "Corner steps"], ["none", "Ladder"]];
+  const DECK_SIDES = [["front", "Front"], ["left", "Left"], ["right", "Right"], ["back", "Back"], ["none", "No steps"]];
+  const GAZ_ROOFS = [["hip", "Four-sided"], ["oct", "Eight-sided"], ["flat", "Flat"]];
+  const ROOF_COLS = [["#3a3b3d", "Charcoal"], ["#6e4a3a", "Brown"], ["#a65a3e", "Clay"], ["#5d6b5a", "Green"], ["#c9ccce", "Metal"], ["#f1eee8", "White"]];
+  const LIGHT_COLS = [["warm", "Warm"], ["white", "Daylight"]];
+  const poolSpec = p => {
+    const ps = POOL_SHAPES.some(v => v[0] === p.ps) ? p.ps : "rect", dsh = num(p.dsh) != null ? clamp(+p.dsh, 60, 300) : 106.7;
+    return { ps, dsh, ddp: Math.max(dsh, num(p.ddp) != null ? clamp(+p.ddp, 60, 400) : 182.9), pst: POOL_STEPS.some(v => v[0] === p.pst) ? p.pst : "wide" };
+  };
+  const poolCope = (L, Dp) => Math.min(30, Math.min(L, Dp) * 0.12);
+  /* rounded-rectangle outline from x0,y0 to x1,y1 */
+  function rrPts(x0, y0, x1, y1, r) {
+    r = Math.max(0.5, Math.min(r, (x1 - x0) / 2 - 0.01, (y1 - y0) / 2 - 0.01)); const out = [], n = 8;
+    [[x1 - r, y0 + r, -Math.PI / 2], [x1 - r, y1 - r, 0], [x0 + r, y1 - r, Math.PI / 2], [x0 + r, y0 + r, Math.PI]].forEach(([cx, cy, a0]) => { for (let i = 0; i <= n; i++) { const a = a0 + i / n * Math.PI / 2; out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } });
+    return out;
+  }
+  /* a blob from a radius function, stretched to fill the box */
+  function blobPts(fn, x0, y0, x1, y1) {
+    const raw = []; for (let i = 0; i < 72; i++) { const t = i / 72 * Math.PI * 2, r = fn(t); raw.push([Math.cos(t) * r, Math.sin(t) * r * (1 + 0.12 * Math.cos(t))]); }
+    const xs = raw.map(q => q[0]), ys = raw.map(q => q[1]), mx = Math.min(...xs), Mx = Math.max(...xs), my = Math.min(...ys), My = Math.max(...ys);
+    return raw.map(([x, y]) => [x0 + (x - mx) / (Mx - mx) * (x1 - x0), y0 + (y - my) / (My - my) * (y1 - y0)]);
+  }
+  const angD = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+  /* the pool's outline inset by k from its box (k = 0 is the outside of the coping, k = coping width is the water's edge) */
+  function poolPts(ps, L, Dp, k) {
+    const x0 = k, y0 = k, x1 = L - k, y1 = Dp - k;
+    switch (ps) {
+      case "stadium": return rrPts(x0, y0, x1, y1, Math.min(x1 - x0, y1 - y0) / 2);
+      case "oval": { const out = []; for (let i = 0; i < 64; i++) { const t = i / 64 * Math.PI * 2; out.push([(x0 + x1) / 2 + Math.cos(t) * (x1 - x0) / 2, (y0 + y1) / 2 + Math.sin(t) * (y1 - y0) / 2]); } return out; }
+      case "kidney": return blobPts(t => 1 - 0.34 * Math.exp(-Math.pow(angD(t, -Math.PI / 2), 2) / 0.2), x0, y0, x1, y1);
+      case "free": return blobPts(t => 1 + 0.1 * Math.sin(3 * t + 0.6) + 0.07 * Math.cos(2 * t), x0, y0, x1, y1);
+      case "lshape": { const a = L * 0.55, b = Dp * 0.45; return [[x0, y0], [a - k, y0], [a - k, b + k], [x1, b + k], [x1, y1], [x0, y1]]; }
+      default: return rrPts(x0, y0, x1, y1, Math.max(2, 12 - k * 0.2));
+    }
+  }
+  const ptsD = pts => "M" + pts.map(q => f(q[0]) + " " + f(q[1])).join("L") + "Z";
+  function poolSVG(p, L, Dp, c, e) {
+    const P = poolSpec(p), cp = poolCope(L, Dp), out = poolPts(P.ps, L, Dp, 0), inn = poolPts(P.ps, L, Dp, cp), id = "pl" + p.id + P.ps;
+    const wd = ptsD(inn), m = Math.min(L, Dp), fs = clamp(m * 0.09, 7, 16);
+    let s = `<defs><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${f(L)}" y2="0"><stop offset="0" stop-color="#9ad0de"/><stop offset=".4" stop-color="#86c3d4"/><stop offset="1" stop-color="#4f97b3"/></linearGradient><clipPath id="${id}c"><path d="${wd}"/></clipPath></defs>`;
+    s += `<path d="${ptsD(out)}" fill="${c}" stroke="${e}" stroke-width="1"/><path d="${wd}" fill="url(#${id}g)" stroke="#3f6f80" stroke-width="1.2"/>`;
+    let k = "";
+    /* where the floor starts to drop toward the deep end */
+    k += ln(`M${f(L * 0.42)} 0V${f(Dp)}`, "#3f6f80", 0.8, 'stroke-dasharray="5 4" opacity=".7"');
+    if (P.pst === "wide") for (let i = 1; i <= 3; i++) k += ln(`M${f(cp + i * 30)} 0V${f(Dp)}`, "#f2fafc", 1.2, 'opacity=".85"');
+    else if (P.pst === "corner") for (let i = 1; i <= 3; i++) k += `<path d="M${f(cp + i * 32)} ${f(cp)}A${f(i * 32)} ${f(i * 32)} 0 0 1 ${f(cp)} ${f(cp + i * 32)}" fill="none" stroke="#f2fafc" stroke-width="1.2" opacity=".85"/>`;
+    s += `<g clip-path="url(#${id}c)">${k}</g>`;
+    if (P.pst === "none") { const u = L * 0.8; s += ln(`M${f(u - 12)} ${f(cp - 8)}V${f(cp + 16)}M${f(u + 12)} ${f(cp - 8)}V${f(cp + 16)}M${f(u - 12)} ${f(cp + 4)}H${f(u + 12)}`, "#d8dcde", 2); }
+    let wv = ""; const rnd = mulberry(p.id * 53 + 11); for (let i = 0; i < 5; i++) { const y = cp + (Dp - 2 * cp) * (i + 0.7) / 6, x = cp + (L - 2 * cp) * (0.12 + rnd() * 0.55); wv += `M${f(x)} ${f(y)}q${f(8)} -4 ${f(16)} 0t${f(16)} 0`; }
+    s += `<g clip-path="url(#${id}c)">${ln(wv, "#e6f4f8", 1.1, 'opacity=".7"')}</g>`;
+    const lbl = (t, x) => `<text x="${f(x)}" y="${f(Dp / 2)}" text-anchor="middle" dominant-baseline="middle" font-size="${f(fs)}" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="600" fill="#ffffff" opacity=".92">${esc(t)}</text>`;
+    if (L > 120 && Dp > 60) s += lbl(fmtLen(P.dsh), cp + Math.max(fs * 2.2, (L - 2 * cp) * 0.16)) + lbl(fmtLen(P.ddp), L - cp - Math.max(fs * 2.2, (L - 2 * cp) * 0.14));
+    return s;
+  }
+  /* Backyard builds in plan: a raised deck with its steps, a gazebo or pergola seen from above, an outdoor kitchen,
+     a hot tub and a fire pit. */
+  const deckSide = p => DECK_SIDES.some(v => v[0] === p.sd) ? p.sd : "front";
+  const deckHt = p => num(p.ht) != null ? clamp(+p.ht, 15, 400) : 76.2;
+  const deckRail = p => p.rl === "on" || (p.rl !== "off" && deckHt(p) >= 76);
+  /* the deck's steps: width, run and how many, along one side, sticking out from it */
+  function deckStairs(p, L, Dp) {
+    const sd = deckSide(p); if (sd === "none") return null;
+    const ht = deckHt(p), n = Math.max(1, Math.ceil(ht / 19)), run = n * 28, along = sd === "front" || sd === "back" ? L : Dp, w = Math.min(121.9, along * 0.5);
+    return { sd, n, run, w, rise: ht / n };
+  }
+  function yardSVG(p, o, L, Dp) {
+    const c = p.color, e = INK, m = Math.min(L, Dp), rnd = mulberry(p.id * 31 + 7);
+    switch (p.style) {
+      case "rdeck": {
+        let s = R(0, 0, L, Dp, o.pat("deck", c)) + R(0, 0, L, Dp, "none", stk(e, 1.3));
+        if (deckRail(p)) s += R(4, 4, L - 8, Dp - 8, "none", stk(shade(c, -0.45), 1.6) + ' opacity=".7"');
+        const S0 = deckStairs(p, L, Dp);
+        if (S0) {
+          const g = (x, y, w, h, vert) => { let t = R(x, y, w, h, shade(c, 0.12), stk(e, 0.9)); for (let i = 1; i < S0.n; i++) t += vert ? ln(`M${f(x)} ${f(y + h * i / S0.n)}H${f(x + w)}`, e, 0.6) : ln(`M${f(x + w * i / S0.n)} ${f(y)}V${f(y + h)}`, e, 0.6); return t; };
+          if (S0.sd === "front") s += g(L / 2 - S0.w / 2, Dp, S0.w, S0.run, true);
+          else if (S0.sd === "back") s += g(L / 2 - S0.w / 2, -S0.run, S0.w, S0.run, true);
+          else if (S0.sd === "left") s += g(-S0.run, Dp / 2 - S0.w / 2, S0.run, S0.w, false);
+          else s += g(L, Dp / 2 - S0.w / 2, S0.run, S0.w, false);
+        }
+        return s;
+      }
+      case "gazebo": {
+        const rc = hexOk(p.rc) ? p.rc : "#3a3b3d", gr = GAZ_ROOFS.some(v => v[0] === p.gr) ? p.gr : "hip";
+        if (gr === "oct") { const pts = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; pts.push([L / 2 + Math.cos(a) * L / 2 / Math.cos(Math.PI / 8), Dp / 2 + Math.sin(a) * Dp / 2 / Math.cos(Math.PI / 8)]); }
+          return `<path d="${ptsD(pts)}" fill="${rc}" stroke="${e}" stroke-width="1.2" opacity=".86"/>` + pts.map(q => ln(`M${f(L / 2)} ${f(Dp / 2)}L${f(q[0])} ${f(q[1])}`, shade(rc, 0.35), 0.8)).join("") + circ(L / 2, Dp / 2, m * 0.06, shade(rc, 0.2), stk(e, 0.8)); }
+        if (gr === "flat") return R(0, 0, L, Dp, rc, stk(e, 1.2) + ' opacity=".86"') + R(m * 0.06, m * 0.06, L - m * 0.12, Dp - m * 0.12, "none", stk(shade(rc, 0.35), 0.8));
+        return R(0, 0, L, Dp, rc, stk(e, 1.2) + ' opacity=".86"') + ln(`M0 0L${f(L / 2)} ${f(Dp / 2)}L${f(L)} 0M0 ${f(Dp)}L${f(L / 2)} ${f(Dp / 2)}L${f(L)} ${f(Dp)}`, shade(rc, 0.4), 0.9) + circ(L / 2, Dp / 2, m * 0.05, shade(rc, 0.2), stk(e, 0.8));
+      }
+      case "pergola": {
+        let s = R(0, 0, L, Dp, "none", stk(e, 0.6) + ' stroke-dasharray="4 4" opacity=".5"');
+        const post = Math.min(15, m * 0.06), px = pergolaPosts(L, Dp);
+        px.forEach(([u, v]) => { s += R(u - post / 2, v - post / 2, post, post, shade(c, -0.2), stk(e, 0.9)); });
+        for (let u = 12; u < L - 6; u += 40) s += R(u - 2.5, -8, 5, Dp + 16, c, stk(e, 0.6));
+        s += R(-12, post * 0.2, L + 24, 7, shade(c, -0.1), stk(e, 0.8)) + R(-12, Dp - post * 0.2 - 7, L + 24, 7, shade(c, -0.1), stk(e, 0.8));
+        return s;
+      }
+      case "okitchen": {
+        const ct = CTOPS[p.ct] ? CTOPS[p.ct][1] : "#3a393a", bar = p.bar && Dp > 90, v0 = bar ? Math.min(40, Dp * 0.35) : 0;
+        let s = R(0, v0, L, Dp - v0, ct, stk(e, 1.2));
+        if (bar) s += R(0, 0, L, v0 + 6, shade(ct, 0.12), stk(e, 1)) + ln(`M0 ${f(v0 + 6)}H${f(L)}`, e, 1.4);
+        const gx = L * 0.12, gw = Math.min(91.4, L * 0.34), gd = Math.min(56, (Dp - v0) * 0.8), gy = v0 + (Dp - v0 - gd) / 2;
+        s += rr(gx, gy, gw, gd, 3, "#b9bab6", stk(e, 1)); for (let i = 1; i < 7; i++) s += ln(`M${f(gx + 4)} ${f(gy + gd * i / 7)}H${f(gx + gw - 4)}`, "#5a5c5e", 0.8);
+        if (L > 200) { const sx = L * 0.66, sw = Math.min(45, L * 0.14), sd = Math.min(38, (Dp - v0) * 0.6); s += rr(sx, v0 + (Dp - v0 - sd) / 2, sw, sd, 4, "#d7dcdf", stk(e, 1)) + circ(sx + sw / 2, v0 + (Dp - v0) / 2 - sd / 2 - 3, 2.5, "#8a8d90"); }
+        return s;
+      }
+      case "spa": {
+        const r = Math.min(m * 0.12, 30);
+        return rr(0, 0, L, Dp, r, c, stk(e, 1.2)) + rr(L * 0.09, Dp * 0.09, L * 0.82, Dp * 0.82, r * 0.8, "#7fc1d2", stk("#3f6f80", 1)) + circ(L / 2, Dp / 2, m * 0.08, "#a9dbe6") + [0.25, 0.75].map(t => circ(L * t, Dp * 0.25, 2.2, "#e6f4f8") + circ(L * t, Dp * 0.75, 2.2, "#e6f4f8")).join("");
+      }
+      case "firepit": {
+        let s = circ(L / 2, Dp / 2, m / 2 - 1, shade(c, 0.1), stk(e, 1.1));
+        for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; s += ln(`M${f(L / 2 + Math.cos(a) * m * 0.32)} ${f(Dp / 2 + Math.sin(a) * m * 0.32)}L${f(L / 2 + Math.cos(a) * (m / 2 - 1))} ${f(Dp / 2 + Math.sin(a) * (m / 2 - 1))}`, shade(c, -0.35), 0.6); }
+        s += circ(L / 2, Dp / 2, m * 0.32, "#3b3330", stk(e, 0.9));
+        for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI + rnd() * 0.3; s += ln(`M${f(L / 2 - Math.cos(a) * m * 0.22)} ${f(Dp / 2 - Math.sin(a) * m * 0.22)}L${f(L / 2 + Math.cos(a) * m * 0.22)} ${f(Dp / 2 + Math.sin(a) * m * 0.22)}`, "#8a6a4e", 3); }
+        return s + circ(L / 2, Dp / 2, m * 0.08, "#e98a3a", 'opacity=".85"');
+      }
+    }
+    return R(0, 0, L, Dp, c, stk(e, 1));
+  }
+  /* pergola posts: at the corners, and no more than about 10 ft apart along each side */
+  function pergolaPosts(L, Dp) {
+    const nu = Math.max(1, Math.ceil(L / 305)), nv = Math.max(1, Math.ceil(Dp / 305)), ins = 15, out = [];
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) if (i === 0 || i === nu || j === 0 || j === nv) out.push([ins + (L - 2 * ins) * i / nu, ins + (Dp - 2 * ins) * j / nv]);
+    return out;
+  }
+  /* Outdoor lights in plan: a fixture with a soft halo showing it lights up at night; string lights run their length. */
+  function ylightSVG(p, o, L, Dp) {
+    const c = p.color, e = INK, m = Math.min(L, Dp), warm = p.lc !== "white", glow = warm ? "#f2c14e" : "#dfe9f2";
+    if (p.style === "slights") {
+      const n = Math.max(2, Math.round(L / 40)); let s = ln(`M6 ${f(Dp / 2)}H${f(L - 6)}`, e, 0.8, 'stroke-dasharray="3 2"') + circ(6, Dp / 2, 5, c, stk(e, 0.8)) + circ(L - 6, Dp / 2, 5, c, stk(e, 0.8));
+      for (let i = 1; i < n; i++) s += circ(L * i / n, Dp / 2, 2.6, glow, stk(shade(glow, -0.4), 0.5));
+      return s;
+    }
+    const r = m / 2, cx = L / 2, cy = Dp / 2;
+    let s = circ(cx, cy, r * 1.9, glow, 'opacity=".22"');
+    if (p.style === "uplight") return s + `<path d="M${f(cx - r * 0.6)} ${f(cy + r * 0.5)}L${f(cx)} ${f(cy - r * 1.2)}L${f(cx + r * 0.6)} ${f(cy + r * 0.5)}Z" fill="${glow}" opacity=".5"/>` + circ(cx, cy + r * 0.3, r * 0.45, c, stk(e, 0.8));
+    s += circ(cx, cy, r * 0.8, c, stk(e, 0.9)) + circ(cx, cy, r * 0.38, glow, stk(shade(glow, -0.4), 0.5));
+    if (p.style === "lamppost") s += [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; return ln(`M${f(cx + Math.cos(a) * r * 0.45)} ${f(cy + Math.sin(a) * r * 0.45)}L${f(cx + Math.cos(a) * r * 0.8)} ${f(cy + Math.sin(a) * r * 0.8)}`, e, 0.7); }).join("");
+    return s;
   }
   /* ---------- realistic rendering (front view) ----------
      Material textures with per-unit color variation and grain, light from the upper left, soft shadows under eaves,
@@ -2439,7 +2594,7 @@ button.trow:active{background:var(--hover)}
     }
   }
   const REAL = { wall: realWall, roof: realRoof, window: realWindow, door: realDoor, steps: realSteps, chimney: realChimney, trim: realTrim, plant: realPlant, equip: (p, o) => equipSVG(p, o, true) };
-  const DRAW = { room: roomSVG, pdoor: pdoorSVG, pwindow: pwindowSVG, stairs: stairsSVG, furn: furnSVG, fixture: fixtureSVG, cabinet: cabinetSVG, closet: closetSVG, pplant: pplantSVG, pave: paveSVG, fence: fenceSVG, pequip: pequipSVG, column: columnSVG, pwall: pwallSVG, wall: wallSVG, roof: roofSVG, window: windowSVG, door: doorSVG, trim: trimSVG, steps: stepsSVG, chimney: chimneySVG, plant: plantSVG, equip: (p, o) => equipSVG(p, o, false), label: labelSVG, line: lineSVG, pen: penSVG, dim: dimSVG };
+  const DRAW = { room: roomSVG, pdoor: pdoorSVG, pwindow: pwindowSVG, stairs: stairsSVG, furn: furnSVG, fixture: fixtureSVG, cabinet: cabinetSVG, closet: closetSVG, pplant: pplantSVG, pave: paveSVG, fence: fenceSVG, pequip: pequipSVG, yard: yardSVG, ylight: ylightSVG, column: columnSVG, pwall: pwallSVG, wall: wallSVG, roof: roofSVG, window: windowSVG, door: doorSVG, trim: trimSVG, steps: stepsSVG, chimney: chimneySVG, plant: plantSVG, equip: (p, o) => equipSVG(p, o, false), label: labelSVG, line: lineSVG, pen: penSVG, dim: dimSVG };
   const SKY = {
     day: { rtop: "#9fbad0", rbot: "#e6ecee", lawn: "#87956f", top: "#e9edef", bot: "#f6f5f1", soil: "#efece6", line: "#2a2a28", hatch: "rgba(42,42,40,.28)", halo: "rgba(246,245,241,.9)", glass: "url(#gDay)" },
     dusk: { rtop: "#4a5470", rbot: "#e0b796", lawn: "#626a52", top: "#5f6577", bot: "#d9c3b0", soil: "#c9bcb0", line: "#2b2a2e", hatch: "rgba(43,42,46,.3)", halo: "rgba(240,230,220,.85)", glass: "url(#gDusk)" },
@@ -2478,13 +2633,13 @@ button.trow:active{background:var(--hover)}
     /* in the plan, paving lies under everything and rooms under their doors, windows and furniture */
     /* open rooms (terrazas, porches, carports) go down before enclosed ones, so a house wall they share stays its full thickness */
     /* rugs lie on the floor, under the furniture standing on them, wall cabinets show over the base cabinets below them, and ceiling fans hang over everything, whatever order they were placed in */
-    if (mode === "plan") parts = parts.filter(p => p.t === "pave").concat(parts.filter(p => p.t === "room" && isOpenRoom(p)), parts.filter(p => p.t === "room" && !isOpenRoom(p)), parts.filter(isRug), parts.filter(p => p.t !== "pave" && p.t !== "room" && !isRug(p) && !isFan(p) && !isHung(p)), parts.filter(isHung), parts.filter(isFan));
+    if (mode === "plan") parts = parts.filter(isUnder).concat(parts.filter(p => p.t === "room" && isOpenRoom(p)), parts.filter(p => p.t === "room" && !isOpenRoom(p)), parts.filter(isRug), parts.filter(p => !isUnder(p) && p.t !== "room" && !isRug(p) && !isFan(p) && !isHung(p)), parts.filter(isHung), parts.filter(isFan));
     o.all = parts;
     let gw = mode === "plan" ? planWallsSVG(parts, layers, true) : "", cw = mode === "plan" ? planWallsSVG(parts, layers, false) : "";
     parts.forEach(p => {
       /* the floor below's walls go under this floor's rooms, this floor's walls over them and under everything else */
-      if (gw && !(p.t === "room" && (p._ghost || isOpenRoom(p))) && p.t !== "pave") { body += gw; gw = ""; }
-      if (cw && p.t !== "room" && p.t !== "pave") { body += cw; cw = ""; }
+      if (gw && !(p.t === "room" && (p._ghost || isOpenRoom(p))) && !isUnder(p)) { body += gw; gw = ""; }
+      if (cw && p.t !== "room" && !isUnder(p)) { body += cw; cw = ""; }
       if (layers && layers[p.layer] && layers[p.layer].hide) return;
       if (p.t === "label" && S().labels === false) return;
       const T = TYPES[p.t], draw = real && REAL[p.t] ? REAL[p.t] : DRAW[p.t]; let s;
@@ -5646,9 +5801,10 @@ button.trow:active{background:var(--hover)}
     const m = new THREE.Mesh(g, mats); m.position.set(cx, cy, cz); m.castShadow = true; m.receiveShadow = true; if (TAG3) m.userData.tag = TAG3; group.add(m); return m;
   }
   /* An upright prism over a plan polygon (points [x, y]), from y0 to y1, with texture coordinates in world units. */
-  function prismW(group, pts, y0, y1, mat, tile) {
+  function prismW(group, pts, y0, y1, mat, tile, holes) {
     if (pts.length < 3 || y1 - y0 < 0.3) return null;
     const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]); sh.closePath();
+    (holes || []).forEach(hp => { const h = new THREE.Path(); hp.forEach((q, i) => i ? h.lineTo(q[0], q[1]) : h.moveTo(q[0], q[1])); h.closePath(); sh.holes.push(h); });
     const geo = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }); geo.rotateX(-Math.PI / 2); geo.translate(0, y0, 0);
     const tl = tile || [100, 100], pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) { const X = pos.getX(i), Y = pos.getY(i), Z = pos.getZ(i), ny = Math.abs(nor.getY(i)), nx = Math.abs(nor.getX(i)); uv.setXY(i, (ny > 0.5 ? X : nx > 0.5 ? Z : X + Z) / tl[0], (ny > 0.5 ? Z : Y) / tl[1]); }
@@ -6051,6 +6207,214 @@ button.trow:active{background:var(--hover)}
     }
     box(0, L, 0, Dp, 0, 60, M(c));
   }
+  /* ---------- pool and backyard in 3D ----------
+     A pool on the ground is dug in: the ground, the lot and any paving around it get a hole the shape of the water,
+     and the basin below has walls, a waterline tile band, a floor that slopes from the shallow end to the deep end,
+     steps or a ladder, and a light that comes on at night. GLOW3 and LAMP3 collect what lights up after dark. */
+  let GLOW3 = [], LAMP3 = [], PITS3 = [];
+  const glowM = (col, w, base) => { const m = new THREE.MeshStandardMaterial({ color: base || col, emissive: col, emissiveIntensity: 0, roughness: 0.4 }); GLOW3.push({ m, w: w || 1.4 }); return m; };
+  /* a point light that is off by day; k orders which ones get a real light when there are many */
+  const lamp3 = (G, x, y, z, col, I, dist, k) => { const L = new THREE.PointLight(col, 0, dist, 1.7); L.position.set(x, y, z); L.userData.yard = I; L.userData.k = k || 1; G.add(L); LAMP3.push(L); return L; };
+  /* the pool's turned frame as a matrix, so the outline can be placed in the world (plan coordinates) */
+  function partMatrix(p, y) {
+    const r = p.rot || 0, o = new THREE.Object3D(); o.position.set(p.x + p.w / 2, y || 0, -(p.y + p.h / 2)); o.rotation.y = -(r * 90 + (p.ang || 0)) * Math.PI / 180; if (p.fx) o.scale.x = -1; o.updateMatrix(); return o.matrix;
+  }
+  function poolPit(p) {
+    const r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h, mx = partMatrix(p), v = new THREE.Vector3();
+    return poolPts(poolSpec(p).ps, L, Dp, poolCope(L, Dp)).map(([u, w]) => { v.set(u - L / 2, 0, w - Dp / 2).applyMatrix4(mx); return [v.x, -v.z]; });
+  }
+  const isPit = p => p.t === "pave" && p.style === "pool" && !lvOf(p);
+  const inRectPts = (pts, x0, y0, x1, y1) => pts.every(([x, y]) => x > x0 + 0.5 && x < x1 - 0.5 && y > y0 + 0.5 && y < y1 - 0.5);
+  /* local frame points (u, v) to prismW's (x, plan y) in a group whose origin is the part's center */
+  const locPts = (pts, L, Dp) => pts.map(([u, v]) => [u - L / 2, Dp / 2 - v]);
+  function pool3(p, L, Dp, G, M) {
+    const P = poolSpec(p), cp = poolCope(L, Dp), out = poolPts(P.ps, L, Dp, 0), inn = poolPts(P.ps, L, Dp, cp);
+    const uA = cp + (L - 2 * cp) * 0.38, uB = cp + (L - 2 * cp) * 0.72, depth = u => u <= uA ? P.dsh : u >= uB ? P.ddp : P.dsh + (P.ddp - P.dsh) * (u - uA) / (uB - uA);
+    const cope = M(p.color, 0.9), plaster = new THREE.MeshStandardMaterial({ color: 0xbfe2ea, roughness: 0.75, side: THREE.DoubleSide }), band = new THREE.MeshStandardMaterial({ color: 0x2f6f8f, roughness: 0.35, side: THREE.DoubleSide });
+    prismW(G, locPts(out, L, Dp), 0, 11, cope, null, [locPts(inn, L, Dp)]);
+    /* walls: a strip down from the coping along the water's edge, deep enough everywhere for the floor */
+    const wall = (y0f, y1f, mat) => {
+      const pos = [];
+      for (let i = 0; i < inn.length; i++) {
+        const a = inn[i], b = inn[(i + 1) % inn.length], ax = a[0] - L / 2, az = a[1] - Dp / 2, bx = b[0] - L / 2, bz = b[1] - Dp / 2;
+        const ya0 = y0f(a[0]), yb0 = y0f(b[0]), ya1 = y1f(a[0]), yb1 = y1f(b[0]);
+        pos.push(ax, ya1, az, bx, yb1, bz, bx, yb0, bz, ax, ya1, az, bx, yb0, bz, ax, ya0, az);
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; G.add(m);
+    };
+    wall(u => -depth(u) - 3, () => -18, plaster); wall(() => -18, () => 0.5, band);
+    /* the floor: a sloped sheet under the whole box; outside the walls it is hidden under the ground */
+    const fl = new THREE.PlaneGeometry(L, Dp, 40, 4); fl.rotateX(-Math.PI / 2);
+    const fp = fl.attributes.position; for (let i = 0; i < fp.count; i++) fp.setY(i, -depth(fp.getX(i) + L / 2));
+    fl.computeVertexNormals(); const fm = new THREE.Mesh(fl, new THREE.MeshStandardMaterial({ color: 0x9fd3de, roughness: 0.8 })); fm.receiveShadow = true; G.add(fm);
+    /* a dark lane line down the middle, like a real pool */
+    if (L > 400) { const lg = new THREE.PlaneGeometry(L - 2 * cp - 120, 18, 20, 1); lg.rotateX(-Math.PI / 2); const q = lg.attributes.position; for (let k = 0; k < q.count; k++) q.setY(k, -depth(q.getX(k) + L / 2) + 0.6); lg.computeVertexNormals(); G.add(new THREE.Mesh(lg, new THREE.MeshStandardMaterial({ color: 0x2f5f7f, roughness: 0.8 }))); }
+    /* steps at the shallow end, or a ladder at the deep end */
+    const step = M("#d8eef2", 0.7);
+    if (P.pst === "wide") for (let k = 1; k <= 3; k++) boxW(G, cp - L / 2 - 6, cp + k * 30 - L / 2, -P.dsh - 2, -k * P.dsh / 4, -Dp / 2 - 2, Dp / 2 + 2, step);
+    else if (P.pst === "corner") for (let k = 1; k <= 3; k++) { const r = k * 34, top = -k * P.dsh / 4, m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, top + P.dsh + 2, 20, 1, false, 0, Math.PI / 2), step); m.position.set(cp - L / 2, (top - P.dsh - 2) / 2, cp - Dp / 2); m.receiveShadow = true; G.add(m); }
+    else { const u = L * 0.8 - L / 2, z = cp - Dp / 2, st = M("#c9ccce", 0.25, 0.9); [-22, 22].forEach(dx => { bar3(G, [u + dx, -120, z + 6], [u + dx, 4, z + 6], 2, st); bar3(G, [u + dx, 4, z + 6], [u + dx, 30, z - 4], 2, st); bar3(G, [u + dx, 30, z - 4], [u + dx, 6, z - 22], 2, st); }); for (let k = 1; k <= 3; k++) bar3(G, [u - 22, -k * 30, z + 8], [u + 22, -k * 30, z + 8], 2.2, st); }
+    /* the water, a little below the coping; it glows from the pool light at night */
+    const sh = new THREE.Shape(); locPts(inn, L, Dp).forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+    const wg = new THREE.ShapeGeometry(sh); wg.rotateX(-Math.PI / 2);
+    const wm = new THREE.MeshStandardMaterial({ color: 0x3f9fc0, roughness: 0.04, metalness: 0.15, transparent: true, opacity: 0.62, emissive: 0x2fc6e8, emissiveIntensity: 0, depthWrite: false });
+    GLOW3.push({ m: wm, w: 0.55 });
+    const water = new THREE.Mesh(wg, wm); water.position.y = -10; water.renderOrder = 2; G.add(water);
+    lamp3(G, uB - L / 2, -P.ddp * 0.55, 0, 0x7fe0ff, 5000, Math.max(L, Dp) * 1.2, 3);
+  }
+  /* a roof over a footprint: four-sided or eight-sided pyramid, with a band under the eaves */
+  function hipCone(G, n, L, Dp, ov, y, rise, mat) {
+    const k = n === 4 ? Math.SQRT2 : 1 / Math.cos(Math.PI / n), cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, n, 1, false, Math.PI / n), mat);
+    cone.scale.set((L / 2 + ov) * k, rise, (Dp / 2 + ov) * k); cone.position.y = y + rise / 2; cone.castShadow = cone.receiveShadow = true; G.add(cone); return cone;
+  }
+  function yard3(p, L, Dp, G, H) {
+    const { box, cyl, M, sph } = H, c = p.color, st = p.style, m = Math.min(L, Dp);
+    const wood = M(c, 0.8), dark = M(shade(c, -0.25), 0.85);
+    if (st === "rdeck") {
+      const ht = deckHt(p), S0 = deckStairs(p, L, Dp), tm = H.tm;
+      box(0, L, 0, Dp, ht - 4, ht, tm);
+      box(0, L, 0, 3, Math.max(0, ht - 26), ht - 4, dark); box(0, L, Dp - 3, Dp, Math.max(0, ht - 26), ht - 4, dark); box(0, 3, 3, Dp - 3, Math.max(0, ht - 26), ht - 4, dark); box(L - 3, L, 3, Dp - 3, Math.max(0, ht - 26), ht - 4, dark);
+      if (ht > 30) { const nu = Math.max(1, Math.ceil(L / 240)), nv = Math.max(1, Math.ceil(Dp / 240)); for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = 8 + (L - 16) * i / nu, v = 8 + (Dp - 16) * j / nv; box(u - 5, u + 5, v - 5, v + 5, 0, ht - 26, dark); } }
+      /* the steps stick out from one side, a solid stack of treads */
+      let gap = null;
+      if (S0) {
+        const tread = M(shade(c, 0.06), 0.8);
+        for (let i = 0; i < S0.n; i++) {
+          const top = ht - (i + 1) * S0.rise, d0 = i * 28, d1 = (i + 1) * 28;
+          if (top < 1) break;
+          if (S0.sd === "front") box(L / 2 - S0.w / 2, L / 2 + S0.w / 2, Dp + d0, Dp + d1, 0, top, tread);
+          else if (S0.sd === "back") box(L / 2 - S0.w / 2, L / 2 + S0.w / 2, -d1, -d0, 0, top, tread);
+          else if (S0.sd === "left") box(-d1, -d0, Dp / 2 - S0.w / 2, Dp / 2 + S0.w / 2, 0, top, tread);
+          else box(L + d0, L + d1, Dp / 2 - S0.w / 2, Dp / 2 + S0.w / 2, 0, top, tread);
+        }
+        gap = S0;
+      }
+      if (deckRail(p)) {
+        const rm = M(shade(c, 0.05), 0.8), RH = 91;
+        /* each side as a run from a to b (in u, v), leaving the opening at the top of the steps */
+        const side = (a, b, sd) => {
+          let runs = [[0, 1]];
+          if (gap && gap.sd === sd) { const len = Math.hypot(b[0] - a[0], b[1] - a[1]), t0 = (len / 2 - gap.w / 2) / len, t1 = (len / 2 + gap.w / 2) / len; runs = [[0, t0], [t1, 1]]; }
+          runs.forEach(([t0, t1]) => {
+            const P0 = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], P1 = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1], len = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]);
+            if (len < 5) return;
+            const X = q => [q[0] - L / 2, 0, q[1] - Dp / 2];
+            const top = [X(P0), X(P1)]; top.forEach(q => { q[1] = ht + RH; });
+            bar3(G, [top[0][0], ht + RH, top[0][2]], [top[1][0], ht + RH, top[1][2]], 3, rm);
+            bar3(G, [top[0][0], ht + 9, top[0][2]], [top[1][0], ht + 9, top[1][2]], 2, rm);
+            const n = Math.max(1, Math.round(len / 13));
+            for (let i = 0; i <= n; i++) { const t = i / n, x = top[0][0] + (top[1][0] - top[0][0]) * t, z = top[0][2] + (top[1][2] - top[0][2]) * t, post = i === 0 || i === n || i % 12 === 0; boxW(G, x - (post ? 4.5 : 1.6), x + (post ? 4.5 : 1.6), ht, ht + RH + (post ? 6 : 0), z - (post ? 4.5 : 1.6), z + (post ? 4.5 : 1.6), rm); }
+          });
+        };
+        side([3, 3], [L - 3, 3], "back"); side([3, Dp - 3], [L - 3, Dp - 3], "front"); side([3, 3], [3, Dp - 3], "left"); side([L - 3, 3], [L - 3, Dp - 3], "right");
+      }
+      return;
+    }
+    if (st === "gazebo") {
+      const gr = GAZ_ROOFS.some(v => v[0] === p.gr) ? p.gr : "hip", rc = hexOk(p.rc) ? p.rc : "#3a3b3d", eave = 240, rise = gr === "flat" ? 0 : Math.max(L, Dp) * 0.32;
+      const rm = new THREE.MeshStandardMaterial({ color: rc, roughness: 0.75, flatShading: true, side: THREE.DoubleSide }), trim = M(shade(c, 0.15), 0.7);
+      const n = gr === "oct" ? 8 : 4, posts = [];
+      if (n === 8) for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; posts.push([L / 2 + Math.cos(a) * (L / 2 - 10), Dp / 2 + Math.sin(a) * (Dp / 2 - 10)]); }
+      else posts.push([10, 10], [L - 10, 10], [L - 10, Dp - 10], [10, Dp - 10]);
+      /* the floor */
+      if (n === 8) { const fl = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 15, 8, 1, false, Math.PI / 8), H.tm); fl.scale.set(L / 2 / Math.cos(Math.PI / 8) * 0.99, 1, Dp / 2 / Math.cos(Math.PI / 8) * 0.99); fl.position.set(0, 7.5, 0); fl.receiveShadow = fl.castShadow = true; G.add(fl); }
+      else box(0, L, 0, Dp, 0, 15, H.tm);
+      posts.forEach(([u, v]) => box(u - 7, u + 7, v - 7, v + 7, 15, eave, wood));
+      /* low railings between the posts, leaving the front open */
+      for (let i = 0; i < posts.length; i++) {
+        const a = posts[i], b = posts[(i + 1) % posts.length], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (mid[1] > Dp * 0.82) continue;
+        const A = [a[0] - L / 2, 0, a[1] - Dp / 2], B0 = [b[0] - L / 2, 0, b[1] - Dp / 2];
+        bar3(G, [A[0], 90, A[2]], [B0[0], 90, B0[2]], 3.2, wood); bar3(G, [A[0], 25, A[2]], [B0[0], 25, B0[2]], 2.4, wood);
+        const len = Math.hypot(B0[0] - A[0], B0[2] - A[2]), k = Math.max(1, Math.round(len / 14));
+        for (let j = 1; j < k; j++) { const t = j / k; bar3(G, [A[0] + (B0[0] - A[0]) * t, 25, A[2] + (B0[2] - A[2]) * t], [A[0] + (B0[0] - A[0]) * t, 90, A[2] + (B0[2] - A[2]) * t], 1.4, wood); }
+      }
+      /* a frieze under the eaves, then the roof */
+      if (n === 8) { const fr = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 22, 8, 1, true, Math.PI / 8), new THREE.MeshStandardMaterial({ color: shade(c, 0.15), roughness: 0.7, side: THREE.DoubleSide })); fr.scale.set(L / 2 / Math.cos(Math.PI / 8) - 4, 1, Dp / 2 / Math.cos(Math.PI / 8) - 4); fr.position.y = eave - 11; G.add(fr); }
+      else { box(0, L, 0, 6, eave - 22, eave, trim); box(0, L, Dp - 6, Dp, eave - 22, eave, trim); box(0, 6, 6, Dp - 6, eave - 22, eave, trim); box(L - 6, L, 6, Dp - 6, eave - 22, eave, trim); }
+      if (gr === "flat") { box(-20, L + 20, -20, Dp + 20, eave, eave + 14, rm); return; }
+      hipCone(G, n, L, Dp, 30, eave, rise, rm);
+      sph(L / 2, Dp / 2, eave + rise + 4, 7, 9, 7, trim);
+      lamp3(G, 0, eave - 30, 0, 0xffcf94, 2500, Math.max(L, Dp) * 1.6, 2);
+      const bulb = glowM(0xffd9a0, 1.6, "#f4efe4"); sph(L / 2, Dp / 2, eave - 26, 9, 9, 9, bulb);
+      return;
+    }
+    if (st === "pergola") {
+      const posts = pergolaPosts(L, Dp), top = 260;
+      posts.forEach(([u, v]) => box(u - 7.5, u + 7.5, v - 7.5, v + 7.5, 0, top - 20, wood));
+      /* beams along both long sides, rafters across, and thin slats on top */
+      box(-20, L + 20, 15 - 4, 15 + 4, top - 30, top - 4, dark); box(-20, L + 20, Dp - 15 - 4, Dp - 15 + 4, top - 30, top - 4, dark);
+      for (let u = 12; u < L - 6; u += 40) box(u - 2.5, u + 2.5, -12, Dp + 12, top - 4, top + 14, wood);
+      for (let v = 20; v < Dp - 10; v += 30) box(-8, L + 8, v - 2, v + 2, top + 14, top + 18, wood);
+      return;
+    }
+    if (st === "okitchen") {
+      const bar = p.bar && Dp > 90, v0 = bar ? Math.min(40, Dp * 0.35) : 0, base = M(c, 0.92), ct = CTOPS[p.ct] || CTOPS.granite, ctm = M(ct[1], 0.35);
+      box(0, L, v0 + 4, Dp, 0, 86, base); box(-2, L + 2, v0 + 2, Dp + 2, 86, 91, ctm);
+      if (bar) { box(0, L, v0, v0 + 14, 0, 106, base); box(-2, L + 2, -2, v0 + 16, 106, 110, ctm); }
+      /* a built-in grill with its lid, a sink and faucet, and stainless doors below */
+      const steel = M("#b9bab6", 0.3, 0.85), gx = L * 0.12, gw = Math.min(91.4, L * 0.34), gd = Math.min(56, (Dp - v0) * 0.8), gv = v0 + (Dp - v0 - gd) / 2;
+      box(gx, gx + gw, gv, gv + gd, 91, 96, steel);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(gd * 0.42, gd * 0.42, gw - 6, 20, 1, false, 0, Math.PI), steel); lid.rotation.z = Math.PI / 2; lid.rotation.x = -Math.PI / 2; lid.position.set(gx + gw / 2 - L / 2, 96, gv + gd / 2 - Dp / 2); lid.scale.set(1, 1, 0.75); lid.castShadow = true; G.add(lid);
+      H.rodX(gx + 6, gx + gw - 6, Dp + 4, 112, 1.3, "#d9dadc");
+      box(gx, gx + gw, Dp - 0.5, Dp + 1.5, 20, 76, steel);
+      if (L > 200) {
+        const sx = L * 0.66, sw = Math.min(45, L * 0.14);
+        box(sx, sx + sw, v0 + (Dp - v0) / 2 - 18, v0 + (Dp - v0) / 2 + 18, 89, 91.5, M("#8a8d90", 0.3, 0.8));
+        cyl(sx + sw / 2, v0 + (Dp - v0) / 2 - 22, 1.6, 1.6, 91, 122, steel, 10); H.rodX(sx + sw / 2 - 1, sx + sw / 2 + 1, v0 + (Dp - v0) / 2 - 22, 122, 1.4, "#b9bab6");
+        box(L * 0.82, Math.min(L - 8, L * 0.82 + 60), Dp - 0.5, Dp + 1.5, 10, 80, steel);
+      }
+      return;
+    }
+    if (st === "spa") {
+      const r = Math.min(m * 0.12, 30), skirt = M(c, 0.85), shell = M("#f2f0ea", 0.35), h = 92;
+      box(0, L, 0, Dp, 0, h - 4, skirt); box(0, L, 0, Dp, h - 4, h, M(shade(c, -0.2), 0.8));
+      box(L * 0.07, L * 0.93, Dp * 0.07, Dp * 0.93, h - 1, h + 0.5, shell);
+      const wm = new THREE.MeshStandardMaterial({ color: 0x3fa7c4, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.78, emissive: 0x3fd0f0, emissiveIntensity: 0 });
+      GLOW3.push({ m: wm, w: 0.6 }); box(L * 0.09, L * 0.91, Dp * 0.09, Dp * 0.91, h - 8, h + 1, wm);
+      lamp3(G, 0, h + 20, 0, 0x7fe0ff, 1200, m * 2, 4);
+      return;
+    }
+    if (st === "firepit") {
+      const rad = m / 2 - 2, stone = M(c, 0.95);
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.04, 38, 18, 1, true), new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, side: THREE.DoubleSide, flatShading: true })); ring.position.y = 19; ring.castShadow = ring.receiveShadow = true; G.add(ring);
+      const cap = new THREE.Mesh(new THREE.RingGeometry(rad * 0.74, rad + 3, 18), stone); cap.rotation.x = -Math.PI / 2; cap.position.y = 38.2; G.add(cap);
+      const inner = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.74, rad * 0.74, 38, 18, 1, true), new THREE.MeshStandardMaterial({ color: shade(c, -0.3), roughness: 1, side: THREE.DoubleSide })); inner.position.y = 19; G.add(inner);
+      cyl(L / 2, Dp / 2, rad * 0.74, rad * 0.74, 0, 14, M("#3b3330", 1), 18);
+      const logM = M("#6e4a32", 0.95); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI; bar3(G, [Math.cos(a) * rad * 0.5, 17, Math.sin(a) * rad * 0.5], [-Math.cos(a) * rad * 0.5, 20, -Math.sin(a) * rad * 0.5], 4, logM); }
+      /* flames show once it's getting dark */
+      const fm = glowM(0xff8a2a, 2.2, "#ffb15a"); fm.transparent = true; fm.opacity = 0.9;
+      const fl = new THREE.Group(); fl.userData.flame = 1; G.add(fl);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, d = i ? rad * 0.2 : 0, k = new THREE.Mesh(new THREE.ConeGeometry(i ? 7 : 10, i ? 26 : 40, 7), fm); k.position.set(Math.cos(a) * d, 24 + (i ? 13 : 20), Math.sin(a) * d); fl.add(k); }
+      lamp3(G, 0, 60, 0, 0xff9a40, 3000, 500, 1);
+      return;
+    }
+  }
+  /* Outdoor lights: the fixture, a bulb that glows after dark and (for the first few) a real light. */
+  function ylight3(p, L, Dp, G, H) {
+    const { box, cyl, sph, M } = H, c = p.color, met = M(c, 0.45, 0.4), warm = p.lc !== "white", col = warm ? 0xffc98a : 0xe8f0ff, bulb = glowM(warm ? 0xffd9a0 : 0xf2f6ff, 2, "#f4efe4");
+    switch (p.style) {
+      case "plight": cyl(L / 2, Dp / 2, 1.6, 1.6, 0, 40, met, 8); cyl(L / 2, Dp / 2, 6, 6, 34, 40, bulb, 12); cyl(L / 2, Dp / 2, 1, 9, 40, 48, met, 12); lamp3(G, 0, 36, 0, col, 160, 260, 6); break;
+      case "bollard": cyl(L / 2, Dp / 2, 8, 8, 0, 70, met, 16); cyl(L / 2, Dp / 2, 7.6, 7.6, 70, 84, bulb, 16); cyl(L / 2, Dp / 2, 8.6, 8.6, 84, 90, met, 16); lamp3(G, 0, 78, 0, col, 260, 360, 6); break;
+      case "uplight": { cyl(L / 2, Dp / 2, 5, 6, 0, 8, met, 12); const k = cyl(L / 2, Dp / 2, 4.5, 4.5, 8, 18, met, 12); k.rotation.x = -0.35; sph(L / 2, Dp / 2 - 3, 18, 3.8, 1, 3.8, bulb); lamp3(G, 0, 40, 0, col, 500, 420, 5); break; }
+      case "lamppost": {
+        cyl(L / 2, Dp / 2, 9, 10, 0, 18, met, 14); cyl(L / 2, Dp / 2, 4, 4.5, 18, 215, met, 12);
+        box(L / 2 - 11, L / 2 + 11, Dp / 2 - 11, Dp / 2 + 11, 215, 219, met); box(L / 2 - 9, L / 2 + 9, Dp / 2 - 9, Dp / 2 + 9, 219, 248, bulb);
+        hipCone(G, 4, 24, 24, 2, 248, 14, met); lamp3(G, 0, 235, 0, col, 2200, 900, 2); break;
+      }
+      case "slights": {
+        /* two poles and a sagging wire with bulbs along it */
+        const ph = 270, sag = Math.min(60, L * 0.08), wm = M("#2a2a28", 0.6), pm = M(c, 0.7);
+        cyl(6, Dp / 2, 4, 4, 0, ph, pm, 10); cyl(L - 6, Dp / 2, 4, 4, 0, ph, pm, 10);
+        const n = Math.max(2, Math.round(L / 40)), at = t => [6 + (L - 12) * t - L / 2, ph - 8 - sag * 4 * t * (1 - t), 0];
+        for (let i = 0; i < 16; i++) bar3(G, at(i / 16), at((i + 1) / 16), 0.4, wm);
+        for (let i = 1; i < n; i++) { const q = at(i / n), b = new THREE.Mesh(new THREE.SphereGeometry(3.2, 8, 6), bulb); b.position.set(q[0], q[1] - 5, q[2]); G.add(b); }
+        lamp3(G, 0, ph - sag - 20, 0, col, 1200, Math.max(500, L), 3);
+        break;
+      }
+    }
+  }
   async function items3(g, plan, B, rooms, rnd, roofAt) {
     const mats = {}, M = (c, r, mt) => mats[c + r + mt] || (mats[c + r + mt] = solid(c, r == null ? 0.8 : r, mt || 0));
     const leafM = c => mats["L" + c] || (mats["L" + c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, flatShading: true, side: THREE.DoubleSide }));
@@ -6058,19 +6422,23 @@ button.trow:active{background:var(--hover)}
     const waterM = mats.water || (mats.water = new THREE.MeshStandardMaterial({ color: 0x4f9fb8, roughness: 0.08, metalness: 0.15 }));
     const STEEL = "#b9bab6", DARK = "#2f3133", WHITE = "#f4f3ef", TOP = "#d9d4ca", WOOD = "#8a6a4e";
     const paves = plan.filter(p => p.t === "pave");
+    const yards = plan.filter(p => p.t === "yard" && (p.style === "rdeck" || p.style === "gazebo"));
+    /* pools dug into the ground: their outlines cut holes in paving around them (and later in the lot and the lawn) */
+    const pits = plan.filter(isPit).map(poolPit); PITS3.push(...pits);
     const roomAt = (x, y, lv) => rooms.find(r => lvOf(r) === lv && x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h);
     /* what an item stands on: a room's floor, a raised deck or paving outside, or the ground */
     const floorY = p => {
       const lv = lvOf(p), cx = p.x + p.w / 2, cy = p.y + p.h / 2;
       if (roomAt(cx, cy, lv)) return B.base + lv * B.fh + (lv ? 4 : 2);
       let y = lv ? B.base + lv * B.fh : 0;
+      if (!(p.t === "yard" && (p.style === "rdeck" || p.style === "gazebo"))) yards.forEach(q => { if (q !== p && lvOf(q) === lv && cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h) y = Math.max(y, (lv ? B.base + lv * B.fh : 0) + (q.style === "rdeck" ? deckHt(q) : 15)); });
       if (p.t !== "pave") paves.forEach(q => { if (lvOf(q) === lv && q.style !== "pool" && q.style !== "stepping" && cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h) y = Math.max(y, (lv ? B.base + lv * B.fh : 0.4) + PAVE_H[q.style]); });
       return y;
     };
     const UP3 = new THREE.Vector3(0, 1, 0);
     const mesh = (G, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
     for (const p of plan) {
-      if (!(p.t === "furn" || p.t === "fixture" || p.t === "cabinet" || p.t === "closet" || p.t === "pplant" || p.t === "pave" || p.t === "fence" || p.t === "pequip")) continue;
+      if (!(p.t === "furn" || p.t === "fixture" || p.t === "cabinet" || p.t === "closet" || p.t === "pplant" || p.t === "pave" || p.t === "fence" || p.t === "pequip" || p.t === "yard" || p.t === "ylight")) continue;
       const r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h, G = new THREE.Group(), c = p.color, m = Math.min(L, Dp);
       /* equipment over the house stands on its roof (and comes off with it) */
       const ra = p.t === "pequip" && roofAt ? roofAt(p.x + p.w / 2, p.y + p.h / 2) : null, y0 = ra ? ra.y : floorY(p);
@@ -6110,14 +6478,24 @@ button.trow:active{background:var(--hover)}
       };
       if (p.t === "fence") { fence3(p, L, Dp, box, cyl, M, rnd); continue; }
       if (p.t === "pequip") { equip3(p, L, Dp, G, box, cyl, mesh, M); continue; }
+      if (p.t === "yard" || p.t === "ylight") {
+        const H = { box, cyl, sph, mesh, M, rodX, tm: p.t === "yard" && (p.style === "rdeck" || p.style === "gazebo") ? await matFor("deck", p.style === "gazebo" ? shade(c, 0.1) : c, { draft: true, rough: 0.75 }) : null };
+        if (p.t === "yard") yard3(p, L, Dp, G, H); else ylight3(p, L, Dp, G, H);
+        continue;
+      }
       if (p.t === "pave") {
         const st = p.style, ph = PAVE_H[st] || 6, gy = 0.4;
         G.position.y = lvOf(p) ? y0 : gy;
         if (st === "stepping") { const along = Dp >= L, Ln = along ? Dp : L, n = Math.max(1, Math.floor(Ln / 55)), sm = M(c, 0.95); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, u = along ? L / 2 + (i % 2 ? 1 : -1) * m * 0.08 : L * t, v = along ? Dp * t : Dp / 2 + (i % 2 ? 1 : -1) * m * 0.08; ecyl(u, v, m * 0.4, m * 0.36, 0, ph, sm); } continue; }
+        if (st === "pool" && !lvOf(p)) { pool3(p, L, Dp, G, M); continue; }
         if (st === "pool") { const cp = Math.min(30, m * 0.12), cm = M(c, 0.9); box(0, L, 0, cp, 0, ph, cm); box(0, L, Dp - cp, Dp, 0, ph, cm); box(0, cp, cp, Dp - cp, 0, ph, cm); box(L - cp, L, cp, Dp - cp, 0, ph, cm); box(cp, L - cp, cp, Dp - cp, 0, 2, waterM); continue; }
         const tm = await matFor(PAVE_TEX[st] || "concrete", c, { draft: true, rough: st === "deck" ? 0.75 : 0.95 });
         if (st === "deck") { box(2, L - 2, 2, Dp - 2, 0, ph - 4, M(shade(c, -0.35), 0.9)); box(0, L, 0, Dp, ph - 4, ph, tm); for (let x = 0; x < L; x += 180) box(Math.min(x, L - 9), Math.min(x, L - 9) + 9, 0, Dp, 0, ph - 4, M(shade(c, -0.25), 0.9)); }
-        else boxW(G, -L / 2, L / 2, 0, ph, -Dp / 2, Dp / 2, tm, tm.userData.tile);
+        else {
+          const inside = !lvOf(p) && !p.ang ? pits.filter(q => inRectPts(q, p.x, p.y, p.x + p.w, p.y + p.h)) : [];
+          if (inside.length) { g.remove(G); prismW(g, [[p.x, p.y], [p.x + p.w, p.y], [p.x + p.w, p.y + p.h], [p.x, p.y + p.h]], gy, gy + ph, tm, tm.userData.tile, inside); }
+          else boxW(G, -L / 2, L / 2, 0, ph, -Dp / 2, Dp / 2, tm, tm.userData.tile);
+        }
         continue;
       }
       if (p.t === "pplant") {
@@ -6442,8 +6820,8 @@ button.trow:active{background:var(--hover)}
       }
     }
   }
-  async function build3D() {
-    const g = new THREE.Group(), rnd = mulberry(99);
+  async function build3D(opt) {
+    const g = new THREE.Group(), rnd = mulberry(99); GLOW3 = []; LAMP3 = []; PITS3 = [];
     const vis = p => !D.layers[p.layer].hide, frontAll = D.front.filter(vis), front = frontAll.filter(p => !p.src), plan = D.plan.filter(vis);
     const M = model(D), B = M.B, rooms = M.rooms, openRooms = M.open, encl = M.encl;
     if (!rooms.length) return null;
@@ -7041,14 +7419,17 @@ button.trow:active{background:var(--hover)}
     /* The lot: a greener yard inside the property lines with a low stone edging, then the sidewalk, curb and street out front. */
     if (D.lot) {
       const L = D.lot, X0 = L.x, X1 = L.x + L.w, Z0 = -L.y, Z1 = -(L.y + L.h), ext = Math.max(L.w, 3000), edge = solid("#cfcabf", 0.9), conc = solid("#cdcac2", 0.92);
-      boxW(g, X0, X1, -0.5, 0.4, Z1, Z0, new THREE.MeshStandardMaterial({ color: 0x7a915a, roughness: 1 }));
+      const lotM = new THREE.MeshStandardMaterial({ color: 0x7a915a, roughness: 1 }), lotPits = PITS3.filter(q => inRectPts(q, L.x, L.y, L.x + L.w, L.y + L.h));
+      if (lotPits.length) prismW(g, [[X0, L.y], [X1, L.y], [X1, L.y + L.h], [X0, L.y + L.h]], -0.5, 0.4, lotM, null, lotPits); else boxW(g, X0, X1, -0.5, 0.4, Z1, Z0, lotM);
       boxW(g, X0 - 5, X1 + 5, 0, 4, Z0 - 5, Z0 + 5, edge); boxW(g, X0 - 5, X1 + 5, 0, 4, Z1 - 5, Z1 + 5, edge);
       boxW(g, X0 - 5, X0 + 5, 0, 4, Z1, Z0, edge); boxW(g, X1 - 5, X1 + 5, 0, 4, Z1, Z0, edge);
-      boxW(g, X0 - ext, X1 + ext, 0, 9, -(L.y - 30), -(L.y - 30 - 152.4), conc);
+      if (!(opt && opt.street)) {
+            boxW(g, X0 - ext, X1 + ext, 0, 9, -(L.y - 30), -(L.y - 30 - 152.4), conc);
       boxW(g, X0 - ext, X1 + ext, -8, 12, -(L.y - 300) - 15, -(L.y - 300), conc);
       boxW(g, X0 - ext, X1 + ext, -0.6, 0.2, -(L.y - 300), -(L.y - 300 - 820), solid("#4e5054", 0.95));
+      }
     }
-    return { group: g, roofs: rg, doors: doors3, box: { x0: PX0, x1: PX1, z0: Zb, z1: Zf, top: Math.max(wallTop, ...M.roofs.map(q => q.top + q.rise), ...front.filter(q => q.t === "roof" || q.t === "chimney").map(q => q.y + q.h)) } };
+    return { group: g, roofs: rg, doors: doors3, glow: GLOW3, lamps: LAMP3, pits: PITS3, box: { x0: PX0, x1: PX1, z0: Zb, z1: Zf, top: Math.max(wallTop, ...M.roofs.map(q => q.top + q.rise), ...front.filter(q => q.t === "roof" || q.t === "chimney").map(q => q.y + q.h)) } };
   }
   function skyTex(top, bot) {
     const c = document.createElement("canvas"); c.width = 4; c.height = 256; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 256);
@@ -7443,6 +7824,7 @@ button.trow:active{background:var(--hover)}
     if (v3.model) v3.model.traverse(m => { const mt = m.material; if (mt && !Array.isArray(mt) && (mt.userData.glass || mt.userData.frost) && mt.emissive) mt.emissive.set(0x6b4a1c).multiplyScalar(glow); });
     /* walking inside by day, the lamps stand in for light bouncing in off the floors and walls */
     lamps3(Math.max(glow > 0.35 ? glow : 0, v3.eye != null ? 0.4 : 0));
+    yardGlow3(glow);
   }
   function lamps3(amt) {
     if (!amt) { if (v3.lampG) { v3.scene.remove(v3.lampG); v3.lampG = null; } return; }
@@ -7498,8 +7880,31 @@ button.trow:active{background:var(--hover)}
   });
   $("sun3").addEventListener("click", () => { SFX.tap(); openSun($("sunp").hidden); });
   /* a new model: glass lets the sun through (no shadow), doors get hinges, the sun and lamps are set for it */
+  /* Outdoor lights, pool lights and the fire pit: only the closest few to what matters get a real light (each one costs
+     the phone's GPU on every surface), the rest just glow. The lawn gets holes where pools are dug in. */
+  const YARD_LAMPS = 6;
+  function yardLights3(res) {
+    const ls = (res.lamps || []).slice().sort((a, b) => a.userData.k - b.userData.k);
+    ls.forEach((L, i) => { if (i >= YARD_LAMPS && L.parent) L.parent.remove(L); });
+    v3.ylamps = ls.slice(0, YARD_LAMPS); v3.glow = res.glow || []; v3.flames = [];
+    res.group.traverse(o => { if (o.userData.flame) v3.flames.push(o); });
+    pitLawn3(res.pits || []);
+  }
+  function pitLawn3(pits) {
+    const key = JSON.stringify(pits.map(q => q.map(v => [Math.round(v[0]), Math.round(v[1])])));
+    if (v3.lawnKey === key) return; v3.lawnKey = key;
+    const sh = new THREE.Shape(); sh.absarc(0, 0, 30000, 0, Math.PI * 2, false);
+    pits.forEach(q => { const h = new THREE.Path(); q.forEach((v, i) => i ? h.lineTo(v[0], v[1]) : h.moveTo(v[0], v[1])); h.closePath(); sh.holes.push(h); });
+    const old = v3.lawn.geometry; v3.lawn.geometry = new THREE.ShapeGeometry(sh, 48); old.dispose();
+  }
+  function yardGlow3(glow) {
+    (v3.glow || []).forEach(o => { o.m.emissiveIntensity = glow * o.w; });
+    (v3.ylamps || []).forEach(L => { L.intensity = L.userData.yard * glow; });
+    (v3.flames || []).forEach(o => { o.visible = glow > 0.12; });
+  }
   function attach3(res) {
     v3.model = res.group; v3.box = res.box; v3.scene.add(res.group); v3.roofs = [res.roofs]; v3.doors = res.doors || []; v3.wr = null;
+    yardLights3(res);
     res.group.traverse(m => { const mt = m.material; if (m.isMesh && mt && !Array.isArray(mt) && (mt.transparent || mt.userData.glass || mt.userData.frost)) m.castShadow = false; });
     applySun(); if (v3.eye != null) { seeThru3(true); walkLoop(); }
   }
@@ -7722,7 +8127,9 @@ button.trow:active{background:var(--hover)}
       ["Closet", [["closet", "rod", 48, 24, "Hanging rod"], ["closet", "rod", 72, 24, "Long hanging rod"], ["closet", "dblrod", 48, 24, "Double rod"], ["closet", "cshelf", 36, 16, "Shelves"], ["closet", "shoes", 36, 14, "Shoe rack"], ["closet", "cdrawer", 30, 20, "Drawers"], ["closet", "cisland", 48, 30, "Closet island"], ["closet", "hamper", 18, 16, "Hamper"]]],
       ["Indoor plants", [["pplant", "pot", 24, 24, "Potted plant"], ["pplant", "monstera", 36, 36, "Monstera"], ["pplant", "fiddle", 30, 30, "Fiddle-leaf fig"], ["pplant", "snake", 16, 16, "Snake plant", { color: "#55704a" }], ["pplant", "fern", 30, 30, "Fern", { color: "#6f8f4f" }], ["pplant", "areca", 36, 36, "Areca palm", { color: "#7a9a5a" }], ["pplant", "orchid", 14, 14, "Orchid"], ["pplant", "succulent", 12, 12, "Succulent", { color: "#8aa38c" }], ["pplant", "cactus", 18, 18, "Cactus", { color: "#6f8a5a" }]]],
       ["Garden plants", [["pplant", "tree", 120, 120, "Tree"], ["pplant", "flamboyan", 240, 240, "Flamboyán"], ["pplant", "palm", 144, 144, "Palm", { color: "#6f8a4f" }], ["pplant", "banana", 84, 84, "Banana plant", { color: "#7f9a4c" }], ["pplant", "bamboo", 48, 48, "Bamboo", { color: "#7f9a5a" }], ["pplant", "shrub", 36, 36, "Shrub"], ["pplant", "hedge", 96, 30, "Hedge", { color: "#5f7a4e" }], ["pplant", "hibiscus", 48, 48, "Hibiscus", { color: "#5f7a4e" }], ["pplant", "bougain", 60, 60, "Bougainvillea", { color: "#6a7f52" }], ["pplant", "croton", 30, 30, "Croton", { color: "#6a7f52" }], ["pplant", "grass", 30, 30, "Ornamental grass", { color: "#9aa26a" }], ["pplant", "fbed", 72, 30, "Flower bed"], ["pplant", "planter", 48, 18, "Raised planter"]]],
-      ["Paths and paving", [["pave", "concrete", 48, 144, "Sidewalk", { color: "#cfcac0" }], ["pave", "concrete", 120, 240, "Driveway", { color: "#cfcac0" }], ["pave", "asphalt", 120, 240, "Asphalt driveway", { color: "#55575b" }], ["pave", "pavers", 96, 96, "Pavers", { color: "#bfb3a3" }], ["pave", "brick", 48, 144, "Brick path", { color: "#a0705a" }], ["pave", "flagstone", 96, 96, "Flagstone patio", { color: "#b5ab98" }], ["pave", "stepping", 24, 120, "Stepping stones", { color: "#b5b0a6" }], ["pave", "gravel", 120, 72, "Gravel", { color: "#cfc6b4" }], ["pave", "ptile", 120, 120, "Tile patio", { color: "#c49a74" }], ["pave", "deck", 144, 120, "Wood deck", { color: "#a77b55" }], ["pave", "lawn", 144, 144, "Lawn", { color: "#8fa66a" }], ["pave", "mulch", 96, 36, "Mulch bed", { color: "#6e5240" }], ["pave", "pool", 192, 96, "Pool", { color: "#e6e1d6" }]]],
+      ["Paths and paving", [["pave", "concrete", 48, 144, "Sidewalk", { color: "#cfcac0" }], ["pave", "concrete", 120, 240, "Driveway", { color: "#cfcac0" }], ["pave", "asphalt", 120, 240, "Asphalt driveway", { color: "#55575b" }], ["pave", "pavers", 96, 96, "Pavers", { color: "#bfb3a3" }], ["pave", "brick", 48, 144, "Brick path", { color: "#a0705a" }], ["pave", "flagstone", 96, 96, "Flagstone patio", { color: "#b5ab98" }], ["pave", "stepping", 24, 120, "Stepping stones", { color: "#b5b0a6" }], ["pave", "gravel", 120, 72, "Gravel", { color: "#cfc6b4" }], ["pave", "ptile", 120, 120, "Tile patio", { color: "#c49a74" }], ["pave", "deck", 144, 120, "Wood deck", { color: "#a77b55" }], ["pave", "lawn", 144, 144, "Lawn", { color: "#8fa66a" }], ["pave", "mulch", 96, 36, "Mulch bed", { color: "#6e5240" }]]],
+      ["Pool and backyard", [["pave", "pool", 384, 192, "Pool, rectangle", { color: "#e6e1d6" }], ["pave", "pool", 336, 168, "Pool, rounded ends", { color: "#e6e1d6", ps: "stadium" }], ["pave", "pool", 384, 216, "Kidney pool", { color: "#d9d2c4", ps: "kidney", pst: "corner" }], ["pave", "pool", 336, 192, "Oval pool", { color: "#e6e1d6", ps: "oval" }], ["pave", "pool", 480, 264, "L-shaped pool", { color: "#e6e1d6", ps: "lshape" }], ["pave", "pool", 408, 228, "Freeform pool", { color: "#cfc4ae", ps: "free", pst: "corner" }], ["pave", "pool", 192, 96, "Plunge pool", { color: "#e6e1d6", pst: "none" }], ["yard", "spa", 84, 84, "Hot tub", { color: "#6e5a4c" }], ["yard", "rdeck", 144, 120, "Raised deck", { color: "#a77b55" }], ["yard", "rdeck", 192, 144, "Low deck", { color: "#8a6a4e", ht: 30.5, sd: "none" }], ["yard", "gazebo", 144, 144, "Gazebo", { color: "#f1eee8" }], ["yard", "gazebo", 144, 144, "Eight-sided gazebo", { color: "#f1eee8", gr: "oct", rc: "#a65a3e" }], ["yard", "pergola", 144, 192, "Pergola", { color: "#8a6a4e" }], ["yard", "okitchen", 120, 30, "Outdoor kitchen", { color: "#d8cdbb" }], ["yard", "okitchen", 144, 44, "Outdoor kitchen with bar", { color: "#b39a7c", bar: true, ct: "tgranite" }], ["yard", "firepit", 48, 48, "Fire pit", { color: "#9c968a" }]]],
+      ["Outdoor lights", [["ylight", "plight", 8, 8, "Path light"], ["ylight", "bollard", 8, 8, "Bollard"], ["ylight", "lamppost", 12, 12, "Lamp post"], ["ylight", "uplight", 8, 8, "Tree uplight"], ["ylight", "slights", 240, 6, "String lights", { color: "#3a3d40" }]]],
       ["Fences and gates", [["fence", "verja", 120, 6, "Block wall with reja", { color: "#ece7dc" }], ["fence", "verja", 120, 6, "Block wall, white reja", { color: "#ece7dc", ic: "#f5f3ee" }], ["fence", "block", 120, 6, "Block wall", { color: "#ece7dc" }], ["fence", "iron", 96, 4, "Iron fence", { color: "#2a2a28" }], ["fence", "wood", 96, 4, "Wood fence", { color: "#8a6a4e" }], ["fence", "picket", 96, 4, "Picket fence", { color: "#f5f3ee" }], ["fence", "chain", 120, 3, "Chain link", { color: "#a9adb0" }], ["fence", "sgate", 144, 6, "Marquesina gate, sliding", { color: "#2a2a28" }], ["fence", "dgate", 144, 6, "Double swing gate", { color: "#2a2a28" }], ["fence", "pgate", 42, 6, "Walk gate", { color: "#2a2a28" }]]],
       ["Water, sun and power", [["pequip", "cistern", 60, 60, "Cisterna", { color: "#2f5f8f" }], ["pequip", "cistern", 48, 48, "Small cisterna", { color: "#2f3133" }], ["pequip", "tank", 44, 44, "Roof water tank", { color: "#2f3133" }], ["pequip", "solar", 84, 42, "Solar water heater", { color: "#22384f" }], ["pequip", "pv", 120, 78, "Solar panels, 6", { color: "#1d2f45" }], ["pequip", "pv", 200, 136, "Solar panels, 16", { color: "#1d2f45" }], ["pequip", "ac", 34, 14, "Mini-split condenser", { color: "#eeeeec" }], ["pequip", "gen", 48, 28, "Generator", { color: "#5f6b5a" }]]],
       ["Stairs", [["stairs", "straight", 36, 130, "Stairs"], ["stairs", "lstair", 96, 96, "L stairs with landing"], ["stairs", "ustair", 76, 96, "U stairs with landing"], ["stairs", "spiral", 60, 60, "Spiral stairs"]]],
@@ -7732,7 +8139,7 @@ button.trow:active{background:var(--hover)}
     ]
   };
   let libThumbs = {};
-  function libPart(it) { const T = TYPES[it.t]; const p = { id: 1, t: it.t, layer: T.layer, color: (it.ex && it.ex.color) || T.color, x: 0, y: 0, w: it.w, h: it.h }; if (T.styles) p.style = it.s; if (T.texs) p.tex = (it.ex && it.ex.tex) || T.tex; if (it.ex && it.ex.text) p.text = it.ex.text; if (it.ex && it.ex.fs) p.fs = it.ex.fs; ["ic", "sg", "ct"].forEach(k => { if (it.ex && it.ex[k]) p[k] = it.ex[k]; }); return p; }
+  function libPart(it) { const T = TYPES[it.t]; const p = { id: 1, t: it.t, layer: T.layer, color: (it.ex && it.ex.color) || T.color, x: 0, y: 0, w: it.w, h: it.h }; if (T.styles) p.style = it.s; if (T.texs) p.tex = (it.ex && it.ex.tex) || T.tex; if (it.ex && it.ex.text) p.text = it.ex.text; if (it.ex && it.ex.fs) p.fs = it.ex.fs; ["ic", "sg", "ct", "ps", "pst", "gr", "rc", "bar", "sd", "ht", "lc"].forEach(k => { if (it.ex && it.ex[k]) p[k] = it.ex[k]; }); return p; }
   function libThumb(it, mode, key) {
     if (libThumbs[key]) return libThumbs[key];
     const p = libPart(it), a = artSVG([p], "day", null, mode, true), pad = Math.max(it.w, it.h) * 0.12 + 4, side = Math.max(it.w, it.h) + pad * 2;
@@ -7892,6 +8299,24 @@ button.trow:active{background:var(--hover)}
       if (p.style === "verja") h += `<h3>Reja color</h3>` + chipsL("ic", IRON_COLS, hexOk(p.ic) ? p.ic : "#2a2a28");
       if (isGateSt(p.style)) h += `<p class="note">The gate stands between two block piers at its ends. Set the opening with Width.</p>`;
     }
+    if (p.t === "pave" && p.style === "pool") {
+      const P = poolSpec(p);
+      h += `<h3>Pool shape</h3>` + chipsL("ps", POOL_SHAPES, P.ps);
+      h += `<h3>Depth</h3><div class="fields">${fld("Shallow end", "dsh", fmtIn(P.dsh))}${fld("Deep end", "ddp", fmtIn(P.ddp))}</div><p class="note">The shallow end is on the left of the pool as drawn; rotate it to turn the deep end around. On the ground it is dug in, with a light that comes on at night.</p>`;
+      h += `<h3>Getting in</h3>` + chipsL("pst", POOL_STEPS, P.pst);
+    }
+    if (p.t === "yard") {
+      if (p.style === "rdeck") {
+        h += `<h3>Deck height</h3><div class="fields">${fld("Height above the ground", "ht", fmtIn(deckHt(p)), true)}</div>`;
+        h += `<h3>Steps</h3>` + chipsL("sd", DECK_SIDES, deckSide(p)) + `<h3>Railing</h3>` + chipsL("rl", [["auto", "Auto (30″ and up)"], ["on", "On"], ["off", "Off"]], ["on", "off"].indexOf(p.rl) >= 0 ? p.rl : "auto");
+        h += `<p class="note">Things you place on the deck stand on it in 3D.</p>`;
+      }
+      if (p.style === "gazebo") h += `<h3>Roof</h3>` + chipsL("gr", GAZ_ROOFS, GAZ_ROOFS.some(v => v[0] === p.gr) ? p.gr : "hip") + `<h3>Roof color</h3>` + chipsL("rc", ROOF_COLS, hexOk(p.rc) ? p.rc : "#3a3b3d");
+      if (p.style === "okitchen") h += `<h3>Countertop</h3>` + chipsL("ct", Object.keys(CTOPS).map(k => [k, CTOPS[k][0]]), CTOPS[p.ct] ? p.ct : "granite") + `<h3>Bar ledge</h3>` + chipsL("bar", [["no", "None"], ["yes", "Raised bar on the back"]], p.bar ? "yes" : "no") + `<p class="note">The grill sits on the left, the sink on the right. Color sets the base.</p>`;
+      if (p.style === "spa") h += `<p class="note">A hot tub standing on the ground or a deck. Color sets the cabinet around it. It lights up at night.</p>`;
+      if (p.style === "firepit") h += `<p class="note">The fire is lit from dusk on. Use the Sun in 3D to see it.</p>`;
+    }
+    if (p.t === "ylight") h += `<h3>Light</h3>` + chipsL("lc", LIGHT_COLS, p.lc === "white" ? "white" : "warm") + `<p class="note">Lights come on after sunset. In 3D, open Sun and slide the time into the evening.</p>`;
     if (p.t === "pequip") h += `<p class="note">${p.style === "cistern" || p.style === "gen" ? "Sits on the ground. Placed over the house, it goes on the roof." : "Placed over the house it sits on the roof (shown dashed in the plan); outside it stands on the ground."}</p>`;
     if (p.t === "room" && !isOpenRoom(p) && !matesOf(p, D.plan).length) {
       /* angled walls: cut corners and a bay */
@@ -7992,7 +8417,8 @@ button.trow:active{background:var(--hover)}
       if (p.t === "stairs" && STAIR_KEYS[grp]) { withUndo(() => setStairOpt(p, grp, b.dataset.v)); remember(p); SFX.tap(); buildProps(selPart() || p); if (view3d) rebuild3D(); return; }
       const v = ["st", "fl", "pitch"].indexOf(grp) >= 0 ? +b.dataset.v : b.dataset.v, o0 = isOpening(p) ? model(D).ops.find(o => o.p === p) : null;
       withUndo(() => {
-        if ((grp === "st" && v === 1 && p.t === "room") || (grp === "fl" && v === 0)) delete p[grp]; else p[grp] = v;
+        if (grp === "bar") { if (v === "yes") p.bar = true; else delete p.bar; }
+        else if ((grp === "st" && v === 1 && p.t === "room") || (grp === "fl" && v === 0)) delete p[grp]; else p[grp] = v;
         if (grp === "style" && p.t !== "roof") { const z = SIZES[p.t] && SIZES[p.t][p.style]; if (z && p.t === "plant") { p.w = z[0]; p.h = z[1]; } }
         if (grp === "fs" && p.t === "pdoor") { const ns = planStyleFor(v, p.style); if (ns !== p.style) { p.style = ns; if (o0 && o0.seg) placeOpeningOn(p, o0.seg, o0.seg.h ? p.x : p.y, o0.seg.h ? p.w : p.h); } delete p.oh; }
         if (grp === "fs" && p.t === "pwindow") delete p.oh;
@@ -8048,7 +8474,8 @@ button.trow:active{background:var(--hover)}
       else if (key === "w" || key === "h") { p[key] = Math.max(1, Math.abs(val)); if (p.t === "label") p.w = labelW(p.text, p.h); }
       else if (key === "len") { const L = Math.hypot(p.x2 - p.x1, p.y2 - p.y1) || 1, nl = Math.max(1, Math.abs(val)); p.x2 = r1(p.x1 + (p.x2 - p.x1) / L * nl); p.y2 = r1(p.y1 + (p.y2 - p.y1) / L * nl); if (L === 1 && p.x2 === p.x1) p.x2 = r1(p.x1 + nl); }
       else if (key === "lw") p.lw = clamp(Math.abs(val), 0.2, 200);
-      else if (key === "ht") p.ht = clamp(Math.abs(val), 30, 400);
+      else if (key === "ht") p.ht = clamp(Math.abs(val), p.t === "yard" ? 15 : 30, 400);
+      else if (key === "dsh" || key === "ddp") { p[key] = clamp(Math.abs(val), 60, key === "dsh" ? 300 : 400); const P = poolSpec(p); if (key === "dsh" && P.ddp < p.dsh) p.ddp = p.dsh; if (key === "ddp" && p.ddp < P.dsh) p.dsh = p.ddp; }
       else if (key === "cutz" && p.cut) { Object.keys(p.cut).forEach(k => { p.cut[k] = Math.abs(val); }); fitShapeOps(p); }
       else if ((key === "bayw" || key === "bayd" || key === "baya") && p.bay) { p.bay[{ bayw: "w", bayd: "d", baya: "at" }[key]] = Math.abs(val); const sh = shapeOf(p); if (sh && sh.bay) Object.assign(p.bay, { w: r1(sh.bay.w), d: r1(sh.bay.d), at: r1(sh.bay.at) }); fitShapeOps(p); }
       else p[key] = val;
@@ -8689,7 +9116,7 @@ button.trow:active{background:var(--hover)}
   if (firstRun) { useStyle(D.style); save(); render(); requestAnimationFrame(() => fit()); }
   if (!store.helped && !location.hash) { store.helped = true; save(); setTimeout(() => toast("Welcome. This is a starter house to explore: drag around, try 3D, or tap a part to change it. The ? button explains everything."), 400); }
   else if (!location.hash && !D.front.length && !D.plan.length) setTimeout(() => toast("This design is empty. Tap here to start from a Puerto Rico or US house.", () => { renderNew(); openSheet("newSheet"); $("toast").hidden = true; }), 500);
-  window.__bb = { get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
+  window.__bb = { get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, setSun, applySun, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
 
   if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|claudeusercontent/.test(location.hostname)) {
     navigator.serviceWorker.register("sw.js").catch(noop);
