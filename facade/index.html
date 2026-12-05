@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Brick &amp; Blueprint</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.firebaseio.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.firebaseio.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f3f1ec">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -324,6 +324,9 @@ button.trow:active{background:var(--hover)}
 .pparts i{width:22px; height:22px; border-radius:5px; flex:none; box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .card{border:1px solid var(--panel-line); background:transparent; border-radius:10px; padding:8px; cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:6px; min-width:0}
 .card.cur{border-color:var(--ink)}
+.snum{display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%; background:var(--ink); color:var(--panel-solid); font:600 11px var(--font-mono); vertical-align:1px}
+body.rec3 #rec3{color:#c0392b}
+.v3bar .chip{white-space:nowrap}
 .card img{width:100%; aspect-ratio:4/3; object-fit:contain; border-radius:4px; background:linear-gradient(180deg,#e9edef,#f6f5f1); display:block}
 .card b{font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .card small{font-family:var(--font-mono); font-size:10.5px; color:var(--ink2)}
@@ -409,7 +412,7 @@ button.trow:active{background:var(--hover)}
       <g id="ui"></g>
     </svg>
         <div class="viewseg" id="viewSeg" role="group" aria-label="View"><button data-v="front" aria-pressed="true">Front</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="3d" aria-pressed="false">3D</button></div><div class="viewseg lvlseg" id="lvlSeg" role="group" aria-label="Floor" hidden></div>
-    <div id="v3" hidden><canvas id="c3"></canvas><div class="v3bar"><button class="chip" id="roof3" aria-pressed="true">Roof on</button><button class="chip" id="eye3" aria-pressed="false">Walk</button><button class="chip" id="sun3" aria-pressed="false">Sun</button><button class="chip" id="reset3">Reset view</button></div><div id="joy3" class="joy3" hidden aria-label="Walk: push up to go forward, left or right to turn"><i></i></div><div id="sunp" class="sunp" hidden></div><div class="viewseg lvlseg" id="fl3" role="group" aria-label="Floor to show" hidden></div><div id="v3msg" class="v3msg" hidden></div><div id="bar3" class="bar3" hidden></div></div>
+    <div id="v3" hidden><canvas id="c3"></canvas><div class="v3bar"><button class="chip" id="roof3" aria-pressed="true">Roof on</button><button class="chip" id="eye3" aria-pressed="false">Walk</button><button class="chip" id="sun3" aria-pressed="false">Sun</button><button class="chip" id="reset3">Reset view</button><button class="chip" id="rec3" aria-pressed="false">Video</button><button class="chip" id="street3" hidden>Leave</button></div><div id="joy3" class="joy3" hidden aria-label="Walk: push up to go forward, left or right to turn"><i></i></div><div id="sunp" class="sunp" hidden></div><div class="viewseg lvlseg" id="fl3" role="group" aria-label="Floor to show" hidden></div><div id="v3msg" class="v3msg" hidden></div><div id="bar3" class="bar3" hidden></div></div>
     <button class="apill" id="areaPill" hidden aria-label="Lot size"></button>
     <div class="corner">
       <button class="mini" id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -467,6 +470,8 @@ button.trow:active{background:var(--hover)}
 <section class="sheet" id="designsSheet" hidden aria-label="Your designs"></section>
 <section class="sheet" id="historySheet" hidden aria-label="History"></section>
 <section class="sheet" id="sizeSheet" hidden aria-label="Size and cost"></section>
+<section class="sheet" id="streetSheet" hidden aria-label="Neighborhood"></section>
+<section class="sheet" id="recSheet" hidden aria-label="Video tour"></section>
 <section class="sheet" id="newSheet" hidden aria-label="New design"></section>
 <section class="sheet" id="shareSheet" hidden aria-label="Share"></section>
 <section class="sheet" id="helpSheet" hidden aria-label="How to draw">
@@ -2119,7 +2124,7 @@ button.trow:active{background:var(--hover)}
   const ptsD = pts => "M" + pts.map(q => f(q[0]) + " " + f(q[1])).join("L") + "Z";
   function poolSVG(p, L, Dp, c, e) {
     const P = poolSpec(p), cp = poolCope(L, Dp), out = poolPts(P.ps, L, Dp, 0), inn = poolPts(P.ps, L, Dp, cp), id = "pl" + p.id + P.ps;
-    const wd = ptsD(inn), m = Math.min(L, Dp), fs = clamp(m * 0.09, 7, 16);
+    const wd = ptsD(inn), m = Math.min(L, Dp), fs = clamp(m * 0.07, 9, 30);
     let s = `<defs><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${f(L)}" y2="0"><stop offset="0" stop-color="#9ad0de"/><stop offset=".4" stop-color="#86c3d4"/><stop offset="1" stop-color="#4f97b3"/></linearGradient><clipPath id="${id}c"><path d="${wd}"/></clipPath></defs>`;
     s += `<path d="${ptsD(out)}" fill="${c}" stroke="${e}" stroke-width="1"/><path d="${wd}" fill="url(#${id}g)" stroke="#3f6f80" stroke-width="1.2"/>`;
     let k = "";
@@ -2131,8 +2136,8 @@ button.trow:active{background:var(--hover)}
     if (P.pst === "none") { const u = L * 0.8; s += ln(`M${f(u - 12)} ${f(cp - 8)}V${f(cp + 16)}M${f(u + 12)} ${f(cp - 8)}V${f(cp + 16)}M${f(u - 12)} ${f(cp + 4)}H${f(u + 12)}`, "#d8dcde", 2); }
     let wv = ""; const rnd = mulberry(p.id * 53 + 11); for (let i = 0; i < 5; i++) { const y = cp + (Dp - 2 * cp) * (i + 0.7) / 6, x = cp + (L - 2 * cp) * (0.12 + rnd() * 0.55); wv += `M${f(x)} ${f(y)}q${f(8)} -4 ${f(16)} 0t${f(16)} 0`; }
     s += `<g clip-path="url(#${id}c)">${ln(wv, "#e6f4f8", 1.1, 'opacity=".7"')}</g>`;
-    const lbl = (t, x) => `<text x="${f(x)}" y="${f(Dp / 2)}" text-anchor="middle" dominant-baseline="middle" font-size="${f(fs)}" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="600" fill="#ffffff" opacity=".92">${esc(t)}</text>`;
-    if (L > 120 && Dp > 60) s += lbl(fmtLen(P.dsh), cp + Math.max(fs * 2.2, (L - 2 * cp) * 0.16)) + lbl(fmtLen(P.ddp), L - cp - Math.max(fs * 2.2, (L - 2 * cp) * 0.14));
+    const lbl = (t, x, y) => `<text x="${f(x)}" y="${f(y || Dp / 2)}" text-anchor="middle" dominant-baseline="middle" font-size="${f(fs)}" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="600" fill="#ffffff" opacity=".92">${esc(t)}</text>`;
+    if (L > 120 && Dp > 60) s += lbl(fmtLen(P.dsh), cp + Math.max(fs * 2.2, (L - 2 * cp) * 0.16)) + lbl(fmtLen(P.ddp), L - cp - Math.max(fs * 2.2, (L - 2 * cp) * 0.14), P.ps === "lshape" ? Dp * 0.725 : null);
     return s;
   }
   /* Backyard builds in plan: a raised deck with its steps, a gazebo or pergola seen from above, an outdoor kitchen,
@@ -7827,6 +7832,7 @@ button.trow:active{background:var(--hover)}
     yardGlow3(glow);
   }
   function lamps3(amt) {
+    if (v3.street) amt = 0;
     if (!amt) { if (v3.lampG) { v3.scene.remove(v3.lampG); v3.lampG = null; } return; }
     if (!v3.lampG || v3.lampG.userData.m !== v3.model) {
       if (v3.lampG) v3.scene.remove(v3.lampG);
@@ -7915,6 +7921,7 @@ button.trow:active{background:var(--hover)}
       v3.pend = false; const o = v3.orb, c = v3.camera;
       c.position.set(o.tx + o.r * Math.sin(o.ph) * Math.sin(o.th), o.ty + o.r * Math.cos(o.ph), o.tz + o.r * Math.sin(o.ph) * Math.cos(o.th));
       c.lookAt(o.tx, o.ty, o.tz); v3.renderer.render(v3.scene, c);
+      if (v3.rec) recFrame();
     });
   }
   function reset3D() {
@@ -7925,6 +7932,209 @@ button.trow:active{background:var(--hover)}
     draw3D();
   }
   function dispose3D(obj) { obj.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
+  /* ---------- video tour ----------
+     Records the 3D view to a video: a fly-around the house, a turn from afternoon into night with the lights coming on,
+     or whatever you do (walking through counts) until you stop. Frames are copied from the 3D canvas onto a second
+     canvas with the design's name over the first seconds, and MediaRecorder turns that into mp4 where the browser can
+     (Safari on iPhone and Mac), otherwise webm. The video is shared or saved from the sheet afterwards. */
+  const REC_KINDS = [["fly", "Fly around", "A slow circle around the house, about 14 seconds."], ["night", "Day to night", "Half a turn while the sun sets and the lights come on, about 16 seconds."], ["free", "Record what I do", "Turn, zoom or Walk through the rooms. Tap Video again to stop (up to a minute)."]];
+  let recKind = "fly", recOut = null;
+  function recMime() {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
+    return ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || null;
+  }
+  function renderRec() {
+    let h = `<div class="grab"></div><h2>Video tour</h2>`;
+    if (recOut) {
+      h += `<p class="lede">${esc(recOut.name)} · ${recOut.secs} s</p><video src="${recOut.url}" controls playsinline muted style="width:100%;max-height:46vh;border-radius:8px;background:#000"></video>`;
+      h += `<div class="acts" style="grid-template-columns:${navigator.canShare ? "1fr 1fr" : "1fr"};margin-top:12px">${navigator.canShare ? '<button data-a="share">Share or save</button>' : ""}<button data-a="dl">Download</button></div>`;
+      h += `<button class="secondary" data-a="again">Record another</button><button class="primary" data-close>Done</button>`;
+    } else {
+      h += `<p class="lede">Records the 3D view${v3 && v3.street ? " of your street" : ""} as a video you can share.</p><div class="chips" data-k="rk">${REC_KINDS.map(k => `<button data-v="${k[0]}" aria-pressed="${k[0] === recKind}">${k[1]}</button>`).join("")}</div>`;
+      h += `<p class="note">${REC_KINDS.find(k => k[0] === recKind)[2]}</p>`;
+      if (!recMime()) h += `<p class="note">This browser can't record video. Try Safari on iPhone or Mac, or Chrome.</p>`;
+      h += `<button class="primary" data-a="start"${recMime() ? "" : " disabled"}>Start recording</button><button class="secondary" data-close>Cancel</button>`;
+    }
+    $("recSheet").innerHTML = h;
+  }
+  async function openRec() {
+    if (!view3d) await open3D();
+    if (!view3d || !v3 || !v3.box) return;
+    if (v3.rec) { stopRec3(); return; }
+    renderRec(); openSheet("recSheet");
+  }
+  $("recSheet").addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.parentElement.dataset.k === "rk") { recKind = b.dataset.v; SFX.tap(); renderRec(); return; }
+    const a = b.dataset.a;
+    if (a === "start") { closeSheets(); startRec3(recKind); }
+    else if (a === "again") { if (recOut) URL.revokeObjectURL(recOut.url); recOut = null; renderRec(); }
+    else if (a === "dl") { const l = document.createElement("a"); l.href = recOut.url; l.download = recOut.file.name; document.body.appendChild(l); l.click(); l.remove(); }
+    else if (a === "share") {
+      try { if (navigator.canShare && navigator.canShare({ files: [recOut.file] })) await navigator.share({ files: [recOut.file], title: recOut.name }); else { toast("Sharing a video isn't available here, so it was downloaded."); $("recSheet").querySelector('[data-a="dl"]').click(); } }
+      catch (err) { if (err && err.name !== "AbortError") toast("Couldn't share the video. Try Download."); }
+    }
+  });
+  function startRec3(kind) {
+    const mime = recMime(); if (!mime || !v3) { toast("This browser can't record video."); return; }
+    const src = $("c3"), k = Math.min(1, 1920 / Math.max(src.width, src.height)), W = Math.round(src.width * k / 2) * 2, H = Math.round(src.height * k / 2) * 2;
+    const out = document.createElement("canvas"); out.width = W; out.height = H; const cx = out.getContext("2d");
+    let stream, rec; const chunks = [];
+    try { stream = out.captureStream(30); rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 }); }
+    catch (e) { toast("Recording couldn't start in this browser."); return; }
+    const title = v3.street ? (v3.houses || []).map(h => h.name).join(" · ") : D.name;
+    const R = v3.rec = { kind, t0: performance.now(), out, cx, W, H, title, rec, sun: D.sun ? Object.assign({}, D.sun) : null, hadSun: !!D.sun, dur: kind === "fly" ? 14000 : kind === "night" ? 16000 : 60000 };
+    rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    rec.onstop = () => {
+      const type = mime.split(";")[0], ext = type === "video/mp4" ? "mp4" : "webm", blob = new Blob(chunks, { type });
+      const name = (R.title || "House").slice(0, 60), file = new File([blob], name.replace(/[^\w .-]+/g, "").trim().replace(/\s+/g, "-") + "-tour." + ext, { type });
+      recOut = { url: URL.createObjectURL(blob), file, name, secs: Math.round(R.secs) };
+      renderRec(); openSheet("recSheet");
+      track("video_tour", { kind: R.kind, secs: Math.round(R.secs) });
+    };
+    if (kind !== "free") { if (v3.eye != null) setEye3(null); reset3D(); stopAnim3(); R.o = Object.assign({}, v3.orb); src.style.pointerEvents = "none"; }
+    if (v3.play) playSun(false);
+    $("rec3").setAttribute("aria-pressed", "true"); document.body.classList.add("rec3");
+    rec.start(500); recTick();
+  }
+  /* each frame: move the camera (and the sun) for the automatic tours, then draw3D renders and recFrame copies it */
+  function recTick() {
+    const R = v3 && v3.rec; if (!R) return;
+    const t = Math.min(1, (performance.now() - R.t0) / R.dur), e = t * t * (3 - 2 * t), o = v3.orb;
+    if (R.kind === "fly") { o.th = R.o.th + e * Math.PI * 2; o.ph = R.o.ph - 0.18 * Math.sin(Math.PI * t); o.r = R.o.r * (1 - 0.1 * Math.sin(Math.PI * t)); }
+    else if (R.kind === "night") { o.th = R.o.th + e * Math.PI * 0.7; o.ph = R.o.ph - 0.1 * Math.sin(Math.PI * t); const S0 = R.sun || sunOf(D); D.sun = Object.assign({}, S0, { t: 15 + 6.5 * e }); applySun(); }
+    $("rec3").textContent = "● Stop " + Math.floor((performance.now() - R.t0) / 1000) + "s";
+    draw3D();
+    if (t >= 1) { stopRec3(); return; }
+    R.raf = requestAnimationFrame(recTick);
+  }
+  function recFrame() {
+    const R = v3 && v3.rec; if (!R) return;
+    const { cx, W, H } = R, el = (performance.now() - R.t0) / 1000;
+    cx.drawImage($("c3"), 0, 0, W, H);
+    const a = el < 3 ? 1 : el < 4 ? 4 - el : 0;
+    if (a > 0 && R.title) {
+      const fs = Math.round(Math.min(W, H) * 0.045), pad = Math.round(fs * 1.1);
+      cx.save(); cx.globalAlpha = a; cx.font = `600 ${fs}px "IBM Plex Sans", system-ui, sans-serif`; cx.fillStyle = "#fff"; cx.shadowColor = "rgba(0,0,0,.55)"; cx.shadowBlur = fs * 0.4;
+      cx.fillText(R.title.slice(0, 60), pad, H - pad); cx.restore();
+    }
+  }
+  function stopRec3() {
+    const R = v3 && v3.rec; if (!R) return;
+    v3.rec = null; cancelAnimationFrame(R.raf); R.secs = (performance.now() - R.t0) / 1000;
+    $("c3").style.pointerEvents = ""; $("rec3").textContent = "Video"; $("rec3").setAttribute("aria-pressed", "false"); document.body.classList.remove("rec3");
+    if (R.kind === "night") { if (R.hadSun) D.sun = R.sun; else delete D.sun; applySun(); }
+    if (R.kind !== "free") { Object.assign(v3.orb, R.o); draw3D(); }
+    try { R.rec.stop(); } catch (e) { }
+  }
+  $("rec3").addEventListener("click", () => { SFX.tap(); if (v3 && v3.rec) stopRec3(); else openRec(); });
+  /* ---------- neighborhood ----------
+     Saved designs stand side by side on one street, each on its own lot (or with room around it when it has none),
+     fronts lined up on the sidewalk, with street lamps, trees and parked cars. It is a view only: nothing on the street
+     can be edited, and leaving it goes back to the design. v3.street holds the design ids in order. */
+  let streetPick = null;
+  function renderStreetSheet() {
+    if (!streetPick) streetPick = [D.id].concat(store.designs.filter(d => d.id !== D.id && d.plan.some(p => p.t === "room")).sort((a, b) => b.at - a.at).slice(0, 2).map(d => d.id));
+    streetPick = streetPick.filter(id => store.designs.some(d => d.id === id));
+    const list = store.designs.slice().sort((a, b) => b.at - a.at);
+    let h = `<div class="grab"></div><h2>Neighborhood</h2><p class="lede">Pick the designs to put side by side on a street, left to right in the order you tap them. Up to ${STREET_MAX}.</p><div class="cards">`;
+    list.forEach(d => {
+      const i = streetPick.indexOf(d.id), ok = d.plan.some(p => p.t === "room");
+      h += `<div class="card${i >= 0 ? " cur" : ""}" data-id="${esc(d.id)}"${ok ? "" : ' style="opacity:.5"'}><img alt="" src="${thumbURL(d)}"><b>${i >= 0 ? `<span class="snum">${i + 1}</span> ` : ""}${esc(d.name)}</b><small>${ok ? (d.lot ? esc(lotName(d.lot)) : "No lot set") : "No floor plan yet"}</small></div>`;
+    });
+    h += `</div><button class="primary" data-a="go"${streetPick.length ? "" : " disabled"}>Show the street${streetPick.length ? " (" + streetPick.length + ")" : ""}</button><button class="secondary" data-close>Cancel</button>`;
+    $("streetSheet").innerHTML = h;
+  }
+  const STREET_MAX = 6;
+  $("streetSheet").addEventListener("click", e => {
+    const b = e.target.closest("[data-a]");
+    if (b && b.dataset.a === "go") { if (streetPick.length) showStreet(streetPick.slice()); return; }
+    const card = e.target.closest(".card"); if (!card) return;
+    const id = card.dataset.id, d = store.designs.find(x => x.id === id); if (!d) return;
+    if (!d.plan.some(p => p.t === "room")) { toast("That design has no floor plan yet, so there's no house to show."); return; }
+    const i = streetPick.indexOf(id); if (i >= 0) streetPick.splice(i, 1); else if (streetPick.length < STREET_MAX) streetPick.push(id); else toast("The street holds up to " + STREET_MAX + " houses.");
+    SFX.tap(); renderStreetSheet();
+  });
+  function openStreet() { renderStreetSheet(); openSheet("streetSheet"); }
+  async function showStreet(ids) {
+    closeSheets();
+    if (!view3d) await open3D();
+    if (!view3d || !v3) return;
+    if (v3.eye != null) setEye3(null);
+    v3.street = ids; v3.fl = null; document.body.classList.add("street3");
+    await buildStreet();
+  }
+  async function exitStreet() {
+    if (!v3 || !v3.street) return;
+    v3.street = null; document.body.classList.remove("street3"); v3.lawnKey = null;
+    const res = await build3D(); if (!view3d) return;
+    if (v3.model) { v3.scene.remove(v3.model); dispose3D(v3.model); v3.model = null; }
+    if (res) { aimSun3(res.box); attach3(res); floor3(); setRoof3D(v3.roof); }
+    renderStreetBar(); size3D(); reset3D();
+  }
+  function renderStreetBar() {
+    const on = !!(v3 && v3.street); $("street3").hidden = !on; $("eye3").hidden = on;
+    renderFl3();
+  }
+  async function buildStreet() {
+    const msg = $("v3msg"); msg.hidden = false; msg.textContent = "Building the street…";
+    const keep = D, g = new THREE.Group(), glow = [], lamps = [], pits = [], roofs = [], houses = [], rnd = mulberry(7);
+    let x = 0, top = 300, deep = 1000;
+    for (const id of v3.street) {
+      const d = store.designs.find(q => q.id === id); if (!d) continue;
+      let res = null; D = d;
+      try { res = await build3D({ street: true }); } catch (e) { console.error(e); } finally { D = keep; }
+      if (!res) continue;
+      const F = houseFoot(d), lot = d.lot, x0 = lot ? lot.x : F.x0 - 300, w = lot ? lot.w : F.x1 - F.x0 + 600, fy = lot ? lot.y : F.y0 - 610;
+      res.group.position.set(x - x0, 0, fy); g.add(res.group);
+      glow.push(...res.glow); lamps.push(...res.lamps); roofs.push(res.roofs);
+      pits.push(...res.pits.map(q => q.map(([px, py]) => [px + x - x0, py - fy])));
+      houses.push({ x0: x, x1: x + w, name: d.name }); top = Math.max(top, res.box.top); deep = Math.max(deep, (lot ? lot.y + lot.h : F.y1 + 600) - fy);
+      x += w;
+    }
+    if (!view3d || !v3 || !v3.street) return;
+    if (!houses.length) { msg.textContent = "None of those designs has a house to show."; return; }
+    /* the street out front: sidewalk, a planting strip with trees and lamps, the curb, two lanes, and the far side */
+    const X0 = -1500, X1 = x + 1500, conc = solid("#cdcac2", 0.92), asph = solid("#4e5054", 0.95), paint = solid("#e8d27a", 0.7), white = solid("#eeeeea", 0.7);
+    boxW(g, X0, X1, 0, 9, 30, 182, conc); boxW(g, X0, X1, -8, 12, 285, 300, conc);
+    boxW(g, X0, X1, -0.6, 0.2, 300, 1120, asph);
+    for (let u = X0 + 100; u < X1 - 300; u += 600) boxW(g, u, u + 300, 0.2, 0.5, 705, 715, paint);
+    boxW(g, X0, X1, 0.2, 0.5, 340, 350, white); boxW(g, X0, X1, 0.2, 0.5, 1070, 1080, white);
+    boxW(g, X0, X1, -8, 12, 1120, 1135, conc); boxW(g, X0, X1, 0, 9, 1235, 1390, conc);
+    const pole = solid("#3a3d40", 0.5, 0.4), head = glowM(0xffe0b0, 2, "#f4efe4");
+    for (let u = X0 + 500, i = 0; u < X1 - 300; u += 1600, i++) {
+      /* lamps on both sides, staggered; trees between them */
+      [[240, -1], [1180, 1]].forEach(([z, s], k) => {
+        const ux = u + k * 800; if (ux > X1 - 300) return;
+        boxW(g, ux - 6, ux + 6, 0, 640, z - 6, z + 6, pole); boxW(g, ux - 4, ux + 4, 630, 640, z, z + s * 160 * -1, pole);
+        const zz = z - s * 160; boxW(g, ux - 18, ux + 18, 612, 630, zz - 26, zz + 26, pole); boxW(g, ux - 15, ux + 15, 606, 612, zz - 22, zz + 22, head);
+        if (lamps.length < 40) lamps.push(lamp3(g, ux, 590, zz, 0xffd9a8, 9000, 1400, 2.5));
+      });
+      tree3(g, u + 400, 235, 300, 520 + rnd() * 160, ["#5f7a4e", "#6a7f52", "#55704a"][i % 3], rnd);
+      tree3(g, u + 1200, 1310, 300, 480 + rnd() * 180, ["#6a7f52", "#5f7a4e"][i % 2], rnd);
+    }
+    /* parked cars along the curb and one in the far lane */
+    const cars = [], cols = ["#8a2f2f", "#e8e6e1", "#3a3d40", "#2f5f8f", "#9aa0a6", "#2a2a28"], kinds = ["car", "suv", "car", "pickup"];
+    for (let u = 300, i = 0; u < x - 300; u += 900 + rnd() * 700, i++) { const k = kinds[i % kinds.length], len = k === "pickup" ? 584 : k === "suv" ? 488 : 457; cars.push({ id: 900 + i, t: "furn", layer: "details", style: k, color: cols[i % cols.length], x: u, y: -(300 + 115) - 100, w: len, h: 200, rot: 1 }); }
+    cars.push({ id: 990, t: "furn", layer: "details", style: "suv", color: "#7f97a8", x: x * 0.55, y: -(300 + 560) - 100, w: 488, h: 200, rot: 3 });
+    GLOW3 = []; LAMP3 = []; PITS3 = [];
+    try { await items3(g, cars, { base: 0, fh: 300 }, [], rnd, null); } catch (e) { console.error(e); }
+    if (!view3d || !v3 || !v3.street) return;
+    if (v3.model) { v3.scene.remove(v3.model); dispose3D(v3.model); v3.model = null; }
+    const box = { x0: 0, x1: x, z0: -deep, z1: 1300, top };
+    aimSun3(box);
+    attach3({ group: g, roofs: null, doors: [], glow, lamps, pits, box });
+    v3.roofs = roofs; v3.houses = houses;
+    setRoof3D(v3.roof); renderStreetBar(); msg.hidden = true; size3D(); reset3D();
+    toast(houses.length > 1 ? "Your street: " + houses.map(h => h.name).join(", ") + ". Drag to look around." : "Add more designs to see them side by side.");
+  }
+  $("street3").addEventListener("click", () => { SFX.tap(); exitStreet(); });
+  /* the sun's shadows cover what is built */
+  function aimSun3(b) {
+    const span = Math.max(b.x1 - b.x0, b.z1 - b.z0, b.top) + 600, s = v3.sun;
+    s.target.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2); v3.span = span;
+    Object.assign(s.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 10, far: span * 5 }); s.shadow.camera.updateProjectionMatrix();
+  }
   async function open3D() {
     if (view3d) return;
     cancelAct(); selectPart(null); closeSheets();
@@ -7944,9 +8154,7 @@ button.trow:active{background:var(--hover)}
       if (v3.model) { v3.scene.remove(v3.model); dispose3D(v3.model); v3.model = null; }
       if (!view3d) return;
       if (!res) { msg.textContent = "Draw walls on the front, or rooms in the plan, to see them in 3D."; v3.box = null; size3D(); return; }
-      const b = res.box, span = Math.max(b.x1 - b.x0, b.z1 - b.z0, b.top) + 600, s = v3.sun;
-      s.target.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2); v3.span = span;
-      Object.assign(s.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 10, far: span * 5 }); s.shadow.camera.updateProjectionMatrix();
+      aimSun3(res.box);
       attach3(res);
       if (v3.fl != null && v3.fl >= floorCount(D)) v3.fl = null; floor3(); setRoof3D(v3.roof);
       msg.hidden = true; size3D(); reset3D(); renderSun(true);
@@ -7960,7 +8168,7 @@ button.trow:active{background:var(--hover)}
      plan follow. */
   let sel3 = null, b3tok = 0;
   async function rebuild3D() {
-    if (!view3d || !v3) return;
+    if (!view3d || !v3 || v3.street) return;
     const tok = ++b3tok, res = await build3D();
     if (!view3d || tok !== b3tok) return;
     if (v3.model) { v3.scene.remove(v3.model); dispose3D(v3.model); v3.model = null; }
@@ -7977,6 +8185,7 @@ button.trow:active{background:var(--hover)}
   }
   function visChain(o) { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; }
   function pick3D(cx, cy) {
+    if (v3 && v3.street) return;
     if (!v3 || !v3.model) return;
     const r = v3.renderer.domElement.getBoundingClientRect(), rc = new THREE.Raycaster();
     rc.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1), v3.camera);
@@ -8057,13 +8266,13 @@ button.trow:active{background:var(--hover)}
   }
   $("bar3").addEventListener("click", e => { const t = e.target.closest("button[data-b]"); if (t) edit3D(t.dataset.b); });
   function setRoof3D(on) {
-    const has = bldOf(D).roof.on; v3.roof = on; (v3.roofs || []).forEach(m => { m.visible = on && v3.fl == null; });
+    const has = v3.street ? true : bldOf(D).roof.on; v3.roof = on; (v3.roofs || []).forEach(m => { m.visible = on && v3.fl == null; });
     $("roof3").setAttribute("aria-pressed", has && on); $("roof3").textContent = !has ? "Add roof" : on ? "Roof on" : "Roof off"; draw3D();
   }
   /* Floor switcher: showing one floor takes away everything above it (the floors, walls and roof over it), so the
      rooms on that floor are open from above. "All" puts the whole house back. */
   function renderFl3() {
-    const el = $("fl3"); if (!el) return; const n = v3 && v3.box ? floorCount(D) : 1;
+    const el = $("fl3"); if (!el) return; const n = v3 && v3.box && !v3.street ? floorCount(D) : 1;
     if (n < 2) { el.hidden = true; return; }
     const cur = v3.fl;
     el.hidden = false;
@@ -8089,13 +8298,13 @@ button.trow:active{background:var(--hover)}
     draw3D();
   }
   $("fl3").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (!b) return; SFX.tap(); pickFloor3(b.dataset.f === "all" ? null : +b.dataset.f); });
-  function close3D() { if (!view3d) return; if (v3 && v3.play) playSun(false); view3d = false; sel3 = null; renderBar3(); document.body.classList.remove("is3d"); $("v3").hidden = true; renderDock(); }
+  function close3D() { if (!view3d) return; if (v3 && v3.play) playSun(false); if (v3 && v3.rec) stopRec3(); if (v3 && v3.street) { v3.street = null; v3.lawnKey = null; document.body.classList.remove("street3"); renderStreetBar(); } view3d = false; sel3 = null; renderBar3(); document.body.classList.remove("is3d"); $("v3").hidden = true; renderDock(); }
   function save3DPNG() {
     if (!v3) return; v3.renderer.render(v3.scene, v3.camera);
     v3.renderer.domElement.toBlob(b => { if (b) shareOrDownload(b, fileName("png").replace(/(-plan)?\.png$/, "-3d.png")); }, "image/png");
     track("export", { kind: "png3d" });
   }
-  $("roof3").addEventListener("click", () => { SFX.tap(); if (!bldOf(D).roof.on) openHouse(); else if (v3.fl != null) { v3.roof = true; pickFloor3(null); } else setRoof3D(!v3.roof); });
+  $("roof3").addEventListener("click", () => { SFX.tap(); if (!v3.street && !bldOf(D).roof.on) openHouse(); else if (v3.fl != null) { v3.roof = true; pickFloor3(null); } else setRoof3D(!v3.roof); });
   $("reset3").addEventListener("click", () => { SFX.tap(); reset3D(); });
   $("eye3").addEventListener("click", () => { SFX.tap(); eye3(); });
   /* ---------- library ---------- */
@@ -8542,6 +8751,7 @@ button.trow:active{background:var(--hover)}
       <h3>House colors</h3><div class="links" style="grid-template-columns:1fr"><button data-m="colors">${bldOf(D).pal && bldOf(D).pal.k ? esc(PALS[bldOf(D).pal.k].n) + " · change" : bldOf(D).pal ? "Your own scheme · change" : "Pick a color scheme"}</button></div>
       <h3>Walls and roof</h3><div class="links" style="grid-template-columns:1fr"><button data-m="house">${esc(houseLine())} · change</button></div>
       <h3>Lot</h3><div class="links" style="grid-template-columns:1fr"><button data-m="lot">${D.lot ? esc(lotName(D.lot)) + " · change" : "Set the lot size"}</button></div>
+      <h3>Neighborhood and video</h3><div class="links"><button data-m="street">Neighborhood view</button><button data-m="rec">Record a video tour</button></div>
       <h3>Share</h3><div class="links three"><button data-m="link">Share link</button><button data-m="png">Save picture</button><button data-m="svg">Save SVG</button></div>
       <h3>Front view style</h3><div class="seg" data-s="render"><button data-v="real" aria-pressed="${st.render === "real"}">Realistic</button><button data-v="draft" aria-pressed="${st.render === "draft"}">Drafting</button></div>
       <h3>Sky</h3><div class="seg" data-s="sky">${[["day", "Day"], ["dusk", "Dusk"], ["night", "Night"]].map(q => `<button data-v="${q[0]}" aria-pressed="${D.sky === q[0]}">${q[1]}</button>`).join("")}</div>
@@ -8573,6 +8783,8 @@ button.trow:active{background:var(--hover)}
     const m = b.dataset.m;
     if (m === "designs") { renderDesigns(); openSheet("designsSheet"); }
     else if (m === "hist") openHistory();
+    else if (m === "street") openStreet();
+    else if (m === "rec") { closeSheets(); openRec(); }
     else if (m === "size") openSize();
     else if (m === "dupd") { const c = copyDesign(D, D.name + " idea"); switchTo(c); closeSheets(); toast("You're in " + c.name + ". The original is safe in Your designs."); }
     else if (m === "new") { renderNew(); openSheet("newSheet"); }
@@ -9116,7 +9328,7 @@ button.trow:active{background:var(--hover)}
   if (firstRun) { useStyle(D.style); save(); render(); requestAnimationFrame(() => fit()); }
   if (!store.helped && !location.hash) { store.helped = true; save(); setTimeout(() => toast("Welcome. This is a starter house to explore: drag around, try 3D, or tap a part to change it. The ? button explains everything."), 400); }
   else if (!location.hash && !D.front.length && !D.plan.length) setTimeout(() => toast("This design is empty. Tap here to start from a Puerto Rico or US house.", () => { renderNew(); openSheet("newSheet"); $("toast").hidden = true; }), 500);
-  window.__bb = { get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, setSun, applySun, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
+  window.__bb = { get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, setSun, applySun, showStreet, startRec3, stopRec3, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
 
   if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|claudeusercontent/.test(location.hostname)) {
     navigator.serviceWorker.register("sw.js").catch(noop);
