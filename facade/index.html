@@ -472,7 +472,8 @@ button.trow:active{background:var(--hover)}
     <li><b>Lot.</b> Menu, then Lot, sets the property: a common US lot or a Puerto Rico urbanización or your own width and depth, with setbacks. The plan shows property lines, setbacks, the sidewalk and street; the front shows the property lines; 3D shows the yard. The badge at the top left shows the lot area and how much of it the house covers.</li>
     <li><b>Library.</b> Ready-made windows, doors, roofs, trim and plants for the front, and doors, windows, appliances, bathroom fixtures and furniture for the plan. Pick one, then tap the board to place it.</li>
     <li><b>History and versions.</b> Menu, then History, lists every change to the design; tap a step to undo back to it, or hold the Undo button to open it. Each design keeps its last 60 steps on this phone, even after closing. Duplicate to try an idea makes a copy to play with, and Your designs can open, duplicate, rename or delete each house.</li>
-    <li><b>Measure.</b> With Measure, tap two points, or drag from one to the other, to add a dimension; the distance pops up as you finish. Room areas, a house total and a rough cost are in the menu under Size and cost. Drag its middle handle to move it away from the wall.</li>
+    <li><b>Size and cost.</b> Menu, then Size and cost, or tap the area box in Plan: each room's area by floor, living space, porches and the house total, and a rough cost to build it. Puerto Rico designs are priced as concrete block, US designs as wood frame (picked from the building style, and you can switch). Pick Basic, Standard or High-end finishes, or type your own prices.</li>
+    <li><b>Measure.</b> With Measure, tap two points, or drag from one to the other, to add a dimension; the distance pops up as you finish. Drag its middle handle to move it away from the wall.</li>
     <li><b>Move around.</b> Pinch to zoom and drag with two fingers, or use the + and − buttons. The corner button fits the drawing to the screen.</li>
     <li class="deskonly"><b>On a Mac.</b> Scroll with two fingers on the trackpad to move around and pinch to zoom. With a mouse, the wheel zooms; hold Space and drag, or drag with the middle button, to move. ⌘ + scroll always zooms. In 3D, drag to turn, scroll with two fingers to move around the lot, pinch or use the wheel to zoom toward the pointer, double-click a spot to fly there, and Shift-scroll to turn and tilt. Shift-drag or right-drag also moves. Arrow keys walk forward and back and turn (⌥ arrows step sideways), Page Up and Page Down raise and lower the view, E is eye level and 0 resets. Hover a button to see its key.</li>
     <li class="deskonly"><b>Keys.</b> Tools: V Select, B Library, W Wall, R Roof or Room, N Window, D Door, T Trim, G Plant, S Steps or Stairs, F Furniture, X Fixtures, A Label, L Line, P Pen, K Paint, M Measure (press a tool's key again for its styles). 1 2 3 switch Front, Plan and 3D. + − zoom and 0 fits. Return edits the selected part, arrows nudge it (Shift for bigger steps), Delete removes it, Esc lets go. ⌘Z undo, ⇧⌘Z redo, ⌘C ⌘V copy and paste, ⌘D duplicate, ⌘G group, ⌘A select all.</li>
@@ -683,6 +684,7 @@ button.trow:active{background:var(--hover)}
     if (num(o.lx) != null) d.lx = num(o.lx);
     const lot = cleanLot(o.lot); if (lot) d.lot = lot;
     if (typeof o.style === "string" && Object.prototype.hasOwnProperty.call(STYLES, o.style)) d.style = o.style;
+    if (o.cr === "pr" || o.cr === "us") d.cr = o.cr;
     if (o.layers && typeof o.layers === "object") LAYER_IDS.forEach(id => { const l = o.layers[id]; if (l && typeof l === "object") d.layers[id] = { hide: l.hide === true, lock: l.lock === true }; });
     if (o.v2 === true) { d.v2 = true; d.bld = cleanBld(o.bld); d.lx = 0; } else convertDesign(d);
     explodeStories(d); syncColumns(d); fitStairs(d); regenFront(d);
@@ -700,7 +702,7 @@ button.trow:active{background:var(--hover)}
       st.grid = GRIDS[st.units].find(g => Math.abs(g - s.grid) < 0.01) || GRIDS[st.units][st.units === "ft" ? 2 : 1];
       ["snap", "osnap", "ortho", "sizes", "sound", "stats", "link", "gravity", "labels"].forEach(k => { if (typeof s[k] === "boolean") st[k] = s[k]; });
       if (["basic", "std", "high"].indexOf(s.finish) >= 0) st.finish = s.finish;
-      if (s.cost && typeof s.cost === "object") { st.cost = {}; Object.keys(s.cost).slice(0, 40).forEach(k => { const v = s.cost[k]; if (/^[a-z]{2,8}$/.test(k) && typeof v === "number" && isFinite(v) && v >= 0 && v < 1e7) st.cost[k] = v; }); }
+      if (s.cost && typeof s.cost === "object") { st.cost = {}; ["pr", "us"].forEach(rg => { const o = s.cost[rg], c = st.cost[rg] = {}; if (o && typeof o === "object") Object.keys(o).slice(0, 40).forEach(k => { const v = o[k]; if (/^[a-z]{2,8}$/.test(k) && typeof v === "number" && isFinite(v) && v >= 0 && v < 1e7) c[k] = v; }); }); }
       if (s.figv === 2 && typeof s.figure === "boolean") st.figure = s.figure; // the person is off unless turned on since it became optional
       if (Array.isArray(d.designs)) d.designs.slice(0, 100).forEach(x => { const c = cleanDesign(x); if (c && !store.designs.some(y => y.id === c.id)) store.designs.push(c); });
       store.cur = typeof d.cur === "string" ? d.cur : null;
@@ -2399,7 +2401,7 @@ button.trow:active{background:var(--hover)}
   function unb64u(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/")); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
   const strip = list => list.map(p => { const q = Object.assign({}, p); delete q.id; return q; });
   /* plan parts keep their ids, so the links between them (columns to their room, walls taken out between rooms) survive the trip; a plan-first house keeps its walls, height and roof settings */
-  function compactDesign(d) { const o = { name: d.name, sky: d.sky, mode: d.mode, front: d.v2 ? [] : strip(d.front), plan: d.plan.map(p => Object.assign({}, p)) }; if (typeof d.lx === "number") o.lx = d.lx; if (d.lot) o.lot = d.lot; if (d.style) o.style = d.style; if (d.v2) { o.v2 = true; o.bld = d.bld; } return o; }
+  function compactDesign(d) { const o = { name: d.name, sky: d.sky, mode: d.mode, front: d.v2 ? [] : strip(d.front), plan: d.plan.map(p => Object.assign({}, p)) }; if (typeof d.lx === "number") o.lx = d.lx; if (d.lot) o.lot = d.lot; if (d.style) o.style = d.style; if (d.cr) o.cr = d.cr; if (d.v2) { o.v2 = true; o.bld = d.bld; } return o; }
   async function encodeDesign(d) {
     const bytes = new TextEncoder().encode(JSON.stringify(compactDesign(d)));
     if (window.CompressionStream) {
@@ -7387,48 +7389,57 @@ button.trow:active{background:var(--hover)}
     else roofA = ground; // no roof drawn yet: priced as a flat concrete slab over the footprint
     const names = flat.filter(x => !x.open).map(x => x.name);
     const baths = names.filter(n => BATH_RX.test(n) && !HALF_RX.test(n)).length, halfs = names.filter(n => BATH_RX.test(n) && HALF_RX.test(n)).length;
-    const kitchens = names.filter(n => KITCHEN_RX.test(n)).length, laundry = names.filter(n => LAUNDRY_RX.test(n)).length;
-    return { floors, living, open, ground, upper, wallExt: Math.max(0, wallExt - opExt), wallInt: Math.max(0, wallInt - opInt), lenExt, lenInt, winA, wins, extDoors, intDoors, garages, cased, roofA, flatRoof, roofOn: !!(R.on && M.roofs.length), roofStyle: R.style, baths, halfs, kitchens, laundry, lot: d.lot ? d.lot.w * d.lot.h : 0 };
+    let kitchens = names.filter(n => KITCHEN_RX.test(n)).length, laundry = names.filter(n => LAUNDRY_RX.test(n)).length, baths2 = baths, guessK = false, guessB = false;
+    /* a plan without a named kitchen or bath still gets one kitchen and a bath for about every 800 ft², so every design prices like a whole house */
+    if (living > 0 && !kitchens) { kitchens = 1; guessK = true; }
+    if (living > 0 && !baths && !halfs) { baths2 = Math.max(1, Math.round(living / SQFT / 800)); guessB = true; }
+    return { floors, living, open, ground, upper, wallExt: Math.max(0, wallExt - opExt), wallInt: Math.max(0, wallInt - opInt), lenExt, lenInt, winA, wins, extDoors, intDoors, garages, cased, roofA, flatRoof, roofOn: !!(R.on && M.roofs.length), roofStyle: R.style, baths: baths2, halfs, kitchens, laundry, guessK, guessB, lot: d.lot ? d.lot.w * d.lot.h : 0 };
   }
-  /* Rough installed prices for a contractor-built concrete block house in Puerto Rico, late 2026, standard finishes.
-     Everyone can change them; the finish level (f) scales the windows, doors, kitchen, baths and floors. */
+  /* Rough installed prices, late 2026, standard finishes: a contractor-built concrete block house in Puerto Rico, or a
+     wood-frame house on the US mainland (national average). Each design is priced for its region; everyone can change the
+     prices, and the finish level (f) scales the windows, doors, kitchen, baths and floors. A 0 price leaves a line out. */
   const COSTS = [
-    { k: "slab", n: "Site work, footings and ground slab", u: "a", v: 16, q: N => N.ground },
-    { k: "wext", n: "Outside block walls (8″, rebar, stucco)", u: "a", v: 30, q: N => N.wallExt },
-    { k: "wint", n: "Inside block walls (6″, plastered)", u: "a", v: 24, q: N => N.wallInt },
-    { k: "upper", n: "Upper floor slabs", u: "a", v: 34, q: N => N.upper },
-    { k: "rflat", n: "Concrete roof slab, sealed", u: "a", v: 36, q: N => N.flatRoof ? N.roofA : 0 },
-    { k: "rpitch", n: "Pitched roof", u: "a", v: 26, q: N => N.flatRoof ? 0 : N.roofA },
-    { k: "win", n: "Windows, hurricane-rated", u: "a", v: 65, q: N => N.winA, f: 1 },
-    { k: "dext", n: "Outside doors", u: "e", v: 1400, q: N => N.extDoors, f: 1 },
-    { k: "dint", n: "Inside doors", u: "e", v: 450, q: N => N.intDoors, f: 1 },
-    { k: "gar", n: "Garage doors", u: "e", v: 2200, q: N => N.garages, f: 1 },
-    { k: "cased", n: "Cased openings and arches", u: "e", v: 250, q: N => N.cased, f: 1 },
-    { k: "kit", n: "Kitchen (cabinets, counters, sink)", u: "e", v: 18000, q: N => N.kitchens, f: 1 },
-    { k: "bath", n: "Full bathrooms", u: "e", v: 7500, q: N => N.baths, f: 1 },
-    { k: "half", n: "Half baths", u: "e", v: 4000, q: N => N.halfs, f: 1 },
-    { k: "laun", n: "Laundry hookups", u: "e", v: 1800, q: N => N.laundry, f: 1 },
-    { k: "elec", n: "Electrical and lighting", u: "a", v: 8, q: N => N.living + N.open * 0.3 },
-    { k: "fin", n: "Floors, paint and ceilings inside", u: "a", v: 20, q: N => N.living, f: 1 },
-    { k: "porch", n: "Porch, carport and terraza floors", u: "a", v: 8, q: N => N.open, f: 1 }
+    { k: "slab", n: ["Site work, footings and ground slab", "Site work, foundation and slab"], u: "a", v: [16, 18], q: N => N.ground },
+    { k: "wext", n: ["Outside block walls (8″, rebar, stucco)", "Outside walls (2×6 frame, insulation, siding)"], u: "a", v: [30, 26], q: N => N.wallExt },
+    { k: "wint", n: ["Inside block walls (6″, plastered)", "Inside walls (2×4 frame, drywall)"], u: "a", v: [24, 12], q: N => N.wallInt },
+    { k: "upper", n: ["Upper floor slabs", "Upper floor framing"], u: "a", v: [34, 20], q: N => N.upper },
+    { k: "rflat", n: ["Concrete roof slab, sealed", "Flat roof (framing and membrane)"], u: "a", v: [36, 18], q: N => N.flatRoof ? N.roofA : 0 },
+    { k: "rpitch", n: ["Pitched roof", "Pitched roof (trusses and shingles)"], u: "a", v: [26, 15], q: N => N.flatRoof ? 0 : N.roofA },
+    { k: "win", n: ["Windows, hurricane-rated", "Windows, double-pane"], u: "a", v: [65, 55], q: N => N.winA, f: 1 },
+    { k: "dext", n: "Outside doors", u: "e", v: [1400, 1800], q: N => N.extDoors, f: 1 },
+    { k: "dint", n: "Inside doors", u: "e", v: [450, 400], q: N => N.intDoors, f: 1 },
+    { k: "gar", n: "Garage doors", u: "e", v: [2200, 2000], q: N => N.garages, f: 1 },
+    { k: "cased", n: "Cased openings and arches", u: "e", v: [250, 250], q: N => N.cased, f: 1 },
+    { k: "kit", n: "Kitchen (cabinets, counters, sink)", u: "e", v: [18000, 25000], q: N => N.kitchens, f: 1 },
+    { k: "bath", n: "Full bathrooms", u: "e", v: [7500, 12000], q: N => N.baths, f: 1 },
+    { k: "half", n: "Half baths", u: "e", v: [4000, 6000], q: N => N.halfs, f: 1 },
+    { k: "laun", n: "Laundry hookups", u: "e", v: [1800, 2000], q: N => N.laundry, f: 1 },
+    { k: "elec", n: "Electrical and lighting", u: "a", v: [8, 9], q: N => N.living + N.open * 0.3 },
+    { k: "hvac", n: ["Air conditioning (mini-splits)", "Heating and air conditioning"], u: "a", v: [0, 9], q: N => N.living },
+    { k: "fin", n: ["Floors, paint and ceilings inside", "Floors, paint and trim inside"], u: "a", v: [20, 24], q: N => N.living, f: 1 },
+    { k: "porch", n: ["Porch, carport and terraza floors", "Porch, deck and carport floors"], u: "a", v: [8, 12], q: N => N.open, f: 1 }
   ];
+  const CREG = { pr: [0, "Puerto Rico", "as a concrete block house in Puerto Rico"], us: [1, "US mainland", "as a wood-frame house on the US mainland"] };
   const FINISH = { basic: [0.8, "Basic"], std: [1, "Standard"], high: [1.7, "High-end"] };
   const FEES = { soft: 0.06, gc: 0.15 };
-  const costS = () => { const st = S(); if (!st.cost || typeof st.cost !== "object") st.cost = {}; return st.cost; };
-  const priceOf = c => { const v = costS()[c.k]; return typeof v === "number" && isFinite(v) && v >= 0 ? v : c.v; };
-  function costOf(N) {
+  /* the design's own choice, else its building style's region, else its lot (an urbanización lot is Puerto Rico) */
+  function costReg(d) { if (CREG[d.cr]) return d.cr; if (d.style && STYLES[d.style]) return STYLES[d.style].r === "us" ? "us" : "pr"; if (d.lot && d.lot.k && d.lot.k !== "pr" && d.lot.k !== "custom") return "us"; return "pr"; }
+  const cName = (c, rg) => Array.isArray(c.n) ? c.n[CREG[rg][0]] : c.n, cDef = (c, rg) => c.v[CREG[rg][0]];
+  const costS = rg => { const st = S(); if (!st.cost || typeof st.cost !== "object") st.cost = {}; const o = st.cost[rg]; return o && typeof o === "object" ? o : (st.cost[rg] = {}); };
+  const priceOf = (c, rg) => { const v = costS(rg)[c.k]; return typeof v === "number" && isFinite(v) && v >= 0 ? v : cDef(c, rg); };
+  function costOf(N, rg) {
     const fin = FINISH[S().finish] ? S().finish : "std", m = FINISH[fin][0], lines = [];
-    COSTS.forEach(c => { const qty = c.u === "a" ? c.q(N) / SQFT : c.q(N); if (qty <= 0.01) return; const amt = qty * priceOf(c) * (c.f ? m : 1); lines.push({ c, qty, amt }); });
+    COSTS.forEach(c => { const qty = c.u === "a" ? c.q(N) / SQFT : c.q(N); if (qty <= 0.01) return; const amt = qty * priceOf(c, rg) * (c.f ? m : 1); if (amt < 1) return; lines.push({ c, qty, amt }); });
     const sub = lines.reduce((t, l) => t + l.amt, 0), soft = sub * FEES.soft, gc = (sub + soft) * FEES.gc, total = sub + soft + gc;
-    return { lines, sub, soft, gc, total, lo: total * 0.85, hi: total * 1.2, fin };
+    return { lines, sub, soft, gc, total, lo: total * 0.85, hi: total * 1.2, fin, rg };
   }
   const money = v => "$" + Math.round(v).toLocaleString("en-US");
   const kMoney = v => v >= 1e6 ? "$" + (v / 1e6).toFixed(2).replace(/0$/, "") + "M" : "$" + Math.round(v / 1000) + "k";
-  function costLine() { const N = houseNumbers(D); if (!N.living && !N.open) return "Draw rooms in the plan to see sizes and cost"; const C = costOf(N); return fmtArea(N.living) + " living · about " + kMoney(C.lo) + "–" + kMoney(C.hi); }
+  function costLine() { const N = houseNumbers(D); if (!N.living && !N.open) return "Draw rooms in the plan to see sizes and cost"; const C = costOf(N, costReg(D)); return fmtArea(N.living) + " living · about " + kMoney(C.lo) + "–" + kMoney(C.hi); }
   function renderSize() {
-    const N = houseNumbers(D), C = costOf(N), ft = S().units === "ft", per = ft ? "ft²" : "m²", toU = v => ft ? v : v / 10.7639, toP = v => ft ? v : v * 10.7639;
+    const N = houseNumbers(D), rg = costReg(D), C = costOf(N, rg), ft = S().units === "ft", per = ft ? "ft²" : "m²", toU = v => ft ? v : v / 10.7639, toP = v => ft ? v : v * 10.7639;
     const fl = N.floors.filter(Boolean).length > 1;
-    let h = `<div class="grab"></div><h2>Size and cost</h2><p class="lede">Room areas from the plan, the house total, and a rough cost to build it in concrete block in Puerto Rico.</p>`;
+    let h = `<div class="grab"></div><h2>Size and cost</h2><p class="lede">Room areas from the plan, the house total, and a rough cost to build it ${CREG[rg][2]}.</p>`;
     if (!N.living && !N.open) { h += `<p class="note">There are no rooms in the plan yet. Switch to Plan and draw a few rooms to see their sizes and a cost.</p><button class="primary" data-close>Done</button>`; $("sizeSheet").innerHTML = h; return; }
     h += `<div class="tot"><div><b>${fmtArea(N.living)}</b><small>Living space</small></div><div><b>${fmtArea(N.open)}</b><small>Porches, carport, terrazas</small></div><div><b>${fmtArea(N.living + N.open)}</b><small>Total built</small></div></div>`;
     if (N.lot) h += `<p class="note">The ground floor covers ${Math.round(N.ground / N.lot * 100)}% of the ${fmtArea(N.lot)} lot.</p>`;
@@ -7441,22 +7452,24 @@ button.trow:active{background:var(--hover)}
     });
     h += `<p class="note">Areas are measured to the wall centers. Tap a room to find it in the plan.</p>`;
     h += `<h3>Rough cost</h3><div class="big">${money(Math.round(C.lo / 1000) * 1000)} – ${money(Math.round(C.hi / 1000) * 1000)}</div><p class="note" style="margin-top:2px">${N.living ? "About " + money(C.total / toU(N.living / SQFT)) + " per " + per + " of living space, built" : "Built"} by a contractor with ${FINISH[C.fin][1].toLowerCase()} finishes. Land, furniture and appliances aren't included.</p>`;
-    h += `<div class="seg" data-fin style="margin-top:10px">${Object.keys(FINISH).map(k => `<button data-v="${k}" aria-pressed="${C.fin === k}">${FINISH[k][1]}</button>`).join("")}</div>`;
+    h += `<div class="seg" data-creg style="margin-top:10px">${Object.keys(CREG).map(k => `<button data-v="${k}" aria-pressed="${rg === k}">${CREG[k][1]}</button>`).join("")}</div>`;
+    h += `<div class="seg" data-fin style="margin-top:6px">${Object.keys(FINISH).map(k => `<button data-v="${k}" aria-pressed="${C.fin === k}">${FINISH[k][1]}</button>`).join("")}</div>`;
     h += `<div class="tbl" style="margin-top:12px">`;
-    C.lines.forEach(l => { const q = l.c.u === "a" ? Math.round(toU(l.qty)).toLocaleString("en-US") + " " + per : String(Math.round(l.qty)); h += `<div class="trow"><span>${esc(l.c.n)}<small>${q}${l.c.u === "e" ? " × " + money(priceOf(l.c)) : " × " + money(toP(priceOf(l.c))) + "/" + per}</small></span><b>${money(l.amt)}</b></div>`; });
+    C.lines.forEach(l => { const q = l.c.u === "a" ? Math.round(toU(l.qty)).toLocaleString("en-US") + " " + per : String(Math.round(l.qty)); h += `<div class="trow"><span>${esc(cName(l.c, rg))}<small>${q}${l.c.u === "e" ? " × " + money(priceOf(l.c, rg)) : " × " + money(toP(priceOf(l.c, rg))) + "/" + per}</small></span><b>${money(l.amt)}</b></div>`; });
     h += `<div class="trow"><span>Permits, plans and inspections<small>6%</small></span><b>${money(C.soft)}</b></div><div class="trow"><span>Contractor's overhead and profit<small>15%</small></span><b>${money(C.gc)}</b></div><div class="trow sum"><span>Estimate</span><b>${money(C.total)}</b></div></div>`;
     if (!N.roofOn) h += `<p class="note warn">No roof yet, so it's priced as a flat concrete slab. Add the roof in Walls and roof to price your own.</p>`;
-    if (N.living && !N.kitchens) h += `<p class="note">No room is named Kitchen or Cocina, so there's no kitchen in the cost.</p>`;
-    h += `<details class="prices"><summary>Change the prices</summary><p class="note">Installed prices at standard finishes. Type your contractor's numbers; they're kept for every design.</p><div class="fields">`;
-    COSTS.forEach(c => { const v = c.u === "a" ? toP(priceOf(c)) : priceOf(c); h += `<label class="fld"><span>${esc(c.n)}${c.u === "a" ? " ($/" + per + ")" : " ($ each)"}</span><input data-ck="${c.k}" value="${+v.toFixed(2)}" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label>`; });
+    if (N.guessK || N.guessB) h += `<p class="note">No room is named ${N.guessK && N.guessB ? "Kitchen or Bath" : N.guessK ? "Kitchen" : "Bath"} (or ${N.guessK && N.guessB ? "Cocina or Baño" : N.guessK ? "Cocina" : "Baño"}), so the cost counts ${N.guessK ? "one kitchen" : ""}${N.guessK && N.guessB ? " and " : ""}${N.guessB ? (N.baths === 1 ? "one bathroom" : N.baths + " bathrooms") : ""}. Name the rooms in the plan to count your own.</p>`;
+    h += `<details class="prices"><summary>Change the prices</summary><p class="note">${CREG[rg][1]} installed prices at standard finishes. Type your contractor's numbers; they're kept for every ${CREG[rg][1]} design. A 0 leaves that line out.</p><div class="fields">`;
+    COSTS.forEach(c => { const v = c.u === "a" ? toP(priceOf(c, rg)) : priceOf(c, rg); h += `<label class="fld"><span>${esc(cName(c, rg))}${c.u === "a" ? " ($/" + per + ")" : " ($ each)"}</span><input data-ck="${c.k}" value="${+v.toFixed(2)}" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label>`; });
     h += `</div><button class="secondary" data-cr="1">Back to the usual prices</button></details>`;
-    h += `<p class="note">A rough guide from typical Puerto Rico prices in late 2026, not a quote. Prices change with the town, the site, the contractor and the season; get two or three bids before you build.</p><button class="primary" data-close>Done</button>`;
+    h += `<p class="note">${rg === "pr" ? "A rough guide from typical Puerto Rico prices in late 2026, not a quote. Prices change with the town, the site, the contractor and the season" : "A rough guide from US national averages for late 2026, not a quote. Prices run well above this in high-cost areas and below it in others, and a basement adds more"}; get two or three bids before you build.</p><button class="primary" data-close>Done</button>`;
     const sh = $("sizeSheet"), top = sh.scrollTop, op = sh.querySelector("details[open]"); sh.innerHTML = h; if (op) sh.querySelector("details").open = true; sh.scrollTop = top;
   }
   $("sizeSheet").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.parentElement.hasAttribute("data-fin")) { S().finish = b.dataset.v; save(); SFX.tap(); renderSize(); return; }
-    if (b.dataset.cr) { S().cost = {}; save(); SFX.tap(); renderSize(); toast("Back to the usual prices."); return; }
+    if (b.parentElement.hasAttribute("data-creg")) { D.cr = b.dataset.v; save(); SFX.tap(); renderSize(); return; }
+    if (b.dataset.cr) { S().cost[costReg(D)] = {}; save(); SFX.tap(); renderSize(); toast("Back to the usual " + CREG[costReg(D)][1] + " prices."); return; }
     if (b.dataset.room) {
       const r = D.plan.find(q => q.id === +b.dataset.room); if (!r) return;
       closeSheets(); if (view3d) close3D();
@@ -7469,8 +7482,8 @@ button.trow:active{background:var(--hover)}
     const k = e.target.dataset.ck; if (!k) return;
     const c = COSTS.find(x => x.k === k), v = parseFloat(String(e.target.value).replace(/[$,\s]/g, ""));
     if (!c || !isFinite(v) || v < 0) { renderSize(); return; }
-    const per = c.u === "a" && S().units !== "ft" ? v / 10.7639 : v;
-    if (Math.abs(per - c.v) < 0.005) delete costS()[k]; else costS()[k] = Math.round(per * 100) / 100;
+    const rg = costReg(D), per = c.u === "a" && S().units !== "ft" ? v / 10.7639 : v;
+    if (Math.abs(per - cDef(c, rg)) < 0.005) delete costS(rg)[k]; else costS(rg)[k] = Math.round(per * 100) / 100;
     save(); renderSize();
   });
   $("sizeSheet").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.blur(); });
