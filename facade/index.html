@@ -256,6 +256,33 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 .switch::after{content:""; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:transform .2s}
 .switch[aria-checked="true"]{background:var(--ink)}
 .switch[aria-checked="true"]::after{transform:translateX(18px); background:var(--panel-solid)}
+.hist{display:grid; gap:0; border:1px solid var(--panel-line); border-radius:10px; overflow:hidden}
+.hrow{display:flex; align-items:baseline; justify-content:space-between; gap:12px; width:100%; text-align:left; border:0; border-bottom:1px solid var(--panel-line); background:transparent; padding:11px 12px; font-size:14px; font-weight:500; color:var(--ink); cursor:pointer}
+.hrow:last-child{border-bottom:0}
+.hrow:active{background:var(--hover)}
+.hrow small{font-family:var(--font-mono); font-size:10.5px; color:var(--ink2); white-space:nowrap; font-weight:400}
+.hrow.undone{color:var(--ink2); font-weight:400}
+.hrow.undone span{text-decoration:line-through; text-decoration-color:var(--panel-line)}
+.hrow.now{background:var(--ink); color:var(--panel-solid); cursor:default}
+.hrow.now small{color:inherit; opacity:.7}
+.tot{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px}
+.tot div{border:1px solid var(--panel-line); border-radius:8px; padding:10px; display:grid; gap:3px}
+.tot b{font-family:var(--font-mono); font-size:15px; font-weight:500; font-variant-numeric:tabular-nums}
+.tot small{font-size:11.5px; color:var(--ink2); line-height:1.3}
+.tbl{display:grid}
+.trow{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:8px 0; border:0; border-bottom:1px solid var(--panel-line); background:transparent; width:100%; text-align:left; font-size:13.5px; color:var(--ink)}
+button.trow{cursor:pointer}
+button.trow:active{background:var(--hover)}
+.trow span{min-width:0}
+.trow small{display:block; font-family:var(--font-mono); font-size:10.5px; color:var(--ink2); margin-top:2px}
+.trow i{font-style:normal; font-family:var(--font-mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); margin-left:4px}
+.trow b{font-family:var(--font-mono); font-weight:500; font-variant-numeric:tabular-nums; white-space:nowrap}
+.trow.sum{border-bottom:0; font-weight:600}
+.trow.sum b{font-weight:600}
+.big{font-family:var(--font-display); font-size:28px; line-height:1.15; font-variant-numeric:tabular-nums}
+.prices{margin-top:14px; border:1px solid var(--panel-line); border-radius:10px; padding:4px 12px 12px}
+.prices summary{cursor:pointer; padding:10px 0 6px; font-weight:500; font-size:14px}
+.prices .fields{margin-top:10px}
 .lyr{display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; align-items:center; padding:11px 0; border-bottom:1px solid var(--panel-line)}
 .lyr:last-child{border-bottom:0}
 .lyr b{display:block; font-weight:500}
@@ -280,7 +307,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 .card img{width:100%; aspect-ratio:4/3; object-fit:contain; border-radius:4px; background:linear-gradient(180deg,#e9edef,#f6f5f1); display:block}
 .card b{font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .card small{font-family:var(--font-mono); font-size:10.5px; color:var(--ink2)}
-.card .cbtns{display:flex; gap:6px}
+.card .cbtns{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+.card .renin{width:100%; min-width:0; border:1px solid var(--ink); border-radius:6px; padding:5px 7px; font:500 16px var(--font-ui); background:transparent; color:var(--ink)}
 .card .cbtns button{flex:1; border:1px solid var(--panel-line); background:transparent; border-radius:6px; padding:6px 0; font-size:12px; font-weight:500; cursor:pointer}
 .card .cbtns .danger{color:var(--check)}
 .card .cbtns .danger[data-armed]{background:var(--check); color:#fff; border-color:var(--check)}
@@ -417,6 +445,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 <section class="sheet" id="colorSheet" hidden aria-label="House colors"></section>
 <section class="sheet" id="layersSheet" hidden aria-label="Layers"></section>
 <section class="sheet" id="designsSheet" hidden aria-label="Your designs"></section>
+<section class="sheet" id="historySheet" hidden aria-label="History"></section>
+<section class="sheet" id="sizeSheet" hidden aria-label="Size and cost"></section>
 <section class="sheet" id="newSheet" hidden aria-label="New design"></section>
 <section class="sheet" id="shareSheet" hidden aria-label="Share"></section>
 <section class="sheet" id="helpSheet" hidden aria-label="How to draw">
@@ -441,7 +471,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     <li><b>Building style.</b> Menu, then Building style, picks how the house is built: in Puerto Rico a concrete house (stucco, flat roof with a parapet, jalousies, rejas, a marquesina), a criollo house or a wood casa de campo on posts; on the US mainland Craftsman, Colonial, Ranch, Modern farmhouse or Modern. New parts start in that style, Restyle this house changes what's drawn, and the Library and New design have parts and starter houses for each. Rooms named Marquesina, Balcón, Terraza, Porch or Carport start open, with a roof and no outside walls.</li>
     <li><b>Lot.</b> Menu, then Lot, sets the property: a common US lot or a Puerto Rico urbanización or your own width and depth, with setbacks. The plan shows property lines, setbacks, the sidewalk and street; the front shows the property lines; 3D shows the yard. The badge at the top left shows the lot area and how much of it the house covers.</li>
     <li><b>Library.</b> Ready-made windows, doors, roofs, trim and plants for the front, and doors, windows, appliances, bathroom fixtures and furniture for the plan. Pick one, then tap the board to place it.</li>
-    <li><b>Measure.</b> Measure drags a dimension between two points. Drag its middle handle to move it away from the wall.</li>
+    <li><b>History and versions.</b> Menu, then History, lists every change to the design; tap a step to undo back to it, or hold the Undo button to open it. Each design keeps its last 60 steps on this phone, even after closing. Duplicate to try an idea makes a copy to play with, and Your designs can open, duplicate, rename or delete each house.</li>
+    <li><b>Size and cost.</b> Menu, then Size and cost, or tap the area box in Plan: each room's area by floor, living space, porches and the house total, and a rough cost to build it. Puerto Rico designs are priced as concrete block, US designs as wood frame (picked from the building style, and you can switch). Pick Basic, Standard or High-end finishes, or type your own prices.</li>
+    <li><b>Measure.</b> With Measure, tap two points, or drag from one to the other, to add a dimension; the distance pops up as you finish. Drag its middle handle to move it away from the wall.</li>
     <li><b>Move around.</b> Pinch to zoom and drag with two fingers, or use the + and − buttons. The corner button fits the drawing to the screen.</li>
     <li class="deskonly"><b>On a Mac.</b> Scroll with two fingers on the trackpad to move around and pinch to zoom. With a mouse, the wheel zooms; hold Space and drag, or drag with the middle button, to move. ⌘ + scroll always zooms. In 3D, drag to turn, scroll with two fingers to move around the lot, pinch or use the wheel to zoom toward the pointer, double-click a spot to fly there, and Shift-scroll to turn and tilt. Shift-drag or right-drag also moves. Arrow keys walk forward and back and turn (⌥ arrows step sideways), Page Up and Page Down raise and lower the view, E is eye level and 0 resets. Hover a button to see its key.</li>
     <li class="deskonly"><b>Keys.</b> Tools: V Select, B Library, W Wall, R Roof or Room, N Window, D Door, T Trim, G Plant, S Steps or Stairs, F Furniture, X Fixtures, A Label, L Line, P Pen, K Paint, M Measure (press a tool's key again for its styles). 1 2 3 switch Front, Plan and 3D. + − zoom and 0 fits. Return edits the selected part, arrows nudge it (Shift for bigger steps), Delete removes it, Esc lets go. ⌘Z undo, ⇧⌘Z redo, ⌘C ⌘V copy and paste, ⌘D duplicate, ⌘G group, ⌘A select all.</li>
@@ -652,6 +684,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (num(o.lx) != null) d.lx = num(o.lx);
     const lot = cleanLot(o.lot); if (lot) d.lot = lot;
     if (typeof o.style === "string" && Object.prototype.hasOwnProperty.call(STYLES, o.style)) d.style = o.style;
+    if (o.cr === "pr" || o.cr === "us") d.cr = o.cr;
     if (o.layers && typeof o.layers === "object") LAYER_IDS.forEach(id => { const l = o.layers[id]; if (l && typeof l === "object") d.layers[id] = { hide: l.hide === true, lock: l.lock === true }; });
     if (o.v2 === true) { d.v2 = true; d.bld = cleanBld(o.bld); d.lx = 0; } else convertDesign(d);
     explodeStories(d); syncColumns(d); fitStairs(d); regenFront(d);
@@ -668,6 +701,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       st.render = s.render === "draft" ? "draft" : "real";
       st.grid = GRIDS[st.units].find(g => Math.abs(g - s.grid) < 0.01) || GRIDS[st.units][st.units === "ft" ? 2 : 1];
       ["snap", "osnap", "ortho", "sizes", "sound", "stats", "link", "gravity", "labels"].forEach(k => { if (typeof s[k] === "boolean") st[k] = s[k]; });
+      if (["basic", "std", "high"].indexOf(s.finish) >= 0) st.finish = s.finish;
+      if (s.cost && typeof s.cost === "object") { st.cost = {}; ["pr", "us"].forEach(rg => { const o = s.cost[rg], c = st.cost[rg] = {}; if (o && typeof o === "object") Object.keys(o).slice(0, 40).forEach(k => { const v = o[k]; if (/^[a-z]{2,8}$/.test(k) && typeof v === "number" && isFinite(v) && v >= 0 && v < 1e7) c[k] = v; }); }); }
       if (s.figv === 2 && typeof s.figure === "boolean") st.figure = s.figure; // the person is off unless turned on since it became optional
       if (Array.isArray(d.designs)) d.designs.slice(0, 100).forEach(x => { const c = cleanDesign(x); if (c && !store.designs.some(y => y.id === c.id)) store.designs.push(c); });
       store.cur = typeof d.cur === "string" ? d.cur : null;
@@ -2366,7 +2401,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   function unb64u(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/")); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
   const strip = list => list.map(p => { const q = Object.assign({}, p); delete q.id; return q; });
   /* plan parts keep their ids, so the links between them (columns to their room, walls taken out between rooms) survive the trip; a plan-first house keeps its walls, height and roof settings */
-  function compactDesign(d) { const o = { name: d.name, sky: d.sky, mode: d.mode, front: d.v2 ? [] : strip(d.front), plan: d.plan.map(p => Object.assign({}, p)) }; if (typeof d.lx === "number") o.lx = d.lx; if (d.lot) o.lot = d.lot; if (d.style) o.style = d.style; if (d.v2) { o.v2 = true; o.bld = d.bld; } return o; }
+  function compactDesign(d) { const o = { name: d.name, sky: d.sky, mode: d.mode, front: d.v2 ? [] : strip(d.front), plan: d.plan.map(p => Object.assign({}, p)) }; if (typeof d.lx === "number") o.lx = d.lx; if (d.lot) o.lot = d.lot; if (d.style) o.style = d.style; if (d.cr) o.cr = d.cr; if (d.v2) { o.v2 = true; o.bld = d.bld; } return o; }
   async function encodeDesign(d) {
     const bytes = new TextEncoder().encode(JSON.stringify(compactDesign(d)));
     if (window.CompressionStream) {
@@ -2730,6 +2765,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     /* snap markers: where a drawing starts and ends, and the corners of a room outline */
     const mark = (q, big) => { const c = toS(q.x, q.y); return `<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${big ? 10 : 6.5}" fill="var(--panel-solid)" fill-opacity=".8" stroke="var(--accent)" stroke-width="2"/><circle cx="${f(c.x)}" cy="${f(c.y)}" r="2" fill="var(--accent)"/>`; };
     if (act && (act.k === "draw" || act.k === "line") && act.a && curType() !== "label") { s += mark(act.a, act.snapA); if (act.moved && act.cur) s += mark(act.cur); }
+    if (measA && tool === "dim" && !act) s += mark(measA, true);
     if (D.mode === "plan" && (outline || (act && act.k === "outline"))) {
       const P = outline ? outline.pts : [], cur = act && act.k === "outline" ? act.cur : null, L = cur && !cur.close ? P.concat([cur]) : P.slice();
       if (cur && cur.close) L.push(P[0]);
@@ -4066,7 +4102,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (D.v2) { try { syncColumns(D); fitStairs(D); seatItems(D); } catch (e) { } syncModel(); } else syncLinks();
     if (multi.length) { multi = multi.filter(id => D.parts.some(p => p.id === id)); if (multi.length < 2) multi = []; }
     if (sel != null && !selPart()) sel = multi.length ? multi[0] : null;
-    save(); render();
+    save(); histSave(); render();
   }
   function withUndo(fn) { const before = snapshot(); fn(); if (snapshot() !== before) { pushUndo(before); changed(); return true; } return false; }
   function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); SFX.tap(); changed(); refreshProps(); if (view3d) rebuild3D(); }
@@ -4634,6 +4670,17 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       }
     }
   }
+  /* Measure by tapping: the first tap sets a point, the second tap measures to it and keeps the dimension. */
+  let measA = null;
+  function tapMeasure(pt) {
+    if (!measA || measA.mode !== D.mode || measA.lv !== (D.lvl || 0)) { measA = { x: pt.x, y: pt.y, mode: D.mode, lv: D.lvl || 0 }; toast("Now tap the second point."); return; }
+    const a = measA; measA = null;
+    const dx = Math.abs(pt.x - a.x), dy = Math.abs(pt.y - a.y), L = Math.hypot(dx, dy);
+    if (L < 2) { toast("Tap a different point to measure to."); return; }
+    withUndo(() => { const p = mk("dim", { x1: a.x, y1: a.y, x2: pt.x, y2: pt.y }); D.parts.push(p); selectPart(p); });
+    SFX.place();
+    toast(fmtLen(L) + (dx > 1 && dy > 1 ? " · " + fmtLen(dx) + " across, " + fmtLen(dy) + (D.mode === "plan" ? " deep" : " up") : "") + ". Delete it if you only needed a look.");
+  }
   function lineText(p) { const L = Math.hypot(p.x2 - p.x1, p.y2 - p.y1); let a = Math.round(Math.atan2(p.y2 - p.y1, p.x2 - p.x1) * 180 / Math.PI); return fmtLen(L) + "  " + a + "°"; }
   function endAct(sp) {
     if (act && act.k === "outline") { const q = act.cur; act = null; $("readout").hidden = true; guides = { x: [], y: [] }; addPolyPt(q); renderUI(); return; }
@@ -4650,7 +4697,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       }
       else if (a.k === "paint") paintAt(w);
       else if (a.k === "draw") tapPlace(curType(), w);
-      else if (a.k === "line") toast(tool === "dim" ? "Drag from one point to another to measure." : tool === "pwall" ? "Drag to draw a wall." : "Drag to draw a line.");
+      else if (a.k === "line" && tool === "dim") tapMeasure(a.a);
+      else if (a.k === "line") toast(tool === "pwall" ? "Drag to draw a wall." : "Drag to draw a line.");
       preview = null; renderUI(); return;
     }
     if (a.k === "pan" || a.k === "none") return;
@@ -5135,7 +5183,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     line: "Drag to draw a straight line. Ortho keeps it level or upright.",
     pen: "Draw freehand. Tap Pen again for color and thickness.",
     paint: "Tap any part to paint it. Tap Paint again to pick a color or texture.",
-    dim: "Drag between two points to measure. Snap locks onto corners and centers.",
+    dim: "Tap two points, or drag from one to the other, to measure. Snap locks onto corners and centers.",
     room: "Drag to draw a room, or tap to drop one. Corners snap to the grid and to other rooms. For an L-shape or any outline, turn on Any shape. Tap a room twice to name it.",
     pwall: "Drag to draw a wall. Its ends snap to corners and other walls, and around stairs it stands just outside them.",
     pdoor: "Tap on a wall to place a door. Rotate and Mirror turn its swing. Tap Door again for double and sliding doors, and wall openings with no door.",
@@ -5149,6 +5197,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     $("tools").innerHTML = TOOLS[D.mode].map(t => `<button class="tool" data-t="${t[0]}" aria-label="${t[1]}"${TKEY[t[0]] ? ` title="${t[1]} (${TKEY[t[0]]})" aria-keyshortcuts="${TKEY[t[0]]}"` : ""}>${TKEY[t[0]] ? "<kbd>" + TKEY[t[0]] + "</kbd>" : ""}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg><span>${t[1]}</span>${t[0] === "paint" || t[0] === "pen" ? '<i class="dot"></i>' : ""}</button>`).join("");
   }
   function setTool(t) {
+    measA = null;
     if (t === "lib") { renderLib(); openSheet("libSheet"); return; }
     /* Tools with ready-made parts (Door, Window, Room, Stairs, Furniture...) open the Library at that kind of part. */
     if (LIBFOR[t]) { renderLib(t); openSheet("libSheet"); return; }
@@ -7150,7 +7199,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const st = S();
     let h = `<div class="grab"></div><h2>Brick <em style="color:var(--accent);font-weight:500">&amp;</em> Blueprint</h2>
       <div class="field"><label for="nameIn">Design name</label><input id="nameIn" maxlength="40" value="${esc(D.name)}" autocomplete="off" enterkeyhint="done"></div>
-      <div class="links" style="margin-top:10px"><button data-m="designs">Your designs (${store.designs.length})</button><button data-m="new">New design</button></div>
+      <div class="links" style="margin-top:10px"><button data-m="designs">Your designs (${store.designs.length})</button><button data-m="new">New design</button><button data-m="hist">History${undoStack.length ? " (" + undoStack.length + ")" : ""}</button><button data-m="dupd">Duplicate to try an idea</button></div>
+      <h3>Size and cost</h3><div class="links" style="grid-template-columns:1fr"><button data-m="size">${esc(costLine())}</button></div>
       <h3>Building style</h3><div class="links" style="grid-template-columns:1fr"><button data-m="style">${D.style ? esc(STYLES[D.style].n) + " · " + (STYLES[D.style].r === "pr" ? "Puerto Rico" : "US mainland") + " · change" : "Pick a Puerto Rico or US style"}</button></div>
       <h3>House colors</h3><div class="links" style="grid-template-columns:1fr"><button data-m="colors">${bldOf(D).pal && bldOf(D).pal.k ? esc(PALS[bldOf(D).pal.k].n) + " · change" : bldOf(D).pal ? "Your own scheme · change" : "Pick a color scheme"}</button></div>
       <h3>Walls and roof</h3><div class="links" style="grid-template-columns:1fr"><button data-m="house">${esc(houseLine())} · change</button></div>
@@ -7185,6 +7235,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (b.dataset.t) { S()[b.dataset.t] = !S()[b.dataset.t]; save(); if (b.dataset.t === "stats") statsToggled(); SFX.tap(); renderMenu(); render(); return; }
     const m = b.dataset.m;
     if (m === "designs") { renderDesigns(); openSheet("designsSheet"); }
+    else if (m === "hist") openHistory();
+    else if (m === "size") openSize();
+    else if (m === "dupd") { const c = copyDesign(D, D.name + " idea"); switchTo(c); closeSheets(); toast("You're in " + c.name + ". The original is safe in Your designs."); }
     else if (m === "new") { renderNew(); openSheet("newSheet"); }
     else if (m === "png") { closeSheets(); if (view3d) save3DPNG(); else savePNG(); }
     else if (m === "svg") { closeSheets(); saveSVGFile(); }
@@ -7207,12 +7260,242 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   $("menuSheet").addEventListener("change", e => { if (e.target.id === "nameIn") { D.name = cleanText(e.target.value, 40) || "Untitled house"; changed(); } });
   $("menuSheet").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.blur(); });
 
+  /* ---------- history: every design keeps its own undo steps, across switching designs and reopening the game ---------- */
+  const HIST = {}, HIST_KEEP = 60;
+  let histDB = null, histT = 0;
+  function histOpen() {
+    if (histDB) return Promise.resolve(histDB);
+    return new Promise(res => {
+      try { const rq = indexedDB.open("brick-blueprint-history", 1); rq.onupgradeneeded = () => rq.result.createObjectStore("h"); rq.onsuccess = () => { histDB = rq.result; res(histDB); }; rq.onerror = () => res(null); }
+      catch (e) { res(null); }
+    });
+  }
+  function histSave() {
+    clearTimeout(histT);
+    const id = D.id, u = undoStack.slice(-HIST_KEEP), r = redoStack.slice(-HIST_KEEP);
+    histT = setTimeout(() => histOpen().then(db => { if (!db) return; try { db.transaction("h", "readwrite").objectStore("h").put({ u, r, at: Date.now() }, id); } catch (e) { } }), 700);
+  }
+  function histDrop(id) { delete HIST[id]; histOpen().then(db => { if (db) try { db.transaction("h", "readwrite").objectStore("h").delete(id); } catch (e) { } }); }
+  /* brings back a design's steps from the last visit, unless it already has steps this visit */
+  function histLoad(id) {
+    histOpen().then(db => {
+      if (!db) return;
+      try {
+        const rq = db.transaction("h").objectStore("h").get(id);
+        rq.onsuccess = () => {
+          const v = rq.result; if (!v || D.id !== id || undoStack.length || redoStack.length) return;
+          const ok = a => Array.isArray(a) && a.every(x => typeof x === "string");
+          if (ok(v.u)) undoStack = v.u.slice(-HIST_KEEP); if (ok(v.r)) redoStack = v.r.slice(-HIST_KEEP);
+          render(); if (!$("historySheet").hidden) renderHistory();
+        };
+      } catch (e) { }
+    });
+  }
+  /* What changed between two undo snapshots, said the way a person would: "Moved Kitchen", "Added 2 parts", "Roof". */
+  const histNames = new Map();
+  function stepLabel(a, b) {
+    const key = a.length + ":" + b.length + ":" + a.slice(-40) + b.slice(-40);
+    if (histNames.has(key)) return histNames.get(key);
+    let out = "Changes";
+    try {
+      const A = JSON.parse(a), Bq = JSON.parse(b);
+      const parts = o => { const m = new Map(); (o.p || []).forEach(q => m.set("p" + q.id, q)); (o.f || []).forEach(q => { if (!q.src) m.set("f" + q.id, q); }); return m; };
+      const ma = parts(A), mb = parts(Bq), add = [], del = [], mov = [], size = [], chg = [];
+      mb.forEach((q, k) => {
+        const o = ma.get(k); if (!o) { add.push(q); return; }
+        const ks = Object.keys(Object.assign({}, o, q)).filter(x => JSON.stringify(o[x]) !== JSON.stringify(q[x]));
+        if (!ks.length) return;
+        if (ks.every(x => /^(x|y|x1|y1|x2|y2|pts)$/.test(x))) mov.push(q);
+        else if (ks.every(x => /^(x|y|w|h|x1|y1|x2|y2|wg)$/.test(x))) size.push(q);
+        else chg.push(q);
+      });
+      ma.forEach((q, k) => { if (!mb.has(k)) del.push(q); });
+      /* columns the game places by itself follow the rooms; they only count when nothing else changed */
+      const auto = q => q.t === "column" && q.own && !q.mv, lists = [add, del, mov, size, chg];
+      if (lists.some(L => L.some(q => !auto(q)))) lists.forEach(L => { for (let i = L.length - 1; i >= 0; i--) if (auto(L[i])) L.splice(i, 1); });
+      const nm = L => { const r = L.filter(q => q.t === "room"); if (L.length === 1) return partName(L[0]); if (r.length === L.length) return L.length + " rooms"; return L.length + " parts"; };
+      const bits = [];
+      if (add.length && del.length && add.every(q => q.t === "room") && del.every(q => q.t === "room")) bits.push("Rearranged rooms");
+      else { if (add.length) bits.push("Added " + nm(add)); if (del.length) bits.push("Deleted " + nm(del)); }
+      if (mov.length) bits.push("Moved " + nm(mov)); if (size.length) bits.push("Resized " + nm(size)); if (chg.length) bits.push("Changed " + nm(chg));
+      const ba = A.b || {}, bb = Bq.b || {}, diff = k => JSON.stringify(ba[k]) !== JSON.stringify(bb[k]);
+      if (diff("roof")) bits.push(ba.roof && bb.roof && ba.roof.on !== bb.roof.on ? (bb.roof.on ? "Added the roof" : "Took the roof off") : "Roof");
+      if (diff("pal")) bits.push("House colors"); if (diff("wall")) bits.push("Wall finish"); if (diff("fh") || diff("head") || diff("base")) bits.push("Wall height");
+      if (JSON.stringify(A.l) !== JSON.stringify(Bq.l)) bits.push("Lot");
+      if (bits.length) out = bits.slice(0, 2).join(", ").replace(/, (\w)/, (m, c) => ", " + c.toLowerCase());
+    } catch (e) { }
+    if (histNames.size > 400) histNames.clear();
+    histNames.set(key, out);
+    return out;
+  }
+  function renderHistory() {
+    const now = snapshot(), U = undoStack, R = redoStack;
+    let h = `<div class="grab"></div><h2>History</h2><p class="lede">Every change to ${esc(D.name)}, newest first. Tap a step to undo it and everything after it; tap an undone step to bring it back.</p><div class="hist">`;
+    /* redo steps, furthest first, then now, then the undo steps */
+    for (let i = 0; i < R.length; i++) { const to = R[i], from = i === R.length - 1 ? now : R[i + 1]; h += `<button class="hrow undone" data-h="r${i}"><span>${esc(stepLabel(from, to))}</span><small>Undone</small></button>`; }
+    h += `<div class="hrow now"><span>Where you are now</span><small>${esc(when(D.at))}</small></div>`;
+    for (let i = U.length - 1; i >= 0; i--) { const to = i === U.length - 1 ? now : U[i + 1]; h += `<button class="hrow" data-h="u${i}"><span>${esc(stepLabel(U[i], to))}</span><small>${U.length - i === 1 ? "Last step" : U.length - i + " steps back"}</small></button>`; }
+    if (!U.length && !R.length) h += `<p class="note">No changes yet. Each change you make shows here.</p>`;
+    h += `</div>${U.length ? '<div class="links" style="margin-top:12px"><button data-h="start">Back to the oldest step</button><button data-h="ver">Keep a copy of now</button></div>' : ""}<p class="note">The last ${HIST_KEEP} steps of each design are kept on this ${FINE && FINE.matches ? "computer" : "phone"}, even after closing the game.</p><button class="primary" data-close>Done</button>`;
+    $("historySheet").innerHTML = h;
+  }
+  /* goes back n steps (n < 0 goes forward) in one move */
+  function stepTo(n) {
+    if (!n) return;
+    for (let k = 0; k < Math.abs(n); k++) {
+      if (n > 0) { if (!undoStack.length) break; redoStack.push(snapshot()); restore(undoStack.pop()); }
+      else { if (!redoStack.length) break; undoStack.push(snapshot()); restore(redoStack.pop()); }
+    }
+    SFX.tap(); changed(); refreshProps(); if (view3d) rebuild3D();
+  }
+  $("historySheet").addEventListener("click", e => {
+    const b = e.target.closest("[data-h]"); if (!b) return;
+    const k = b.dataset.h;
+    if (k === "start") stepTo(undoStack.length);
+    else if (k === "ver") { copyDesign(D, D.name + " " + new Date().toLocaleDateString([], { month: "short", day: "numeric" })); toast("Kept a copy in Your designs. You're still in " + D.name + "."); return; }
+    else if (k[0] === "u") stepTo(undoStack.length - +k.slice(1));
+    else if (k[0] === "r") stepTo(-(redoStack.length - +k.slice(1)));
+    renderHistory();
+  });
+  function openHistory() { renderHistory(); openSheet("historySheet"); const sh = $("historySheet"), nw = sh.querySelector(".now"); if (nw && redoStack.length) sh.scrollTop = Math.max(0, nw.offsetTop - 120); }
+
+  /* ---------- size and cost: room areas, a house total, and a rough Puerto Rico building cost ---------- */
+  const SQFT = 929.0304;
+  const BATH_RX = /bath|ba[ñn]o|powder|toilet|w\.?c\b|medio/i, HALF_RX = /powder|half|medio|toilet|w\.?c\b/i, KITCHEN_RX = /kitchen|cocina|kitchenette/i, LAUNDRY_RX = /laundry|lavander|utility/i;
+  function houseNumbers(d) {
+    const M = model(d), B = M.B, all = d.plan.filter(p => p.t === "room");
+    const floors = [];
+    all.forEach(r => {
+      const mates = matesOf(r, all); if (mates.some(m => m.id < r.id)) return;
+      const g = mates.concat([r]), lv = lvOf(r), a = g.reduce((t, q) => t + q.w * q.h, 0) * stOf(r);
+      (floors[lv] || (floors[lv] = [])).push({ name: r.text || "Room", a, open: isOpenRoom(r), id: r.id });
+    });
+    floors.forEach(L => L && L.sort((p, q) => (p.open - q.open) || q.a - p.a));
+    const flat = floors.flat().filter(Boolean), living = flat.filter(x => !x.open).reduce((t, x) => t + x.a, 0), open = flat.filter(x => x.open).reduce((t, x) => t + x.a, 0);
+    const ground = (floors[0] || []).reduce((t, x) => t + x.a, 0), upper = flat.reduce((t, x) => t + x.a, 0) - ground;
+    let wallExt = 0, wallInt = 0, lenExt = 0, lenInt = 0;
+    M.segs.forEach(s => { const L = Math.max(0, s.b - s.a + (s.ea || 0) + (s.eb || 0)), H = s.y1 - s.y0; if (s.ext) { wallExt += L * H; lenExt += L; } else { wallInt += L * H; lenInt += L; } });
+    let winA = 0, wins = 0, extDoors = 0, intDoors = 0, garages = 0, cased = 0, opExt = 0, opInt = 0;
+    M.ops.forEach(o => {
+      const A = (o.u1 - o.u0) * Math.max(0, o.y1 - o.y0), ext = !!(o.seg && o.seg.ext);
+      if (ext) opExt += A; else opInt += A;
+      if (!o.door) { wins++; winA += A; }
+      else if (o.p.style === "open") cased++;
+      else if (isGarage(o.fs)) garages++;
+      else if (ext) extDoors++; else intDoors++;
+    });
+    const R = B.roof; let roofA = 0, flatRoof = true;
+    if (R.on && M.roofs.length) { flatRoof = R.style === "flat" || R.style === "parapet"; const k = flatRoof ? 1 : Math.sqrt(1 + Math.pow(+R.pitch || 0.42, 2)); roofA = M.roofs.reduce((t, q) => t + (q.x1 - q.x0) * (q.y1 - q.y0), 0) * k; }
+    else roofA = ground; // no roof drawn yet: priced as a flat concrete slab over the footprint
+    const names = flat.filter(x => !x.open).map(x => x.name);
+    const baths = names.filter(n => BATH_RX.test(n) && !HALF_RX.test(n)).length, halfs = names.filter(n => BATH_RX.test(n) && HALF_RX.test(n)).length;
+    let kitchens = names.filter(n => KITCHEN_RX.test(n)).length, laundry = names.filter(n => LAUNDRY_RX.test(n)).length, baths2 = baths, guessK = false, guessB = false;
+    /* a plan without a named kitchen or bath still gets one kitchen and a bath for about every 800 ft², so every design prices like a whole house */
+    if (living > 0 && !kitchens) { kitchens = 1; guessK = true; }
+    if (living > 0 && !baths && !halfs) { baths2 = Math.max(1, Math.round(living / SQFT / 800)); guessB = true; }
+    return { floors, living, open, ground, upper, wallExt: Math.max(0, wallExt - opExt), wallInt: Math.max(0, wallInt - opInt), lenExt, lenInt, winA, wins, extDoors, intDoors, garages, cased, roofA, flatRoof, roofOn: !!(R.on && M.roofs.length), roofStyle: R.style, baths: baths2, halfs, kitchens, laundry, guessK, guessB, lot: d.lot ? d.lot.w * d.lot.h : 0 };
+  }
+  /* Rough installed prices, late 2026, standard finishes: a contractor-built concrete block house in Puerto Rico, or a
+     wood-frame house on the US mainland (national average). Each design is priced for its region; everyone can change the
+     prices, and the finish level (f) scales the windows, doors, kitchen, baths and floors. A 0 price leaves a line out. */
+  const COSTS = [
+    { k: "slab", n: ["Site work, footings and ground slab", "Site work, foundation and slab"], u: "a", v: [16, 18], q: N => N.ground },
+    { k: "wext", n: ["Outside block walls (8″, rebar, stucco)", "Outside walls (2×6 frame, insulation, siding)"], u: "a", v: [30, 26], q: N => N.wallExt },
+    { k: "wint", n: ["Inside block walls (6″, plastered)", "Inside walls (2×4 frame, drywall)"], u: "a", v: [24, 12], q: N => N.wallInt },
+    { k: "upper", n: ["Upper floor slabs", "Upper floor framing"], u: "a", v: [34, 20], q: N => N.upper },
+    { k: "rflat", n: ["Concrete roof slab, sealed", "Flat roof (framing and membrane)"], u: "a", v: [36, 18], q: N => N.flatRoof ? N.roofA : 0 },
+    { k: "rpitch", n: ["Pitched roof", "Pitched roof (trusses and shingles)"], u: "a", v: [26, 15], q: N => N.flatRoof ? 0 : N.roofA },
+    { k: "win", n: ["Windows, hurricane-rated", "Windows, double-pane"], u: "a", v: [65, 55], q: N => N.winA, f: 1 },
+    { k: "dext", n: "Outside doors", u: "e", v: [1400, 1800], q: N => N.extDoors, f: 1 },
+    { k: "dint", n: "Inside doors", u: "e", v: [450, 400], q: N => N.intDoors, f: 1 },
+    { k: "gar", n: "Garage doors", u: "e", v: [2200, 2000], q: N => N.garages, f: 1 },
+    { k: "cased", n: "Cased openings and arches", u: "e", v: [250, 250], q: N => N.cased, f: 1 },
+    { k: "kit", n: "Kitchen (cabinets, counters, sink)", u: "e", v: [18000, 25000], q: N => N.kitchens, f: 1 },
+    { k: "bath", n: "Full bathrooms", u: "e", v: [7500, 12000], q: N => N.baths, f: 1 },
+    { k: "half", n: "Half baths", u: "e", v: [4000, 6000], q: N => N.halfs, f: 1 },
+    { k: "laun", n: "Laundry hookups", u: "e", v: [1800, 2000], q: N => N.laundry, f: 1 },
+    { k: "elec", n: "Electrical and lighting", u: "a", v: [8, 9], q: N => N.living + N.open * 0.3 },
+    { k: "hvac", n: ["Air conditioning (mini-splits)", "Heating and air conditioning"], u: "a", v: [0, 9], q: N => N.living },
+    { k: "fin", n: ["Floors, paint and ceilings inside", "Floors, paint and trim inside"], u: "a", v: [20, 24], q: N => N.living, f: 1 },
+    { k: "porch", n: ["Porch, carport and terraza floors", "Porch, deck and carport floors"], u: "a", v: [8, 12], q: N => N.open, f: 1 }
+  ];
+  const CREG = { pr: [0, "Puerto Rico", "as a concrete block house in Puerto Rico"], us: [1, "US mainland", "as a wood-frame house on the US mainland"] };
+  const FINISH = { basic: [0.8, "Basic"], std: [1, "Standard"], high: [1.7, "High-end"] };
+  const FEES = { soft: 0.06, gc: 0.15 };
+  /* the design's own choice, else its building style's region, else its lot (an urbanización lot is Puerto Rico) */
+  function costReg(d) { if (CREG[d.cr]) return d.cr; if (d.style && STYLES[d.style]) return STYLES[d.style].r === "us" ? "us" : "pr"; if (d.lot && d.lot.k && d.lot.k !== "pr" && d.lot.k !== "custom") return "us"; return "pr"; }
+  const cName = (c, rg) => Array.isArray(c.n) ? c.n[CREG[rg][0]] : c.n, cDef = (c, rg) => c.v[CREG[rg][0]];
+  const costS = rg => { const st = S(); if (!st.cost || typeof st.cost !== "object") st.cost = {}; const o = st.cost[rg]; return o && typeof o === "object" ? o : (st.cost[rg] = {}); };
+  const priceOf = (c, rg) => { const v = costS(rg)[c.k]; return typeof v === "number" && isFinite(v) && v >= 0 ? v : cDef(c, rg); };
+  function costOf(N, rg) {
+    const fin = FINISH[S().finish] ? S().finish : "std", m = FINISH[fin][0], lines = [];
+    COSTS.forEach(c => { const qty = c.u === "a" ? c.q(N) / SQFT : c.q(N); if (qty <= 0.01) return; const amt = qty * priceOf(c, rg) * (c.f ? m : 1); if (amt < 1) return; lines.push({ c, qty, amt }); });
+    const sub = lines.reduce((t, l) => t + l.amt, 0), soft = sub * FEES.soft, gc = (sub + soft) * FEES.gc, total = sub + soft + gc;
+    return { lines, sub, soft, gc, total, lo: total * 0.85, hi: total * 1.2, fin, rg };
+  }
+  const money = v => "$" + Math.round(v).toLocaleString("en-US");
+  const kMoney = v => v >= 1e6 ? "$" + (v / 1e6).toFixed(2).replace(/0$/, "") + "M" : "$" + Math.round(v / 1000) + "k";
+  function costLine() { const N = houseNumbers(D); if (!N.living && !N.open) return "Draw rooms in the plan to see sizes and cost"; const C = costOf(N, costReg(D)); return fmtArea(N.living) + " living · about " + kMoney(C.lo) + "–" + kMoney(C.hi); }
+  function renderSize() {
+    const N = houseNumbers(D), rg = costReg(D), C = costOf(N, rg), ft = S().units === "ft", per = ft ? "ft²" : "m²", toU = v => ft ? v : v / 10.7639, toP = v => ft ? v : v * 10.7639;
+    const fl = N.floors.filter(Boolean).length > 1;
+    let h = `<div class="grab"></div><h2>Size and cost</h2><p class="lede">Room areas from the plan, the house total, and a rough cost to build it ${CREG[rg][2]}.</p>`;
+    if (!N.living && !N.open) { h += `<p class="note">There are no rooms in the plan yet. Switch to Plan and draw a few rooms to see their sizes and a cost.</p><button class="primary" data-close>Done</button>`; $("sizeSheet").innerHTML = h; return; }
+    h += `<div class="tot"><div><b>${fmtArea(N.living)}</b><small>Living space</small></div><div><b>${fmtArea(N.open)}</b><small>Porches, carport, terrazas</small></div><div><b>${fmtArea(N.living + N.open)}</b><small>Total built</small></div></div>`;
+    if (N.lot) h += `<p class="note">The ground floor covers ${Math.round(N.ground / N.lot * 100)}% of the ${fmtArea(N.lot)} lot.</p>`;
+    N.floors.forEach((L, i) => {
+      if (!L || !L.length) return;
+      h += `<h3>${fl ? "Floor " + (i + 1) : "Rooms"}</h3><div class="tbl">`;
+      L.forEach(x => { h += `<button class="trow" data-room="${x.id}"><span>${esc(x.name)}${x.open ? ' <i>open</i>' : ""}</span><b>${fmtArea(x.a)}</b></button>`; });
+      if (fl) h += `<div class="trow sum"><span>Floor ${i + 1}</span><b>${fmtArea(L.reduce((t, x) => t + x.a, 0))}</b></div>`;
+      h += `</div>`;
+    });
+    h += `<p class="note">Areas are measured to the wall centers. Tap a room to find it in the plan.</p>`;
+    h += `<h3>Rough cost</h3><div class="big">${money(Math.round(C.lo / 1000) * 1000)} – ${money(Math.round(C.hi / 1000) * 1000)}</div><p class="note" style="margin-top:2px">${N.living ? "About " + money(C.total / toU(N.living / SQFT)) + " per " + per + " of living space, built" : "Built"} by a contractor with ${FINISH[C.fin][1].toLowerCase()} finishes. Land, furniture and appliances aren't included.</p>`;
+    h += `<div class="seg" data-creg style="margin-top:10px">${Object.keys(CREG).map(k => `<button data-v="${k}" aria-pressed="${rg === k}">${CREG[k][1]}</button>`).join("")}</div>`;
+    h += `<div class="seg" data-fin style="margin-top:6px">${Object.keys(FINISH).map(k => `<button data-v="${k}" aria-pressed="${C.fin === k}">${FINISH[k][1]}</button>`).join("")}</div>`;
+    h += `<div class="tbl" style="margin-top:12px">`;
+    C.lines.forEach(l => { const q = l.c.u === "a" ? Math.round(toU(l.qty)).toLocaleString("en-US") + " " + per : String(Math.round(l.qty)); h += `<div class="trow"><span>${esc(cName(l.c, rg))}<small>${q}${l.c.u === "e" ? " × " + money(priceOf(l.c, rg)) : " × " + money(toP(priceOf(l.c, rg))) + "/" + per}</small></span><b>${money(l.amt)}</b></div>`; });
+    h += `<div class="trow"><span>Permits, plans and inspections<small>6%</small></span><b>${money(C.soft)}</b></div><div class="trow"><span>Contractor's overhead and profit<small>15%</small></span><b>${money(C.gc)}</b></div><div class="trow sum"><span>Estimate</span><b>${money(C.total)}</b></div></div>`;
+    if (!N.roofOn) h += `<p class="note warn">No roof yet, so it's priced as a flat concrete slab. Add the roof in Walls and roof to price your own.</p>`;
+    if (N.guessK || N.guessB) h += `<p class="note">No room is named ${N.guessK && N.guessB ? "Kitchen or Bath" : N.guessK ? "Kitchen" : "Bath"} (or ${N.guessK && N.guessB ? "Cocina or Baño" : N.guessK ? "Cocina" : "Baño"}), so the cost counts ${N.guessK ? "one kitchen" : ""}${N.guessK && N.guessB ? " and " : ""}${N.guessB ? (N.baths === 1 ? "one bathroom" : N.baths + " bathrooms") : ""}. Name the rooms in the plan to count your own.</p>`;
+    h += `<details class="prices"><summary>Change the prices</summary><p class="note">${CREG[rg][1]} installed prices at standard finishes. Type your contractor's numbers; they're kept for every ${CREG[rg][1]} design. A 0 leaves that line out.</p><div class="fields">`;
+    COSTS.forEach(c => { const v = c.u === "a" ? toP(priceOf(c, rg)) : priceOf(c, rg); h += `<label class="fld"><span>${esc(cName(c, rg))}${c.u === "a" ? " ($/" + per + ")" : " ($ each)"}</span><input data-ck="${c.k}" value="${+v.toFixed(2)}" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label>`; });
+    h += `</div><button class="secondary" data-cr="1">Back to the usual prices</button></details>`;
+    h += `<p class="note">${rg === "pr" ? "A rough guide from typical Puerto Rico prices in late 2026, not a quote. Prices change with the town, the site, the contractor and the season" : "A rough guide from US national averages for late 2026, not a quote. Prices run well above this in high-cost areas and below it in others, and a basement adds more"}; get two or three bids before you build.</p><button class="primary" data-close>Done</button>`;
+    const sh = $("sizeSheet"), top = sh.scrollTop, op = sh.querySelector("details[open]"); sh.innerHTML = h; if (op) sh.querySelector("details").open = true; sh.scrollTop = top;
+  }
+  $("sizeSheet").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.parentElement.hasAttribute("data-fin")) { S().finish = b.dataset.v; save(); SFX.tap(); renderSize(); return; }
+    if (b.parentElement.hasAttribute("data-creg")) { D.cr = b.dataset.v; save(); SFX.tap(); renderSize(); return; }
+    if (b.dataset.cr) { S().cost[costReg(D)] = {}; save(); SFX.tap(); renderSize(); toast("Back to the usual " + CREG[costReg(D)][1] + " prices."); return; }
+    if (b.dataset.room) {
+      const r = D.plan.find(q => q.id === +b.dataset.room); if (!r) return;
+      closeSheets(); if (view3d) close3D();
+      if (D.mode !== "plan") setMode("plan");
+      D.lvl = lvOf(r);
+      setTool("select"); selectPart(r); render(); renderDock(); return;
+    }
+  });
+  $("sizeSheet").addEventListener("change", e => {
+    const k = e.target.dataset.ck; if (!k) return;
+    const c = COSTS.find(x => x.k === k), v = parseFloat(String(e.target.value).replace(/[$,\s]/g, ""));
+    if (!c || !isFinite(v) || v < 0) { renderSize(); return; }
+    const rg = costReg(D), per = c.u === "a" && S().units !== "ft" ? v / 10.7639 : v;
+    if (Math.abs(per - cDef(c, rg)) < 0.005) delete costS(rg)[k]; else costS(rg)[k] = Math.round(per * 100) / 100;
+    save(); renderSize();
+  });
+  $("sizeSheet").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.blur(); });
+  function openSize() { renderSize(); openSheet("sizeSheet"); }
+  function copyDesign(d, name) { const c = cleanDesign(JSON.parse(JSON.stringify(d))); c.id = randId(10); c.name = (name || d.name + " copy").slice(0, 40); c.at = Date.now(); store.designs.push(c); save(); return c; }
+
   function when(t) { const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? "Today, " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString([], { month: "short", day: "numeric", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" }); }
   function renderDesigns() {
     const list = store.designs.slice().sort((a, b) => b.at - a.at);
     let h = `<div class="grab"></div><h2>Your designs</h2><p class="lede">Saved on this phone as you draw.</p><button class="secondary" style="margin:0 0 12px" data-n="1">New design</button><div class="cards">`;
     list.forEach(d => {
-      h += `<div class="card${d.id === D.id ? " cur" : ""}" data-id="${esc(d.id)}"><img alt="" src="${thumbURL(d)}"><b>${esc(d.name)}</b><small>${esc(when(d.at))} · ${d.front.length + d.plan.length} parts${d.plan.length ? " · has plan" : ""}</small><div class="cbtns"><button data-a="open">${d.id === D.id ? "Open" : "Open"}</button><button data-a="copy">Copy</button><button data-a="del" class="danger">Delete</button></div></div>`;
+      h += `<div class="card${d.id === D.id ? " cur" : ""}" data-id="${esc(d.id)}"><img alt="" src="${thumbURL(d)}"><b>${esc(d.name)}</b><small>${esc(when(d.at))} · ${d.front.length + d.plan.length} parts${d.plan.length ? " · has plan" : ""}</small><div class="cbtns"><button data-a="open">Open</button><button data-a="copy">Duplicate</button><button data-a="ren">Rename</button><button data-a="del" class="danger">Delete</button></div></div>`;
     });
     h += `</div><button class="primary" data-close>Done</button>`;
     $("designsSheet").innerHTML = h;
@@ -7223,16 +7506,29 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const d = store.designs.find(x => x.id === card.dataset.id); if (!d) return;
     const b = e.target.closest("button"), a = b ? b.dataset.a : "open";
     if (a === "open") { switchTo(d); closeSheets(); }
-    else if (a === "copy") { const c = cleanDesign(JSON.parse(JSON.stringify(d))); c.id = randId(10); c.name = (d.name + " copy").slice(0, 40); c.at = Date.now(); store.designs.push(c); save(); renderDesigns(); toast("Copied."); }
+    else if (a === "copy") { const c = copyDesign(d); renderDesigns(); toast("Duplicated as " + c.name + ". Open it to try an idea; the original stays as it is."); }
+    else if (a === "ren") {
+      const bEl = card.querySelector("b"); if (!bEl || card.querySelector("input")) return;
+      const inp = document.createElement("input"); inp.className = "renin"; inp.maxLength = 40; inp.value = d.name; inp.setAttribute("enterkeyhint", "done"); inp.setAttribute("autocomplete", "off");
+      bEl.replaceWith(inp); inp.focus(); inp.select();
+      const done = () => { d.name = cleanText(inp.value, 40) || d.name; save(); if (d === D) render(); renderDesigns(); };
+      inp.addEventListener("blur", done); inp.addEventListener("keydown", ev => { if (ev.key === "Enter") inp.blur(); if (ev.key === "Escape") { inp.value = d.name; inp.blur(); } });
+    }
     else if (a === "del") {
       if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Sure?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Delete"; } }, 3000); return; }
-      store.designs = store.designs.filter(x => x !== d);
+      store.designs = store.designs.filter(x => x !== d); histDrop(d.id);
       if (!store.designs.length) store.designs.push(newDesign("My first house", []));
       if (d === D) switchTo(store.designs[0]);
       save(); renderDesigns();
     }
   });
-  function switchTo(d) { close3D(); try { seatItems(d); } catch (e) { } D = d; store.cur = d.id; selectPart(null); tool = "select"; libItem = null; libFrom = null; undoStack = []; redoStack = []; buildTools(); save(); render(); fit(); }
+  function switchTo(d) {
+    close3D(); try { seatItems(d); } catch (e) { }
+    if (D) HIST[D.id] = { u: undoStack, r: redoStack };
+    D = d; store.cur = d.id; selectPart(null); tool = "select"; libItem = null; libFrom = null; measA = null;
+    const h = HIST[d.id]; undoStack = h ? h.u : []; redoStack = h ? h.r : []; if (!h) histLoad(d.id);
+    buildTools(); save(); render(); fit();
+  }
   let newThumbs = {};
   function renderNew() {
     let h = `<div class="grab"></div><h2>New design</h2><p class="lede">Start from a base plan, an empty lot, or a finished house to remix. The floor plan is the house: the front and 3D are built from it.</p><div class="cards">`;
@@ -7382,12 +7678,17 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   window.addEventListener("pagehide", () => { saveNow(); logSession(true); });
 
   /* ---------- wiring ---------- */
-  $("undoBtn").addEventListener("click", undo);
+  /* a long press on Undo (or right-click) opens the History list */
+  let undoHold = 0, undoHeld = false;
+  $("undoBtn").addEventListener("pointerdown", () => { undoHeld = false; clearTimeout(undoHold); undoHold = setTimeout(() => { undoHeld = true; openHistory(); }, 520); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("undoBtn").addEventListener(ev, () => clearTimeout(undoHold)));
+  $("undoBtn").addEventListener("contextmenu", e => { e.preventDefault(); clearTimeout(undoHold); openHistory(); });
+  $("undoBtn").addEventListener("click", () => { if (undoHeld) { undoHeld = false; return; } undo(); });
   $("redoBtn").addEventListener("click", redo);
   $("menuBtn").addEventListener("click", () => { SFX.tap(); renderMenu(); openSheet("menuSheet"); });
   $("brandBtn").addEventListener("click", () => { SFX.tap(); renderMenu(); openSheet("menuSheet"); });
   $("layersBtn").addEventListener("click", () => { SFX.tap(); renderLayers(); openSheet("layersSheet"); });
-  $("areaPill").addEventListener("click", () => { SFX.tap(); renderLot(); openSheet("lotSheet"); });
+  $("areaPill").addEventListener("click", () => { SFX.tap(); if (D.mode === "plan" && D.plan.some(q => q.t === "room" && lvOf(q) === (D.lvl || 0))) openSize(); else { renderLot(); openSheet("lotSheet"); } });
   $("fitBtn").addEventListener("click", () => { SFX.tap(); fit(); });
   $("helpBtn").addEventListener("click", () => openSheet("helpSheet"));
   $("gridChip").addEventListener("click", () => { S().snap = !S().snap; save(); renderDock(); toast(S().snap ? "Grid snap on." : "Grid snap off: parts move freely."); });
@@ -7466,6 +7767,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 
   /* ---------- boot ---------- */
   load();
+  histLoad(D.id);
   buildTools();
   render();
   requestAnimationFrame(() => { fit(); });
