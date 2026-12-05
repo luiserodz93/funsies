@@ -134,6 +134,26 @@ body.is3d .corner, body.is3d .snaps, body.is3d #ctx, body.is3d #areaPill{display
 body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"]):not([data-t="pwindow"]):not([data-t="pdoor"]){opacity:.55}
 .bar3{position:absolute; left:8px; right:8px; bottom:56px; z-index:3; padding:10px 10px 8px; border-radius:10px; border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); box-shadow:0 10px 30px -14px var(--shadow)}
 .bar3[hidden]{display:none}
+.joy3{position:absolute; left:14px; bottom:62px; z-index:3; width:118px; height:118px; border-radius:50%; border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); touch-action:none; box-shadow:0 10px 30px -16px var(--shadow)}
+.joy3::before{content:""; position:absolute; inset:22px; border-radius:50%; border:1px dashed var(--panel-line)}
+.joy3 i{position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; background:var(--ink); opacity:.82; box-shadow:0 4px 12px -4px rgba(0,0,0,.5); pointer-events:none}
+.joy3[hidden], .sunp[hidden]{display:none}
+.sunp{position:absolute; left:8px; right:8px; bottom:56px; z-index:3; padding:10px 12px 10px; border-radius:10px; border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); box-shadow:0 10px 30px -14px var(--shadow); display:grid; gap:7px}
+.sunp .sunhd{display:flex; align-items:center; gap:8px}
+.sunp .sunhd b{flex:1; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums}
+.sunp .sunhd button{border:1px solid var(--panel-line); background:var(--panel-solid); color:var(--ink); border-radius:7px; padding:7px 10px; font:500 12px var(--font-ui); cursor:pointer}
+.sunp label{display:grid; grid-template-columns:76px 1fr; align-items:center; gap:8px; font-size:12px; color:var(--ink2)}
+.sunp input[type=range]{width:100%; accent-color:var(--ink); margin:0; height:26px}
+.sunp .facerow{display:grid; grid-template-columns:76px 1fr; align-items:center; gap:8px; font-size:12px; color:var(--ink2)}
+.sunp .faces{display:flex; border:1px solid var(--panel-line); border-radius:7px; overflow:hidden}
+.sunp .faces button{flex:1; min-width:0; border:0; border-right:1px solid var(--panel-line); background:transparent; padding:7px 0; font:500 10px var(--font-mono); letter-spacing:.06em; color:var(--ink2); cursor:pointer}
+.sunp .faces button:last-child{border-right:0}
+.sunp .faces button[aria-pressed="true"]{background:var(--ink); color:var(--panel-solid)}
+.sunp .sunnote{font-size:11.5px; color:var(--ink2); line-height:1.35}
+@media (max-height:520px){ .sunp{left:8px; right:auto; width:min(430px, 62%); bottom:50px; gap:4px; padding:7px 10px} .sunp label{height:24px} .sunp .sunnote{display:none} .joy3{width:96px; height:96px; bottom:54px} .joy3.up{left:auto; right:14px} .joy3::before{inset:18px} .joy3 i{width:38px; height:38px; margin:-19px 0 0 -19px} }
+@media (hover:hover) and (pointer:fine){ .joy3{display:none} }
+@media (min-width:700px){ .sunp{right:auto; width:460px} }
+.sunp .sunhd b{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
 .bar3 b{display:block; font-size:13px; font-weight:600; margin:0 2px 8px}
 .b3row{display:flex; flex-wrap:wrap; gap:6px}
 .b3row button{border:1px solid var(--panel-line); background:var(--panel-solid); color:var(--ink); border-radius:7px; padding:9px 11px; font:500 12.5px var(--font-ui); cursor:pointer}
@@ -361,7 +381,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       <g id="ui"></g>
     </svg>
         <div class="viewseg" id="viewSeg" role="group" aria-label="View"><button data-v="front" aria-pressed="true">Front</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="3d" aria-pressed="false">3D</button></div><div class="viewseg lvlseg" id="lvlSeg" role="group" aria-label="Floor" hidden></div>
-    <div id="v3" hidden><canvas id="c3"></canvas><div class="v3bar"><button class="chip" id="roof3" aria-pressed="true">Roof on</button><button class="chip" id="eye3" aria-pressed="false">Eye level</button><button class="chip" id="reset3">Reset view</button></div><div class="viewseg lvlseg" id="fl3" role="group" aria-label="Floor to show" hidden></div><div id="v3msg" class="v3msg" hidden></div><div id="bar3" class="bar3" hidden></div></div>
+    <div id="v3" hidden><canvas id="c3"></canvas><div class="v3bar"><button class="chip" id="roof3" aria-pressed="true">Roof on</button><button class="chip" id="eye3" aria-pressed="false">Walk</button><button class="chip" id="sun3" aria-pressed="false">Sun</button><button class="chip" id="reset3">Reset view</button></div><div id="joy3" class="joy3" hidden aria-label="Walk: push up to go forward, left or right to turn"><i></i></div><div id="sunp" class="sunp" hidden></div><div class="viewseg lvlseg" id="fl3" role="group" aria-label="Floor to show" hidden></div><div id="v3msg" class="v3msg" hidden></div><div id="bar3" class="bar3" hidden></div></div>
     <button class="apill" id="areaPill" hidden aria-label="Lot size"></button>
     <div class="corner">
       <button class="mini" id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -429,7 +449,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     <li><b>Merge rooms and take out walls.</b> Turn on Multi, tap two or more rooms that touch, then tap Merge. If there's more than one wall between them, tap the walls to keep or take out, then Merge: they become one room, like a hallway or a great room. To take out a single wall and keep both rooms' names, tap the wall between them in Plan, then Take out this wall. Split, or Put the wall back, undoes it.</li>
     <li><b>Shorten a wall.</b> In Plan, tap a wall and drag the round handle at either end along it, or type its length; Left and Right (Bottom and Top on walls running up the page) pick which end a typed length moves. The cut-off stretch is left open, doors and windows on the wall slide along to stay on it, and Full length brings the wall back. Walls of different thicknesses meet in clean square corners.</li>
     <li><b>Rooms of any shape.</b> With Room, turn on Any shape and tap each corner of the room: an L, a T or any outline with square corners. Tap the first corner to close it. Each side shows its length as you go.</li>
-    <li><b>Look around in 3D.</b> Drag with one finger to turn. Drag with two fingers to move anywhere on the lot, and pinch to zoom toward the spot between your fingers. Double-tap a room, wall or corner to fly there. Eye level stands you inside the house at a person's height (tap it again for the next floor); then two fingers walk and double-tap walks to a spot. Reset view brings back the whole house.</li>
+    <li><b>Look around in 3D.</b> Drag with one finger to turn. Drag with two fingers to move anywhere on the lot, and pinch to zoom toward the spot between your fingers. Double-tap a room, wall or corner to fly there. Reset view brings back the whole house.</li>
+    <li><b>Walk through the house.</b> In 3D, tap Walk to stand inside at a person's height (tap it again for the next floor). Push the round pad up to walk and to the sides to turn, drag anywhere to look around, or double-tap a spot to walk there. Walls stop you, and doors open as you reach them and close behind you. On a Mac, W A S D or the arrow keys walk, Shift goes faster, and Esc steps back out.</li>
+    <li><b>Sun and time of day.</b> In 3D, tap Sun and move Time and Month to see where the sun is over Puerto Rico and the shadows it casts, outside and through the windows. Front faces sets which way the house looks. Play runs the day from morning to night; after sunset the lights come on inside.</li>
     <li><b>See one floor at a time.</b> In a house with more than one floor, pick a floor at the top right of the 3D view (or press 1, 2 or 3 on a keyboard). Everything above it comes off so you can look into its rooms. All puts the whole house back.</li>
     <li><b>Build in 3D.</b> Tap a wall, then Add a window or Add a door, or pick Window or Door below and tap a wall. Tap a window or door to slide it, resize it, change its style or delete it, and tap the roof to change its style.</li>
     <li><b>Place parts.</b> Pick Window, Door or another part, then tap the board to drop one, or drag to draw it at any size. A window or door placed on the house's wall goes into the plan. A wall drawn beside the house adds a room, and a wall drawn on top adds a story.</li>
@@ -650,6 +672,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (typeof o.at === "number" && isFinite(o.at)) d.at = o.at;
     d.sky = ["day", "dusk", "night"].indexOf(o.sky) >= 0 ? o.sky : "day";
     if (num(o.lx) != null) d.lx = num(o.lx);
+    if (o.sun && typeof o.sun === "object") { const fin = v => typeof v === "number" && isFinite(v); d.sun = { t: fin(o.sun.t) ? clamp(Math.round(o.sun.t * 4) / 4, 0, 24) : 15, m: fin(o.sun.m) ? clamp(Math.round(o.sun.m), 1, 12) : 3, f: fin(o.sun.f) ? ((Math.round(o.sun.f / 45) * 45) % 360 + 360) % 360 : 180 }; }
     const lot = cleanLot(o.lot); if (lot) d.lot = lot;
     if (typeof o.style === "string" && Object.prototype.hasOwnProperty.call(STYLES, o.style)) d.style = o.style;
     if (o.layers && typeof o.layers === "object") LAYER_IDS.forEach(id => { const l = o.layers[id]; if (l && typeof l === "object") d.layers[id] = { hide: l.hide === true, lock: l.lock === true }; });
@@ -5919,7 +5942,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (B.base > 5) rooms.filter(r => !lvOf(r)).forEach(r => boxW(g, r.x - 4, r.x + r.w + 4, B.base - 18, B.base, -(r.y + r.h) - 4, -r.y + 4, plaster));
     for (let k = 1; k < M.levels; k++) rooms.filter(r => onLv(r, k)).forEach(r => holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, B.base + k * B.fh - 14, B.base + k * B.fh + 2, holes[k], plaster));
     const tint = GLASS[Pl.glass][1], doorMat = {}, frameMat = solid(Pl.frame, 0.6), glassMat = new THREE.MeshStandardMaterial({ color: D.sky === "night" ? 0xf0c27a : tint ? new THREE.Color(mix("#b4c6d2", tint, 0.55)) : 0xb4c6d2, roughness: 0.08, metalness: 0.35, emissive: D.sky === "night" ? 0x6b4a1c : 0x000000 });
-    const grilleQ = [];
+    glassMat.userData.glass = 1;
+    const grilleQ = [], doors3 = [];
     for (let si = 0; si < M.segs.length; si++) {
       const s = Object.assign({}, M.segs[si], { mat: M.segs[si].ext ? facade : inMat });
       /* holes for the openings on this wall and for any that pass through it from a wall right beside it; fittings only on the opening's own wall */
@@ -5941,7 +5965,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       const Zo = s.h ? -s.c + (wz || 1) * s.t / 2 : 0, Xo = s.h ? 0 : s.c + wx * s.t / 2, dz = wz || 1;
       const put = (u0, u1, y0, y1, d0, d1, mat) => s.h ? boxW(g, u0, u1, y0, y1, Math.min(Zo - dz * d0, Zo - dz * d1), Math.max(Zo - dz * d0, Zo - dz * d1), mat)
         : boxW(g, Math.min(Xo - wx * d0, Xo - wx * d1), Math.max(Xo - wx * d0, Xo - wx * d1), y0, y1, -u1, -u0, mat);
-      ops.forEach(o => {
+      const fit1 = o => {
         const p = o.src, isDoor = p.t === "door", W = o.u1 - o.u0, fw = 5;
         TAG3 = { op: p.id };
         let u0 = o.u0, u1 = o.u1;
@@ -6170,7 +6194,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
           } else put(u0, u1, o.y0, o.y1, 9, 13, dm);
           if (st === "gate") {
             const gm = doorMat["g" + p.color] || (doorMat["g" + p.color] = solid(p.color, 0.45, 0.3));
-            if (s.h) grilleQ.push([u0, o.y0, W, Hd, p.color, Zo + 3.2 * dz, p.id]);
+            if (s.h) grilleQ.push([u0, o.y0, W, Hd, p.color, Zo + 3.2 * dz, p.id, dz, s.lv || 0]);
             put(u0, u0 + 3, o.y0, o.y1, -4.6, -2, gm); put(u1 - 3, u1, o.y0, o.y1, -4.6, -2, gm); put(u0, u1, o.y1 - 3, o.y1, -4.6, -2, gm);
           }
           put(u0 - 8, u0, o.y0, o.y1 + 8, -2, 1, frameMat); put(u1, u1 + 8, o.y0, o.y1 + 8, -2, 1, frameMat); put(u0, u1, o.y1, o.y1 + 8, -2, 1, frameMat);
@@ -6193,7 +6217,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
           if (W > 110) put((u0 + u1) / 2 - 2, (u0 + u1) / 2 + 2, o.y0 + fw, o.y1 - fw, 4, 11, fm);
           return;
         }
-        put(u0 + fw, u1 - fw, o.y0 + fw, o.y1 - fw, 8, 8.6, st === "frosted" ? (doorMat.frost || (doorMat.frost = new THREE.MeshStandardMaterial({ color: D.sky === "night" ? 0xf3d9a4 : 0xdfe6e8, roughness: 0.55, emissive: D.sky === "night" ? 0x6b4a1c : 0x000000 }))) : glassMat);
+        put(u0 + fw, u1 - fw, o.y0 + fw, o.y1 - fw, 8, 8.6, st === "frosted" ? (doorMat.frost || (doorMat.frost = new THREE.MeshStandardMaterial({ color: D.sky === "night" ? 0xf3d9a4 : 0xdfe6e8, roughness: 0.55, emissive: D.sky === "night" ? 0x6b4a1c : 0x000000, userData: { frost: 1 } }))) : glassMat);
         if (st === "frosted") put(u0 + fw, u1 - fw, (o.y0 + o.y1) / 2 - 2, (o.y0 + o.y1) / 2 + 2, 5, 10, fm);
         if (!st || st === "double" || st === "shutters") put(u0 + fw, u1 - fw, (o.y0 + o.y1) / 2 - 2.5, (o.y0 + o.y1) / 2 + 2.5, 5, 10, fm);
         if (st === "double" || st === "shutters" || st === "casement" || st === "arched" || st === "round") put((u0 + u1) / 2 - 1.5, (u0 + u1) / 2 + 1.5, o.y0 + fw, o.y1 - fw, 6, 9, fm);
@@ -6214,10 +6238,18 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
           [0.25, 0.75].forEach(k => put(u0 + W * k - 2, u0 + W * k + 2, o.y0, o.y1, -P - 1, -P + 2, fm));
           put(u0 - 6, u1 + 6, o.y0 - 14, o.y0, -P - 6, 0, frameMat); put(u0 - 8, u1 + 8, o.y1, o.y1 + 10, -P - 8, 0, sm);
         }
-      });
+      };
+      /* each door's leaves go on a hinge so they can swing, slide or roll up when someone walks up to them */
+      ops.forEach(o => { const n0 = g.children.length; fit1(o); if (o.src.t === "door" && !isOpenLook(o.src.style)) rigDoor(g, g.children.slice(n0), s, o, doors3); });
     }
     TAG3 = null;
-    for (const q of grilleQ) { TAG3 = { op: q[6] }; await grille3(g, q[0], q[1], q[2], q[3], q[4], true, q[5]); }
+    for (const q of grilleQ) {
+      TAG3 = { op: q[6] }; const n0 = g.children.length; await grille3(g, q[0], q[1], q[2], q[3], q[4], true, q[5]);
+      /* the security gate swings out, on its own hinge, when the door behind it opens */
+      const ms = g.children.slice(n0); if (!ms.length) continue;
+      const pv = new THREE.Group(); pv.position.set(q[0], 0, q[5]); g.add(pv); pv.updateMatrixWorld(true); ms.forEach(m => pv.attach(m));
+      doors3.push({ kind: "swing", pv, dir: new THREE.Vector3(1, 0, 0), n: new THREE.Vector3(0, 0, 1), cx: q[0] + q[2] / 2, cz: q[5], lv: q[8], amt: 0, want: 0, side: q[7] > 0 ? -1 : 1, fixed: true });
+    }
     /* Roofs, one over each rectangle of the model, sized from the walls under it. */
     const Zf = -PY0, Zb = -PY1, rg = new THREE.Group(), PD = 230; g.add(rg);
     TAG3 = { roof: 1 };
@@ -6423,7 +6455,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       boxW(g, X0 - ext, X1 + ext, -8, 12, -(L.y - 300) - 15, -(L.y - 300), conc);
       boxW(g, X0 - ext, X1 + ext, -0.6, 0.2, -(L.y - 300), -(L.y - 300 - 820), solid("#4e5054", 0.95));
     }
-    return { group: g, roofs: rg, box: { x0: PX0, x1: PX1, z0: Zb, z1: Zf, top: Math.max(wallTop, ...M.roofs.map(q => q.top + q.rise), ...front.filter(q => q.t === "roof" || q.t === "chimney").map(q => q.y + q.h)) } };
+    return { group: g, roofs: rg, doors: doors3, box: { x0: PX0, x1: PX1, z0: Zb, z1: Zf, top: Math.max(wallTop, ...M.roofs.map(q => q.top + q.rise), ...front.filter(q => q.t === "roof" || q.t === "chimney").map(q => q.y + q.h)) } };
   }
   function skyTex(top, bot) {
     const c = document.createElement("canvas"); c.width = 4; c.height = 256; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 256);
@@ -6441,7 +6473,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     scene.add(hemi, sun, sun.target);
     const lawn = new THREE.Mesh(new THREE.CircleGeometry(30000, 48), new THREE.MeshStandardMaterial({ color: 0x7f8c66, roughness: 1 }));
     lawn.rotation.x = -Math.PI / 2; lawn.position.y = -0.5; lawn.receiveShadow = true; scene.add(lawn);
-    v3 = { renderer, scene, camera, hemi, sun, lawn, model: null, eye: null, orb: { th: -0.45, ph: 1.2, r: 2000, tx: 0, ty: 150, tz: 0 }, roof: true, pend: false, ptrs: new Map() };
+    v3 = { renderer, scene, camera, hemi, sun, lawn, model: null, eye: null, orb: { th: -0.45, ph: 1.2, r: 2000, tx: 0, ty: 150, tz: 0 }, roof: true, pend: false, ptrs: new Map(), keys: new Set(), joy: null, doors: [] };
     const env = new THREE.Scene(), sg = new THREE.SphereGeometry(100, 32, 16), col = [], pos = sg.attributes.position;
     for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 100, c = new THREE.Color(y > 0 ? 0xbfd3e2 : 0x6d7462).lerp(new THREE.Color(y > 0 ? 0x7fa0bf : 0x4a4f42), Math.abs(y)); col.push(c.r, c.g, c.b); }
     sg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
@@ -6473,15 +6505,19 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       v3.last = { x: e.clientX, y: e.clientY };
       const q = P.get(e.pointerId); if (!q) return; const o = v3.orb;
       if (v3.tap && Math.hypot(e.clientX - v3.tap.x, e.clientY - v3.tap.y) >= 8) v3.tap = null;
-      if (P.size === 1 && q.pan) pan3(e.clientX - q.x, e.clientY - q.y, e.clientX, e.clientY);
+      if (P.size === 1 && q.pan && v3.eye != null) walkMove((e.clientY - q.y) * 1.4, -(e.clientX - q.x) * 1.1);
+      else if (P.size === 1 && q.pan) pan3(e.clientX - q.x, e.clientY - q.y, e.clientX, e.clientY);
       else if (P.size === 1) turn3(e.clientX - q.x, e.clientY - q.y);
       else if (P.size === 2) {
         /* two fingers: the midpoint walks the view across the ground, and the pinch zooms toward the point under them */
         const other = Array.from(P.values()).find(p => p !== q);
         const m0x = (q.x + other.x) / 2, m0y = (q.y + other.y) / 2, m1x = (e.clientX + other.x) / 2, m1y = (e.clientY + other.y) / 2;
         const d0 = Math.hypot(q.x - other.x, q.y - other.y), d1 = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+        if (v3.eye != null) { stopAnim3(); v3.goal = null; walkMove((m1y - m0y) * 1.4 + (d1 - d0) * 1.6, -(m1x - m0x) * 1.1); }
+        else {
         pan3(m1x - m0x, m1y - m0y, m1x, m1y);
         if (d0 > 0 && d1 > 0) zoom3(d0 / d1, m1x, m1y);
+        }
       }
       q.x = e.clientX; q.y = e.clientY; draw3D();
     });
@@ -6491,7 +6527,8 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       e.preventDefault(); if (gest) return; stopAnim3();
       const kind = wheelKind(e), m = e.deltaMode === 1 ? 16 : 1, now = performance.now();
       if (now - (v3.wheelAt || 0) > 220) v3.anchor = null; v3.wheelAt = now;
-      if (kind === "pan") { if (e.shiftKey) turn3(-e.deltaX * m * 0.75, -e.deltaY * m * 0.65); else pan3(-e.deltaX * m, -e.deltaY * m, e.clientX, e.clientY); }
+      if (v3.eye != null && !(kind === "pan" && e.shiftKey)) { v3.goal = null; if (kind === "pan") walkMove(e.deltaY * m * 0.8, e.deltaX * m * 0.6); else walkMove(-e.deltaY * m * (kind === "pinch" ? 3 : 0.5), 0); }
+      else if (kind === "pan") { if (e.shiftKey) turn3(-e.deltaX * m * 0.75, -e.deltaY * m * 0.65); else pan3(-e.deltaX * m, -e.deltaY * m, e.clientX, e.clientY); }
       else zoom3(Math.exp(e.deltaY * m * (kind === "pinch" ? 0.01 : 0.0012)), e.clientX, e.clientY);
       draw3D();
     }, { passive: false });
@@ -6572,15 +6609,22 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
   function focus3(cx, cy) {
     if (!v3 || !v3.box) return; const h = hit3(cx, cy), o = v3.orb, p = h.p;
     if (v3.eye != null) {
-      const c = v3.camera.position, dx = p.x - c.x, dz = p.z - c.z, dd = Math.hypot(dx, dz) || 1, back = h.house ? Math.min(dd, 120) : 0;
-      fly3({ tx: p.x - dx / dd * back - Math.sin(o.th) * o.r, tz: p.z - dz / dd * back - Math.cos(o.th) * o.r }, 520);
+      const dx = p.x - o.tx, dz = p.z - o.tz, dd = Math.hypot(dx, dz) || 1, back = h.house ? Math.min(dd, 60) : 0;
+      stopAnim3(); v3.goal = { x: p.x - dx / dd * back, z: p.z - dz / dd * back }; walkLoop();
     } else fly3({ tx: p.x, ty: Math.max(0, p.y), tz: p.z, r: o.r > 1100 ? 900 : Math.max(R3MIN * 4, o.r * 0.6) }, 480);
   }
   /* Eye level: standing height (5'3") on a floor. Tapping it again climbs to the next floor, then back down. */
   function floors3() { return 1 + D.plan.reduce((m, p) => Math.max(m, p.fl === 1 || p.fl === 2 ? p.fl : 0), 0); }
   function setEye3(k) {
-    v3.eye = k; const b = $("eye3"); if (!b) return;
-    b.setAttribute("aria-pressed", k != null); b.textContent = k == null ? "Eye level" : floors3() > 1 ? "Floor " + (k + 1) : "Eye level";
+    const was = v3.eye; v3.eye = k; v3.wr = null; v3.goal = null; const b = $("eye3"); if (!b) return;
+    b.setAttribute("aria-pressed", k != null); b.textContent = k == null ? "Walk" : floors3() > 1 ? "Floor " + (k + 1) : "Walking";
+    $("joy3").hidden = k == null; if (k == null) { v3.joy = null; v3.keys.clear(); }
+    v3.camera.fov = k != null ? 64 : 38; v3.camera.updateProjectionMatrix(); applySun();
+    if (k != null && was == null) {
+      seeThru3(true); walkLoop();
+      if (!store.hinted.walk) { store.hinted.walk = true; save(); toast(matchMedia("(hover:hover) and (pointer:fine)").matches ? "Walk with W A S D or the arrow keys (Shift goes faster) and drag to look around. Doors open as you reach them." : "Push the pad up to walk and to the sides to turn. Drag anywhere to look around, or double-tap a spot to walk there. Doors open as you reach them."); }
+    }
+    if (k == null && was != null) { seeThru3(false); shutDoors3(); draw3D(); }
   }
   function eye3(to) {
     if (!v3 || !v3.box) return; const o = v3.orb, B = bldOf(D), n = floors3();
@@ -6592,10 +6636,16 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const rs = model(D).rooms.filter(r => lvOf(r) === k), px = o.tx, py = -o.tz;
     const rm = rs.find(r => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) || rs.slice().sort((a, b) => b.w * b.h - a.w * a.h)[0];
     const cx = rm ? rm.x + rm.w / 2 : (v3.box.x0 + v3.box.x1) / 2, cz = rm ? -(rm.y + rm.h / 2) : (v3.box.z0 + v3.box.z1) / 2;
-    fly3({ tx: cx, tz: cz, ty: y, r: R3MIN, ph: 1.5 }, 600);
+    v3.goal = null; fly3({ tx: cx, tz: cz, ty: y, r: 2, ph: 1.52 }, 600);
   }
   function key3(e) {
     const k = e.key, o = v3.orb;
+    if (v3.eye != null) {
+      const lk = k.toLowerCase();
+      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift"].indexOf(lk) >= 0) { v3.keys.add(lk); if (e.shiftKey) v3.keys.add("shift"); walkLoop(); return true; }
+      if (k === "=" || k === "+" || k === "-" || k === "_") { walkMove(k === "-" || k === "_" ? -60 : 60, 0); draw3D(); return true; }
+      if (k === "Escape") { reset3D(); return true; }
+    }
     if (k === "ArrowUp" || k === "ArrowDown") { stopAnim3(); pan3(0, (k === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 90 : 30)); draw3D(); return true; }
     if (k === "ArrowLeft" || k === "ArrowRight") { stopAnim3(); if (e.altKey) pan3((k === "ArrowLeft" ? 1 : -1) * 30, 0); else o.th += (k === "ArrowLeft" ? 1 : -1) * (e.shiftKey ? 0.12 : 0.05); draw3D(); return true; }
     if (k === "PageUp" || k === "PageDown") { o.ty = clamp(o.ty + (k === "PageUp" ? 30 : -30), 0, 3000); draw3D(); return true; }
@@ -6605,6 +6655,255 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     if (k === "e" || k === "E") { eye3(); return true; }
     if ((k === "1" || k === "2" || k === "3") && +k <= floorCount(D) && floorCount(D) > 1) { SFX.tap(); pickFloor3(v3.fl === +k - 1 ? null : +k - 1); return true; }
     return false;
+  }
+  /* ---------- doors that open ----------
+     Each door's leaves hang on a hinge (a group at the hinge line), picked out of the meshes the door was built from by
+     where they sit: inside the jambs, above the floor. Swing doors turn on their hinge, sliders and closet doors slide,
+     barn doors slide along the wall, pocket doors slide into it and garage doors roll up. */
+  const SLIDE3 = ["slider", "bypass", "mirror"], LIFT3 = ["garage", "carriage", "gmodern", "rollup"];
+  function rigDoor(g, kids, s, o, out) {
+    const st = o.src.style, crio = st === "criollo" || st === "gate", lo = crio ? o.u0 - 0.5 : o.u0 + 1.5, hi = crio ? o.u1 + 0.5 : o.u1 - 1.5;
+    const U = v => s.h ? v.x : -v.z, bb = new THREE.Box3(), span = m => { bb.setFromObject(m); const a = U(bb.min), b = U(bb.max); return [Math.min(a, b), Math.max(a, b), bb.min.y]; };
+    const leaf = kids.filter(m => { if (!m.isMesh) return false; const q = span(m); return q[0] >= lo - 0.01 && q[1] <= hi + 0.01 && q[2] >= o.y0 - 0.5; });
+    if (!leaf.length) return;
+    bb.makeEmpty(); leaf.forEach(m => bb.expandByObject(m)); const ctr = bb.getCenter(new THREE.Vector3()), top = bb.max.y;
+    const a = o.u0 + 2, b = o.u1 - 2, mid = (a + b) / 2, ud = s.h ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, -1);
+    const at = (u, y) => s.h ? new THREE.Vector3(u, y, ctr.z) : new THREE.Vector3(ctr.x, y, -u);
+    const hang = (ms, hinge) => { const pv = new THREE.Group(); pv.position.copy(hinge); g.add(pv); pv.updateMatrixWorld(true); ms.forEach(m => pv.attach(m)); return pv; };
+    const base = { cx: ctr.x, cz: ctr.z, lv: s.lv || 0, n: s.h ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), amt: 0, want: 0, side: 1 };
+    const mc = m => { const q = span(m); return (q[0] + q[1]) / 2; };
+    if (SLIDE3.indexOf(st) >= 0) {
+      const mv = leaf.filter(m => { const q = span(m); return q[0] >= mid - 3.6 && q[1] <= hi + 0.01; }); if (!mv.length) return;
+      out.push(Object.assign(base, { kind: "slide", pv: hang(mv, new THREE.Vector3()), d: ud.clone().multiplyScalar(-(b - mid) + 2) }));
+      return;
+    }
+    if (st === "barn" || st === "pocket") { out.push(Object.assign(base, { kind: "slide", pv: hang(leaf, new THREE.Vector3()), d: ud.clone().multiplyScalar((st === "barn" ? 1 : -1) * (b - a)) })); return; }
+    if (LIFT3.indexOf(st) >= 0) { out.push(Object.assign(base, { kind: "lift", pv: hang(leaf, at(mid, top)) })); return; }
+    if (st === "double" || st === "french") {
+      const L = leaf.filter(m => mc(m) <= mid + 0.01), R = leaf.filter(m => mc(m) > mid + 0.01);
+      if (L.length) out.push(Object.assign({}, base, { kind: "swing", pv: hang(L, at(a, 0)), dir: ud.clone() }));
+      if (R.length) out.push(Object.assign({}, base, { kind: "swing", pv: hang(R, at(b, 0)), dir: ud.clone().negate() }));
+      return;
+    }
+    out.push(Object.assign(base, { kind: "swing", pv: hang(leaf, at(crio ? o.u0 : a, 0)), dir: ud.clone() }));
+  }
+  function poseDoor(d) {
+    const e = d.amt * d.amt * (3 - 2 * d.amt);
+    if (d.kind === "swing") d.pv.rotation.y = d.side * e * 1.48;
+    else if (d.kind === "slide") d.pv.position.copy(d.d).multiplyScalar(e);
+    else d.pv.scale.y = 1 - 0.94 * e;
+  }
+  /* opens the doors near the walker on their floor, away from them, and closes them once they've gone by */
+  function doorsTick(dt) {
+    const L = v3.doors || [], o = v3.orb, k = v3.eye; let ch = false;
+    L.forEach(d => {
+      const dist = Math.hypot(o.tx - d.cx, o.tz - d.cz), here = k != null && d.lv === k;
+      const want = here && dist < 165 ? 1 : !here || dist > 235 ? 0 : d.want;
+      if (want && !d.want && d.amt === 0 && d.kind === "swing" && !d.fixed) {
+        const an = (d.cx - o.tx) * d.n.x + (d.cz - o.tz) * d.n.z, sw = d.dir.z * d.n.x - d.dir.x * d.n.z;
+        d.side = sw * an >= 0 ? 1 : -1;
+      }
+      d.want = want;
+      const nv = clamp(d.amt + (want ? 1 : -1) * dt * 1.7, 0, 1);
+      if (nv !== d.amt) { d.amt = nv; poseDoor(d); ch = true; }
+    });
+    return ch;
+  }
+  function shutDoors3() { (v3.doors || []).forEach(d => { d.amt = 0; d.want = 0; poseDoor(d); }); }
+  /* ---------- walking through the house ----------
+     Walk stands you at eye height (5'3") on a floor and moves you like a person: the walls stop you and doorways let you
+     through, with the doors opening as you come up to them. iPhone: the pad at the bottom left walks (up goes forward,
+     left and right turn), drag anywhere to look around, two fingers step, double-tap walks to a spot. Mac: W A S D or
+     the arrow keys, Shift to go faster, drag to look, scroll to step. */
+  const WALK_R = 34, WALK_V = 135;
+  /* the walls on a floor as plan rectangles, with the doorways (anything that reaches the floor) left open */
+  function walkRects(k) {
+    const M = model(D), out = [];
+    M.segs.filter(s => s.lv === k).forEach(s => {
+      const A = s.a - (s.ea || 0), Bq = s.b + (s.eb || 0);
+      const gaps = M.ops.filter(o => o.door && (o.seg === s || o.thru.indexOf(s) >= 0) && o.y0 <= s.y0 + 25 && o.y1 - o.y0 > 150).map(o => [o.u0, o.u1]).sort((x, y) => x[0] - y[0]);
+      let u = A; const add = (ua, ub) => { if (ub - ua > 1) out.push(s.h ? [ua, ub, s.c - s.t / 2, s.c + s.t / 2] : [s.c - s.t / 2, s.c + s.t / 2, ua, ub]); };
+      gaps.forEach(q => { add(u, q[0]); u = Math.max(u, q[1]); }); add(u, Bq);
+    });
+    return out;
+  }
+  /* pushes the walker (a circle in plan) out of any wall it overlaps */
+  function collide3() {
+    const o = v3.orb, k = v3.eye; if (k == null) return;
+    if (v3.wk !== k || !v3.wr) { v3.wr = walkRects(k); v3.wk = k; }
+    for (let it = 0; it < 3; it++) {
+      let px = o.tx, py = -o.tz, hit = false;
+      for (const r of v3.wr) {
+        const qx = clamp(px, r[0], r[1]), qy = clamp(py, r[2], r[3]), dx = px - qx, dy = py - qy, d = Math.hypot(dx, dy);
+        if (d >= WALK_R) continue; hit = true;
+        if (d > 0.01) { px = qx + dx / d * WALK_R; py = qy + dy / d * WALK_R; }
+        else { const e = [[px - r[0], -1, 0], [r[1] - px, 1, 0], [py - r[2], 0, -1], [r[3] - py, 0, 1]].sort((x, y) => x[0] - y[0])[0]; px += e[1] * (e[0] + WALK_R); py += e[2] * (e[0] + WALK_R); }
+      }
+      o.tx = px; o.tz = -py; if (!hit) break;
+    }
+  }
+  /* df forward, dr to the right, in cm; small steps so a fast walker can't pass through a wall */
+  function walkMove(df, dr) {
+    const o = v3.orb, fx = -Math.sin(o.th), fz = -Math.cos(o.th), rx = Math.cos(o.th), rz = -Math.sin(o.th);
+    const dx = fx * df + rx * dr, dz = fz * df + rz * dr, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 8));
+    const x0 = o.tx, z0 = o.tz;
+    for (let i = 0; i < n; i++) { o.tx += dx / n; o.tz += dz / n; collide3(); }
+    bound3(); return Math.hypot(o.tx - x0, o.tz - z0);
+  }
+  function walkTick(dt) {
+    const o = v3.orb, K = v3.keys, j = v3.joy; let f = 0, r = 0, turn = 0;
+    if (K.has("w") || K.has("arrowup")) f += 1; if (K.has("s") || K.has("arrowdown")) f -= 1;
+    if (K.has("a")) r -= 1; if (K.has("d")) r += 1;
+    if (K.has("arrowleft")) turn += 1; if (K.has("arrowright")) turn -= 1;
+    if (j) { const m = Math.hypot(j.x, j.y), k = m < 0.14 ? 0 : (m - 0.14) / 0.86 / m; f -= j.y * k; turn -= j.x * k * 0.85; }
+    const v = WALK_V * (K.has("shift") ? 2 : 1);
+    if (turn) o.th += turn * 1.7 * dt;
+    if (f || r) { v3.goal = null; stopAnim3(); walkMove(f * v * dt, r * v * 0.8 * dt); return true; }
+    const g = v3.goal;
+    if (g) {
+      const dx = g.x - o.tx, dz = g.z - o.tz, dd = Math.hypot(dx, dz), want = Math.atan2(-dx, -dz);
+      let dth = Math.atan2(Math.sin(want - o.th), Math.cos(want - o.th)); o.th += clamp(dth, -3 * dt, 3 * dt);
+      if (dd < 6) { v3.goal = null; return true; }
+      const step = Math.min(dd, WALK_V * 1.3 * dt), x0 = o.tx, z0 = o.tz, n = Math.max(1, Math.ceil(step / 8));
+      for (let i = 0; i < n; i++) { o.tx += dx / dd * step / n; o.tz += dz / dd * step / n; collide3(); }
+      g.stuck = Math.hypot(o.tx - x0, o.tz - z0) < step * 0.25 ? (g.stuck || 0) + dt : 0;
+      if (g.stuck > 0.35) v3.goal = null;
+      return true;
+    }
+    return !!turn;
+  }
+  function walkLoop() {
+    if (v3.wraf) return; let last = performance.now();
+    const step = now => {
+      v3.wraf = 0; if (!view3d || v3.eye == null) { if (doorsTick(1)) draw3D(); return; }
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      let ch = walkTick(dt); if (doorsTick(dt)) ch = true;
+      if (ch) draw3D();
+      v3.wraf = requestAnimationFrame(step);
+    };
+    v3.wraf = requestAnimationFrame(step);
+  }
+  /* glass you can see out of while walking around inside */
+  function seeThru3(on) {
+    if (!v3 || !v3.model) return;
+    v3.model.traverse(m => { const mt = m.material; if (!mt || Array.isArray(mt) || !mt.userData.glass || mt.userData.thru === on) return;
+      mt.userData.thru = on; if (on) { mt.userData.o0 = [mt.transparent, mt.opacity, mt.depthWrite]; mt.transparent = true; mt.opacity = 0.3; mt.depthWrite = false; }
+      else if (mt.userData.o0) { [mt.transparent, mt.opacity, mt.depthWrite] = mt.userData.o0; }
+      mt.needsUpdate = true; });
+  }
+  /* the pad: how far the knob is pushed from the middle, -1..1 each way */
+  (() => {
+    const el = $("joy3"), kn = el.firstElementChild; let id = null;
+    const set = e => { const r = el.getBoundingClientRect(), R = r.width / 2 - 14; let x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; const m = Math.hypot(x, y); if (m > R) { x *= R / m; y *= R / m; }
+      kn.style.transform = `translate(${x}px,${y}px)`; if (v3) { v3.joy = { x: x / R, y: y / R }; v3.goal = null; stopAnim3(); } };
+    el.addEventListener("pointerdown", e => { e.preventDefault(); id = e.pointerId; el.setPointerCapture(id); set(e); });
+    el.addEventListener("pointermove", e => { if (e.pointerId === id) set(e); });
+    const up = e => { if (e.pointerId !== id) return; id = null; kn.style.transform = ""; if (v3) v3.joy = null; };
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  })();
+  document.addEventListener("keyup", e => { if (v3 && v3.keys) v3.keys.delete(e.key.toLowerCase()); });
+  window.addEventListener("blur", () => { if (v3 && v3.keys) v3.keys.clear(); });
+  /* ---------- the sun ----------
+     The sun stands where it really would over Puerto Rico (18.2° N, 66.1° W, Atlantic time) at the chosen hour and month,
+     with the front of the house facing the chosen way. Shadows follow it and come in through the windows; after sunset
+     the rooms light up. Settings live with the design in D.sun: t hour, m month, f the compass way the front faces. */
+  const SUN_LAT = 18.2, SUN_LON = -66.1, SUN_TZ = -4, MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const FACES = [["N", 0], ["NE", 45], ["E", 90], ["SE", 135], ["S", 180], ["SW", 225], ["W", 270], ["NW", 315]];
+  const DIRS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+  function sunOf(d) {
+    const s = d.sun; if (s) return s;
+    return { t: d.sky === "night" ? 21 : d.sky === "dusk" ? 18.25 : 15, m: new Date().getMonth() + 1, f: 180 };
+  }
+  /* NOAA's solar position formulas; az is from north, clockwise. v points at the sun in the 3D view, where the front of
+     the house faces +z. */
+  function sunPos(hr, mo, face) {
+    const N = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349][mo - 1], g = 2 * Math.PI / 365 * (N - 1 + (hr - 12) / 24);
+    const eot = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    const tst = hr * 60 + eot + 4 * SUN_LON - 60 * SUN_TZ, H = (tst / 4 - 180) * Math.PI / 180, lat = SUN_LAT * Math.PI / 180;
+    const el = Math.asin(clamp(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H), -1, 1));
+    const az = Math.atan2(-Math.cos(dec) * Math.sin(H), Math.sin(dec) * Math.cos(lat) - Math.cos(dec) * Math.sin(lat) * Math.cos(H));
+    const a = az - face * Math.PI / 180, ce = Math.cos(el);
+    return { el: el * 180 / Math.PI, az: ((az * 180 / Math.PI) + 360) % 360, v: [-Math.sin(a) * ce, Math.sin(el), Math.cos(a) * ce] };
+  }
+  function clock(h) { h = ((h % 24) + 24) % 24; let H = Math.floor(h), M = Math.round((h - H) * 60); if (M === 60) { H++; M = 0; } return ((H + 11) % 12 + 1) + ":" + String(M).padStart(2, "0") + (H % 24 < 12 ? " AM" : " PM"); }
+  function sunTimes(mo) { let rise = null, set = null, prev = sunPos(3, mo, 0).el; for (let t = 3; t <= 22; t += 1 / 60) { const e = sunPos(t, mo, 0).el; if (prev < -0.83 && e >= -0.83) rise = t; if (prev >= -0.83 && e < -0.83) set = t; prev = e; } return [rise, set]; }
+  const ss3 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  function applySun() {
+    if (!v3) return; const S0 = sunOf(D), P = sunPos(S0.t, S0.m, S0.f), e = P.el;
+    const day = ss3(-6, 10, e), lit = ss3(-0.8, 5, e), warm = 1 - ss3(3, 28, e), sun = v3.sun, span = v3.span || 3000;
+    sun.position.set(sun.target.position.x + P.v[0] * span * 1.6, sun.target.position.y + Math.max(P.v[1], 0.02) * span * 1.6, sun.target.position.z + P.v[2] * span * 1.6);
+    sun.intensity = 2.8 * lit; sun.color.set(0xfff1dc).lerp(new THREE.Color(0xff9752), warm * 0.9); sun.castShadow = lit > 0.01;
+    v3.hemi.intensity = 0.07 + 0.53 * day; v3.hemi.color.set(0x3a4766).lerp(new THREE.Color(0xdde8f0), day);
+    v3.scene.environmentIntensity = 0.1 + 0.6 * day;
+    v3.renderer.toneMappingExposure = 1.05 + (1 - day) * 0.35;
+    const N = SKY.night, Du = SKY.dusk, Dy = SKY.day, tn = ss3(-8, 2, e), td = ss3(2, 20, e);
+    const pick = k => td > 0 ? mix(Du[k], Dy[k], td) : mix(N[k], Du[k], tn);
+    if (v3.skyT) v3.skyT.dispose(); v3.skyT = v3.scene.background = skyTex(pick("rtop"), pick("rbot")); v3.lawn.material.color.set(pick("lawn"));
+    /* glass glows warm and the rooms have lamps on once it's dark */
+    const glow = 1 - ss3(-4, 6, e);
+    if (v3.model) v3.model.traverse(m => { const mt = m.material; if (mt && !Array.isArray(mt) && (mt.userData.glass || mt.userData.frost) && mt.emissive) mt.emissive.set(0x6b4a1c).multiplyScalar(glow); });
+    /* walking inside by day, the lamps stand in for light bouncing in off the floors and walls */
+    lamps3(Math.max(glow > 0.35 ? glow : 0, v3.eye != null ? 0.4 : 0));
+  }
+  function lamps3(amt) {
+    if (!amt) { if (v3.lampG) { v3.scene.remove(v3.lampG); v3.lampG = null; } return; }
+    if (!v3.lampG || v3.lampG.userData.m !== v3.model) {
+      if (v3.lampG) v3.scene.remove(v3.lampG);
+      const g = new THREE.Group(), B = bldOf(D), rs = model(D).rooms.slice().sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 10);
+      rs.forEach(r => { const L = new THREE.PointLight(0xffcf94, 1, Math.max(r.w, r.h) * 1.4 + 250, 1.6); L.position.set(r.x + r.w / 2, (B.base || 0) + lvOf(r) * B.fh + B.fh - 45, -(r.y + r.h / 2)); L.userData.lv = lvOf(r); g.add(L); });
+      g.userData.m = v3.model; v3.lampG = g; v3.scene.add(g);
+    }
+    const cut = v3.fl == null ? 9 : v3.fl;
+    v3.lampG.children.forEach(L => { L.intensity = 9000 * amt; L.visible = L.userData.lv <= cut; });
+  }
+  function setSun(k, v) {
+    const S0 = Object.assign({}, sunOf(D)); S0[k] = v; D.sun = S0; save(); applySun(); renderSun(); draw3D();
+  }
+  function renderSun(full) {
+    const el = $("sunp"); if (!el || el.hidden) return; const S0 = sunOf(D), P = sunPos(S0.t, S0.m, S0.f), tm = sunTimes(S0.m);
+    const note = P.el > 0 ? `The sun is in the ${DIRS[Math.round(P.az / 45) % 8]}, ${Math.round(P.el)}° up. Sunrise ${clock(tm[0])}, sunset ${clock(tm[1])}.` : `The sun is down. Sunrise ${clock(tm[0])}, sunset ${clock(tm[1])}. Lights are on inside.`;
+    if (full || !el.firstChild) {
+      el.innerHTML = `<div class="sunhd"><b id="sunHd"></b><button data-s="now">Now</button><button data-s="play" id="sunPlay" aria-label="Play the day">Play</button><button data-s="x">Done</button></div>`
+        + `<label>Time <input type="range" id="sunT" min="5" max="21" step="0.25" aria-label="Time of day"></label>`
+        + `<label>Month <input type="range" id="sunM" min="1" max="12" step="1" aria-label="Month"></label>`
+        + `<div class="facerow">Front faces <div class="faces" role="group" aria-label="Which way the front of the house faces">${FACES.map(q => `<button data-f="${q[1]}" aria-label="${DIRS[q[1] / 45]}">${q[0]}</button>`).join("")}</div></div><div class="sunnote" id="sunNote"></div>`;
+    }
+    $("sunHd").textContent = `${clock(S0.t)} · ${MONTHS[S0.m - 1]}`; $("sunNote").textContent = note;
+    const t = $("sunT"), m = $("sunM"); if (+t.value !== S0.t) t.value = clamp(S0.t, 5, 21); if (+m.value !== S0.m) m.value = S0.m;
+    el.querySelectorAll(".faces button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.f === S0.f));
+    $("sunPlay").textContent = v3 && v3.play ? "Pause" : "Play";
+  }
+  function openSun(on) {
+    const el = $("sunp"); el.hidden = !on; $("sun3").setAttribute("aria-pressed", on);
+    if (on) { sel3 = null; renderBar3(); renderSun(true); } else playSun(false);
+    placeJoy();
+  }
+  /* plays the day from where the slider is to sunset, about 12 seconds for the whole day */
+  function playSun(on) {
+    if (!v3) return; if (v3.play) { cancelAnimationFrame(v3.play); v3.play = 0; }
+    if (on) {
+      let last = performance.now(); const S0 = Object.assign({}, sunOf(D)); if (S0.t >= 20.5) S0.t = 5.5; D.sun = S0;
+      const step = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; D.sun.t = Math.min(21, D.sun.t + dt * 1.3);
+        applySun(); draw3D(); if (D.sun.t >= 21) { v3.play = 0; D.sun.t = Math.round(D.sun.t * 4) / 4; save(); renderSun(); return; } renderSun(); v3.play = requestAnimationFrame(step); };
+      v3.play = requestAnimationFrame(step);
+    } else if (D.sun) { D.sun.t = Math.round(D.sun.t * 4) / 4; save(); }
+    renderSun();
+  }
+  $("sunp").addEventListener("input", e => { const v = +e.target.value; if (e.target.id === "sunT") { if (v3.play) playSun(false); setSun("t", v); } if (e.target.id === "sunM") setSun("m", v); });
+  $("sunp").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return; SFX.tap();
+    if (b.dataset.f != null) setSun("f", +b.dataset.f);
+    else if (b.dataset.s === "x") openSun(false);
+    else if (b.dataset.s === "play") playSun(!v3.play);
+    else if (b.dataset.s === "now") { playSun(false); const n = new Date(), u = n.getUTCHours() + n.getUTCMinutes() / 60 + SUN_TZ; const S0 = Object.assign({}, sunOf(D), { t: clamp(Math.round((((u % 24) + 24) % 24) * 4) / 4, 5, 21), m: n.getUTCMonth() + 1 }); D.sun = S0; save(); applySun(); renderSun(); draw3D(); }
+  });
+  $("sun3").addEventListener("click", () => { SFX.tap(); openSun($("sunp").hidden); });
+  /* a new model: glass lets the sun through (no shadow), doors get hinges, the sun and lamps are set for it */
+  function attach3(res) {
+    v3.model = res.group; v3.box = res.box; v3.scene.add(res.group); v3.roofs = [res.roofs]; v3.doors = res.doors || []; v3.wr = null;
+    res.group.traverse(m => { const mt = m.material; if (m.isMesh && mt && !Array.isArray(mt) && (mt.transparent || mt.userData.glass || mt.userData.frost)) m.castShadow = false; });
+    applySun(); if (v3.eye != null) { seeThru3(true); walkLoop(); }
   }
   function size3D() { if (!v3) return; const r = stage.getBoundingClientRect(); v3.renderer.setSize(r.width, r.height, false); v3.camera.aspect = r.width / Math.max(1, r.height); v3.camera.updateProjectionMatrix(); draw3D(); }
   function draw3D() {
@@ -6636,20 +6935,18 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     try {
       if (!v3) setup3D();
       const sk = SKY[D.sky] || SKY.day; v3.scene.background = skyTex(sk.rtop, sk.rbot);
-      v3.sun.intensity = D.sky === "night" ? 0.25 : D.sky === "dusk" ? 1.4 : 2.6; v3.sun.color.set(D.sky === "dusk" ? 0xffc48a : 0xfff1dc); v3.hemi.intensity = D.sky === "night" ? 0.2 : 0.6;
       v3.lawn.material.color.set(sk.lawn);
       msg.textContent = "Building…";
       const res = await build3D();
       if (v3.model) { v3.scene.remove(v3.model); dispose3D(v3.model); v3.model = null; }
       if (!view3d) return;
       if (!res) { msg.textContent = "Draw walls on the front, or rooms in the plan, to see them in 3D."; v3.box = null; size3D(); return; }
-      v3.model = res.group; v3.box = res.box; v3.scene.add(res.group);
-      v3.roofs = [res.roofs];
-      if (v3.fl != null && v3.fl >= floorCount(D)) v3.fl = null; floor3(); setRoof3D(v3.roof);
       const b = res.box, span = Math.max(b.x1 - b.x0, b.z1 - b.z0, b.top) + 600, s = v3.sun;
-      s.target.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2); s.position.set(s.target.position.x - span * 0.8, span * 1.3, s.target.position.z + span * 0.9);
+      s.target.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2); v3.span = span;
       Object.assign(s.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 10, far: span * 5 }); s.shadow.camera.updateProjectionMatrix();
-      msg.hidden = true; size3D(); reset3D();
+      attach3(res);
+      if (v3.fl != null && v3.fl >= floorCount(D)) v3.fl = null; floor3(); setRoof3D(v3.roof);
+      msg.hidden = true; size3D(); reset3D(); renderSun(true);
       if (!store.hinted.v3) { store.hinted.v3 = true; save(); toast("Drag to turn, drag two fingers to move around, pinch to zoom, and double-tap any spot to fly there. Tap a wall to add a window or door."); }
       track("view_3d", { rooms: D.plan.filter(p => p.t === "room").length });
     } catch (e) { console.error(e); msg.hidden = true; close3D(); toast("Something went wrong building the 3D view."); }
@@ -6664,7 +6961,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     const tok = ++b3tok, res = await build3D();
     if (!view3d || tok !== b3tok) return;
     if (v3.model) { v3.scene.remove(v3.model); dispose3D(v3.model); v3.model = null; }
-    if (res) { v3.model = res.group; v3.box = res.box; v3.scene.add(res.group); v3.roofs = [res.roofs]; floor3(); setRoof3D(v3.roof); mark3D(); }
+    if (res) { attach3(res); floor3(); setRoof3D(v3.roof); mark3D(); }
     renderBar3(); draw3D();
   }
   /* Tints the selected opening so it's clear what the bar below acts on. */
@@ -6748,7 +7045,12 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       if (q) { const S0 = opSpec(q, bldOf(D)); h = `<b>${q.t === "pdoor" ? "Door" : "Window"} · ${esc(NAMES[S0.fs] || S0.fs)}</b><div class="b3row"><button data-b="left">← Slide</button><button data-b="right">Slide →</button><button data-b="narrow">Narrower</button><button data-b="wide">Wider</button><button data-b="style">Next style</button><button data-b="del" class="danger">Delete</button><button data-b="done">Done</button></div>`; }
     } else if (sel3 && sel3.seg != null) h = `<b>${sel3.ext ? "Outside wall" : "Inside wall"}</b><div class="b3row">${sel3.ext ? '<button data-b="addw">Add a window here</button>' : ""}<button data-b="addd">Add a door here</button><button data-b="done">Done</button></div>`;
     else if (sel3 && sel3.roof) h = `<b>Roof · ${esc(roofName(bldOf(D).roof))}</b><div class="b3row"><button data-b="rsheet">Style and pitch</button><button data-b="rstyle">Next style</button><button data-b="roofoff">Hide the roof</button><button data-b="done">Done</button></div>`;
-    b.hidden = !h; b.innerHTML = h;
+    b.hidden = !h; b.innerHTML = h; placeJoy();
+  }
+  /* the walking pad moves up out of the way of the bar or the sun panel */
+  function placeJoy() {
+    const j = $("joy3"); if (!j) return; const p = !$("sunp").hidden ? $("sunp") : !$("bar3").hidden ? $("bar3") : null;
+    j.classList.toggle("up", !!p); j.style.bottom = p && innerHeight > 520 ? (p.offsetHeight + 64) + "px" : "";
   }
   $("bar3").addEventListener("click", e => { const t = e.target.closest("button[data-b]"); if (t) edit3D(t.dataset.b); });
   function setRoof3D(on) {
@@ -6774,6 +7076,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
       if (u.y0 == null) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); u.y0 = bb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld).min.y; u.vis0 = m.visible; }
       m.visible = u.vis0 && u.y0 < cut;
     });
+    if (v3.lampG) applySun();
     renderFl3();
   }
   function pickFloor3(k) {
@@ -6783,7 +7086,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
     draw3D();
   }
   $("fl3").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (!b) return; SFX.tap(); pickFloor3(b.dataset.f === "all" ? null : +b.dataset.f); });
-  function close3D() { if (!view3d) return; view3d = false; sel3 = null; renderBar3(); document.body.classList.remove("is3d"); $("v3").hidden = true; renderDock(); }
+  function close3D() { if (!view3d) return; if (v3 && v3.play) playSun(false); view3d = false; sel3 = null; renderBar3(); document.body.classList.remove("is3d"); $("v3").hidden = true; renderDock(); }
   function save3DPNG() {
     if (!v3) return; v3.renderer.render(v3.scene, v3.camera);
     v3.renderer.domElement.toBlob(b => { if (b) shareOrDownload(b, fileName("png").replace(/(-plan)?\.png$/, "-3d.png")); }, "image/png");
