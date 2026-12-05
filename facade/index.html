@@ -550,17 +550,19 @@ button.trow:active{background:var(--hover)}
     steps: { name: "Steps", kind: "rect", layer: "structure", w: 160, h: 51, color: "#bdb7ad", style: "steps", styles: ["steps", "stoop"] },
     equip: { name: "Equipment", kind: "rect", layer: "details", bare: true, w: 110, h: 140, color: "#2f3133", style: "tank", styles: ["tank", "solar", "ac"] },
     chimney: { name: "Chimney", kind: "rect", layer: "structure", w: 60, h: 180, color: "#8a6f60", tex: "brick", texs: ["brick", "stone", "stucco", "plain"] },
-    room: { name: "Room", kind: "rect", layer: "structure", mode: "plan", w: 426.7, h: 365.8, color: "#e6dccb", tex: "wood", texs: ["wood", "ftile", "carpet", "stone", "concrete", "plain"] },
+    room: { name: "Room", kind: "rect", layer: "structure", mode: "plan", w: 426.7, h: 365.8, color: "#e6dccb", tex: "wood", texs: ["wood", "herring", "ftile", "ltile", "hex", "cement", "terrazzo", "carpet", "stone", "concrete", "plain"] },
     pwall: { name: "Wall", kind: "line", layer: "structure", mode: "plan", color: "#2a2a28" },
     pdoor: { name: "Door", kind: "rect", layer: "openings", mode: "plan", rot: true, w: 91.4, h: 91.4, color: "#2a2a28", style: "swing", styles: ["swing", "pair", "sliding", "bifold", "bypass", "pocket", "barn", "open"] },
     pwindow: { name: "Window", kind: "rect", layer: "openings", mode: "plan", rot: true, w: 121.9, h: 15.2, color: "#5d7b91" },
     stairs: { name: "Stairs", kind: "rect", layer: "structure", mode: "plan", rot: true, w: 100, h: 300, color: "#e4dfd5", style: "straight", styles: ["straight", "lstair", "ustair", "spiral"] },
     furn: { name: "Furniture", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 210, h: 90, color: "#d6cfc3", style: "sofa", styles: ["sofa", "sectional", "armchair", "chair", "coffee", "sidetbl", "table", "rtable", "bench", "bed", "nightstand", "dresser", "wardrobe", "bookcase", "china", "desk", "tv", "tvwall", "rug", "lounger", "grill", "recliner", "chaise", "ottoman", "stool", "bunk", "crib", "piano", "grand", "fan", "chand", "car", "suv", "pickup", "person"] },
-    fixture: { name: "Fixture", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 40, h: 70, color: "#f7f6f2", style: "toilet", styles: ["toilet", "sink", "dsink", "bath", "fsbath", "shower", "stove", "fridge", "counter", "dishwasher", "washer", "dryer", "wheater", "bidet", "cbath"] },
+    fixture: { name: "Fixture", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 40, h: 70, color: "#f7f6f2", style: "toilet", styles: ["toilet", "sink", "dsink", "bath", "tubshower", "fsbath", "shower", "wshower", "stove", "fridge", "counter", "dishwasher", "washer", "dryer", "wheater", "bidet", "cbath"] },
     cabinet: { name: "Cabinet", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 91.4, h: 61, color: "#ebe7df", style: "base", styles: ["base", "drawers", "sinkbase", "sinkdw", "dsinkbase", "dsinkdw", "dwbase", "upper", "tall", "island", "vanity", "shelf", "corner", "hood", "oven", "wine", "ofridge"] },
     closet: { name: "Closet", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 61, color: "#e3d6c2", style: "rod", styles: ["rod", "dblrod", "cshelf", "shoes", "cdrawer", "cisland", "hamper"] },
     pplant: { name: "Plant", kind: "rect", layer: "details", mode: "plan", bare: true, w: 60, h: 60, color: "#7d8f6e", style: "pot", styles: ["pot", "fern", "monstera", "snake", "fiddle", "succulent", "areca", "orchid", "shrub", "hedge", "fbed", "grass", "hibiscus", "bougain", "croton", "banana", "bamboo", "cactus", "planter", "palm", "tree", "flamboyan"] },
     column: { name: "Column", kind: "rect", layer: "structure", mode: "plan", bare: true, w: 20.3, h: 20.3, color: "#f1eee8", style: "square", styles: ["square", "rect", "round", "tapered", "classic", "steel", "brick"] },
+    fence: { name: "Fence", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 304.8, h: 15.2, color: "#ece7dc", style: "verja", styles: ["block", "verja", "iron", "wood", "picket", "chain", "sgate", "dgate", "pgate"] },
+    pequip: { name: "Equipment", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 152.4, h: 152.4, color: "#2f5f8f", style: "cistern", styles: ["cistern", "tank", "solar", "pv", "ac", "gen"] },
     pave: { name: "Paving", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 121.9, color: "#cfcac0", style: "concrete", styles: ["concrete", "pavers", "brick", "flagstone", "stepping", "gravel", "deck", "ptile", "asphalt", "lawn", "mulch", "pool"] },
     label: { name: "Label", kind: "label", layer: "details", mode: "both", w: 200, h: 30, color: "#2a2a28" },
     line: { name: "Line", kind: "line", layer: "sketch", mode: "both", color: "#2a2a28" },
@@ -577,14 +579,18 @@ button.trow:active{background:var(--hover)}
     pdoor: { swing: [91.4, 91.4], pair: [152.4, 76.2], sliding: [182.9, 15.2], bifold: [121.9, 30.5], bypass: [152.4, 15.2], pocket: [76.2, 15.2], barn: [91.4, 15.2], open: [91.4, 15.2] },
     stairs: { straight: [91.4, 330.2], lstair: [243.8, 243.8], ustair: [193, 243.8], spiral: [152.4, 152.4] },
     furn: { sofa: [213.4, 91.4], sectional: [274.3, 182.9], armchair: [86.4, 86.4], chair: [45.7, 50.8], coffee: [121.9, 61], sidetbl: [50.8, 50.8], table: [198.1, 162.6], rtable: [167.6, 167.6], bench: [121.9, 40.6], bed: [152.4, 203.2], nightstand: [55.9, 45.7], dresser: [152.4, 50.8], wardrobe: [121.9, 61], bookcase: [91.4, 33], desk: [137.2, 71.1], tv: [182.9, 45.7], rug: [243.8, 167.6], lounger: [71.1, 198.1], grill: [137.2, 61] , recliner: [91.4, 96.5], chaise: [76.2, 165.1], ottoman: [76.2, 61], stool: [40.6, 40.6], bunk: [99.1, 203.2], crib: [76.2, 137.2], piano: [149.9, 61], grand: [149.9, 182.9], fan: [132, 132], car: [182.9, 457.2], suv: [198.1, 487.7], pickup: [203.2, 584.2], person: [55.9, 30.5] },
-    fixture: { toilet: [45.7, 71.1], sink: [61, 45.7], dsink: [91.4, 55.9], bath: [152.4, 76.2], fsbath: [167.6, 81.3], shower: [91.4, 91.4], stove: [76.2, 66], fridge: [91.4, 76.2], counter: [243.8, 63.5], dishwasher: [61, 61], washer: [68.6, 76.2], dryer: [68.6, 76.2], wheater: [61, 61], bidet: [38.1, 58.4], cbath: [152.4, 152.4] },
+    fixture: { tubshower: [152.4, 76.2], wshower: [152.4, 106.7], toilet: [45.7, 71.1], sink: [61, 45.7], dsink: [91.4, 55.9], bath: [152.4, 76.2], fsbath: [167.6, 81.3], shower: [91.4, 91.4], stove: [76.2, 66], fridge: [91.4, 76.2], counter: [243.8, 63.5], dishwasher: [61, 61], washer: [68.6, 76.2], dryer: [68.6, 76.2], wheater: [61, 61], bidet: [38.1, 58.4], cbath: [152.4, 152.4] },
     cabinet: { ofridge: [91.4, 61], base: [91.4, 61], drawers: [45.7, 61], sinkbase: [91.4, 61], sinkdw: [152.4, 61], dsinkbase: [121.9, 61], dsinkdw: [182.9, 61], dwbase: [121.9, 61], upper: [91.4, 33], tall: [61, 61], island: [182.9, 106.7], vanity: [121.9, 55.9], shelf: [91.4, 25.4], corner: [91.4, 91.4], hood: [76.2, 50.8], oven: [76.2, 61], wine: [61, 61] },
     closet: { rod: [121.9, 61], dblrod: [121.9, 61], cshelf: [91.4, 40.6], shoes: [91.4, 35.6], cdrawer: [76.2, 50.8], cisland: [121.9, 76.2], hamper: [45.7, 40.6] },
     pplant: { pot: [61, 61], fern: [76.2, 76.2], monstera: [91.4, 91.4], snake: [40.6, 40.6], fiddle: [76.2, 76.2], succulent: [30.5, 30.5], areca: [91.4, 91.4], orchid: [35.6, 35.6], shrub: [91.4, 91.4], hedge: [243.8, 76.2], fbed: [182.9, 76.2], grass: [76.2, 76.2], hibiscus: [121.9, 121.9], bougain: [152.4, 152.4], croton: [76.2, 76.2], banana: [213.4, 213.4], bamboo: [121.9, 121.9], cactus: [61, 61], planter: [121.9, 45.7], palm: [365.8, 365.8], tree: [304.8, 304.8], flamboyan: [609.6, 609.6] },
     column: { square: [20.3, 20.3], rect: [20.3, 40.6], round: [25.4, 25.4], tapered: [30.5, 30.5], classic: [30.5, 30.5], steel: [10.2, 10.2], brick: [40.6, 40.6] },
+    fence: { block: [304.8, 15.2], verja: [304.8, 15.2], iron: [243.8, 10.2], wood: [243.8, 10.2], picket: [243.8, 10.2], chain: [304.8, 7.6], sgate: [365.8, 15.2], dgate: [365.8, 15.2], pgate: [106.7, 15.2] },
+    pequip: { cistern: [152.4, 152.4], tank: [111.8, 111.8], solar: [213.4, 106.7], pv: [365.8, 198.1], ac: [86.4, 35.6], gen: [121.9, 71.1] },
     pave: { concrete: [121.9, 365.8], pavers: [243.8, 243.8], brick: [121.9, 304.8], flagstone: [243.8, 243.8], stepping: [61, 304.8], gravel: [304.8, 182.9], deck: [365.8, 304.8], ptile: [304.8, 304.8], asphalt: [304.8, 609.6], lawn: [365.8, 365.8], mulch: [243.8, 91.4], pool: [487.7, 243.8] }
   };
   const NAMES = {
+    verja: "Block and reja", iron: "Iron", picket: "Picket", chain: "Chain link", sgate: "Sliding gate", dgate: "Double gate", pgate: "Walk gate", cistern: "Cisterna", pv: "Solar panels", gen: "Generator",
+    tubshower: "Tub and shower", wshower: "Walk-in shower", herring: "Chevron wood", ltile: "Large tile", hex: "Hexagon tile", cement: "Cement tile", terrazzo: "Terrazzo",
     square: "Square", rect: "Rectangular", classic: "Classical", steel: "Steel post",
     recliner: "Recliner", chaise: "Chaise longue", ottoman: "Ottoman", stool: "Bar stool", bunk: "Bunk bed", crib: "Crib", piano: "Upright piano", grand: "Grand piano", fan: "Ceiling fan", car: "Car", suv: "SUV", pickup: "Pickup truck", person: "Person",
     ofridge: "Above-fridge cabinet", corner: "Corner cabinet", hood: "Range hood", oven: "Wall oven", wine: "Wine fridge", bidet: "Bidet", cbath: "Corner tub",
@@ -609,7 +615,7 @@ button.trow:active{background:var(--hover)}
   const PALETTE = ["#f5f3ee", "#e8e2d6", "#d8cdbb", "#c8b8a2", "#b39a7c", "#a0705a", "#8a5444",
     "#6e5a4c", "#4a4b4d", "#2a2a28", "#5b6670", "#2f5f8f", "#7f97a8", "#4f6658",
     "#7d8f6e", "#a9b391", "#c9b27a", "#b98a4e", "#9c4f3f", "#8a7a92"];
-  const ALL_TEX = ["brick", "stone", "siding", "board", "stucco", "shingle", "tile", "slate", "metal", "zinc", "wood", "ftile", "carpet", "concrete", "plain"];
+  const ALL_TEX = ["brick", "stone", "siding", "board", "stucco", "shingle", "tile", "slate", "metal", "zinc", "wood", "herring", "ftile", "ltile", "hex", "cement", "terrazzo", "carpet", "concrete", "plain"];
   const LINKABLE = { window: 1, door: 1, pwindow: 1, pdoor: 1 };
   const modeOf = t => TYPES[t].mode || "front";
   const GRIDS = { m: [5, 10, 25, 50, 100], ft: [2.54, 7.62, 15.24, 30.48, 60.96] };
@@ -683,6 +689,15 @@ button.trow:active{background:var(--hover)}
       if (RAIL_SIDES.indexOf(q.rl) >= 0) p.rl = q.rl; if (RAIL_STYLES.indexOf(q.rs) >= 0) p.rs = q.rs; if (q.rg === false) p.rg = false;
     }
     if (q.t === "column") { if (Number.isInteger(q.own) && q.own > 0) p.own = q.own; if (q.mv === true) p.mv = true; }
+    /* finishes: fence height and reja color, countertops, shower glass, wall tile, and a room's angled corners and bay */
+    if (q.t === "fence") { if (num(q.ht) != null) p.ht = clamp(num(q.ht), 30, 400); if (hexOk(q.ic)) p.ic = q.ic.toLowerCase(); }
+    if ((q.t === "cabinet" || q.t === "fixture") && typeof q.ct === "string" && Object.prototype.hasOwnProperty.call(CTOPS, q.ct)) p.ct = q.ct;
+    if (q.t === "fixture" && SHOWER_GLASS.some(v => v[0] === q.sg)) p.sg = q.sg;
+    if (q.t === "room") {
+      if (WALL_TILE.some(v => v[0] === q.wtl) && q.wtl !== "none") p.wtl = q.wtl; if (TILE_LOOKS.some(v => v[0] === q.wts)) p.wts = q.wts; if (hexOk(q.wtc)) p.wtc = q.wtc.toLowerCase();
+      if (q.cut && typeof q.cut === "object" && !Array.isArray(q.cut)) { const c = {}; CORNERS.forEach(k => { const v = num(q.cut[k]); if (v != null && v > 0) c[k] = clamp(v, 15, 2000); }); if (Object.keys(c).length) p.cut = c; }
+      if (q.bay && typeof q.bay === "object" && SIDES.indexOf(q.bay.s) >= 0) { const b = { s: q.bay.s }; ["w", "d", "at"].forEach(k => { const v = num(q.bay[k]); if (v != null && v >= 0) b[k] = clamp(v, 0, 5000); }); if (q.bay.win === false) b.win = false; if (TYPES.window.styles.indexOf(q.bay.fs) >= 0) b.fs = q.bay.fs; p.bay = b; }
+    }
     if (q.t === "room" && typeof q.csig === "string" && q.csig.length < 4000) p.csig = q.csig;
     if (q.t === "room" && typeof q.cset === "string" && q.cset.length < 8000) p.cset = q.cset;
     if (q.t === "room" && q.cman === true) p.cman = true;
@@ -885,6 +900,36 @@ button.trow:active{background:var(--hover)}
       case "slate": w = 40; h = 20; b = R(0, 0, 40, 20, d2) + R(0.5, 0.5, 19, 9, c) + R(20.5, 0.5, 19, 9, d1) + R(-9.5, 10.5, 19, 9, l1) + R(10.5, 10.5, 19, 9, c) + R(30.5, 10.5, 19, 9, l1); break;
       case "wood": w = 120; h = 30; b = R(0, 0, 120, 30, c) + R(0, 0, 120, 1, d1) + R(0, 15, 120, 1, d1) + R(80, 0, 1.2, 15, d2) + R(30, 15, 1.2, 15, d2) + R(10, 6, 40, 0.6, l1) + R(64, 22, 40, 0.6, l1); break;
       case "ftile": w = 30; h = 30; b = R(0, 0, 30, 30, m) + R(0.7, 0.7, 28.6, 28.6, c); break;
+      /* floor and wall tile, and countertops */
+      case "ltile": w = 60; h = 60; b = R(0, 0, 60, 60, m) + R(0.5, 0.5, 59, 59, c) + R(0.5, 0.5, 59, 1.2, l1, 'opacity=".5"'); break;
+      case "hex": {
+        const sz = 6, hh = sz * Math.sqrt(3) / 2; w = 3 * sz; h = 2 * hh; b = R(0, 0, w, h, shade(c, -0.18));
+        [[0, 0], [0, h], [1.5 * sz, hh], [w, 0], [w, h]].forEach((q, i) => { b += `<path d="M${[0, 1, 2, 3, 4, 5].map(k => f(q[0] + (sz - 0.45) * Math.cos(k * Math.PI / 3)) + " " + f(q[1] + (sz - 0.45) * Math.sin(k * Math.PI / 3))).join("L")}Z" fill="${i === 2 ? l1 : c}"/>`; });
+        break;
+      }
+      case "cement": {
+        /* losetas: 20 cm cement tiles, each with a flower of four petals in a deep color, meeting to make a larger pattern */
+        const a = mix(c, "#2f5f8f", 0.55), a2 = mix(c, "#9c4f3f", 0.45); w = 40; h = 40; b = R(0, 0, 40, 40, m);
+        [[0, 0], [20, 0], [0, 20], [20, 20]].forEach(([x, y]) => {
+          b += R(x + 0.3, y + 0.3, 19.4, 19.4, c) + `<path d="M${x + 10} ${y + 2}Q${x + 14} ${y + 6} ${x + 10} ${y + 10}Q${x + 6} ${y + 6} ${x + 10} ${y + 2}ZM${x + 10} ${y + 18}Q${x + 14} ${y + 14} ${x + 10} ${y + 10}Q${x + 6} ${y + 14} ${x + 10} ${y + 18}ZM${x + 2} ${y + 10}Q${x + 6} ${y + 6} ${x + 10} ${y + 10}Q${x + 6} ${y + 14} ${x + 2} ${y + 10}ZM${x + 18} ${y + 10}Q${x + 14} ${y + 6} ${x + 10} ${y + 10}Q${x + 14} ${y + 14} ${x + 18} ${y + 10}Z" fill="${a}"/>`
+            + `<circle cx="${x + 10}" cy="${y + 10}" r="1.6" fill="${a2}"/>` + [[0, 0], [20, 0], [0, 20], [20, 20]].map(([u, v]) => `<path d="M${x + u} ${y + v + (v ? -4 : 4)}A4 4 0 0 ${(u ? 1 : 0) ^ (v ? 1 : 0)} ${x + u + (u ? -4 : 4)} ${y + v}" fill="none" stroke="${a2}" stroke-width="1.2"/>`).join("");
+        });
+        break;
+      }
+      case "terrazzo": { const rr0 = mulberry(31); w = 40; h = 40; b = R(0, 0, 40, 40, c); for (let i = 0; i < 46; i++) b += `<circle cx="${f(rr0() * 40)}" cy="${f(rr0() * 40)}" r="${f(0.35 + rr0() * 0.9)}" fill="${[d1, l1, d2, "#8a7a6a", "#f4f1ea"][i % 5]}"/>`; break; }
+      case "herring": {
+        /* chevron wood: two columns of planks slanting opposite ways */
+        w = 20; h = 10; b = R(0, 0, 20, 10, d2);
+        for (let k = -1; k <= 2; k++) { const y = k * 5; b += `<path d="M0 ${y}L10 ${y + 5}V${y + 9.6}L0 ${y + 4.6}Z" fill="${k % 2 ? c : l1}"/><path d="M20 ${y}L10 ${y + 5}V${y + 9.6}L20 ${y + 4.6}Z" fill="${k % 2 ? d1 : c}"/>`; }
+        break;
+      }
+      case "subway": w = 30; h = 15; b = R(0, 0, 30, 15, shade(c, -0.2)) + R(0.3, 0.3, 14.4, 6.9, c) + R(15.3, 0.3, 14.4, 6.9, l1) + R(-7.2, 7.8, 14.4, 6.9, l1) + R(7.8, 7.8, 14.4, 6.9, c) + R(22.8, 7.8, 14.4, 6.9, c); break;
+      case "wsq": w = 10; h = 10; b = R(0, 0, 10, 10, shade(c, -0.2)) + R(0.3, 0.3, 9.4, 9.4, c); break;
+      case "mosaic": { const rr0 = mulberry(7); w = 20; h = 20; b = R(0, 0, 20, 20, shade(c, -0.2)); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) b += R(i * 5 + 0.25, j * 5 + 0.25, 4.5, 4.5, [c, l1, d1, c][Math.floor(rr0() * 4)]); break; }
+      case "granite": { const rr0 = mulberry(17); w = 30; h = 30; b = R(0, 0, 30, 30, c); for (let i = 0; i < 90; i++) b += `<circle cx="${f(rr0() * 30)}" cy="${f(rr0() * 30)}" r="${f(0.2 + rr0() * 0.55)}" fill="${[l1, d2, m, "#1d1c1b", d1][i % 5]}"/>`; break; }
+      case "quartz": { const rr0 = mulberry(23); w = 30; h = 30; b = R(0, 0, 30, 30, c); for (let i = 0; i < 40; i++) b += `<circle cx="${f(rr0() * 30)}" cy="${f(rr0() * 30)}" r="${f(0.15 + rr0() * 0.25)}" fill="${i % 2 ? d1 : "#b8b4ac"}"/>`; break; }
+      case "marble": w = 120; h = 120; b = R(0, 0, 120, 120, c) + `<path d="M-5 30C25 22 40 48 70 40S110 18 125 26M-5 92C20 80 48 100 78 86S112 70 125 80M30 -5C38 30 22 60 44 125" fill="none" stroke="${d2}" stroke-width=".7" opacity=".55"/><path d="M-5 58C30 64 60 52 90 64S118 58 125 54" fill="none" stroke="${d1}" stroke-width="1.6" opacity=".35"/>`; break;
+      case "butcher": w = 60; h = 24; b = R(0, 0, 60, 24, c) + [0, 4, 8, 12, 16, 20].map((y, i) => R(i % 2 ? 0 : -30, y, 90, 3.7, [c, l1, d1, c, l1, d1][i]) + R(i % 2 ? 38 : 22, y, 0.4, 4, d2)).join(""); break;
       case "carpet": w = 12; h = 12; b = R(0, 0, 12, 12, c) + `<circle cx="3" cy="3" r=".9" fill="${d1}"/><circle cx="9" cy="8" r=".9" fill="${l1}"/>`; break;
       case "concrete": w = 100; h = 100; b = R(0, 0, 100, 100, c) + R(0, 99, 100, 1, d1) + R(99, 0, 1, 100, d1) + [[12, 20], [40, 8], [70, 33], [25, 60], [58, 74], [85, 55], [33, 88]].map(q => `<circle cx="${q[0]}" cy="${q[1]}" r=".9" fill="${d1}"/>`).join(""); break;
       case "metal": w = 40; h = 10; b = R(0, 0, 40, 10, c) + R(0, 0, 2.5, 10, l1) + R(2.5, 0, 1, 10, d2); break;
@@ -1414,7 +1459,7 @@ button.trow:active{background:var(--hover)}
   function roomSVG(p, o) {
     const { X, T, W, H } = bx(p), mates = matesOf(p, o.all || []), all = mates.concat([p]);
     /* a merged room is labeled once, on its biggest piece, with the area of the whole room */
-    const lead = all.slice().sort((a, b) => b.w * b.h - a.w * a.h || a.id - b.id)[0], area = all.reduce((t, q) => t + q.w * q.h, 0);
+    const lead = all.slice().sort((a, b) => b.w * b.h - a.w * a.h || a.id - b.id)[0], area = all.reduce((t, q) => t + roomArea(q), 0);
     if (lead === p && !p._ghost && S().labels !== false) {
       const name = (p.text || "Room").toUpperCase(), fs = clamp(Math.min(W / (name.length * 0.78 + 2), H / 6), 9, 30), cx = X + W / 2, cy = T + H / 2, halo = `stroke="${shade(p.color, 0.55)}" stroke-width="${f(fs * 0.3)}" paint-order="stroke" stroke-linejoin="round"`;
       o.top += `<text x="${f(cx)}" y="${f(cy - fs * 0.05)}" text-anchor="middle" font-size="${f(fs)}" font-family="Inter Tight, system-ui, sans-serif" font-weight="600" letter-spacing="${f(fs * 0.12)}" fill="${INK}" ${halo}>${esc(name)}</text>` +
@@ -1423,6 +1468,9 @@ button.trow:active{background:var(--hover)}
     const same = (o.all || []).filter(q => q.t === "room" && q !== p && !!q._ghost === !!p._ghost && lvOf(q) === lvOf(p)), open = same.filter(q => noWall(p, q));
     /* an open room (carport, porch, terraza, balcony) has no walls of its own: the slab's edge is a fine line, drawn under the house walls it meets */
     if (isOpenRoom(p)) return R(X, T, W, H, o.pat(p.tex, p.color)) + R(X, T, W, H, "none", stk(INK, 2.5));
+    /* a room with cut corners or a bay: its floor follows the outline */
+    const sg = shapeGeo(p);
+    if (sg) return `<path d="M${sg.pts.map(q => f(q[0]) + " " + f(-q[1])).join("L")}Z" fill="${o.pat(p.tex, p.color)}"/>`;
     /* the walls themselves are drawn for the whole floor at once (planWallsSVG), so corners join cleanly; between two named
        rooms with the wall taken out a fine dashed line still marks where one ends */
     /* where a wall was cut back between two rooms, the same fine dashed line shows where one room ends */
@@ -1449,11 +1497,24 @@ button.trow:active{background:var(--hover)}
     const rooms = parts.filter(p => p.t === "room" && vis(p)), on = rooms.filter(r => !isOpenRoom(r)), pw = parts.filter(p => straightWall(p) && vis(p));
     if (!on.length && !pw.length) return "";
     let d = "";
-    levelSegs(on, pw, rooms).forEach(s => {
+    const L0 = levelSegs(on, pw, rooms), poly = P => "M" + P.map(q => f(q[0]) + " " + f(-q[1])).join("L") + "Z";
+    L0.forEach(s => {
       const a = s.a - s.ea, b = s.b + s.eb, t2 = s.t / 2;
       d += s.h ? `M${f(a)} ${f(-(s.c + t2))}H${f(b)}V${f(-(s.c - t2))}H${f(a)}Z` : `M${f(s.c - t2)} ${f(-b)}H${f(s.c + t2)}V${f(-a)}H${f(s.c - t2)}Z`;
     });
-    return d ? `<path d="${d}" fill="${INK}"${ghost ? ' opacity=".22"' : ""}/>` : "";
+    /* angled walls: each piece as a band along its line, the joints closed by their kites; bay windows break the band */
+    let win = "";
+    L0.diag.forEach(s => {
+      const t2 = s.t / 2, o = [s.n[0] * t2, s.n[1] * t2], P = s.p, Q = s.q;
+      d += poly([[P[0] + o[0], P[1] + o[1]], [Q[0] + o[0], Q[1] + o[1]], [Q[0] - o[0], Q[1] - o[1]], [P[0] - o[0], P[1] - o[1]]]);
+      if (s.bay && s.bay.win) {
+        const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), w = L - 2 * Math.max(12, s.t * 0.9); if (w < 30) return;
+        const e = [(Q[0] - P[0]) / L, (Q[1] - P[1]) / L], a = (L - w) / 2, b = (L + w) / 2, pt = (u, k) => [P[0] + e[0] * u + s.n[0] * k, P[1] + e[1] * u + s.n[1] * k];
+        win += `<path d="${poly([pt(a, t2 + 0.4), pt(b, t2 + 0.4), pt(b, -t2 - 0.4), pt(a, -t2 - 0.4)])}" fill="${PAPER}"/><path d="M${f(pt(a, 0)[0])} ${f(-pt(a, 0)[1])}L${f(pt(b, 0)[0])} ${f(-pt(b, 0)[1])}M${f(pt(a, t2)[0])} ${f(-pt(a, t2)[1])}L${f(pt(b, t2)[0])} ${f(-pt(b, t2)[1])}M${f(pt(a, -t2)[0])} ${f(-pt(a, -t2)[1])}L${f(pt(b, -t2)[0])} ${f(-pt(b, -t2)[1])}" stroke="#5d7b91" stroke-width="1.2" fill="none"/>`;
+      }
+    });
+    L0.kites.forEach(k => { d += poly(k.pts); });
+    return d ? `<path d="${d}" fill="${INK}"${ghost ? ' opacity=".22"' : ""}/>` + (ghost ? "" : win) : "";
   }
   function pwallSVG(p, o) { return o.sky === "plan" && straightWall(p) ? "" : lineSVG(p); }
   function pdoorSVG(p, o, L, Dp) {
@@ -1729,6 +1790,14 @@ button.trow:active{background:var(--hover)}
       }
     }
   }
+  /* Countertops: a finish for the top of base cabinets, islands, vanities and counters (ct). Without one the top is a plain laminate. */
+  const CTOPS = { laminate: ["Laminate", "#d9d4ca", null], quartz: ["White quartz", "#eeebe4", "quartz"], marble: ["Marble", "#efede8", "marble"], granite: ["Black granite", "#3a393a", "granite"], tgranite: ["Tan granite", "#b9a487", "granite"], butcher: ["Butcher block", "#b98a4e", "butcher"], concrete: ["Concrete", "#bdb9b1", "concrete"] };
+  const TOPPED = { base: 1, drawers: 1, sinkbase: 1, sinkdw: 1, dsinkbase: 1, dsinkdw: 1, dwbase: 1, island: 1, vanity: 1, corner: 1, wine: 1, counter: 1, dsink: 1, dishwasher: 1 };
+  const hasTop = p => !!p && (p.t === "cabinet" || p.t === "fixture") && (TOPPED[p.style] || (p.t === "fixture" && p.style === "sink" && !(p.h < 50 && p.w < 70) && !(p.w < 50 && p.h < 70)));
+  const ctCol = p => p && CTOPS[p.ct] ? CTOPS[p.ct][1] : null;
+  /* Showers: the glass around them (sg) is a box with a door, one fixed panel, a curtain or none. */
+  const SHOWER_GLASS = [["box", "Glass box"], ["panel", "Glass panel"], ["curtain", "Curtain"], ["none", "Open"]];
+  const showerGlass = p => SHOWER_GLASS.some(q => q[0] === p.sg) ? p.sg : p.style === "tubshower" ? "curtain" : p.style === "wshower" ? "panel" : "box";
   function fixtureSVG(p, o, L, Dp) {
     const c = p.color, e = INK, lt = shade(c, -0.05), st = stk(e, 0.9), m = Math.min(L, Dp);
     const txt = t => `<text x="${f(L / 2)}" y="${f(Dp / 2)}" text-anchor="middle" dominant-baseline="middle" font-size="${f(m * 0.2)}" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="500" letter-spacing="${f(m * 0.02)}" fill="${e}">${t}</text>`;
@@ -1736,10 +1805,24 @@ button.trow:active{background:var(--hover)}
     const tap = (x, y) => rr(x - 2, y, 4, Math.max(6, Dp * 0.14), 1.5, "#9a9a96", stk(e, 0.6)) + circ(x, y + 2, 2.6, "#c9c9c4", stk(e, 0.6));
     const bowl = (x, w) => rr(x, Dp * 0.2, w, Dp * 0.66, Math.min(w, Dp) * 0.18, "#eceae4", stk(e, 1)) + circ(x + w / 2, Dp * 0.56, 2, e);
     switch (p.style) {
-      case "sink": return rr(0, 0, L, Dp, 2, c, st) + ell(L / 2, Dp * 0.58, L * 0.36, Dp * 0.3, "#eceae4", stk(e, 1.1)) + circ(L / 2, Dp * 0.6, 2, e) + tap(L / 2, 1);
+      case "sink": return rr(0, 0, L, Dp, 2, ctCol(p) || c, st) + ell(L / 2, Dp * 0.58, L * 0.36, Dp * 0.3, "#eceae4", stk(e, 1.1)) + circ(L / 2, Dp * 0.6, 2, e) + tap(L / 2, 1);
       case "bidet": return ell(L / 2, Dp * 0.55, L * 0.46, Dp * 0.42, c, st) + ell(L / 2, Dp * 0.58, L * 0.3, Dp * 0.28, "#eceae4", stk(e, 1)) + circ(L / 2, Dp * 0.62, 2, e) + tap(L / 2, Dp * 0.1);
       case "cbath": { const cx = L * 0.46, cy = Dp * 0.46; return `<path d="M0 0H${f(L)}V${f(Dp * 0.42)}Q${f(L * 0.8)} ${f(Dp * 0.8)} ${f(L * 0.42)} ${f(Dp)}H0Z" fill="${c}" ${st}/>` + `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(L * 0.4)}" ry="${f(Dp * 0.26)}" fill="#eceae4" ${stk(e, 1)} transform="rotate(45 ${f(cx)} ${f(cy)})"/>` + circ(L * 0.3, Dp * 0.3, 2.2, e) + tap(L * 0.12, 3); }
-      case "dsink": { const w = L * 0.42; return rr(0, 0, L, Dp, 2, c, st) + bowl(L * 0.05, w) + bowl(L * 0.53, w) + tap(L / 2, 1); }
+      case "dsink": { const w = L * 0.42; return rr(0, 0, L, Dp, 2, ctCol(p) || c, st) + bowl(L * 0.05, w) + bowl(L * 0.53, w) + tap(L / 2, 1); }
+      case "tubshower": {
+        const g = showerGlass(p), gl = g === "curtain" ? ln(`M${f(L * 0.03)} ${f(Dp - 3)}H${f(L * 0.97)}`, "#b8466a", 1.4, 'stroke-dasharray="3 2"') : g === "box" ? ln(`M${f(L * 0.03)} ${f(Dp - 2)}H${f(L * 0.97)}`, "#7f97a8", 2.4) : g === "panel" ? ln(`M${f(L * 0.5)} ${f(Dp - 2)}H${f(L * 0.97)}`, "#7f97a8", 2.4) : "";
+        return rr(0, 0, L, Dp, 4, c, st) + rr(L * 0.05, Dp * 0.12, L * 0.9, Dp * 0.76, Dp * 0.3, "#eceae4", stk(e, 1)) + circ(L * 0.14, Dp / 2, 2.5, e) + tap(L * 0.04 + 2, Dp * 0.4) + circ(L * 0.08, Dp * 0.18, 3.5, "#9a9a96", stk(e, 0.6)) + gl;
+      }
+      case "wshower": {
+        /* a curbless walk-in shower: one tiled floor sloping to a linear drain at the back, and the glass the user picked */
+        const g = showerGlass(p); let s = R(0, 0, L, Dp, "#e8eef0", st);
+        for (let i = 1; i < Math.round(L / 15); i++) s += ln(`M${f(L * i / Math.round(L / 15))} 2V${f(Dp - 2)}`, "#d3dcdf", 0.5);
+        s += rr(L * 0.1, 7, L * 0.8, 3, 1, "#8f9396") + circ(L * 0.5, 5, 3.5, "#9a9a96", stk(e, 0.6)) + circ(L * 0.5, Dp * 0.42, 6, "none", stk("#9a9a96", 0.6) + ' stroke-dasharray="2 2"');
+        if (g === "panel") s += ln(`M${f(L - 2)} 2V${f(Dp * 0.6)}`, "#7f97a8", 2.4) + ln(`M0 ${f(Dp - 1)}H${f(L * 0.45)}`, "#7f97a8", 2.4);
+        else if (g === "box") s += ln(`M${f(L * 0.02)} ${f(Dp - 1.5)}H${f(L * 0.98)}`, "#7f97a8", 2.4) + ln(`M${f(L * 0.55)} ${f(Dp)}a${f(L * 0.4)} ${f(L * 0.4)} 0 0 1 ${f(L * 0.4)} ${f(L * 0.4)}`, e, 0.6, 'stroke-dasharray="3 3"');
+        else if (g === "curtain") s += ln(`M${f(L * 0.02)} ${f(Dp - 3)}H${f(L * 0.98)}`, "#b8466a", 1.4, 'stroke-dasharray="3 2"');
+        return s;
+      }
       case "bath": return rr(0, 0, L, Dp, 4, c, st) + rr(L * 0.05, Dp * 0.12, L * 0.9, Dp * 0.76, Dp * 0.3, "#eceae4", stk(e, 1)) + circ(L * 0.14, Dp / 2, 2.5, e) + tap(L * 0.04 + 2, Dp * 0.4);
       case "fsbath": return ell(L / 2, Dp / 2, L / 2, Dp / 2, c, st) + ell(L / 2, Dp / 2, L / 2 - 7, Dp / 2 - 7, "#eceae4", stk(e, 1)) + circ(L * 0.2, Dp / 2, 2.5, e) + circ(L * 0.04, Dp / 2, 3, "#9a9a96", stk(e, 0.6));
       case "shower": {
@@ -1752,7 +1835,7 @@ button.trow:active{background:var(--hover)}
       }
       case "fridge": return rr(0, 0, L, Dp, 2, "#e9e9e6", st) + R(0, Dp - 5, L, 5, "#c9c9c4", st) + ln(`M${f(L / 2)} ${f(Dp - 5)}V${f(Dp)}`, e, 0.8) + txt("REF");
       case "counter": {
-        let s = rr(0, 0, L, Dp, 1.5, c, st) + ln(`M0 ${f(Dp - 3)}H${f(L)}`, shade(c, -0.25), 0.8);
+        const cc0 = ctCol(p) || c; let s = rr(0, 0, L, Dp, 1.5, cc0, st) + ln(`M0 ${f(Dp - 3)}H${f(L)}`, shade(cc0, -0.25), 0.8);
         for (let x = 50; x < L - 10; x += 45) s += ln(`M${f(x)} ${f(Dp - 3)}V${f(Dp)}`, shade(c, -0.25), 0.6);
         return s;
       }
@@ -1765,7 +1848,7 @@ button.trow:active{background:var(--hover)}
   }
   /* Cabinets: base ones show their countertop with the front overhang, wall cabinets are dashed (they hang overhead). */
   function cabinetSVG(p, o, L, Dp) {
-    const c = p.color, e = INK, st = stk(e, 0.9), top = "#d9d4ca", dk = shade(c, -0.25), m = Math.min(L, Dp);
+    const c = p.color, e = INK, st = stk(e, 0.9), top = ctCol(p) || "#d9d4ca", dk = shade(c, -0.25), m = Math.min(L, Dp);
     const doors = (x0, x1, y) => { let s = ""; const n = Math.max(1, Math.round((x1 - x0) / 46)); for (let i = 1; i < n; i++) s += ln(`M${f(x0 + (x1 - x0) * i / n)} ${f(y)}V${f(Dp)}`, dk, 0.6); return s; };
     switch (p.style) {
       case "corner": { const d = Math.min(61, m * 0.67); return `<path d="M0 0H${f(L)}V${f(d)}H${f(d)}V${f(Dp)}H0Z" fill="${top}" ${st}/>` + ln(`M${f(d)} ${f(d)}L0 0M${f(L)} ${f(d - 3)}H${f(d - 3)}V${f(Dp)}`, dk, 0.7) + doors(d, L, d - 3); }
@@ -1921,6 +2004,67 @@ button.trow:active{background:var(--hover)}
         return R(X, T, W, H, o.pat(tex, c)) + R(X, T, W, H, "none", stk(e, 1.2));
       }
     }
+  }
+  /* Fences, walls and gates on the lot, drawn along their length L; Dp is the thickness. Gates show their swing or slide. */
+  const FENCE_H = { block: 182.9, verja: 182.9, iron: 152.4, wood: 182.9, picket: 106.7, chain: 121.9, sgate: 182.9, dgate: 182.9, pgate: 152.4 };
+  const IRON_COLS = [["#2a2a28", "Black"], ["#f5f3ee", "White"], ["#6e5a4c", "Bronze"], ["#c9ccce", "Aluminum"]];
+  const isGateSt = st => st === "sgate" || st === "dgate" || st === "pgate";
+  const fenceH = p => clamp(num(p.ht) != null ? +p.ht : FENCE_H[p.style] || 150, 30, 400);
+  function fenceSVG(p, o, L, Dp) {
+    const c = p.color, st = p.style, e = INK, y = Dp / 2, n = Math.max(1, Math.ceil(L / 244)), xs = Array.from({ length: n + 1 }, (_, i) => L * i / n);
+    const post = (x, s0, fill) => R(clamp(x - s0 / 2, 0, L - s0), y - s0 / 2, s0, s0, fill, stk(e, 0.8));
+    const pier = Math.min(30.5, L * 0.12, Math.max(Dp, 20)), pierAt = x => R(clamp(x - pier / 2, 0, L - pier), y - pier / 2, pier, pier, "#ece7dc", stk(e, 1));
+    switch (st) {
+      case "block": { let s = R(0, 0, L, Dp, c, stk(e, 1)); for (let x = 40.6; x < L - 1; x += 40.6) s += ln(`M${f(x)} 0V${f(Dp)}`, shade(c, -0.25), 0.5); return s; }
+      case "verja": { const ic = hexOk(p.ic) ? p.ic : "#2a2a28"; let s = R(0, 0, L, Dp, c, stk(e, 0.9)) + ln(`M0 ${f(y)}H${f(L)}`, ic, 1.4, 'stroke-dasharray="2 2.5"'); xs.forEach(x => { s += pierAt(x); }); return s; }
+      case "iron": { let s = ln(`M0 ${f(y)}H${f(L)}`, c, 2.2) + ln(`M0 ${f(y)}H${f(L)}`, shade(c, 0.35), 0.8, 'stroke-dasharray="1 3"'); xs.forEach(x => { s += post(x, 6, c); }); return s; }
+      case "wood": { const t = Math.min(Dp, 5); let s = R(0, y - t / 2, L, t, c, stk(e, 0.7)); for (let x = 14; x < L; x += 14) s += ln(`M${f(x)} ${f(y - t / 2)}V${f(y + t / 2)}`, shade(c, -0.3), 0.4); xs.forEach(x => { s += post(x, 9, shade(c, -0.15)); }); return s; }
+      case "picket": { let s = ln(`M0 ${f(y)}H${f(L)}`, c, 3.5, 'stroke-dasharray="7 6"') + ln(`M0 ${f(y)}H${f(L)}`, e, 0.5); xs.forEach(x => { s += post(x, 9, c); }); return s; }
+      case "chain": { let s = ln(`M0 ${f(y)}H${f(L)}`, shade(c, -0.25), 1.2) + ln(`M0 ${f(y)}H${f(L)}`, c, 3, 'stroke-dasharray="1.5 2" opacity=".7"'); Array.from({ length: Math.max(1, Math.ceil(L / 305)) + 1 }, (_, i) => L * i / Math.max(1, Math.ceil(L / 305))).forEach(x => { s += circ(clamp(x, 3, L - 3), y, 3, "#c9ccce", stk(e, 0.7)); }); return s; }
+      default: {
+        /* gates: masonry piers at the ends; a sliding gate shows the way it slides, swing gates their leaves open */
+        const a = pier, b = L - pier, wl = b - a;
+        let s = ln(`M${f(a)} ${f(y)}H${f(b)}`, c, 3.2) + pierAt(0) + pierAt(L);
+        if (st === "sgate") {
+          const ay = Dp + 10, ar = Math.min(10, wl * 0.08);
+          s += ln(`M${f(a)} ${f(y)}H${f(b)}`, shade(c, 0.4), 1, 'stroke-dasharray="2 3"') + ln(`M${f(a + wl * 0.18)} ${f(ay)}H${f(b - wl * 0.18)}M${f(a + wl * 0.18 + ar)} ${f(ay - ar * 0.6)}L${f(a + wl * 0.18)} ${f(ay)}L${f(a + wl * 0.18 + ar)} ${f(ay + ar * 0.6)}M${f(b - wl * 0.18 - ar)} ${f(ay - ar * 0.6)}L${f(b - wl * 0.18)} ${f(ay)}L${f(b - wl * 0.18 - ar)} ${f(ay + ar * 0.6)}`, e, 1);
+          return s;
+        }
+        const leaf = (hx, len, dir) => ln(`M${f(hx)} ${f(y)}V${f(y + len)}`, c, 2.4) + `<path d="M${f(hx + dir * len)} ${f(y)}A${f(len)} ${f(len)} 0 0 ${dir > 0 ? 1 : 0} ${f(hx)} ${f(y + len)}" fill="none" stroke="${e}" stroke-width="0.8" stroke-dasharray="4 3"/>`;
+        s = pierAt(0) + pierAt(L) + ln(`M${f(a)} ${f(y)}H${f(b)}`, c, 1, 'opacity=".35"');
+        return s + (st === "dgate" ? leaf(a, wl / 2, 1) + leaf(b, wl / 2, -1) : leaf(a, wl, 1));
+      }
+    }
+  }
+  /* Outdoor equipment: a cisterna, a rooftop water tank, a solar water heater, solar panels, a mini-split condenser and a
+     generator. Over the house they sit on the roof, so the plan draws them dashed, like things overhead. */
+  function pequipSVG(p, o, L, Dp) {
+    const c = p.color, e = INK, m = Math.min(L, Dp), cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    const up = (o.all || []).some(q => q.t === "room" && !isOpenRoom(q) && cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
+    const lbl = (t, x, y, sz) => `<text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="middle" font-size="${f(sz)}" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="500" fill="${e}">${t}</text>`;
+    let s;
+    switch (p.style) {
+      case "cistern": case "tank": {
+        const r = m / 2 - 1, k = p.style === "cistern" ? 4 : 3;
+        s = circ(L / 2, Dp / 2, r, c, stk(e, 1.1)); for (let i = 1; i < k; i++) s += circ(L / 2, Dp / 2, r * (1 - i * 0.18), "none", stk(shade(c, 0.3), 0.7));
+        s += circ(L / 2, Dp / 2, r * 0.22, shade(c, 0.2), stk(e, 0.7)) + (p.style === "cistern" ? lbl("CIST", L / 2, Dp / 2 + r * 0.55, m * 0.12) : "");
+        break;
+      }
+      case "solar": {
+        s = rr(0, Dp * 0.3, L, Dp * 0.7, 1.5, "#22384f", stk(e, 1)); for (let i = 1; i < 8; i++) s += ln(`M${f(L * i / 8)} ${f(Dp * 0.3)}V${f(Dp)}`, "#6f8aa3", 0.6);
+        s += rr(L * 0.02, 0, L * 0.96, Dp * 0.26, Dp * 0.12, "#eeece7", stk(e, 1));
+        break;
+      }
+      case "pv": {
+        const cols = Math.max(1, Math.round(L / 102)), rows = Math.max(1, Math.round(Dp / 172)), cw = L / cols, ch = Dp / rows; s = "";
+        for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { s += rr(i * cw + 1, j * ch + 1, cw - 2, ch - 2, 1, "#1d2f45", stk("#8fa2b4", 0.8)); for (let k = 1; k < 3; k++) s += ln(`M${f(i * cw + cw * k / 3)} ${f(j * ch + 2)}V${f(j * ch + ch - 2)}`, "#3d5470", 0.5); for (let k = 1; k < 6; k++) s += ln(`M${f(i * cw + 2)} ${f(j * ch + ch * k / 6)}H${f(i * cw + cw - 2)}`, "#3d5470", 0.4); }
+        break;
+      }
+      case "ac": s = rr(0, 0, L, Dp, 2, c, stk(e, 1)) + circ(L * 0.36, Dp / 2, m * 0.38, "none", stk(shade(c, -0.4), 0.9)) + ln(`M${f(L * 0.36 - m * 0.3)} ${f(Dp / 2)}H${f(L * 0.36 + m * 0.3)}`, shade(c, -0.4), 0.6) + [0.7, 0.78, 0.86].map(x => ln(`M${f(L * x)} ${f(Dp * 0.2)}V${f(Dp * 0.8)}`, shade(c, -0.3), 0.6)).join(""); break;
+      case "gen": { s = rr(0, 0, L, Dp, 3, c, stk(e, 1.1)); for (let i = 1; i < 6; i++) s += ln(`M${f(L * 0.08)} ${f(Dp * i / 6)}H${f(L * 0.32)}`, shade(c, -0.35), 0.7); s += lbl("GEN", L * 0.64, Dp / 2, m * 0.24) + circ(L * 0.92, Dp * 0.2, m * 0.06, "#3b3d40"); break; }
+      default: s = rr(0, 0, L, Dp, 2, c, stk(e, 1));
+    }
+    return up ? `<g opacity=".8">${s}</g>` + R(0, 0, L, Dp, "none", stk(e, 1) + ' stroke-dasharray="6 4"') : s;
   }
   /* ---------- realistic rendering (front view) ----------
      Material textures with per-unit color variation and grain, light from the upper left, soft shadows under eaves,
@@ -2295,7 +2439,7 @@ button.trow:active{background:var(--hover)}
     }
   }
   const REAL = { wall: realWall, roof: realRoof, window: realWindow, door: realDoor, steps: realSteps, chimney: realChimney, trim: realTrim, plant: realPlant, equip: (p, o) => equipSVG(p, o, true) };
-  const DRAW = { room: roomSVG, pdoor: pdoorSVG, pwindow: pwindowSVG, stairs: stairsSVG, furn: furnSVG, fixture: fixtureSVG, cabinet: cabinetSVG, closet: closetSVG, pplant: pplantSVG, pave: paveSVG, column: columnSVG, pwall: pwallSVG, wall: wallSVG, roof: roofSVG, window: windowSVG, door: doorSVG, trim: trimSVG, steps: stepsSVG, chimney: chimneySVG, plant: plantSVG, equip: (p, o) => equipSVG(p, o, false), label: labelSVG, line: lineSVG, pen: penSVG, dim: dimSVG };
+  const DRAW = { room: roomSVG, pdoor: pdoorSVG, pwindow: pwindowSVG, stairs: stairsSVG, furn: furnSVG, fixture: fixtureSVG, cabinet: cabinetSVG, closet: closetSVG, pplant: pplantSVG, pave: paveSVG, fence: fenceSVG, pequip: pequipSVG, column: columnSVG, pwall: pwallSVG, wall: wallSVG, roof: roofSVG, window: windowSVG, door: doorSVG, trim: trimSVG, steps: stepsSVG, chimney: chimneySVG, plant: plantSVG, equip: (p, o) => equipSVG(p, o, false), label: labelSVG, line: lineSVG, pen: penSVG, dim: dimSVG };
   const SKY = {
     day: { rtop: "#9fbad0", rbot: "#e6ecee", lawn: "#87956f", top: "#e9edef", bot: "#f6f5f1", soil: "#efece6", line: "#2a2a28", hatch: "rgba(42,42,40,.28)", halo: "rgba(246,245,241,.9)", glass: "url(#gDay)" },
     dusk: { rtop: "#4a5470", rbot: "#e0b796", lawn: "#626a52", top: "#5f6577", bot: "#d9c3b0", soil: "#c9bcb0", line: "#2b2a2e", hatch: "rgba(43,42,46,.3)", halo: "rgba(240,230,220,.85)", glass: "url(#gDusk)" },
@@ -2897,7 +3041,7 @@ button.trow:active{background:var(--hover)}
     document.querySelectorAll("#viewSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === (view3d ? "3d" : D.mode)));
     const lb = document.querySelector('.tool[data-t="lib"] span'); if (lb) lb.textContent = tool === "lib" && libItem && !libFrom ? libItem.n : "Library";
     if (merged) { $("ctxName").textContent = partName(list[0]); $("ctxSize").textContent = sizeText(list[0]); }
-    else if (rsel) { $("ctxName").textContent = list.length + " rooms"; $("ctxSize").textContent = fmtArea(list.reduce((t, q) => t + q.w * q.h, 0)); }
+    else if (rsel) { $("ctxName").textContent = list.length + " rooms"; $("ctxSize").textContent = fmtArea(list.reduce((t, q) => t + roomArea(q), 0)); }
     else if (many) { const U = unionBox(list); $("ctxName").textContent = (grouped ? "Group of " : "") + list.length + " parts"; $("ctxSize").textContent = fmtLen(U.w) + " × " + fmtLen(U.h); }
     else if (p) { $("ctxName").textContent = partName(p) + (p.tex && p.tex !== "plain" ? " · " + NAMES[p.tex] : "") + (p.lk && S().link ? " · linked" : ""); $("ctxSize").textContent = sizeText(p); }
     $("undoBtn").disabled = !undoStack.length; $("redoBtn").disabled = !redoStack.length;
@@ -3285,6 +3429,88 @@ button.trow:active{background:var(--hover)}
   const sideLine = (r, s) => s === "y0" ? r.y : s === "y1" ? r.y + r.h : s === "x0" ? r.x : r.x + r.w;
   const oppSide = s => ({ x0: "x1", x1: "x0", y0: "y1", y1: "y0" })[s];
   const gapBase = (r, s) => s[0] === "y" ? r.x : r.y;
+  /* ---------- angled walls ----------
+     A room can have any of its corners cut at 45° (cut: corner -> leg length, corners x0y0 front left, x1y0 front right,
+     x0y1 back left, x1y1 back right) and one bay standing out from a side (bay: s side, w width at the wall, d depth,
+     at its middle measured along the side, win windows in it, fs their look). Its rectangle stays the room for moving and
+     sizing; the side walls stop where a cut or the bay begins, and the angled walls close the outline. */
+  const CORNERS = ["x0y0", "x1y0", "x0y1", "x1y1"];
+  const CORNER_NAMES = { x0y0: "Front left", x1y0: "Front right", x0y1: "Back left", x1y1: "Back right" };
+  const SIDE_NAMES = { y0: "Front", y1: "Back", x0: "Left", x1: "Right" };
+  const sideLen = (r, s) => s[0] === "y" ? r.w : r.h;
+  function shapeOf(r) {
+    if (!r || r.t !== "room" || isOpenRoom(r) || (!r.cut && !r.bay)) return null;
+    const lim = Math.min(r.w, r.h) / 2 - 15, c = {}; let any = false;
+    CORNERS.forEach(k => { const v = r.cut && num(r.cut[k]); if (v && v > 0 && lim > 15) { c[k] = clamp(v, 15, lim); any = true; } else c[k] = 0; });
+    let bay = null;
+    if (r.bay && SIDE_NAMES[r.bay.s]) {
+      const s0 = r.bay.s, L = sideLen(r, s0), ends = s0 === "y0" ? [c.x0y0, c.x1y0] : s0 === "y1" ? [c.x0y1, c.x1y1] : s0 === "x0" ? [c.x0y0, c.x0y1] : [c.x1y0, c.x1y1];
+      const room = L - ends[0] - ends[1] - 30, w = clamp(num(r.bay.w) || 182.9, 76, Math.max(76, room)), d = clamp(num(r.bay.d) || 61, 30, Math.max(30, (w - 45) / 2));
+      if (room >= 76) { const at = clamp(num(r.bay.at) != null ? r.bay.at : L / 2, ends[0] + 15 + w / 2, L - ends[1] - 15 - w / 2); bay = { s: s0, w, d, at, u0: at - w / 2, u1: at + w / 2, win: r.bay.win !== false, fs: r.bay.fs || "double" }; }
+    }
+    return any || bay ? { c, bay } : null;
+  }
+  /* the stretches of side s taken out by cut corners and the bay, measured from the room's corner like wg */
+  function shapeGaps(r, s) {
+    const sh = shapeOf(r); if (!sh) return [];
+    const L = sideLen(r, s), c = sh.c, out = [], a = s === "y0" ? c.x0y0 : s === "y1" ? c.x0y1 : s === "x0" ? c.x0y0 : c.x1y0, b = s === "y0" ? c.x1y0 : s === "y1" ? c.x1y1 : s === "x0" ? c.x0y1 : c.x1y1;
+    if (a) out.push([0, a]); if (b) out.push([L - b, L]); if (sh.bay && sh.bay.s === s) out.push([sh.bay.u0, sh.bay.u1]);
+    return out;
+  }
+  /* The room's outline (going round front, right, back, left) and its angled walls: chains of points that start and end on
+     a straight side wall, each piece with its outward normal. */
+  const SIDE_GEO = { y0: { n: [0, -1], t: [1, 0] }, x1: { n: [1, 0], t: [0, 1] }, y1: { n: [0, 1], t: [1, 0] }, x0: { n: [-1, 0], t: [0, 1] } };
+  function shapeGeo(r) {
+    const sh = shapeOf(r); if (!sh) return null;
+    const c = sh.c, X0 = r.x, X1 = r.x + r.w, Y0 = r.y, Y1 = r.y + r.h, pts = [], chains = [];
+    const at = (s, u) => s[0] === "y" ? [r.x + u, s === "y0" ? Y0 : Y1] : [s === "x0" ? X0 : X1, r.y + u];
+    const bayPts = s => { const b = sh.bay; if (!b || b.s !== s) return null; const G = SIDE_GEO[s], A = at(s, b.u0), Bp = at(s, b.u1); return [A, [A[0] + G.n[0] * b.d + G.t[0] * b.d, A[1] + G.n[1] * b.d + G.t[1] * b.d], [Bp[0] + G.n[0] * b.d - G.t[0] * b.d, Bp[1] + G.n[1] * b.d - G.t[1] * b.d], Bp]; };
+    /* walk round: each side from its start corner (after a cut) to its end corner, the bay in between */
+    const order = [["y0", [X0 + c.x0y0, Y0], [X1 - c.x1y0, Y0], "x1y0"], ["x1", [X1, Y0 + c.x1y0], [X1, Y1 - c.x1y1], "x1y1"], ["y1", [X1 - c.x1y1, Y1], [X0 + c.x0y1, Y1], "x0y1"], ["x0", [X0, Y1 - c.x0y1], [X0, Y0 + c.x0y0], "x0y0"]];
+    order.forEach(([s, a, b, corner], i) => {
+      pts.push(a);
+      const bp = bayPts(s); if (bp) { const seq = s === "y1" || s === "x0" ? bp.slice().reverse() : bp; pts.push(...seq); chains.push({ pts: seq, kind: "bay", side: s, t: sideT(r, s) }); }
+      pts.push(b);
+      if (c[corner]) { const nx = order[(i + 1) % 4][1]; chains.push({ pts: [b, nx], kind: "cut", corner, t: Math.max(sideT(r, s), sideT(r, order[(i + 1) % 4][0])) }); }
+    });
+    /* outward normals: the outline runs clockwise on screen (counterclockwise in plan coordinates), so outside is to the right */
+    chains.forEach(ch => { ch.n = []; for (let i = 0; i < ch.pts.length - 1; i++) { const dx = ch.pts[i + 1][0] - ch.pts[i][0], dy = ch.pts[i + 1][1] - ch.pts[i][1], L = Math.hypot(dx, dy) || 1; ch.n.push([dy / L, -dx / L]); } });
+    const dedup = pts.filter((q, i) => { const n = pts[(i + 1) % pts.length]; return Math.hypot(q[0] - n[0], q[1] - n[1]) > 0.1; });
+    return { sh, pts: dedup, chains };
+  }
+  const polyArea = P => Math.abs(P.reduce((t, q, i) => { const n = P[(i + 1) % P.length]; return t + q[0] * n[1] - n[0] * q[1]; }, 0)) / 2;
+  const roomArea = r => { const g = shapeGeo(r); return g ? polyArea(g.pts) : r.w * r.h; };
+  /* Angled wall pieces and the corner fillers that close each joint, for one room's chains. A filler is the kite between
+     two walls' ends and the point where their faces meet, inside and out. */
+  function angledWalls(r) {
+    const G = shapeGeo(r); if (!G) return { segs: [], kites: [] };
+    const segs = [], kites = [];
+    const meet = (P, e, Q, f) => { const den = e[0] * f[1] - e[1] * f[0]; if (Math.abs(den) < 1e-6) return null; const s0 = ((Q[0] - P[0]) * f[1] - (Q[1] - P[1]) * f[0]) / den; return [P[0] + e[0] * s0, P[1] + e[1] * s0]; };
+    G.chains.forEach(ch => {
+      const t = ch.t, P = ch.pts, N = ch.n;
+      for (let i = 0; i < P.length - 1; i++) segs.push({ p: P[i], q: P[i + 1], n: N[i], t, kind: ch.kind, i, last: P.length - 2, room: r.id, bay: ch.kind === "bay" ? G.sh.bay : null });
+      /* each joint: the two walls' directions away from it and their outward normals; the ends join the straight side walls */
+      const dirOf = k => { const dx = P[k + 1][0] - P[k][0], dy = P[k + 1][1] - P[k][1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
+      for (let k = 0; k < P.length; k++) {
+        let e1, n1, e2, n2; const V = P[k];
+        if (k === 0) { const d = dirOf(0); e2 = d; n2 = N[0]; const sg = ch.kind === "bay" ? SIDE_GEO[ch.side] : null; e1 = sg ? (ch.side === "y1" || ch.side === "x0" ? sg.t : [-sg.t[0], -sg.t[1]]) : null; n1 = sg ? sg.n : null; if (!e1) { const s0 = cornerSides(ch.corner); e1 = s0.e1; n1 = s0.n1; } }
+        else if (k === P.length - 1) { const d = dirOf(k - 1); e1 = [-d[0], -d[1]]; n1 = N[k - 1]; const sg = ch.kind === "bay" ? SIDE_GEO[ch.side] : null; e2 = sg ? (ch.side === "y1" || ch.side === "x0" ? [-sg.t[0], -sg.t[1]] : sg.t) : null; n2 = sg ? sg.n : null; if (!e2) { const s0 = cornerSides(ch.corner); e2 = s0.e2; n2 = s0.n2; } }
+        else { const a = dirOf(k - 1), b = dirOf(k); e1 = [-a[0], -a[1]]; n1 = N[k - 1]; e2 = b; n2 = N[k]; }
+        if (Math.abs(e1[0] * e2[1] - e1[1] * e2[0]) < 1e-3) continue;
+        [1, -1].forEach(sd => {
+          const Ea = [V[0] + n1[0] * sd * t / 2, V[1] + n1[1] * sd * t / 2], Eb = [V[0] + n2[0] * sd * t / 2, V[1] + n2[1] * sd * t / 2], M = meet(Ea, e1, Eb, e2);
+          if (M && Math.hypot(M[0] - V[0], M[1] - V[1]) < t * 3) kites.push({ pts: [V, Ea, M, Eb], out: sd > 0 });
+        });
+      }
+    });
+    return { segs, kites };
+  }
+  /* at a cut corner, the straight walls on either side: the one the outline comes from (e1, away from the corner) and the one it goes to */
+  function cornerSides(corner) {
+    /* outline order: front (+x), right (+y), back (-x), left (-y) */
+    const M0 = { x1y0: [[-1, 0], [0, -1], [0, 1], [1, 0]], x1y1: [[0, -1], [1, 0], [-1, 0], [0, 1]], x0y1: [[1, 0], [0, 1], [0, -1], [-1, 0]], x0y0: [[0, 1], [-1, 0], [1, 0], [0, -1]] }[corner];
+    return { e1: M0[0], n1: M0[1], e2: M0[2], n2: M0[3] };
+  }
   /* the stretches cut out of the wall on room r's side s, in plan coordinates, from r and any room lined up against that side */
   function gapsOf(r, s, rooms) {
     const out = [], add = (q, k) => { const L = q.wg && q.wg[k]; if (L) L.forEach(v => out.push([gapBase(q, k) + v[0], gapBase(q, k) + v[1]])); };
@@ -3299,7 +3525,7 @@ button.trow:active{background:var(--hover)}
   function levelSegs(on, pw, rooms) {
     const groups = new Map(), inside = (q, x, y) => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h;
     const edge = (h, c, a, b, sign, me, lw) => {
-      const G = me ? gapsOf(me, sideKey(h, sign), rooms) : [];
+      const G = me ? gapsOf(me, sideKey(h, sign), rooms).concat(shapeGaps(me, sideKey(h, sign)).map(v => [gapBase(me, sideKey(h, sign)) + v[0], gapBase(me, sideKey(h, sign)) + v[1]])) : [];
       const cuts = [a, b].concat(on.flatMap(r => h ? [r.x, r.x + r.w] : [r.y, r.y + r.h]), G.flat()).filter((v, i) => i < 2 || (v > a + 0.5 && v < b - 0.5)).sort((p, q) => p - q);
       for (let i = 0; i < cuts.length - 1; i++) {
         const u = cuts[i], v = cuts[i + 1], m = (u + v) / 2; if (v - u < 0.5) continue;
@@ -3325,6 +3551,9 @@ button.trow:active{background:var(--hover)}
     });
     /* a slanted wall drawn to the end of a straight one: the straight one runs on into the joint, as drawn walls always did */
     joinSegs(segs, pw.filter(p => !(Math.abs(p.y1 - p.y2) < 0.5 || Math.abs(p.x1 - p.x2) < 0.5)).flatMap(p => [[p.x1, p.y1], [p.x2, p.y2]]));
+    /* angled walls of shaped rooms ride along on the list */
+    segs.diag = []; segs.kites = [];
+    on.forEach(r => { const A = angledWalls(r); segs.diag.push(...A.segs); segs.kites.push(...A.kites); });
     return segs;
   }
   /* Where walls meet, each end reaches just far enough to close the joint with nothing doubled up (ea, eb: how far past a
@@ -3354,11 +3583,22 @@ button.trow:active{background:var(--hover)}
   function model(d) {
     const B = bldOf(d), hid = p => d.layers && d.layers[p.layer] && d.layers[p.layer].hide;
     const rooms = d.plan.filter(p => p.t === "room" && !hid(p)), encl = rooms.filter(r => !isOpenRoom(r)), open = rooms.filter(isOpenRoom);
-    const levels = encl.reduce((m, r) => Math.max(m, lvOf(r) + stOf(r)), 0), segs = [];
+    const levels = encl.reduce((m, r) => Math.max(m, lvOf(r) + stOf(r)), 0), segs = [], dsegs = [], kites = [], dops = [];
     for (let k = 0; k < levels; k++) {
-      const on = encl.filter(r => onLv(r, k)), pw = d.plan.filter(p => p.t === "pwall" && !hid(p) && lvOf(p) === k);
-      levelSegs(on, pw, rooms.filter(r => isOpenRoom(r) ? lvOf(r) === k : onLv(r, k))).forEach(s => segs.push(Object.assign(s, { lv: k, y0: B.base + k * B.fh, y1: B.base + (k + 1) * B.fh })));
+      const on = encl.filter(r => onLv(r, k)), pw = d.plan.filter(p => p.t === "pwall" && !hid(p) && lvOf(p) === k), lvl = { lv: k, y0: B.base + k * B.fh, y1: B.base + (k + 1) * B.fh };
+      const L0 = levelSegs(on, pw, rooms.filter(r => isOpenRoom(r) ? lvOf(r) === k : onLv(r, k)));
+      L0.forEach(s => segs.push(Object.assign(s, lvl)));
+      L0.diag.forEach(s => dsegs.push(Object.assign(s, lvl, { ext: true })));
+      L0.kites.forEach(q => kites.push(Object.assign(q, lvl)));
     }
+    /* windows in a bay: one in each face, hung from the same head as the rest */
+    dsegs.forEach(s => {
+      if (!s.bay || !s.bay.win) return;
+      const L = Math.hypot(s.q[0] - s.p[0], s.q[1] - s.p[1]), w = L - 2 * Math.max(12, s.t * 0.9); if (w < 30) return;
+      const S0 = opSpec({ t: "pwindow", fs: s.bay.fs }, B), y0 = s.y0 + S0.sill;
+      s.op = { u0: (L - w) / 2, u1: (L + w) / 2, y0, y1: Math.min(y0 + S0.oh, s.y1 - 8), fs: S0.fs === "bay" ? "single" : S0.fs, fc: S0.fc };
+      dops.push(s);
+    });
     const ops = d.plan.filter(p => isOpening(p) && !hid(p)).map(p => {
       const S = opSpec(p, B), vert = opVert(p), line = opLine(p), u0 = vert ? p.y : p.x, u1 = vert ? p.y + p.h : p.x + p.w, mid = (u0 + u1) / 2;
       /* the opening belongs to the nearest wall it sits on; when two rooms are a few inches apart there are two walls side by side, and it goes through both */
@@ -3393,7 +3633,7 @@ button.trow:active{background:var(--hover)}
       q.es = R.style === "gable" || R.style === "side" ? (q.ridgeX ? "side" : "gable") : R.style === "gambrel" ? (q.ridgeX ? "side" : "gambrel") : R.style;
     });
     const cols = d.plan.filter(p => p.t === "column" && !hid(p));
-    return { B, rooms, encl, open, levels, segs, ops, roofs, cols };
+    return { B, rooms, encl, open, levels, segs, ops, roofs, cols, dsegs, kites, dops };
   }
   /* The outline of a roof made of several rectangles (plan coordinates x0..x1, y0..y1): the edge pieces with nothing of the same roof beyond them.
      h: runs across (at y = c), n: which way is outside, ca/cb: the end turns an inside corner. */
@@ -3467,6 +3707,17 @@ button.trow:active{background:var(--hover)}
       if (st) st.y1 = s.y1; else stacks.push({ c: s.c, a: s.a, b: s.b, y0: s.y0, y1: s.y1 });
     });
     stacks.forEach((s, i) => add(s.c, GEN + i, "w:" + i, "wall", { x: r1(s.a), y: r1(s.y0), w: r1(s.b - s.a), h: r1(s.y1 - s.y0), color: B.wall.color, tex: B.wall.tex }));
+    /* angled walls that face the street, foreshortened, with their bay windows, and a bay's own little roof */
+    const RF0 = B.roof;
+    M.dsegs.forEach((s, i) => {
+      if (s.n[1] > -0.2) return;
+      const o = [s.n[0] * s.t / 2, s.n[1] * s.t / 2], xa = s.p[0] + o[0], xb = s.q[0] + o[0], x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), key = (s.p[1] + s.q[1]) / 2 + o[1];
+      if (x1 - x0 < 1) return;
+      add(key, GEN * 6 + i, "w:" + (5000 + i), "wall", { x: r1(x0), y: r1(s.y0), w: r1(x1 - x0), h: r1(s.y1 - s.y0), color: Math.abs(s.n[0]) > 0.2 ? shade(B.wall.color, -0.07) : B.wall.color, tex: B.wall.tex });
+      if (s.op) { const L = Math.hypot(s.q[0] - s.p[0], s.q[1] - s.p[1]), ex = (s.q[0] - s.p[0]) / L, wa = xa + ex * s.op.u0, wb = xa + ex * s.op.u1; add(key - 0.1, GEN * 7 + i, "d:" + i, "window", { x: r1(Math.min(wa, wb)), y: r1(s.op.y0), w: r1(Math.abs(wb - wa)), h: r1(s.op.y1 - s.op.y0), color: s.op.fc, style: s.op.fs }); }
+      if (RF0.on && s.kind === "bay" && s.i === 1) { const ov = 15, d = s.bay.d, flat = RF0.style === "flat" || RF0.style === "parapet", lo = Math.min(...[s.p, s.q].map(q => q[0])) - d - ov, hi = Math.max(...[s.p, s.q].map(q => q[0])) + d + ov;
+        add(key - 0.2, GEN * 8 + i, "b:" + i, "roof", { x: r1(lo), y: r1(s.y1), w: r1(hi - lo), h: flat ? 15 : r1(clamp(RF0.pitch * (d + ov), 15, 160)), color: RF0.color, tex: RF0.tex, style: flat ? "flat" : "hip" }); }
+    });
     M.ops.forEach(o => {
       if (!o.seg || !o.seg.ext || !o.seg.h || o.seg.sign > 0) return;
       add(o.seg.c - 0.1, GEN * 2 + o.p.id, "o:" + o.p.id, o.door ? "door" : "window", { x: r1(o.u0), y: r1(o.y0), w: r1(o.u1 - o.u0), h: r1(o.y1 - o.y0), color: o.fc, style: o.fs });
@@ -3995,7 +4246,7 @@ button.trow:active{background:var(--hover)}
     if (view3d) return "";
     const L = D.lot, lv = D.lvl || 0, rooms = D.mode === "plan" ? D.plan.filter(q => q.t === "room" && lvOf(q) === lv) : [];
     if (!rooms.length) return lv ? "" : lotPill();
-    const a = rooms.reduce((t, q) => t + q.w * q.h, 0), n = rooms.filter(q => !matesOf(q, rooms).some(m => m.id < q.id)).length;
+    const a = rooms.reduce((t, q) => t + roomArea(q), 0), n = rooms.filter(q => !matesOf(q, rooms).some(m => m.id < q.id)).length;
     return (floorCount(D) > 1 ? "Floor " + (lv + 1) + " · " : "") + n + (n === 1 ? " room · " : " rooms · ") + fmtArea(a) + (L && !lv ? " · " + Math.round(a / (L.w * L.h) * 100) + "% of lot" : "");
   }
   function renderLot() {
@@ -4009,7 +4260,7 @@ button.trow:active{background:var(--hover)}
       h += `<h3>Size</h3><div class="fields">${lf("Width at the street", "w", L.w)}${lf("Depth", "h", L.h)}</div><p class="note">${esc(lotArea(L))}</p>`;
       h += `<h3>Setbacks</h3><div class="fields three">${lf("Front", "sf", L.sf)}${lf("Sides", "ss", L.ss)}${lf("Rear", "sr", L.sr)}</div><p class="note">The smallest yards allowed, drawn as the dashed line. These are typical; your town's zoning code sets the real ones.</p>`;
       if (F) {
-        const Y = lotYards(L, F), iss = lotIssues(L, F), rooms = D.plan.filter(q => q.t === "room"), a = rooms.reduce((t, q) => t + q.w * q.h, 0) || (F.x1 - F.x0) * (F.y1 - F.y0);
+        const Y = lotYards(L, F), iss = lotIssues(L, F), rooms = D.plan.filter(q => q.t === "room"), a = rooms.reduce((t, q) => t + roomArea(q), 0) || (F.x1 - F.x0) * (F.y1 - F.y0);
         h += `<h3>House on the lot</h3><div class="fields">${lf("Front yard", "fy", Y.f)}${lf("Left side yard", "ly", Y.l)}</div>`;
         h += `<p class="note">Right side yard ${esc(fmtLen(Y.r))} · rear yard ${esc(fmtLen(Y.b))} · the house covers ${Math.round(a / (L.w * L.h) * 100)}% of the lot${rooms.length ? "" : " (estimated without a plan)"}.</p>`;
         iss.forEach(t => { h += `<p class="note warn">${esc(t)}</p>`; });
@@ -4351,6 +4602,30 @@ button.trow:active{background:var(--hover)}
       if (!f) { f = free.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0]; if (!f || f[1] - f[0] < Math.min(L, 45.7)) { gone.push(p); return; } nl = f[1] - f[0]; }
       const na = clamp(v[0], f[0], f[1] - nl), far = w.h ? p.rot === 2 : p.rot === 3;
       placeOpeningOn(p, { h: w.h, c: w.c, a: f[0], b: f[1], sign: far ? 1 : -1, ext: far }, na, nl); busy.push(span(p)); moved++;
+    });
+    if (gone.length) D.plan = D.plan.filter(q => gone.indexOf(q) < 0);
+    return { moved, gone };
+  }
+  /* After a corner is cut or a bay added, doors and windows left on the part of a wall that's gone slide onto what's left of
+     it, shrink to fit (not under 18 in), or come off. */
+  function fitShapeOps(r) {
+    let moved = 0; const gone = [];
+    SIDES.forEach(sd => {
+      const h = sd[0] === "y", c = sideLine(r, sd), base = gapBase(r, sd), L = sideLen(r, sd), gaps = shapeGaps(r, sd).map(v => [base + v[0], base + v[1]]);
+      if (!gaps.length) return;
+      let free = [[base, base + L]]; gaps.forEach(g => { free = free.flatMap(f => g[1] <= f[0] || g[0] >= f[1] ? [f] : [[f[0], g[0]], [g[1], f[1]]].filter(q => q[1] - q[0] > 1)); });
+      const span = p => h ? [p.x, p.x + p.w] : [p.y, p.y + p.h], ok = v => free.some(f => v[0] >= f[0] - 0.5 && v[1] <= f[1] + 0.5);
+      const ops = D.plan.filter(p => isOpening(p) && lvOf(p) === lvOf(r) && opVert(p) === !h && Math.abs(opLine(p) - c) < Math.max(12, sideT(r, sd) / 2 + 8)).filter(p => { const m = h ? p.x + p.w / 2 : p.y + p.h / 2; return m > base && m < base + L; });
+      const busy = ops.filter(p => ok(span(p))).map(span);
+      ops.filter(p => !ok(span(p))).sort((a, b) => (b.t === "pdoor") - (a.t === "pdoor")).forEach(p => {
+        const v = span(p), Lp = v[1] - v[0], fr = [];
+        free.forEach(f => { let at = f[0]; busy.filter(q => q[0] < f[1] && q[1] > f[0]).sort((a, b) => a[0] - b[0]).forEach(q => { if (q[0] > at) fr.push([at, q[0]]); at = Math.max(at, q[1]); }); if (at < f[1]) fr.push([at, f[1]]); });
+        const near = f => Math.abs(clamp(v[0], f[0], f[1] - Math.min(Lp, f[1] - f[0])) - v[0]);
+        let f = fr.filter(q => q[1] - q[0] >= Lp - 0.5).sort((a, b) => near(a) - near(b))[0], nl = Lp;
+        if (!f) { f = fr.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0]; if (!f || f[1] - f[0] < Math.min(Lp, 45.7)) { gone.push(p); return; } nl = f[1] - f[0]; }
+        const na = clamp(v[0], f[0], f[1] - nl), far = h ? p.rot === 2 : p.rot === 3;
+        placeOpeningOn(p, { h, c, a: f[0], b: f[1], sign: far ? 1 : -1, ext: far }, na, nl); busy.push(span(p)); moved++;
+      });
     });
     if (gone.length) D.plan = D.plan.filter(q => gone.indexOf(q) < 0);
     return { moved, gone };
@@ -5102,11 +5377,17 @@ button.trow:active{background:var(--hover)}
     });
     SFX.place(); toast("Width and height dimensions added.");
   }
+  /* a mirrored room keeps its angled corners and bay on the mirrored side */
+  function flipShape(q) {
+    if (q.t !== "room") return;
+    if (q.cut) { const c = {}; Object.keys(q.cut).forEach(k => { c[(k[1] === "0" ? "x1" : "x0") + k.slice(2)] = q.cut[k]; }); q.cut = c; }
+    if (q.bay) { q.bay = Object.assign({}, q.bay); if (q.bay.s === "x0" || q.bay.s === "x1") q.bay.s = q.bay.s === "x0" ? "x1" : "x0"; else if (num(q.bay.at) != null) q.bay.at = r1(q.w - q.bay.at); }
+  }
   function mirror() {
     const list = selList();
     if (list.length > 1) {
       const m = mainWall(), inSel = m && list.indexOf(m) >= 0, U = unionBox(list), c = m && !inSel ? cxOf(m) : U.x + U.w / 2;
-      const flip = q => { const k = kindOf(q); if (k === "rect" || k === "label") { q.x = r1(2 * c - (q.x + q.w)); if (k === "rect") { if (q.fx) delete q.fx; else q.fx = true; } } else if (k === "pen") q.pts = q.pts.map((v, i) => i % 2 ? v : r1(2 * c - v)); else { q.x1 = r1(2 * c - q.x1); q.x2 = r1(2 * c - q.x2); if (k === "dim") { const t = [q.x1, q.y1]; q.x1 = q.x2; q.y1 = q.y2; q.x2 = t[0]; q.y2 = t[1]; } } };
+      const flip = q => { const k = kindOf(q); flipShape(q); if (k === "rect" || k === "label") { q.x = r1(2 * c - (q.x + q.w)); if (k === "rect") { if (q.fx) delete q.fx; else q.fx = true; } } else if (k === "pen") q.pts = q.pts.map((v, i) => i % 2 ? v : r1(2 * c - v)); else { q.x1 = r1(2 * c - q.x1); q.x2 = r1(2 * c - q.x2); if (k === "dim") { const t = [q.x1, q.y1]; q.x1 = q.x2; q.y1 = q.y2; q.x2 = t[0]; q.y2 = t[1]; } } };
       withUndo(() => { if (m && !inSel) { const ids = cloneList(list, 0, 0); D.parts.filter(q => ids.indexOf(q.id) >= 0).forEach(flip); selectIds(ids); } else list.forEach(flip); });
       SFX.place(); return;
     }
@@ -5115,8 +5396,8 @@ button.trow:active{background:var(--hover)}
     withUndo(() => {
       if (k === "rect" || k === "label") {
         const nx = r1(2 * c - (p.x + p.w));
-        if (Math.abs(nx - p.x) < 1) { if (k === "rect") { p.fx = !p.fx || undefined; if (p.ang) setTurn(p, -turnOf(p)); } return; }
-        const q = clonePart(p); q.x = nx; if (k === "rect") { if (p.fx) delete q.fx; else q.fx = true; } if (p.ang) setTurn(q, -turnOf(p)); insertAfter(p, q); selectPart(q);
+        if (Math.abs(nx - p.x) < 1) { if (k === "rect") { p.fx = !p.fx || undefined; if (p.ang) setTurn(p, -turnOf(p)); flipShape(p); } return; }
+        const q = clonePart(p); q.x = nx; flipShape(q); if (k === "rect") { if (p.fx) delete q.fx; else q.fx = true; } if (p.ang) setTurn(q, -turnOf(p)); insertAfter(p, q); selectPart(q);
       } else {
         const q = clonePart(p);
         if (k === "pen") q.pts = q.pts.map((v, i) => i % 2 ? v : r1(2 * c - v));
@@ -5364,15 +5645,31 @@ button.trow:active{background:var(--hover)}
     }
     const m = new THREE.Mesh(g, mats); m.position.set(cx, cy, cz); m.castShadow = true; m.receiveShadow = true; if (TAG3) m.userData.tag = TAG3; group.add(m); return m;
   }
+  /* An upright prism over a plan polygon (points [x, y]), from y0 to y1, with texture coordinates in world units. */
+  function prismW(group, pts, y0, y1, mat, tile) {
+    if (pts.length < 3 || y1 - y0 < 0.3) return null;
+    const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]); sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }); geo.rotateX(-Math.PI / 2); geo.translate(0, y0, 0);
+    const tl = tile || [100, 100], pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) { const X = pos.getX(i), Y = pos.getY(i), Z = pos.getZ(i), ny = Math.abs(nor.getY(i)), nx = Math.abs(nor.getX(i)); uv.setXY(i, (ny > 0.5 ? X : nx > 0.5 ? Z : X + Z) / tl[0], (ny > 0.5 ? Z : Y) / tl[1]); }
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; if (TAG3) m.userData.tag = TAG3; group.add(m); return m;
+  }
   /* A flat slab over several plan rectangles (x0..x1, y0..y1) as one surface on a shared grid, so no hairline seams show where they meet. */
-  function gridSlab(group, rs, y0, y1, mat, tile) {
-    const xs = Array.from(new Set(rs.flatMap(r => [r.x0, r.x1]))).sort((a, b) => a - b), ys = Array.from(new Set(rs.flatMap(r => [r.y0, r.y1]))).sort((a, b) => a - b);
+  function gridSlab(group, rs, y0, y1, mat, tile, cuts) {
+    cuts = cuts || [];
+    const xs = Array.from(new Set(rs.flatMap(r => [r.x0, r.x1]).concat(cuts.map(k => k.kx - k.sx * k.c)))).sort((a, b) => a - b), ys = Array.from(new Set(rs.flatMap(r => [r.y0, r.y1]).concat(cuts.map(k => k.ky - k.sy * k.c)))).sort((a, b) => a - b);
     const pos = [], nor = [], uv = [], tl = tile || [100, 100];
     const quad = (xa, xb, za, zb, y, up) => { const v = up ? [[xa, za], [xa, zb], [xb, zb], [xa, za], [xb, zb], [xb, za]] : [[xa, za], [xb, zb], [xa, zb], [xa, za], [xb, za], [xb, zb]];
       v.forEach(([x, z]) => { pos.push(x, y, z); nor.push(0, up ? 1 : -1, 0); uv.push(x / tl[0], z / tl[1]); }); };
+    /* a triangle (plan points), wound to face up or down */
+    const tri = (P, y, up) => { const c = (P[1][0] - P[0][0]) * (-P[2][1] + P[0][1]) - (-P[1][1] + P[0][1]) * (P[2][0] - P[0][0]), Q = (c < 0) === up ? P : [P[0], P[2], P[1]];
+      Q.forEach(([x, py]) => { pos.push(x, y, -py); nor.push(0, up ? 1 : -1, 0); uv.push(x / tl[0], -py / tl[1]); }); };
     for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
       const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2;
       if (!rs.some(r => cx > r.x0 && cx < r.x1 && cy > r.y0 && cy < r.y1)) continue;
+      /* a cut corner keeps only the half of its cell inside the angled wall */
+      const k = cuts.find(q => Math.abs(Math.min(q.kx, q.kx - q.sx * q.c) - xs[i]) < 0.5 && Math.abs(Math.max(q.kx, q.kx - q.sx * q.c) - xs[i + 1]) < 0.5 && Math.abs(Math.min(q.ky, q.ky - q.sy * q.c) - ys[j]) < 0.5 && Math.abs(Math.max(q.ky, q.ky - q.sy * q.c) - ys[j + 1]) < 0.5);
+      if (k) { const P = [[k.kx - k.sx * k.c, k.ky - k.sy * k.c], [k.kx - k.sx * k.c, k.ky], [k.kx, k.ky - k.sy * k.c]]; tri(P, y1, true); tri(P, y0, false); continue; }
       quad(xs[i], xs[i + 1], -ys[j + 1], -ys[j], y1, true); quad(xs[i], xs[i + 1], -ys[j + 1], -ys[j], y0, false);
     }
     if (!pos.length) return null;
@@ -5610,7 +5907,151 @@ button.trow:active{background:var(--hover)}
     else if (sp.st === "ustair") guard([[sp.L, sw + sp.r2], [sp.L, 0], [0, 0], [0, sw + sp.r1], [sw, sw + sp.r1], [sw, sw + sp.r2], [sw + STAIR_GAP, sw + sp.r2]].filter((q, i, a) => i === 0 || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 1));
     else { const a = Math.PI / 2 + (sp.n - 1) * STAIR_TURN * Math.PI / 180, ex = Math.cos(a), ez = Math.sin(a), D = sp.sw, sides4 = [[[0, 0], [D, 0]], [[D, 0], [D, D]], [[D, D], [0, D]], [[0, D], [0, 0]]], open = Math.abs(ex) > Math.abs(ez) ? (ex > 0 ? 1 : 3) : (ez > 0 ? 2 : 0); for (let i = 1; i < 4; i++) guard(sides4[(open + i) % 4]); }
   }
-  async function items3(g, plan, B, rooms, rnd) {
+  /* Wall tile in a room (wtl): a backsplash behind counters and the range, 7 ft around showers and tubs, half height or
+     floor to ceiling. Each piece is a thin layer on the inside face of the room's walls, cut around doors and windows. */
+  async function tiles3(g, M, B, plan) {
+    for (const r of M.encl) {
+      const mode = r.wtl; if (!mode || mode === "none" || !WALL_TILE.some(q => q[0] === mode)) continue;
+      const lv = lvOf(r), fy = B.base + lv * B.fh + (lv ? 4 : 2), ceil = B.base + (lv + 1) * B.fh - (lv + 1 < M.levels ? 14 : 0);
+      const look = TILE_LOOKS.some(q => q[0] === r.wts) ? r.wts : "subway", col = hexOk(r.wtc) ? r.wtc : "#f4f2ec";
+      const tm = await matFor(look, col, { draft: true, rough: 0.25 });
+      /* items of this room standing against a wall, for the backsplash and the shower surround */
+      const mine = plan.filter(q => lvOf(q) === lv && !q.ang && q.x + q.w / 2 > r.x && q.x + q.w / 2 < r.x + r.w && q.y + q.h / 2 > r.y && q.y + q.h / 2 < r.y + r.h);
+      const wet = mine.filter(q => q.t === "fixture" && /shower|bath/.test(q.style) && q.style !== "fsbath");
+      const back = mine.filter(q => (hasTop(q) && q.style !== "island") || (q.t === "fixture" && q.style === "stove"));
+      [["y0", true, 1], ["y1", true, -1], ["x0", false, 1], ["x1", false, -1]].forEach(([side, h, dir]) => {
+        const line = sideLine(r, side), s0 = h ? r.x : r.y, s1 = h ? r.x + r.w : r.y + r.h;
+        M.segs.filter(sg => sg.lv === lv && sg.h === h && Math.abs(sg.c - line) <= sg.t / 2 + 1 && sg.b > s0 + 1 && sg.a < s1 - 1).forEach(sg => {
+          const face = sg.c + dir * sg.t / 2;
+          /* stop at the faces of the walls across each end */
+          const inset = u => { const q = M.segs.find(o => o.lv === lv && o.h !== h && Math.abs(o.c - u) <= o.t / 2 + 1 && line > o.a - 1 && line < o.b + 1); return q ? q.t / 2 : 0; };
+          const A = Math.max(sg.a, s0 + inset(s0)), Bq = Math.min(sg.b, s1 - inset(s1)); if (Bq - A < 2) return;
+          /* the stretches to tile, with their bottom and top */
+          let runs = [];
+          if (mode === "full") runs.push([A, Bq, fy, ceil]);
+          else if (mode === "half") runs.push([A, Bq, fy, fy + 121.9]);
+          else {
+            const near = q => h ? (dir > 0 ? Math.abs(q.y - face) < 10 : Math.abs(q.y + q.h - face) < 10) : (dir > 0 ? Math.abs(q.x - face) < 10 : Math.abs(q.x + q.w - face) < 10);
+            const span = q => h ? [q.x, q.x + q.w] : [q.y, q.y + q.h];
+            (mode === "wet" ? wet : back).filter(near).forEach(q => {
+              const [u0, u1] = span(q), st = q.style;
+              if (mode === "wet") runs.push([u0, u1, fy, Math.min(ceil, fy + 213.4)]);
+              else runs.push([u0, u1, fy + (q.t === "fixture" && st === "stove" ? 91 : q.t === "cabinet" && st === "vanity" ? 85 : 91), fy + (q.t === "fixture" && st === "stove" ? 150 : 137)]);
+            });
+            runs = runs.map(v => [Math.max(v[0], A), Math.min(v[1], Bq), v[2], v[3]]).filter(v => v[1] - v[0] > 1);
+          }
+          const ops = M.ops.filter(o => o.seg === sg || o.thru.indexOf(sg) >= 0);
+          runs.forEach(([ua, ub, ya, yb]) => {
+            const cuts = [ua, ub]; ops.forEach(o => { if (o.u0 > ua && o.u0 < ub) cuts.push(o.u0); if (o.u1 > ua && o.u1 < ub) cuts.push(o.u1); }); cuts.sort((a, b) => a - b);
+            for (let i = 0; i < cuts.length - 1; i++) {
+              const a = cuts[i], b = cuts[i + 1], m = (a + b) / 2; if (b - a < 0.5) continue;
+              const holes = ops.filter(o => o.u0 < m && o.u1 > m).map(o => [o.y0, o.y1]).sort((p, q) => p[0] - q[0]);
+              let y = ya; const put = (y0, y1) => { if (y1 - y0 < 0.5) return; const f0 = face, f1 = face + dir * 0.8; if (h) boxW(g, a, b, y0, y1, -Math.max(f0, f1), -Math.min(f0, f1), tm, tm.userData.tile); else boxW(g, Math.min(f0, f1), Math.max(f0, f1), y0, y1, -b, -a, tm, tm.userData.tile); };
+              holes.forEach(hh => { if (hh[0] > y) put(y, Math.min(hh[0], yb)); y = Math.max(y, hh[1]); }); if (y < yb) put(y, yb);
+            }
+          });
+        });
+      });
+    }
+  }
+  /* A fence, wall or gate along u (0..L) at the middle of its thickness Dp. Masonry gets block piers and a cap; reja and
+     iron are square bars; wood and picket boards stand between posts; chain link is a see-through mesh on round posts. */
+  /* chain-link mesh: a diamond of wire on a clear ground, repeated about every 6 cm */
+  let CHAIN = null;
+  function chainTex(rx, ry) {
+    if (!CHAIN) { const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.strokeStyle = "#fff"; x.lineWidth = 2.2; x.beginPath(); x.moveTo(0, 16); x.lineTo(16, 0); x.lineTo(32, 16); x.lineTo(16, 32); x.closePath(); x.stroke(); CHAIN = c; }
+    const t = new THREE.CanvasTexture(CHAIN); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.max(1, rx), Math.max(1, ry)); return t;
+  }
+  function fence3(p, L, Dp, box, cyl, M, rnd) {
+    const st = p.style, H = fenceH(p), c = p.color, v = Dp / 2, t = clamp(Dp, 6, 40), n = Math.max(1, Math.ceil(L / 244)), xs = Array.from({ length: n + 1 }, (_, i) => L * i / n);
+    const ironC = st === "verja" ? (hexOk(p.ic) ? p.ic : "#2a2a28") : c, im = M(ironC, 0.45, 0.35), mas = M(st === "verja" || st === "block" ? c : "#ece7dc", 0.92);
+    const bars = (a, b, h0, h1, gap, arch) => {
+      box(a, b, v - 1.2, v + 1.2, h0, h0 + 3.5, im); if (!arch) box(a, b, v - 1.2, v + 1.2, h1 - 3.5, h1, im);
+      for (let x = a + gap / 2; x < b - 1; x += gap) { const top = arch ? h1 + arch * Math.sin(Math.PI * (x - a) / (b - a)) : h1; box(x - 0.8, x + 0.8, v - 0.8, v + 0.8, h0, top, im); if (arch) cyl(x, v, 1.6, 1.6, top, top + 3, im, 8); }
+      if (arch) for (let k = 0; k < 24; k++) { const u0 = a + (b - a) * k / 24, u1 = a + (b - a) * (k + 1) / 24, y = h1 + arch * Math.sin(Math.PI * (u0 + u1) / 2 / (b - a) - Math.PI * a / (b - a)); box(u0, u1, v - 1.2, v + 1.2, y - 1.8, y + 1.8, im); }
+    };
+    const pier = (x, h) => { const w = Math.min(30.5, L * 0.12, Math.max(t, 20)), x0 = clamp(x - w / 2, 0, L - w); box(x0, x0 + w, v - w / 2, v + w / 2, 0, h, mas); box(x0 - 2, x0 + w + 2, v - w / 2 - 2, v + w / 2 + 2, h, h + 5, M(shade("#ece7dc", 0.04), 0.9)); return [x0, x0 + w]; };
+    switch (st) {
+      case "block": { box(0, L, v - t / 2, v + t / 2, 0, H, mas); box(-1, L + 1, v - t / 2 - 2, v + t / 2 + 2, H, H + 4, M(shade(c, 0.05), 0.9)); xs.forEach(x => { const x0 = clamp(x - 15, 0, L - 30); box(x0, x0 + 30, v - t / 2 - 4, v + t / 2 + 4, 0, H + 6, mas); }); break; }
+      case "verja": {
+        const bh = Math.min(91.4, H * 0.5); box(0, L, v - t / 2, v + t / 2, 0, bh, mas); box(-1, L + 1, v - t / 2 - 2, v + t / 2 + 2, bh, bh + 4, M(shade(c, 0.05), 0.9));
+        const ps = xs.map(x => pier(x, H)); for (let i = 0; i < ps.length - 1; i++) bars(ps[i][1], ps[i + 1][0], bh + 4, H - 6, 12);
+        break;
+      }
+      case "iron": { xs.forEach(x => { const x0 = clamp(x - 3, 0, L - 6); box(x0, x0 + 6, v - 3, v + 3, 0, H + 6, im); }); bars(0, L, 8, H, 12); for (let x = 6; x < L - 1; x += 12) cyl(x, v, 1.8, 0.3, H, H + 6, im, 6); break; }
+      case "wood": case "picket": {
+        const pm = M(st === "wood" ? shade(c, -0.12) : c, 0.85), bm = M(c, 0.85), pk = st === "picket";
+        xs.forEach(x => { const x0 = clamp(x - 4.5, 0, L - 9); box(x0, x0 + 9, v - 4.5, v + 4.5, 0, H + (pk ? 4 : 2), pm); });
+        [0.2, pk ? 0.72 : 0.5, 0.88].slice(0, pk ? 2 : 3).forEach(k => box(0, L, v + 4.5, v + 8, H * k - 4, H * k + 4, pm));
+        const w = pk ? 7 : 14, gap = pk ? 6 : 0.6;
+        for (let x = 0; x + w <= L + 0.1; x += w + gap) { box(x, x + w, v + 8, v + 10, pk ? 6 : 3, H - (pk ? 6 : 0), bm); if (pk) { const k = cyl(x + w / 2, v + 9, w * 0.5, 0.1, H - 6, H, bm, 4); k.scale.z = 0.28; } }
+        break;
+      }
+      case "chain": {
+        const gm = M("#a9adb0", 0.4, 0.7), mesh = new THREE.MeshStandardMaterial({ color: 0xb4b8bb, roughness: 0.5, metalness: 0.6, map: chainTex(L / 6, H / 6), alphaTest: 0.4, side: THREE.DoubleSide });
+        const k = Math.max(1, Math.ceil(L / 305)); Array.from({ length: k + 1 }, (_, i) => L * i / k).forEach(x => cyl(clamp(x, 3, L - 3), v, 3, 3, 0, H + 3, gm, 10));
+        const top = cyl(L / 2, v, 2, 2, 0, L, gm, 8); top.rotation.z = Math.PI / 2; top.position.y = H; box(0, L, v - 0.3, v + 0.3, 4, H, mesh);
+        break;
+      }
+      default: {
+        /* gates between two masonry piers: sliding on a ground track, or one or two swing leaves (arched on top) */
+        const a = pier(0, H + 8)[1], b = pier(L, H + 8)[0];
+        if (st === "sgate") { box(a - 30, b + 30, v + 4, v + 8, 0, 2, M("#8d8f92", 0.4, 0.6)); bars(a + 2, b - 2, 6, H, 11); box(a + 2, a + 6, v - 2, v + 2, 6, H, im); box(b - 6, b - 2, v - 2, v + 2, 6, H, im); box(a + 2, b - 2, v - 1.5, v + 1.5, H * 0.45, H * 0.45 + 4, im); [a + 20, b - 20].forEach(x => cyl(x, v, 5, 5, 0.5, 10.5, im, 14).rotation.x = Math.PI / 2); }
+        else if (st === "dgate") { const mdl = (a + b) / 2; bars(a + 2, mdl - 0.6, 6, H - 18, 11, 18); bars(mdl + 0.6, b - 2, 6, H - 18, 11, 18); [a + 2, mdl - 4.6, mdl + 0.6, b - 6].forEach(x => box(x, x + 4, v - 2, v + 2, 6, H - 14, im)); }
+        else { bars(a + 2, b - 2, 6, H - 8, 11); box(a + 2, a + 6, v - 2, v + 2, 6, H - 8, im); box(b - 6, b - 2, v - 2, v + 2, 6, H - 8, im); box(b - 12, b - 8, v + 1.5, v + 4, H * 0.5 - 1, H * 0.5 + 1, M("#b8954f", 0.35, 0.7)); }
+      }
+    }
+  }
+  /* Outdoor and rooftop equipment, in the same local frame as furniture (u across, v deep, up from where it stands). */
+  function equip3(p, L, Dp, G, box, cyl, mesh, M) {
+    const c = p.color, m = Math.min(L, Dp), st = p.style;
+    if (st === "cistern" || st === "tank") {
+      /* a ribbed polyethylene tank with a domed top and a screw lid; a cisterna stands on a concrete pad */
+      const pad = st === "cistern" ? 10 : 0, r = m / 2 - 2, h = st === "cistern" ? Math.max(140, m * 1.05) : Math.max(100, m * 1.1), dome = r * 0.32, tm = M(c, 0.55, 0.05);
+      if (pad) box(-6, L + 6, -6, Dp + 6, 0, pad, M("#cdcac2", 0.95));
+      cyl(L / 2, Dp / 2, r, r, pad, pad + h - dome, tm, 36);
+      for (let k = 1; k < 6; k++) { const rib = mesh(G, new THREE.TorusGeometry(r, 1.6, 6, 36), tm, 0, pad + (h - dome) * k / 6, 0); rib.rotation.x = Math.PI / 2; }
+      const dm = mesh(G, new THREE.SphereGeometry(r, 36, 10, 0, Math.PI * 2, 0, Math.PI / 2), tm, 0, pad + h - dome, 0); dm.scale.y = dome / r;
+      cyl(L / 2, Dp / 2, r * 0.26, r * 0.26, pad + h - 2, pad + h + 5, M(shade(c, 0.12), 0.6), 20);
+      const pipe = cyl(L / 2 + r - 2, Dp / 2, 2.2, 2.2, pad + 8, pad + 14, M("#e8e6e1", 0.6), 8); pipe.rotation.z = Math.PI / 2;
+      return;
+    }
+    if (st === "solar") {
+      /* a thermosiphon heater: the collector tilts up toward the back, with the storage tank across its high end */
+      const al = M("#b9bcbd", 0.4, 0.6), tilt = 0.44, run = Dp * 0.72, y0 = 22, y1 = y0 + Math.sin(tilt) * run / Math.cos(tilt), tr = Math.min(28, Dp * 0.13);
+      const pg = new THREE.Group(); G.add(pg); const len = run / Math.cos(tilt);
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(L * 0.94, 7, len), al), gl = new THREE.Mesh(new THREE.BoxGeometry(L * 0.94 - 8, 1, len - 8), new THREE.MeshStandardMaterial({ color: 0x14283d, roughness: 0.12, metalness: 0.5 }));
+      gl.position.y = 3.6; fr.castShadow = true; pg.add(fr); pg.add(gl); pg.position.set(0, (y0 + y1) / 2, Dp / 2 - 2 - run / 2); pg.rotation.x = tilt;
+      const zb = Dp / 2 - 2 - run, tk = mesh(G, new THREE.CylinderGeometry(tr, tr, L * 0.96, 24), M("#eeece7", 0.45, 0.15), 0, y1 + tr - 4, zb - tr * 0.4); tk.rotation.z = Math.PI / 2;
+      [L * 0.08, L * 0.92 - 4].forEach(x => { box(x, x + 4, Dp - 6, Dp - 2, 0, y0, al); box(x, x + 4, Dp - run - tr * 0.4 - 2, Dp - run - tr * 0.4 + 2, 0, y1 + tr, al); box(x, x + 4, Dp - run - tr * 0.4, Dp - 2, 0, 4, al); });
+      return;
+    }
+    if (st === "pv") {
+      /* rows of panels on a low rack, tilted a little toward the front */
+      const cols = Math.max(1, Math.round(L / 102)), rows = Math.max(1, Math.round(Dp / 172)), cw = L / cols, ch = Dp / rows, al = M("#b9bcbd", 0.4, 0.6), pm = new THREE.MeshStandardMaterial({ color: 0x1a2c44, roughness: 0.18, metalness: 0.55 }), lm = M("#c9d1d8", 0.4, 0.5);
+      for (let j = 0; j < rows; j++) {
+        const pg = new THREE.Group(); pg.position.set(0, 22, j * ch + ch / 2 - Dp / 2); pg.rotation.x = 0.17; G.add(pg);
+        for (let i = 0; i < cols; i++) { const pn = new THREE.Mesh(new THREE.BoxGeometry(cw - 3, 3.5, ch - 4), pm); pn.position.set(i * cw + cw / 2 - L / 2, 0, 0); pn.castShadow = true; pg.add(pn); for (let k = 1; k < 6; k++) { const ln0 = new THREE.Mesh(new THREE.BoxGeometry(cw - 3, 3.6, 0.5), lm); ln0.position.set(i * cw + cw / 2 - L / 2, 0, -ch / 2 + 2 + (ch - 4) * k / 6); pg.add(ln0); } }
+        [0.12, 0.88].forEach(k => { box(L * k - 2, L * k + 2, j * ch + 4, j * ch + 8, 0, 30, al); box(L * k - 2, L * k + 2, j * ch + ch - 8, j * ch + ch - 4, 0, 16, al); });
+      }
+      return;
+    }
+    if (st === "ac") {
+      const bm = M(c, 0.5), fan = M(shade(c, -0.55), 0.9);
+      box(2, L - 2, 2, Dp - 2, 0, 6, M("#8d8f92", 0.6)); box(0, L, 0, Dp, 6, 6 + Math.max(55, L * 0.66), bm);
+      const hh = 6 + Math.max(55, L * 0.66), f0 = mesh(G, new THREE.CylinderGeometry(Math.min(L * 0.3, hh * 0.4), Math.min(L * 0.3, hh * 0.4), 1, 24), fan, L * 0.36 - L / 2, (6 + hh) / 2, Dp / 2 + 0.4); f0.rotation.x = Math.PI / 2;
+      return;
+    }
+    if (st === "gen") {
+      const bm = M(c, 0.55), dk = M(shade(c, -0.45), 0.8), hh = Math.max(70, m * 0.95);
+      box(-4, L + 4, -4, Dp + 4, 0, 8, M("#cdcac2", 0.95)); box(0, L, 0, Dp, 8, 8 + hh, bm); box(-1, L + 1, -1, Dp + 1, 8 + hh, 12 + hh, M(shade(c, 0.08), 0.5));
+      for (let k = 1; k < 7; k++) { box(L * 0.06, L * 0.4, Dp - 0.2, Dp + 0.8, 8 + hh * k / 8 - 0.8, 8 + hh * k / 8 + 0.8, dk); box(L * 0.06, L * 0.4, -0.8, 0.2, 8 + hh * k / 8 - 0.8, 8 + hh * k / 8 + 0.8, dk); }
+      cyl(L * 0.85, Dp * 0.3, 3.5, 3.5, 8 + hh, 30 + hh, dk, 12);
+      return;
+    }
+    box(0, L, 0, Dp, 0, 60, M(c));
+  }
+  async function items3(g, plan, B, rooms, rnd, roofAt) {
     const mats = {}, M = (c, r, mt) => mats[c + r + mt] || (mats[c + r + mt] = solid(c, r == null ? 0.8 : r, mt || 0));
     const leafM = c => mats["L" + c] || (mats["L" + c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, flatShading: true, side: THREE.DoubleSide }));
     const glassM = mats.glass || (mats.glass = new THREE.MeshStandardMaterial({ color: 0xcfe0e6, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.28 }));
@@ -5629,11 +6070,13 @@ button.trow:active{background:var(--hover)}
     const UP3 = new THREE.Vector3(0, 1, 0);
     const mesh = (G, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
     for (const p of plan) {
-      if (!(p.t === "furn" || p.t === "fixture" || p.t === "cabinet" || p.t === "closet" || p.t === "pplant" || p.t === "pave")) continue;
-      const r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h, G = new THREE.Group(), y0 = floorY(p), c = p.color, m = Math.min(L, Dp);
-      G.position.set(p.x + p.w / 2, y0, -(p.y + p.h / 2)); G.rotation.y = -(r * 90 + (p.ang || 0)) * Math.PI / 180; if (p.fx) G.scale.x = -1; g.add(G);
+      if (!(p.t === "furn" || p.t === "fixture" || p.t === "cabinet" || p.t === "closet" || p.t === "pplant" || p.t === "pave" || p.t === "fence" || p.t === "pequip")) continue;
+      const r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h, G = new THREE.Group(), c = p.color, m = Math.min(L, Dp);
+      /* equipment over the house stands on its roof (and comes off with it) */
+      const ra = p.t === "pequip" && roofAt ? roofAt(p.x + p.w / 2, p.y + p.h / 2) : null, y0 = ra ? ra.y : floorY(p);
+      G.position.set(p.x + p.w / 2, y0, -(p.y + p.h / 2)); G.rotation.y = -(r * 90 + (p.ang || 0)) * Math.PI / 180; if (p.fx) G.scale.x = -1; (ra ? ra.g : g).add(G);
       /* local helpers: u across 0..L, v deep 0..Dp from the back, h up from the floor */
-      const box = (u0, u1, v0, v1, h0, h1, mat) => boxW(G, u0 - L / 2, u1 - L / 2, h0, h1, v0 - Dp / 2, v1 - Dp / 2, typeof mat === "string" ? M(mat) : mat);
+      const box = (u0, u1, v0, v1, h0, h1, mat) => boxW(G, u0 - L / 2, u1 - L / 2, h0, h1, v0 - Dp / 2, v1 - Dp / 2, typeof mat === "string" ? M(mat) : mat, mat && mat.userData && mat.userData.tile);
       const cyl = (u, v, r0, r1, h0, h1, mat, seg) => mesh(G, new THREE.CylinderGeometry(r1, r0, Math.max(0.3, h1 - h0), seg || 20), typeof mat === "string" ? M(mat) : mat, u - L / 2, (h0 + h1) / 2, v - Dp / 2);
       const ecyl = (u, v, rx, rz, h0, h1, mat) => { const k = cyl(u, v, 1, 1, h0, h1, mat, 28); k.scale.set(rx, 1, rz); return k; };
       const sph = (u, v, h, rx, ry, rz, mat, det) => { const k = mesh(G, new THREE.SphereGeometry(1, det || 14, det ? Math.max(4, det - 4) : 10), typeof mat === "string" ? M(mat) : mat, u - L / 2, h, v - Dp / 2); k.scale.set(rx, ry, rz); return k; };
@@ -5665,6 +6108,8 @@ button.trow:active{background:var(--hover)}
           if (flowers) for (let j = 0; j < 7; j++) { const t = rnd() * Math.PI * 2, s = rnd() * 0.8 + 0.2; sph(u + Math.cos(t) * rad * 0.9 * Math.sqrt(1 - s * s), v + Math.sin(t) * rad * 0.9 * Math.sqrt(1 - s * s), y + (base || 0) + rad * 0.9 * s, 4.2, 3.2, 4.2, flowers[j % flowers.length], 8); }
         }
       };
+      if (p.t === "fence") { fence3(p, L, Dp, box, cyl, M, rnd); continue; }
+      if (p.t === "pequip") { equip3(p, L, Dp, G, box, cyl, mesh, M); continue; }
       if (p.t === "pave") {
         const st = p.style, ph = PAVE_H[st] || 6, gy = 0.4;
         G.position.y = lvOf(p) ? y0 : gy;
@@ -5707,6 +6152,7 @@ button.trow:active{background:var(--hover)}
         continue;
       }
       const st = p.style, cl = shade(c, 0.14), cd = shade(c, -0.16);
+      const ctq = hasTop(p) && CTOPS[p.ct] ? CTOPS[p.ct] : null, topM = ctq ? (mats["ct" + p.ct] || (mats["ct" + p.ct] = await matFor(ctq[2] || "plain", ctq[1], { draft: true, rough: p.ct === "butcher" || p.ct === "concrete" ? 0.6 : 0.22 }))) : null;
       /* front details: a seam or a handle on the front face (v = Dp) */
       const seamX = (u, h0, h1, v) => box(u - 0.3, u + 0.3, (v || Dp) - 0.4, (v || Dp) + 0.1, h0, h1, M(shade(c, -0.45), 0.9));
       const seamY = (u0, u1, h, v) => box(u0, u1, (v || Dp) - 0.4, (v || Dp) + 0.1, h - 0.3, h + 0.3, M(shade(c, -0.45), 0.9));
@@ -5720,7 +6166,7 @@ button.trow:active{background:var(--hover)}
           if (kind === "drawers") { [0.33, 0.62].forEach(t => seamY(a + 1, a + w - 1, 10 + (h1 - 10) * t, v1 - 2.5)); [0.18, 0.48, 0.8].forEach(t => pull(a + w / 2, 10 + (h1 - 10) * t, Math.min(14, w * 0.4), false, v1 - 2.5)); }
           else { seamY(a + 1, a + w - 1, h1 - 15, v1 - 2.5); pull(a + w / 2, h1 - 7.5, Math.min(14, w * 0.4), false, v1 - 2.5); if (w > 50) seamX(a + w / 2, 10, h1 - 15, v1 - 2.5); pull(a + w / 2 + (w > 50 ? -4 : w * 0.3), h1 - 26, 12, true, v1 - 2.5); }
         }
-        box(u0, u1, 0, v1, h1, h1 + 4, M(topCol || TOP, 0.35));
+        box(u0, u1, 0, v1, h1, h1 + 4, topM || M(topCol || TOP, 0.35));
       };
       const basin = (u, v, rx, rz, h) => { ecyl(u, v, rx, rz, h - 0.2, h + 0.15, M("#8f9396", 0.3, 0.5)); ecyl(u, v, rx * 0.12, rx * 0.12, h + 0.15, h + 0.3, M(DARK, 0.6)); };
       const faucet = (u, v, h) => { cyl(u, v, 1.6, 1.6, h, h + 24, M("#c9c9c4", 0.25, 0.8), 10); const k = mesh(G, new THREE.BoxGeometry(2.6, 2.6, 15), M("#c9c9c4", 0.25, 0.8), u - L / 2, h + 23, v - Dp / 2 + 7); return k; };
@@ -5903,15 +6349,35 @@ button.trow:active{background:var(--hover)}
         case "toilet": { const wm = M(WHITE, 0.25); box(L * 0.08, L * 0.92, 0, Dp * 0.3, 38, 76, wm); box(L * 0.06, L * 0.94, 0, Dp * 0.32, 76, 79, wm); ecyl(L / 2, Dp * 0.62, L * 0.3, Dp * 0.3, 0, 30, wm); ecyl(L / 2, Dp * 0.63, L * 0.44, Dp * 0.36, 30, 40, wm); ecyl(L / 2, Dp * 0.63, L * 0.42, Dp * 0.34, 40, 42, M("#fbfaf6", 0.35)); break; }
         case "sink": case "dsink": {
           if (Dp < 50 && L < 70) { const wm = M(WHITE, 0.25); cyl(L / 2, Dp * 0.45, 9, 7, 0, 76, wm, 16); ecyl(L / 2, Dp * 0.55, L * 0.45, Dp * 0.42, 76, 86, wm); basin(L / 2, Dp * 0.58, L * 0.34, Dp * 0.28, 86.1); faucet(L / 2, 5, 86); break; }
-          baseRun(0, L, Dp, 87, "doors", "#d9d4ca"); const two = st === "dsink"; (two ? [L * 0.27, L * 0.73] : [L / 2]).forEach(u => basin(u, Dp * 0.53, (two ? L * 0.2 : L * 0.34), Dp * 0.3, 91.2)); faucet(L / 2, 5, 91); break;
+          baseRun(0, L, Dp, 87, "doors"); const two = st === "dsink"; (two ? [L * 0.27, L * 0.73] : [L / 2]).forEach(u => basin(u, Dp * 0.53, (two ? L * 0.2 : L * 0.34), Dp * 0.3, 91.2)); faucet(L / 2, 5, 91); break;
         }
         case "bath": { const wm = M(WHITE, 0.25), t = 8; box(0, L, 0, Dp, 0, 10, wm); box(0, L, 0, t, 10, 56, wm); box(0, L, Dp - t, Dp, 10, 56, wm); box(0, t, t, Dp - t, 10, 56, wm); box(L - t, L, t, Dp - t, 10, 56, wm); box(t, L - t, t, Dp - t, 10, 12, M("#e3e8ea", 0.2)); faucet(4, Dp * 0.4, 56); break; }
         case "fsbath": { const wm = M(WHITE, 0.2); ecyl(L / 2, Dp / 2, L / 2 - 4, Dp / 2 - 4, 0, 8, wm); ecyl(L / 2, Dp / 2, L / 2, Dp / 2, 8, 60, wm); ecyl(L / 2, Dp / 2, L / 2 - 6, Dp / 2 - 6, 60.05, 60.3, M("#dfe6e8", 0.15)); cyl(-4, Dp / 2, 1.8, 1.8, 0, 95, M("#c9c9c4", 0.25, 0.8), 10); break; }
-        case "shower": { box(0, L, 0, Dp, 0, 8, M(WHITE, 0.3)); box(1, L - 1, Dp - 1.2, Dp, 8, 200, glassM); box(L - 1.2, L, 1, Dp - 1, 8, 200, glassM); box(0, L, Dp - 2, Dp, 198, 200, M("#c9c9c4", 0.3, 0.7)); cyl(L / 2, 6, 1.2, 1.2, 160, 205, M("#c9c9c4", 0.25, 0.8), 8); cyl(L / 2, 14, 9, 9, 196, 198, M("#c9c9c4", 0.25, 0.8), 18); ecyl(L / 2, Dp / 2, 4, 4, 8.05, 8.3, M("#8f9396", 0.3, 0.5)); break; }
+        case "shower": case "wshower": {
+          /* a shower pan (a low curb, or flush for a walk-in), the head on the back wall and the glass the user picked */
+          const wi = st === "wshower", gl = showerGlass(p), chrome = M("#c9c9c4", 0.25, 0.8), base = wi ? 1.2 : 8, top = 200;
+          box(0, L, 0, Dp, 0, base, M(WHITE, 0.3));
+          if (wi) box(L * 0.1, L * 0.9, 6, 9, base, base + 0.2, M("#8f9396", 0.3, 0.5)); else ecyl(L / 2, Dp / 2, 4, 4, base + 0.05, base + 0.3, M("#8f9396", 0.3, 0.5));
+          if (gl === "box") { box(1, L - 1, Dp - 1.2, Dp, base, top, glassM); box(L - 1.2, L, 1, Dp - 1, base, top, glassM); box(0, L, Dp - 2, Dp, top - 2, top, chrome); rodX(L * 0.52, L * 0.6, Dp + 1.5, 105, 0.9, chrome); }
+          else if (gl === "panel") { box(L * (wi ? 0.45 : 0.5), L - 1, Dp - 1.2, Dp, base, top, glassM); box(L * (wi ? 0.45 : 0.5), L - 1, Dp - 1.6, Dp + 0.4, top - 1.5, top, chrome); box(L - 2.5, L - 1.5, 0, Dp, top - 1.5, top, chrome); }
+          else if (gl === "curtain") { rodX(0, L, Dp - 3, top, 1, chrome); box(1, L * 0.3, Dp - 4, Dp - 2, base + 18, top - 4, M("#f1ece2", 0.95)); }
+          cyl(L / 2, 6, 1.2, 1.2, 160, 205, chrome, 8); cyl(L / 2, 14, 9, 9, 196, 198, chrome, 18); box(L / 2 - 3, L / 2 + 3, 0, 2, 110, 120, chrome);
+          break;
+        }
+        case "tubshower": {
+          /* an alcove tub with a shower over it: head and valve on the end wall, then a curtain, a glass panel or glass doors */
+          const wm = M(WHITE, 0.25), t = 8, chrome = M("#c9c9c4", 0.25, 0.8), gl = showerGlass(p);
+          box(0, L, 0, Dp, 0, 10, wm); box(0, L, 0, t, 10, 56, wm); box(0, L, Dp - t, Dp, 10, 56, wm); box(0, t, t, Dp - t, 10, 56, wm); box(L - t, L, t, Dp - t, 10, 56, wm); box(t, L - t, t, Dp - t, 10, 12, M("#e3e8ea", 0.2)); faucet(4, Dp * 0.4, 56);
+          cyl(3, Dp * 0.4, 1.2, 1.2, 150, 195, chrome, 8); const hd = cyl(9, Dp * 0.4, 7, 7, 192, 194, chrome, 18); hd.rotation.z = 0.5; box(0, 2, Dp * 0.4 - 3, Dp * 0.4 + 3, 95, 103, chrome);
+          if (gl === "curtain") { rodX(0, L, Dp - 3, 200, 1, chrome); box(L * 0.72, L - 1, Dp - 4, Dp - 2, 60, 196, M("#f1ece2", 0.95)); }
+          else if (gl === "panel") { box(1, L * 0.45, Dp - 2.2, Dp - 1, 56, 200, glassM); box(1, L * 0.45, Dp - 2.6, Dp - 0.6, 198, 200, chrome); }
+          else if (gl === "box") { box(1, L - 1, Dp - 2.2, Dp - 1, 56, 200, glassM); box(0, L, Dp - 3, Dp, 198, 200, chrome); box(L * 0.5, L * 0.52, Dp - 3, Dp, 56, 198, chrome); }
+          break;
+        }
         case "stove": { box(0, L, 0, Dp, 0, 89, M(STEEL, 0.35, 0.55)); box(0, L, 0, Dp, 89, 91, M("#1d1e20", 0.2)); box(0, L, 0, 6, 91, 106, M(STEEL, 0.35, 0.55)); [[0.28, 0.4], [0.72, 0.4], [0.28, 0.76], [0.72, 0.76]].forEach(q => { cyl(L * q[0], Dp * q[1], m * 0.13, m * 0.13, 91, 92, M("#3b3d40", 0.5), 18); cyl(L * q[0], Dp * q[1], m * 0.06, m * 0.06, 92, 93.5, M("#151515", 0.6), 14); }); box(L * 0.08, L * 0.92, Dp - 0.5, Dp + 0.2, 18, 70, M("#1d1e20", 0.15)); rodX(L * 0.12, L * 0.88, Dp + 3, 74, 1, M("#c9c9c4", 0.3, 0.8)); [0.2, 0.4, 0.6, 0.8].forEach(u => cyl(L * u, Dp, 2, 2, 80, 82, M(DARK, 0.4))); break; }
         case "fridge": { box(0, L, 0, Dp - 3, 0, 178, M(STEEL, 0.3, 0.6)); box(0, L / 2 - 0.3, Dp - 3, Dp, 62, 178, M(STEEL, 0.3, 0.6)); box(L / 2 + 0.3, L, Dp - 3, Dp, 62, 178, M(STEEL, 0.3, 0.6)); box(0, L, Dp - 3, Dp, 4, 61.4, M(STEEL, 0.3, 0.6)); pull(L / 2 - 4, 120, 50, true); pull(L / 2 + 4, 120, 50, true); pull(L / 2, 52, 40, false); break; }
         case "counter": baseRun(0, L, Dp, 87); break;
-        case "dishwasher": { box(0, L, 0, Dp - 2.5, 0, 87, M(STEEL, 0.3, 0.6)); box(1, L - 1, Dp - 2.5, Dp - 1, 10, 85, M(STEEL, 0.3, 0.6)); rodX(L * 0.15, L * 0.85, Dp + 1, 80, 1, M("#c9c9c4", 0.3, 0.8)); box(0, L, 0, Dp, 87, 91, M(TOP, 0.35)); break; }
+        case "dishwasher": { box(0, L, 0, Dp - 2.5, 0, 87, M(STEEL, 0.3, 0.6)); box(1, L - 1, Dp - 2.5, Dp - 1, 10, 85, M(STEEL, 0.3, 0.6)); rodX(L * 0.15, L * 0.85, Dp + 1, 80, 1, M("#c9c9c4", 0.3, 0.8)); box(0, L, 0, Dp, 87, 91, (topM || M(TOP, 0.35))); break; }
         case "washer": case "dryer": { const wm = M(c, 0.4); box(0, L, 0, Dp, 2, 96, wm); box(0, L, 0, Dp * 0.18, 96, 104, M(shade(c, -0.06), 0.4)); const k = mesh(G, new THREE.CylinderGeometry(m * 0.3, m * 0.3, 3, 32), M(st === "washer" ? "#8fa4ae" : "#d9d9d6", 0.15, 0.3), 0, 52, Dp / 2 + 1); k.rotation.x = Math.PI / 2; const k2 = mesh(G, new THREE.TorusGeometry(m * 0.3, 2.2, 8, 32), M("#c9c9c4", 0.3, 0.7), 0, 52, Dp / 2 + 2); break; }
         case "wheater": cyl(L / 2, Dp / 2, m * 0.45, m * 0.45, 0, 150, M("#e2e0da", 0.4), 28); cyl(L / 2 - m * 0.12, Dp / 2, 1.5, 1.5, 150, 175, M("#b07a4a", 0.4, 0.7), 8); cyl(L / 2 + m * 0.12, Dp / 2, 1.5, 1.5, 150, 175, M("#5d7b91", 0.4, 0.7), 8); break;
         case "bidet": { const wm = M(WHITE, 0.25); ecyl(L / 2, Dp * 0.55, L * 0.3, Dp * 0.32, 0, 30, wm); ecyl(L / 2, Dp * 0.55, L * 0.46, Dp * 0.42, 30, 40, wm); ecyl(L / 2, Dp * 0.57, L * 0.32, Dp * 0.3, 40.05, 40.3, M("#dfe6e8", 0.15)); faucet(L / 2, Dp * 0.12, 40); break; }
@@ -5935,7 +6401,7 @@ button.trow:active{background:var(--hover)}
         case "tall": { box(0, L, 0, 8, 0, 10, M(DARK, 0.9)); box(0, L, 0, Dp - 2.5, 10, 213, M(c, 0.7)); box(0, L, Dp - 2.5, Dp, 10, 212, M(c, 0.7)); const n = Math.max(1, Math.round(L / 46)); for (let i = 1; i < n; i++) seamX(L * i / n, 10, 212); seamY(0.5, L - 0.5, 150); for (let i = 0; i < n; i++) { const u = L * (i + 0.5) / n + (n > 1 ? (i % 2 ? -1 : 1) * L / n * 0.32 : L * 0.32); pull(u, 125, 30, true); pull(u, 160, 14, true); } box(0, L, 0, Dp, 213, 216, M(cd, 0.7)); break; }
         case "island": {
           const n = Math.max(2, Math.round(L / 60)), sr = Math.min(18, L / n * 0.3), tD = Dp - sr * 2 - 4;
-          baseRun(0, L, tD - 30, 87); box(0, L, tD - 30, tD, 87, 91, M(TOP, 0.35)); box(0, L, 0, tD - 30, 87, 91, M(TOP, 0.35));
+          baseRun(0, L, tD - 30, 87); box(0, L, tD - 30, tD, 87, 91, (topM || M(TOP, 0.35))); box(0, L, 0, tD - 30, 87, 91, (topM || M(TOP, 0.35)));
           for (let i = 0; i < n; i++) { const u = L * (i + 0.5) / n, v = Dp - sr - 1; cyl(u, v, sr, sr, 62, 66, M(cd, 0.7), 20); cyl(u, v, 2, 2, 4, 62, M("#8d8f92", 0.3, 0.7), 8); cyl(u, v, sr * 0.7, sr * 0.7, 0, 4, M("#8d8f92", 0.3, 0.7), 18); const k = mesh(G, new THREE.TorusGeometry(sr * 0.55, 0.8, 6, 20), M("#8d8f92", 0.3, 0.7), u - L / 2, 28, v - Dp / 2); k.rotation.x = Math.PI / 2; }
           break;
         }
@@ -5945,15 +6411,15 @@ button.trow:active{background:var(--hover)}
           break;
         }
         case "drawers": baseRun(0, L, Dp, 87, "drawers"); break;
-        case "corner": { const d = Math.min(61, m * 0.67); baseRun(d, L, d, 87); box(0, d, 0, Dp, 0, 10, M(DARK, 0.9)); box(0, d - 2.5, 0, Dp, 10, 87, M(c, 0.7)); box(d - 2.5, d, d, Dp, 10, 87, M(c, 0.7)); seamX(d, 10, 87, d); box(0, d, 0, Dp, 87, 91, M(TOP, 0.35)); box(0, d, 0, d, 87, 91, M(TOP, 0.35)); break; }
+        case "corner": { const d = Math.min(61, m * 0.67); baseRun(d, L, d, 87); box(0, d, 0, Dp, 0, 10, M(DARK, 0.9)); box(0, d - 2.5, 0, Dp, 10, 87, M(c, 0.7)); box(d - 2.5, d, d, Dp, 10, 87, M(c, 0.7)); seamX(d, 10, 87, d); box(0, d, 0, Dp, 87, 91, (topM || M(TOP, 0.35))); box(0, d, 0, d, 87, 91, (topM || M(TOP, 0.35))); break; }
         case "hood": { const sm = M(STEEL, 0.3, 0.6); box(0, L, 0, Dp, 150, 162, sm); const k = mesh(G, new THREE.CylinderGeometry(Math.min(L, Dp) * 0.18, Math.min(L, Dp) * 0.6, 22, 4), sm, 0, 173, -Dp / 2 + Dp * 0.4); k.rotation.y = Math.PI / 4; k.scale.set(L / Math.min(L, Dp), 1, Dp / Math.min(L, Dp) * 0.8); box(L * 0.35, L * 0.65, 0, Dp * 0.55, 184, 240, sm); box(L * 0.1, L * 0.9, Dp - 1, Dp, 150.5, 152, M("#f6efd9", 0.5)); break; }
         case "oven": { box(0, L, 0, 8, 0, 10, M(DARK, 0.9)); box(0, L, 0, Dp - 2.5, 10, 213, M(c, 0.7)); box(0, L, Dp - 2.5, Dp, 10, 212, M(c, 0.7)); seamY(0.5, L - 0.5, 75); seamY(0.5, L - 0.5, 182); [[80, 128], [132, 178]].forEach(([a, b]) => { box(L * 0.06, L * 0.94, Dp, Dp + 1, a, b, M(STEEL, 0.3, 0.6)); box(L * 0.14, L * 0.86, Dp + 1, Dp + 1.4, a + 8, b - 12, M("#16181a", 0.15, 0.3)); rodX(L * 0.15, L * 0.85, Dp + 3.5, b - 4, 0.9, M("#c9c9c4", 0.3, 0.8)); }); pull(L / 2, 40, 14); break; }
-        case "wine": { box(0, L, 0, Dp - 2, 4, 86, M(STEEL, 0.3, 0.6)); box(L * 0.06, L * 0.94, Dp - 2, Dp, 8, 82, M("#22262a", 0.05, 0.4)); for (let h = 15; h < 78; h += 13) for (let u = 8; u < L - 6; u += 9) cyl(u, Dp - 12, 3.4, 3.4, h, h + 6, M(["#3d1520", "#5b4a1e", "#24331f"][Math.floor(rnd() * 3)], 0.2), 10); box(0, L, 0, Dp, 87, 91, M(TOP, 0.35)); break; }
+        case "wine": { box(0, L, 0, Dp - 2, 4, 86, M(STEEL, 0.3, 0.6)); box(L * 0.06, L * 0.94, Dp - 2, Dp, 8, 82, M("#22262a", 0.05, 0.4)); for (let h = 15; h < 78; h += 13) for (let u = 8; u < L - 6; u += 9) cyl(u, Dp - 12, 3.4, 3.4, h, h + 6, M(["#3d1520", "#5b4a1e", "#24331f"][Math.floor(rnd() * 3)], 0.2), 10); box(0, L, 0, Dp, 87, 91, (topM || M(TOP, 0.35))); break; }
         case "sinkbase": case "sinkdw": case "dsinkbase": case "dsinkdw": case "dwbase": {
           /* cabinets with the sink set into the counter and, on the sink-and-dishwasher and dishwasher runs, a built-in dishwasher at the end */
           const dw = st === "sinkbase" || st === "dsinkbase" ? 0 : Math.min(61, L * 0.5), cu = L - dw;
           baseRun(0, cu, Dp, 87);
-          if (dw) { const sm = M(STEEL, 0.3, 0.6); box(cu, L, 0, Dp - 8, 0, 10, M(DARK, 0.9)); box(cu + 0.3, L, 0, Dp - 2.5, 10, 87, sm); box(cu + 1, L - 1, Dp - 2.5, Dp - 1, 12, 85, sm); rodX(cu + dw * 0.15, L - dw * 0.15, Dp + 1, 80, 1, M("#c9c9c4", 0.3, 0.8)); box(cu, L, 0, Dp, 87, 91, M(TOP, 0.35)); }
+          if (dw) { const sm = M(STEEL, 0.3, 0.6); box(cu, L, 0, Dp - 8, 0, 10, M(DARK, 0.9)); box(cu + 0.3, L, 0, Dp - 2.5, 10, 87, sm); box(cu + 1, L - 1, Dp - 2.5, Dp - 1, 12, 85, sm); rodX(cu + dw * 0.15, L - dw * 0.15, Dp + 1, 80, 1, M("#c9c9c4", 0.3, 0.8)); box(cu, L, 0, Dp, 87, 91, (topM || M(TOP, 0.35))); }
           if (st === "dsinkbase" || st === "dsinkdw") { const sc = cu / 2, ow = Math.min(cu * 0.8, 86.4), bw = ow * 0.47; [sc - ow / 2 + bw / 2, sc + ow / 2 - bw / 2].forEach(u => basin(u, Dp * 0.52, bw * 0.46, Dp * 0.3, 91.2)); faucet(sc, 5, 91); }
           else if (st !== "dwbase") { const sc = cu / 2, sw = Math.min(cu * 0.34, 38); basin(sc, Dp * 0.52, sw, Dp * 0.3, 91.2); faucet(sc, 5, 91); }
           break;
@@ -5987,16 +6453,16 @@ button.trow:active{background:var(--hover)}
     TAG3 = null;
     /* stairs leave an opening in the floor above them */
     const holes = [[], [], [], []]; plan.filter(p => p.t === "stairs" && lvOf(p) < 3).forEach(p => { if (floorAbove(p, rooms)) holes[lvOf(p) + 1].push(...stairHoles(p)); });
-    for (const r of rooms) { const fm = await matFor(r.tex, r.color, { draft: true, rough: 0.7 }), y = B.base + lvOf(r) * B.fh + (lvOf(r) ? 2 : 0); holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, y, y + 2, holes[lvOf(r)], fm, fm.userData.tile); }
+    /* a room with cut corners or a bay gets a floor in its outline (unless stairs cut through it) */
+    const shapedFloor = (r, holeList) => { const sg = shapeGeo(r); return sg && !holeList.some(h => h.x0 < r.x + r.w && h.x1 > r.x && h.y0 < r.y + r.h && h.y1 > r.y) ? sg : null; };
+    for (const r of rooms) { const fm = await matFor(r.tex, r.color, { draft: true, rough: 0.7 }), y = B.base + lvOf(r) * B.fh + (lvOf(r) ? 2 : 0), sg = shapedFloor(r, holes[lvOf(r)] || []); if (sg) prismW(g, sg.pts, y, y + 2, fm, fm.userData.tile); else holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, y, y + 2, holes[lvOf(r)], fm, fm.userData.tile); }
     if (B.base > 5) rooms.filter(r => !lvOf(r)).forEach(r => boxW(g, r.x - 4, r.x + r.w + 4, B.base - 18, B.base, -(r.y + r.h) - 4, -r.y + 4, plaster));
-    for (let k = 1; k < M.levels; k++) rooms.filter(r => onLv(r, k)).forEach(r => holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, B.base + k * B.fh - 14, B.base + k * B.fh + 2, holes[k], plaster));
+    for (let k = 1; k < M.levels; k++) rooms.filter(r => onLv(r, k)).forEach(r => { const sg = shapedFloor(r, holes[k]); if (sg) prismW(g, sg.pts, B.base + k * B.fh - 14, B.base + k * B.fh + 2, plaster); else holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, B.base + k * B.fh - 14, B.base + k * B.fh + 2, holes[k], plaster); });
     const tint = GLASS[Pl.glass][1], doorMat = {}, frameMat = solid(Pl.frame, 0.6), glassMat = new THREE.MeshStandardMaterial({ color: D.sky === "night" ? 0xf0c27a : tint ? new THREE.Color(mix("#b4c6d2", tint, 0.55)) : 0xb4c6d2, roughness: 0.08, metalness: 0.35, emissive: D.sky === "night" ? 0x6b4a1c : 0x000000 });
     glassMat.userData.glass = 1;
     const grilleQ = [], doors3 = [];
-    for (let si = 0; si < M.segs.length; si++) {
-      const s = Object.assign({}, M.segs[si], { mat: M.segs[si].ext ? facade : inMat });
-      /* holes for the openings on this wall and for any that pass through it from a wall right beside it; fittings only on the opening's own wall */
-      const cutAll = M.ops.filter(o => o.seg === M.segs[si] || o.thru.indexOf(M.segs[si]) >= 0).map(o => ({ u0: o.u0, u1: o.u1, y0: clamp(o.y0, s.y0, s.y1), y1: clamp(o.y1, s.y0, s.y1), own: o.seg === M.segs[si], src: { t: o.door ? "door" : "window", style: o.fs, color: o.fc, id: o.p.id, own: hexOk(o.p.fc) } })).filter(o => o.y1 - o.y0 > 5);
+    /* One straight wall with its openings, built into group g (the house, or a turned group for an angled wall). */
+    const segWall = (g, s, cutAll, tag) => {
       const ops = cutAll.filter(o => o.own);
       const A = s.a - (s.ea || 0), Bq = s.b + (s.eb || 0), cuts = [A, Bq];
       cutAll.forEach(o => cuts.push(clamp(o.u0, A, Bq), clamp(o.u1, A, Bq)));
@@ -6004,7 +6470,7 @@ button.trow:active{background:var(--hover)}
       const wz = s.h ? -s.sign : 0, wx = s.h ? 0 : s.sign, outIdx = s.h ? (wz > 0 ? 4 : 5) : (wx > 0 ? 0 : 1);
       const inIdx = outIdx ^ 1, mats = s.ext ? [0, 1, 2, 3, 4, 5].map(i => i === inIdx ? inMat : s.mat) : inMat, tile = s.ext ? s.mat.userData.tile : null;
       const piece = (ua, ub, y0, y1) => s.h ? boxW(g, ua, ub, y0, y1, -s.c - s.t / 2, -s.c + s.t / 2, mats, tile) : boxW(g, s.c - s.t / 2, s.c + s.t / 2, y0, y1, -ub, -ua, mats, tile);
-      TAG3 = { seg: si };
+      TAG3 = tag;
       for (let i = 0; i < cuts.length - 1; i++) {
         const ua = cuts[i], ub = cuts[i + 1], m = (ua + ub) / 2; if (ub - ua < 0.3) continue;
         const holes = cutAll.filter(o => o.u0 < m && o.u1 > m).map(o => [o.y0, o.y1]).sort((a, b) => a[0] - b[0]);
@@ -6290,8 +6756,26 @@ button.trow:active{background:var(--hover)}
       };
       /* each door's leaves go on a hinge so they can swing, slide or roll up when someone walks up to them */
       ops.forEach(o => { const n0 = g.children.length; fit1(o); if (o.src.t === "door" && !isOpenLook(o.src.style)) rigDoor(g, g.children.slice(n0), s, o, doors3); });
+    };
+    for (let si = 0; si < M.segs.length; si++) {
+      const s = Object.assign({}, M.segs[si], { mat: M.segs[si].ext ? facade : inMat });
+      /* holes for the openings on this wall and for any that pass through it from a wall right beside it; fittings only on the opening's own wall */
+      const cutAll = M.ops.filter(o => o.seg === M.segs[si] || o.thru.indexOf(M.segs[si]) >= 0).map(o => ({ u0: o.u0, u1: o.u1, y0: clamp(o.y0, s.y0, s.y1), y1: clamp(o.y1, s.y0, s.y1), own: o.seg === M.segs[si], src: { t: o.door ? "door" : "window", style: o.fs, color: o.fc, id: o.p.id, own: hexOk(o.p.fc) } })).filter(o => o.y1 - o.y0 > 5);
+      segWall(g, s, cutAll, { seg: si });
     }
+    /* Angled walls: each built as a straight wall in its own frame, turned into place, with the joints filled. */
+    M.dsegs.forEach(ds => {
+      const L = Math.hypot(ds.q[0] - ds.p[0], ds.q[1] - ds.p[1]); if (L < 1) return;
+      const Gd = new THREE.Group(), dx = (ds.q[0] - ds.p[0]) / L, dy = (ds.q[1] - ds.p[1]) / L;
+      /* local x runs along the wall; outside is toward local -y (plan), the side the wall's normal points */
+      const fwd = Math.abs(dx - -ds.n[1]) < 0.01 && Math.abs(dy - ds.n[0]) < 0.01, P = fwd ? ds.p : ds.q, ex = fwd ? [dx, dy] : [-dx, -dy];
+      Gd.position.set(P[0], 0, -P[1]); Gd.rotation.y = Math.atan2(ex[1], ex[0]); g.add(Gd);
+      const s = { h: true, c: 0, a: 0, b: L, sign: -1, t: ds.t, ext: true, lv: ds.lv, y0: ds.y0, y1: ds.y1, ea: 0, eb: 0, mat: facade };
+      const cut = ds.op ? [{ u0: fwd ? ds.op.u0 : L - ds.op.u1, u1: fwd ? ds.op.u1 : L - ds.op.u0, y0: clamp(ds.op.y0, s.y0, s.y1), y1: clamp(ds.op.y1, s.y0, s.y1), own: true, src: { t: "window", style: ds.op.fs, color: ds.op.fc, id: null, own: false } }] : [];
+      segWall(Gd, s, cut, { dseg: 1 });
+    });
     TAG3 = null;
+    for (const k of M.kites) prismW(g, k.pts, k.y0, k.y1, k.out ? facade : inMat, k.out ? facade.userData.tile : null);
     for (const q of grilleQ) {
       TAG3 = { op: q[6] }; const n0 = g.children.length; await grille3(g, q[0], q[1], q[2], q[3], q[4], true, q[5]);
       /* the security gate swings out, on its own hinge, when the door behind it opens */
@@ -6329,20 +6813,48 @@ button.trow:active{background:var(--hover)}
       }
     }
     /* across-running strips take the corners, so no two pieces overlap */
+    /* Cut corners at the outside corners of a flat roof: the slab, its overhang or parapet follow the angled wall. */
+    const roofCuts = rs => {
+      const ins = (x, y) => rs.some(r => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1), out = [];
+      M.encl.forEach(r => { const sh = shapeOf(r); if (!sh) return; CORNERS.forEach(k => { const c = sh.c[k]; if (!c) return;
+        const sx = k[1] === "1" ? 1 : -1, sy = k[3] === "1" ? 1 : -1, kx = sx > 0 ? r.x + r.w : r.x, ky = sy > 0 ? r.y + r.h : r.y;
+        if (ins(kx - sx, ky - sy) && !ins(kx + sx, ky + sy) && !ins(kx + sx, ky - sy) && !ins(kx - sx, ky + sy) && !out.some(q => q.kx === kx && q.ky === ky)) out.push({ kx, ky, sx, sy, c }); }); });
+      return out;
+    };
+    /* the edges of the roof shortened where a cut corner takes over, and the angled edge itself with its joints */
+    const cutEdges = (edges, cuts) => {
+      cuts.forEach(k => edges.forEach(e => {
+        const along = e.h ? Math.abs(e.c - k.ky) < 0.5 && e.n === k.sy : Math.abs(e.c - k.kx) < 0.5 && e.n === k.sx, at = e.h ? k.kx : k.ky, s0 = e.h ? k.sx : k.sy;
+        if (!along) return; if (Math.abs(e.b - at) < 0.5 && s0 > 0) { e.b -= k.c; e.fb = 1; } else if (Math.abs(e.a - at) < 0.5 && s0 < 0) { e.a += k.c; e.fa = 1; }
+      }));
+      return edges;
+    };
+    const cutBand = (k, o, i, y0, y1, m, tl) => {
+      const P = [k.kx - k.sx * k.c, k.ky], Q = [k.kx, k.ky - k.sy * k.c], n = [k.sx / Math.SQRT2, k.sy / Math.SQRT2], off = (V, d) => [V[0] + n[0] * d, V[1] + n[1] * d];
+      prismW(rg, [off(P, o), off(Q, o), off(Q, -i), off(P, -i)], y0, y1, m, tl);
+      /* the joints with the straight edges: fill out to where their faces meet */
+      [[P, [-k.sx, 0], [0, k.sy]], [Q, [0, -k.sy], [k.sx, 0]]].forEach(([V, e1, n1]) => {
+        [[o, 1], [i, -1]].forEach(([d, sd]) => { if (!d) return; const Ea = [V[0] + n1[0] * d * sd, V[1] + n1[1] * d * sd], Eb = off(V, d * sd), den = e1[0] * (-n[1]) - e1[1] * n[0];
+          const e2 = [V === P ? (Q[0] - P[0]) : (P[0] - Q[0]), V === P ? (Q[1] - P[1]) : (P[1] - Q[1])], L = Math.hypot(e2[0], e2[1]), f = [e2[0] / L, e2[1] / L], dd = e1[0] * f[1] - e1[1] * f[0]; if (Math.abs(dd) < 1e-6) return;
+          const s0 = ((Eb[0] - Ea[0]) * f[1] - (Eb[1] - Ea[1]) * f[0]) / dd, Mp = [Ea[0] + e1[0] * s0, Ea[1] + e1[1] * s0]; prismW(rg, [V, Ea, Mp, Eb], y0, y1, m, tl); });
+      });
+    };
     if (RF.style === "flat") Array.from(new Set(M.roofs.map(q => q.lv))).forEach(lv => {
-      const rs = M.roofs.filter(q => q.lv === lv), yb = rs[0].top, yt = yb + rs[0].rise, ov = rs[0].ov;
-      gridSlab(rg, rs, yb, yt, rm, rtile);
-      parapetEdges(rs).forEach(e => { const x = c => e.h ? (c ? 0 : ov) : (c ? -ov : 0), a = e.a - x(e.ca), b = e.b + x(e.cb), p0 = e.c, p1 = e.c + e.n * ov;
+      const rs = M.roofs.filter(q => q.lv === lv), yb = rs[0].top, yt = yb + rs[0].rise, ov = rs[0].ov, cuts = roofCuts(rs);
+      gridSlab(rg, rs, yb, yt, rm, rtile, cuts);
+      cutEdges(parapetEdges(rs), cuts).forEach(e => { const x = (c, fl) => fl ? 0 : e.h ? (c ? 0 : ov) : (c ? -ov : 0), a = e.a - x(e.ca, e.fa), b = e.b + x(e.cb, e.fb), p0 = e.c, p1 = e.c + e.n * ov;
         if (e.h) boxW(rg, a, b, yb, yt, -Math.max(p0, p1), -Math.min(p0, p1), rm, rtile); else boxW(rg, Math.min(p0, p1), Math.max(p0, p1), yb, yt, -b, -a, rm, rtile); });
+      cuts.forEach(k => cutBand(k, ov, 0, yb, yt, rm, rtile));
     });
     if (RF.style === "parapet") {
       const cop = solid(shade(RF.color, 0.08), 0.85), scM = solid("#8e8a82", 0.9);
       Array.from(new Set(M.roofs.map(q => q.lv))).forEach(lv => {
-        const rs = M.roofs.filter(q => q.lv === lv), yb = rs[0].top, H = rs[0].rise, yt = yb + H, slab = Math.min(20, H * 0.4);
-        gridSlab(rg, rs, yb, yb + slab, rm, rtile);
-        parapetEdges(rs).forEach(e => {
+        const rs = M.roofs.filter(q => q.lv === lv), yb = rs[0].top, H = rs[0].rise, yt = yb + H, slab = Math.min(20, H * 0.4), cuts = roofCuts(rs);
+        gridSlab(rg, rs, yb, yb + slab, rm, rtile, cuts);
+        cuts.forEach(k => { cutBand(k, 8, 7, yb, yt, rm, rtile); cutBand(k, 11, 9, yt, yt + 5, cop); });
+        cutEdges(parapetEdges(rs), cuts).forEach(e => {
           /* the wall stands 8 cm outside the house wall line and 7 cm inside it; at an outside corner it runs on to meet the next one */
-          const strip = (o, i, ea, eb, y0, y1, m, tl) => { const a = e.a - (e.ca ? i : o), b = e.b + (e.cb ? i : o), p0 = e.c + e.n * o, p1 = e.c - e.n * i;
+          const strip = (o, i, ea, eb, y0, y1, m, tl) => { const a = e.a - (e.fa ? 0 : e.ca ? i : o), b = e.b + (e.fb ? 0 : e.cb ? i : o), p0 = e.c + e.n * o, p1 = e.c - e.n * i;
             if (e.h) boxW(rg, a, b, y0, y1, -Math.max(p0, p1), -Math.min(p0, p1), m, tl); else boxW(rg, Math.min(p0, p1), Math.max(p0, p1), y0, y1, -b, -a, m, tl); };
           strip(8, 7, 0, 0, yb, yt, rm, rtile); strip(11, 9, 0, 0, yt, yt + 5, cop);
           /* scuppers (gárgolas) through the parapet at slab level */
@@ -6493,7 +7005,39 @@ button.trow:active{background:var(--hover)}
     }
     /* Stairs, then furniture, fixtures, cabinets, closets, plants and paving. */
     plan.filter(p => p.t === "stairs").forEach(p => stairs3(g, p, B, rooms, plaster));
-    await items3(g, plan, B, rooms, rnd);
+    /* A bay's own roof, at the top of its floor: hipped down from the wall at the house's pitch, or a flat slab for flat roofs. */
+    if (RF.on) {
+      const bays = new Map(); M.dsegs.filter(s => s.kind === "bay").forEach(s => { const k = s.room + ":" + s.lv; if (!bays.has(k)) bays.set(k, []); bays.get(k)[s.i] = s; });
+      TAG3 = { roof: 1 };
+      bays.forEach(list => {
+        const segs0 = list.filter(Boolean); if (segs0.length !== 3) return;
+        /* only where nothing stands on top of the bay's floor: an upper floor over it covers it instead */
+        const b0 = segs0[0], top = b0.y1, ov = RF.style === "parapet" ? 4 : 15, n = SIDE_GEO[segs0[0].bay.s].n, tv = SIDE_GEO[segs0[0].bay.s].t;
+        const A = b0.p, A1 = segs0[1].p, B1 = segs0[1].q, Bq = segs0[2].q, off = (P, k0, k1) => [P[0] + n[0] * k0 + tv[0] * k1, P[1] + n[1] * k0 + tv[1] * k1];
+        const sgn = (Bq[0] - A[0]) * tv[0] + (Bq[1] - A[1]) * tv[1] > 0 ? 1 : -1;
+        const eA = off(A, 0, -sgn * ov * 1.2), eA1 = off(A1, ov, -sgn * ov * 0.41), eB1 = off(B1, ov, sgn * ov * 0.41), eB = off(Bq, 0, sgn * ov * 1.2);
+        if (RF.style === "flat" || RF.style === "parapet") { prismW(rg, [eA, eA1, eB1, eB], top - 6, top + 9, rm, rtile); return; }
+        const dpt = b0.bay.d + ov, rise = clamp(RF.pitch * dpt, 15, 160), wA = off(A1, -b0.bay.d, 0), wB = off(B1, -b0.bay.d, 0);
+        const V = (P, y) => new THREE.Vector3(P[0], y, -P[1]), tri = [];
+        const quad = (a, b, c, d) => tri.push(a, b, c, a, c, d);
+        quad(V(eA1, top), V(eB1, top), V(wB, top + rise), V(wA, top + rise));
+        tri.push(V(eA, top), V(eA1, top), V(wA, top + rise)); tri.push(V(eB1, top), V(eB, top), V(wB, top + rise));
+        const geo = new THREE.BufferGeometry().setFromPoints(tri); geo.computeVertexNormals();
+        const uv = []; tri.forEach(v => uv.push(v.x / ((rtile && rtile[0]) || 100), (v.y + v.z) / ((rtile && rtile[1]) || 100))); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+        const m = new THREE.Mesh(geo, rm); m.castShadow = true; m.receiveShadow = true; m.userData.tag = TAG3; rg.add(m);
+      });
+      TAG3 = null;
+    }
+    await tiles3(g, M, B, plan);
+    /* where rooftop equipment stands: on the roof over that spot, or on top of the walls when there's no roof yet */
+    const ray3 = new THREE.Raycaster(), DOWN3 = new THREE.Vector3(0, -1, 0);
+    const roofAt = (x, y) => {
+      const over = encl.filter(r => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h); if (!over.length) return null;
+      const top = B.base + Math.max.apply(null, over.map(r => lvOf(r) + stOf(r))) * B.fh;
+      if (B.roof.on) { rg.updateMatrixWorld(true); ray3.set(new THREE.Vector3(x, top + 3000, -y), DOWN3); const h = ray3.intersectObject(rg, true)[0]; if (h) return { y: h.point.y, g: rg }; }
+      return { y: top, g };
+    };
+    await items3(g, plan, B, rooms, rnd, roofAt);
     /* The lot: a greener yard inside the property lines with a low stone edging, then the sidewalk, curb and street out front. */
     if (D.lot) {
       const L = D.lot, X0 = L.x, X1 = L.x + L.w, Z0 = -L.y, Z1 = -(L.y + L.h), ext = Math.max(L.w, 3000), edge = solid("#cfcabf", 0.9), conc = solid("#cdcac2", 0.92);
@@ -6773,6 +7317,11 @@ button.trow:active{background:var(--hover)}
       const gaps = M.ops.filter(o => o.door && (o.seg === s || o.thru.indexOf(s) >= 0) && o.y0 <= s.y0 + 25 && o.y1 - o.y0 > 150).map(o => [o.u0, o.u1]).sort((x, y) => x[0] - y[0]);
       let u = A; const add = (ua, ub) => { if (ub - ua > 1) out.push(s.h ? [ua, ub, s.c - s.t / 2, s.c + s.t / 2] : [s.c - s.t / 2, s.c + s.t / 2, ua, ub]); };
       gaps.forEach(q => { add(u, q[0]); u = Math.max(u, q[1]); }); add(u, Bq);
+    });
+    /* angled walls: a row of small squares along the slant */
+    (M.dsegs || []).filter(s => s.lv === k).forEach(s => {
+      const L = Math.hypot(s.q[0] - s.p[0], s.q[1] - s.p[1]), n = Math.max(1, Math.ceil(L / 8)), h = s.t / 2;
+      for (let i = 0; i <= n; i++) { const x = s.p[0] + (s.q[0] - s.p[0]) * i / n, y = s.p[1] + (s.q[1] - s.p[1]) * i / n; out.push([x - h, x + h, y - h, y + h]); }
     });
     return out;
   }
@@ -7167,13 +7716,15 @@ button.trow:active{background:var(--hover)}
       ["Kitchen cabinets", [["cabinet", "base", 36, 24, "Base cabinet"], ["cabinet", "base", 18, 24, "Narrow base"], ["cabinet", "drawers", 18, 24, "Drawer base"], ["cabinet", "sinkbase", 36, 24, "Sink base"], ["cabinet", "sinkbase", 72, 24, "Sink cabinet run"], ["cabinet", "sinkdw", 60, 24, "Sink and dishwasher"], ["cabinet", "dsinkbase", 48, 24, "Double sink base"], ["cabinet", "dsinkdw", 72, 24, "Double sink and dishwasher"], ["cabinet", "dwbase", 48, 24, "Cabinets with dishwasher"], ["cabinet", "upper", 36, 13, "Wall cabinet"], ["cabinet", "upper", 18, 13, "Narrow wall cabinet"], ["cabinet", "ofridge", 30, 24, "Above fridge, 30\""], ["cabinet", "ofridge", 33, 24, "Above fridge, 33\""], ["cabinet", "ofridge", 36, 24, "Above fridge, 36\""], ["cabinet", "ofridge", 36, 12, "Above fridge, shallow"], ["cabinet", "tall", 24, 24, "Pantry"], ["cabinet", "island", 72, 42, "Island with stools"], ["cabinet", "island", 96, 48, "Large island"], ["cabinet", "shelf", 36, 10, "Open shelf", { color: "#b98a4e" }], ["cabinet", "corner", 36, 36, "Corner cabinet"], ["cabinet", "oven", 30, 24, "Wall oven tower"], ["cabinet", "hood", 30, 20, "Range hood"], ["cabinet", "wine", 24, 24, "Wine fridge"], ["fixture", "counter", 96, 25, "Counter"]]],
       ["Kitchen appliances", [["fixture", "fridge", 36, 30, "Fridge"], ["fixture", "stove", 30, 26, "Range"], ["fixture", "sink", 33, 22, "Kitchen sink"], ["fixture", "dsink", 36, 22, "Double sink"], ["fixture", "dishwasher", 24, 24, "Dishwasher"]]],
       ["Laundry", [["fixture", "washer", 27, 30, "Washer"], ["fixture", "dryer", 27, 30, "Dryer"], ["fixture", "wheater", 24, 24, "Water heater"], ["cabinet", "upper", 54, 13, "Laundry cabinets"], ["fixture", "sink", 24, 22, "Utility sink"]]],
-      ["Bathroom", [["fixture", "toilet", 18, 28, "Toilet"], ["fixture", "sink", 24, 18, "Pedestal basin"], ["cabinet", "vanity", 36, 22, "Vanity"], ["cabinet", "vanity", 60, 22, "Double vanity"], ["fixture", "bath", 60, 30, "Bathtub"], ["fixture", "fsbath", 66, 32, "Freestanding tub"], ["fixture", "shower", 36, 36, "Shower"], ["fixture", "shower", 60, 36, "Walk-in shower"], ["fixture", "cbath", 60, 60, "Corner tub"], ["fixture", "bidet", 15, 23, "Bidet"], ["cabinet", "tall", 18, 18, "Linen tower"]]],
+      ["Bathroom", [["fixture", "toilet", 18, 28, "Toilet"], ["fixture", "sink", 24, 18, "Pedestal basin"], ["cabinet", "vanity", 36, 22, "Vanity"], ["cabinet", "vanity", 60, 22, "Double vanity"], ["fixture", "bath", 60, 30, "Bathtub"], ["fixture", "fsbath", 66, 32, "Freestanding tub"], ["fixture", "shower", 36, 36, "Shower"], ["fixture", "shower", 60, 36, "Shower, 60 in"], ["fixture", "wshower", 60, 42, "Walk-in shower"], ["fixture", "wshower", 72, 42, "Large walk-in shower"], ["fixture", "tubshower", 60, 30, "Tub and shower"], ["fixture", "tubshower", 60, 32, "Tub and shower, glass", { sg: "panel" }], ["fixture", "cbath", 60, 60, "Corner tub"], ["fixture", "bidet", 15, 23, "Bidet"], ["cabinet", "tall", 18, 18, "Linen tower"]]],
       ["Living and dining", [["furn", "sofa", 84, 36, "Sofa"], ["furn", "sofa", 60, 34, "Loveseat"], ["furn", "sectional", 108, 72, "Sectional", { color: "#a9a49a" }], ["furn", "armchair", 34, 34, "Armchair"], ["furn", "coffee", 48, 24, "Coffee table", { color: "#b98a4e" }], ["furn", "sidetbl", 20, 20, "Side table with lamp", { color: "#b98a4e" }], ["furn", "table", 56, 60, "Dining set, 4 seats", { color: "#b98a4e" }], ["furn", "table", 78, 64, "Dining set, 6 seats", { color: "#b98a4e" }], ["furn", "table", 114, 64, "Dining set, 8 seats", { color: "#b98a4e" }], ["furn", "table", 144, 66, "Dining set, 10 seats", { color: "#b98a4e" }], ["furn", "rtable", 48, 48, "Round table, 4 seats", { color: "#b98a4e" }], ["furn", "rtable", 66, 66, "Round table, 6 seats", { color: "#b98a4e" }], ["furn", "stool", 16, 16, "Bar stool", { color: "#6e5a4c" }], ["furn", "recliner", 36, 38, "Recliner", { color: "#8a6a4e" }], ["furn", "chaise", 30, 65, "Chaise longue"], ["furn", "ottoman", 30, 24, "Ottoman", { color: "#a9a49a" }], ["furn", "piano", 59, 24, "Upright piano"], ["furn", "grand", 59, 72, "Grand piano"], ["furn", "fan", 52, 52, "Ceiling fan", { color: "#b98a4e" }], ["furn", "chand", 30, 30, "Chandelier", { color: "#b8954f" }], ["furn", "china", 60, 18, "China cabinet", { color: "#6e5a4c" }], ["furn", "chair", 18, 20, "Chair", { color: "#c8b8a2" }], ["furn", "rug", 96, 66, "Rug", { color: "#b8466a" }], ["furn", "tv", 72, 18, "TV console", { color: "#6e5a4c" }], ["furn", "tvwall", 57, 3, "Wall TV", { color: "#16181a" }], ["furn", "bookcase", 36, 13, "Bookcase", { color: "#b98a4e" }], ["furn", "desk", 54, 28, "Desk", { color: "#b98a4e" }], ["furn", "bench", 48, 16, "Bench", { color: "#b98a4e" }]]],
       ["Bedroom", [["furn", "bed", 76, 80, "King bed", { color: "#d8cbb5" }], ["furn", "bed", 60, 80, "Queen bed", { color: "#d8cbb5" }], ["furn", "bed", 54, 75, "Full bed", { color: "#d8cbb5" }], ["furn", "bed", 39, 75, "Twin bed", { color: "#d8cbb5" }], ["furn", "bunk", 43, 80, "Bunk bed", { color: "#8aa0b0" }], ["furn", "crib", 30, 54, "Crib", { color: "#d8cbb5" }], ["furn", "nightstand", 22, 18, "Nightstand", { color: "#b98a4e" }], ["furn", "dresser", 60, 20, "Dresser", { color: "#b98a4e" }], ["furn", "wardrobe", 48, 24, "Wardrobe", { color: "#c8b8a2" }]]],
       ["Closet", [["closet", "rod", 48, 24, "Hanging rod"], ["closet", "rod", 72, 24, "Long hanging rod"], ["closet", "dblrod", 48, 24, "Double rod"], ["closet", "cshelf", 36, 16, "Shelves"], ["closet", "shoes", 36, 14, "Shoe rack"], ["closet", "cdrawer", 30, 20, "Drawers"], ["closet", "cisland", 48, 30, "Closet island"], ["closet", "hamper", 18, 16, "Hamper"]]],
       ["Indoor plants", [["pplant", "pot", 24, 24, "Potted plant"], ["pplant", "monstera", 36, 36, "Monstera"], ["pplant", "fiddle", 30, 30, "Fiddle-leaf fig"], ["pplant", "snake", 16, 16, "Snake plant", { color: "#55704a" }], ["pplant", "fern", 30, 30, "Fern", { color: "#6f8f4f" }], ["pplant", "areca", 36, 36, "Areca palm", { color: "#7a9a5a" }], ["pplant", "orchid", 14, 14, "Orchid"], ["pplant", "succulent", 12, 12, "Succulent", { color: "#8aa38c" }], ["pplant", "cactus", 18, 18, "Cactus", { color: "#6f8a5a" }]]],
       ["Garden plants", [["pplant", "tree", 120, 120, "Tree"], ["pplant", "flamboyan", 240, 240, "Flamboyán"], ["pplant", "palm", 144, 144, "Palm", { color: "#6f8a4f" }], ["pplant", "banana", 84, 84, "Banana plant", { color: "#7f9a4c" }], ["pplant", "bamboo", 48, 48, "Bamboo", { color: "#7f9a5a" }], ["pplant", "shrub", 36, 36, "Shrub"], ["pplant", "hedge", 96, 30, "Hedge", { color: "#5f7a4e" }], ["pplant", "hibiscus", 48, 48, "Hibiscus", { color: "#5f7a4e" }], ["pplant", "bougain", 60, 60, "Bougainvillea", { color: "#6a7f52" }], ["pplant", "croton", 30, 30, "Croton", { color: "#6a7f52" }], ["pplant", "grass", 30, 30, "Ornamental grass", { color: "#9aa26a" }], ["pplant", "fbed", 72, 30, "Flower bed"], ["pplant", "planter", 48, 18, "Raised planter"]]],
       ["Paths and paving", [["pave", "concrete", 48, 144, "Sidewalk", { color: "#cfcac0" }], ["pave", "concrete", 120, 240, "Driveway", { color: "#cfcac0" }], ["pave", "asphalt", 120, 240, "Asphalt driveway", { color: "#55575b" }], ["pave", "pavers", 96, 96, "Pavers", { color: "#bfb3a3" }], ["pave", "brick", 48, 144, "Brick path", { color: "#a0705a" }], ["pave", "flagstone", 96, 96, "Flagstone patio", { color: "#b5ab98" }], ["pave", "stepping", 24, 120, "Stepping stones", { color: "#b5b0a6" }], ["pave", "gravel", 120, 72, "Gravel", { color: "#cfc6b4" }], ["pave", "ptile", 120, 120, "Tile patio", { color: "#c49a74" }], ["pave", "deck", 144, 120, "Wood deck", { color: "#a77b55" }], ["pave", "lawn", 144, 144, "Lawn", { color: "#8fa66a" }], ["pave", "mulch", 96, 36, "Mulch bed", { color: "#6e5240" }], ["pave", "pool", 192, 96, "Pool", { color: "#e6e1d6" }]]],
+      ["Fences and gates", [["fence", "verja", 120, 6, "Block wall with reja", { color: "#ece7dc" }], ["fence", "verja", 120, 6, "Block wall, white reja", { color: "#ece7dc", ic: "#f5f3ee" }], ["fence", "block", 120, 6, "Block wall", { color: "#ece7dc" }], ["fence", "iron", 96, 4, "Iron fence", { color: "#2a2a28" }], ["fence", "wood", 96, 4, "Wood fence", { color: "#8a6a4e" }], ["fence", "picket", 96, 4, "Picket fence", { color: "#f5f3ee" }], ["fence", "chain", 120, 3, "Chain link", { color: "#a9adb0" }], ["fence", "sgate", 144, 6, "Marquesina gate, sliding", { color: "#2a2a28" }], ["fence", "dgate", 144, 6, "Double swing gate", { color: "#2a2a28" }], ["fence", "pgate", 42, 6, "Walk gate", { color: "#2a2a28" }]]],
+      ["Water, sun and power", [["pequip", "cistern", 60, 60, "Cisterna", { color: "#2f5f8f" }], ["pequip", "cistern", 48, 48, "Small cisterna", { color: "#2f3133" }], ["pequip", "tank", 44, 44, "Roof water tank", { color: "#2f3133" }], ["pequip", "solar", 84, 42, "Solar water heater", { color: "#22384f" }], ["pequip", "pv", 120, 78, "Solar panels, 6", { color: "#1d2f45" }], ["pequip", "pv", 200, 136, "Solar panels, 16", { color: "#1d2f45" }], ["pequip", "ac", 34, 14, "Mini-split condenser", { color: "#eeeeec" }], ["pequip", "gen", 48, 28, "Generator", { color: "#5f6b5a" }]]],
       ["Stairs", [["stairs", "straight", 36, 130, "Stairs"], ["stairs", "lstair", 96, 96, "L stairs with landing"], ["stairs", "ustair", 76, 96, "U stairs with landing"], ["stairs", "spiral", 60, 60, "Spiral stairs"]]],
       ["Cars and people", [["furn", "car", 72, 180, "Car", { color: "#8a2f2f" }], ["furn", "suv", 78, 192, "SUV", { color: "#3a3d40" }], ["furn", "pickup", 80, 230, "Pickup truck", { color: "#e8e6e1" }], ["furn", "person", 22, 12, "Person", { color: "#5d7b91" }], ["furn", "person", 16, 9, "Child", { color: "#b8466a" }]]],
       ["Columns", [["column", "square", 8, 8, "Square column"], ["column", "rect", 8, 16, "Rectangular column"], ["column", "round", 10, 10, "Round column"], ["column", "tapered", 12, 12, "Tapered column"], ["column", "classic", 12, 12, "Classical column"], ["column", "steel", 4, 4, "Steel post", { color: "#3a3d40" }], ["column", "brick", 16, 16, "Brick pier", { color: "#9b5a43" }]]],
@@ -7181,7 +7732,7 @@ button.trow:active{background:var(--hover)}
     ]
   };
   let libThumbs = {};
-  function libPart(it) { const T = TYPES[it.t]; const p = { id: 1, t: it.t, layer: T.layer, color: (it.ex && it.ex.color) || T.color, x: 0, y: 0, w: it.w, h: it.h }; if (T.styles) p.style = it.s; if (T.texs) p.tex = (it.ex && it.ex.tex) || T.tex; if (it.ex && it.ex.text) p.text = it.ex.text; if (it.ex && it.ex.fs) p.fs = it.ex.fs; return p; }
+  function libPart(it) { const T = TYPES[it.t]; const p = { id: 1, t: it.t, layer: T.layer, color: (it.ex && it.ex.color) || T.color, x: 0, y: 0, w: it.w, h: it.h }; if (T.styles) p.style = it.s; if (T.texs) p.tex = (it.ex && it.ex.tex) || T.tex; if (it.ex && it.ex.text) p.text = it.ex.text; if (it.ex && it.ex.fs) p.fs = it.ex.fs; ["ic", "sg", "ct"].forEach(k => { if (it.ex && it.ex[k]) p[k] = it.ex[k]; }); return p; }
   function libThumb(it, mode, key) {
     if (libThumbs[key]) return libThumbs[key];
     const p = libPart(it), a = artSVG([p], "day", null, mode, true), pad = Math.max(it.w, it.h) * 0.12 + 4, side = Math.max(it.w, it.h) + pad * 2;
@@ -7327,6 +7878,45 @@ button.trow:active{background:var(--hover)}
     h += `<div class="row"><div><label>Guard rail upstairs</label><small>Around the opening in the floor above</small></div><button class="switch" data-sw="rg" role="switch" aria-checked="${p.rg !== false}" aria-label="Guard rail upstairs"></button></div>`;
     return h;
   }
+  /* Finishes: countertops, shower glass, fence height and reja color, and wall tile in a room. */
+  const chipsL = (k, list, cur) => `<div class="chips" data-k="${k}">${list.map(q => `<button data-v="${q[0]}" aria-pressed="${q[0] === cur}">${esc(q[1])}</button>`).join("")}</div>`;
+  const WALL_TILE = [["none", "None"], ["back", "Backsplash"], ["wet", "Around tub and shower"], ["half", "Half wall"], ["full", "Floor to ceiling"]];
+  const TILE_LOOKS = [["subway", "Subway"], ["wsq", "Square"], ["hex", "Hexagon"], ["mosaic", "Mosaic"], ["cement", "Cement"], ["ltile", "Large"]];
+  const TILE_COLS = ["#f4f2ec", "#e6e1d6", "#d8d2c6", "#b9c4c4", "#8fa9b5", "#2f5f8f", "#4f6658", "#9aae8c", "#c49a74", "#9c4f3f", "#2a2a28", "#f2d9cf"];
+  function finishProps(p) {
+    let h = "";
+    if (hasTop(p)) h += `<h3>Countertop</h3>` + chipsL("ct", Object.keys(CTOPS).map(k => [k, CTOPS[k][0]]), CTOPS[p.ct] ? p.ct : "laminate");
+    if (p.t === "fixture" && (p.style === "shower" || p.style === "wshower" || p.style === "tubshower")) h += `<h3>Glass</h3>` + chipsL("sg", SHOWER_GLASS, showerGlass(p)) + `<p class="note">Resize it like any part: drag its corners or type the width and depth below.</p>`;
+    if (p.t === "fence") {
+      h += `<h3>Height</h3><div class="fields">${fld("Height", "ht", fmtIn(fenceH(p)), true)}</div>`;
+      if (p.style === "verja") h += `<h3>Reja color</h3>` + chipsL("ic", IRON_COLS, hexOk(p.ic) ? p.ic : "#2a2a28");
+      if (isGateSt(p.style)) h += `<p class="note">The gate stands between two block piers at its ends. Set the opening with Width.</p>`;
+    }
+    if (p.t === "pequip") h += `<p class="note">${p.style === "cistern" || p.style === "gen" ? "Sits on the ground. Placed over the house, it goes on the roof." : "Placed over the house it sits on the roof (shown dashed in the plan); outside it stands on the ground."}</p>`;
+    if (p.t === "room" && !isOpenRoom(p) && !matesOf(p, D.plan).length) {
+      /* angled walls: cut corners and a bay */
+      const sh = shapeOf(p), cuts = sh ? CORNERS.filter(k => sh.c[k]) : [], bay = sh && sh.bay;
+      h += `<h3>Angled corners</h3><p class="note">Cut a corner at 45° for an angled wall. Tap again to square it.</p><div class="chips" data-k="cutc">${CORNERS.map(k => `<button data-v="${k}" aria-pressed="${cuts.indexOf(k) >= 0}">${CORNER_NAMES[k]}</button>`).join("")}</div>`;
+      if (cuts.length) h += `<div class="fields">${fld("Angled wall reaches in", "cutz", fmtIn(sh.c[cuts[0]]), true)}</div>`;
+      h += `<h3>Bay</h3>` + chipsL("bays", [["none", "None"]].concat(["y0", "y1", "x0", "x1"].map(k => [k, SIDE_NAMES[k]])), bay ? bay.s : "none");
+      if (bay) {
+        h += `<div class="fields">${fld("Width at the wall", "bayw", fmtIn(bay.w))}${fld("Sticks out", "bayd", fmtIn(bay.d))}${fld(bay.s[0] === "y" ? "Middle, from the left corner" : "Middle, from the front corner", "baya", fmtIn(bay.at), true)}</div>`;
+        h += `<div class="row"><div><label>Windows in the bay</label><small>One in each of its three walls</small></div><button class="switch" data-sw="baywin" role="switch" aria-checked="${bay.win}" aria-label="Windows in the bay"></button></div>`;
+        if (bay.win) h += chipsL("bayfs", [["double", "Double hung"], ["single", "Picture"], ["casement", "Casement"], ["hslider", "Sliding"], ["jalousie", "Jalousie"], ["louver", "Louvered"]], bay.fs);
+      }
+    }
+    if (p.t === "room" && !isOpenRoom(p)) {
+      const wt = WALL_TILE.some(q => q[0] === p.wtl) ? p.wtl : "none";
+      h += `<h3>Wall tile</h3>` + chipsL("wtl", WALL_TILE, wt);
+      if (wt !== "none") {
+        const tc = hexOk(p.wtc) ? p.wtc : "#f4f2ec";
+        h += `<p class="note">${{ back: "Fills the wall between the counters and the wall cabinets, and behind the range.", wet: "Goes up 7 ft on the walls around showers and tubs.", half: "Covers the walls up to 4 ft.", full: "Covers the walls up to the ceiling." }[wt]} See it in 3D.</p>`;
+        h += `<h3>Tile</h3>` + chipsL("wts", TILE_LOOKS, TILE_LOOKS.some(q => q[0] === p.wts) ? p.wts : "subway");
+        h += `<h3>Tile color</h3><div class="swatches" data-k="wtc">${TILE_COLS.map(c => `<button class="sw" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === tc}"></button>`).join("")}<label class="sw custom" aria-label="Any color"><input type="color" data-k="wtc" value="${tc}"></label></div>`;
+      }
+    }
+    return h;
+  }
   function buildProps(p) {
     const fresh = selPart(); if (fresh && fresh.id === p.id) p = fresh;
     const T = TYPES[p.t], k = T.kind, u = S().units === "ft" ? "ft-in, like 3' 6\"" : "metres, or add cm";
@@ -7359,7 +7949,8 @@ button.trow:active{background:var(--hover)}
     }
     if (T.styles) h += `<h3>${isOpening(p) ? "Plan symbol" : "Style"}</h3>` + chips("style", T.styles, p.style);
     if (p.t === "stairs") h += stairProps(p);
-    if (T.texs) h += `<h3>Texture</h3>` + chips("tex", T.texs, p.tex);
+    h += finishProps(p);
+    if (T.texs) h += `<h3>${p.t === "room" ? "Floor" : "Texture"}</h3>` + chips("tex", T.texs, p.tex);
     h += `<h3>Color</h3>` + swatches(p.color);
     const plan = D.mode === "plan", yl = plan ? "Bottom edge" : "Height above ground";
     if (mates.length) { h += `<h3>Arrange</h3><div class="acts"><button data-a="copy">Copy</button><button data-a="dup">Duplicate</button><button data-a="del" class="danger">Delete</button></div><button class="primary" data-close>Done</button>`; const sh = $("propSheet"), top = sh.scrollTop; sh.innerHTML = h; sh.scrollTop = top; return; }
@@ -7385,6 +7976,18 @@ button.trow:active{background:var(--hover)}
     const p = selPart(); if (!p) return;
     const b = e.target.closest("button"); if (!b) return;
     const grp = b.parentElement && b.parentElement.dataset.k;
+    if (grp && b.dataset.v && p.t === "room" && (grp === "cutc" || grp === "bays" || grp === "bayfs")) {
+      let r = null;
+      withUndo(() => {
+        if (grp === "cutc") { const sh = shapeOf(p), cur = sh && sh.c[b.dataset.v], size = sh ? (CORNERS.map(k => sh.c[k]).find(v => v) || 0) : 0; p.cut = Object.assign({}, p.cut || {}); if (cur) delete p.cut[b.dataset.v]; else p.cut[b.dataset.v] = size || r1(clamp(Math.min(p.w, p.h) / 4, 45.7, 121.9)); if (!Object.keys(p.cut).length) delete p.cut; }
+        else if (grp === "bays") { if (b.dataset.v === "none") delete p.bay; else { const L = sideLen(p, b.dataset.v); p.bay = Object.assign({ w: r1(clamp(L * 0.45, 121.9, 243.8)), d: 61, win: true, fs: "double" }, p.bay || {}, { s: b.dataset.v }); delete p.bay.at; } }
+        else if (p.bay) p.bay.fs = b.dataset.v;
+        r = fitShapeOps(p);
+      });
+      SFX.tap(); buildProps(selPart() || p); render(); if (view3d) rebuild3D();
+      const note = wallFitNote(r); if (note) toast(note.trim());
+      return;
+    }
     if (grp && b.dataset.v) {
       if (p.t === "stairs" && STAIR_KEYS[grp]) { withUndo(() => setStairOpt(p, grp, b.dataset.v)); remember(p); SFX.tap(); buildProps(selPart() || p); if (view3d) rebuild3D(); return; }
       const v = ["st", "fl", "pitch"].indexOf(grp) >= 0 ? +b.dataset.v : b.dataset.v, o0 = isOpening(p) ? model(D).ops.find(o => o.p === p) : null;
@@ -7401,6 +8004,7 @@ button.trow:active{background:var(--hover)}
     if (b.parentElement && b.parentElement.id === "repDir") { b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
     if (b.dataset.sw === "dash") { withUndo(() => { if (p.dash) delete p.dash; else p.dash = true; }); buildProps(p); return; }
     if (b.dataset.sw === "rg") { withUndo(() => { if (p.rg === false) delete p.rg; else p.rg = false; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); return; }
+    if (b.dataset.sw === "baywin") { withUndo(() => { if (p.bay) p.bay.win = !(p.bay.win !== false); }); SFX.tap(); buildProps(p); render(); if (view3d) rebuild3D(); return; }
     if (b.dataset.sw === "op") { withUndo(() => { p.op = !isOpenRoom(p); }); SFX.tap(); buildProps(p); return; }
     const a = b.dataset.a;
     if (a === "house") { openHouse(); return; }
@@ -7430,7 +8034,7 @@ button.trow:active{background:var(--hover)}
   });
   $("propSheet").addEventListener("change", e => {
     const p = selPart(); if (!p) return; const t = e.target;
-    if (t.type === "color" && t.dataset.k === "fc") { if (hexOk(t.value)) { withUndo(() => { p.fc = t.value.toLowerCase(); }); buildProps(p); if (view3d) rebuild3D(); } return; }
+    if (t.type === "color" && (t.dataset.k === "fc" || t.dataset.k === "wtc")) { if (hexOk(t.value)) { withUndo(() => { p[t.dataset.k] = t.value.toLowerCase(); }); buildProps(p); if (view3d) rebuild3D(); } return; }
     if (t.type === "color") { if (hexOk(t.value)) { withUndo(() => { p.color = t.value.toLowerCase(); }); remember(p); buildProps(p); } return; }
     const key = t.dataset.f; if (!key || key === "repN" || key === "repG") return;
     if (key === "text") { const v = cleanText(t.value, p.t === "room" ? 40 : 60); if (v) withUndo(() => { p.text = v; if (p.t === "label") p.w = labelW(v, p.h); }); buildProps(p); return; }
@@ -7444,6 +8048,9 @@ button.trow:active{background:var(--hover)}
       else if (key === "w" || key === "h") { p[key] = Math.max(1, Math.abs(val)); if (p.t === "label") p.w = labelW(p.text, p.h); }
       else if (key === "len") { const L = Math.hypot(p.x2 - p.x1, p.y2 - p.y1) || 1, nl = Math.max(1, Math.abs(val)); p.x2 = r1(p.x1 + (p.x2 - p.x1) / L * nl); p.y2 = r1(p.y1 + (p.y2 - p.y1) / L * nl); if (L === 1 && p.x2 === p.x1) p.x2 = r1(p.x1 + nl); }
       else if (key === "lw") p.lw = clamp(Math.abs(val), 0.2, 200);
+      else if (key === "ht") p.ht = clamp(Math.abs(val), 30, 400);
+      else if (key === "cutz" && p.cut) { Object.keys(p.cut).forEach(k => { p.cut[k] = Math.abs(val); }); fitShapeOps(p); }
+      else if ((key === "bayw" || key === "bayd" || key === "baya") && p.bay) { p.bay[{ bayw: "w", bayd: "d", baya: "at" }[key]] = Math.abs(val); const sh = shapeOf(p); if (sh && sh.bay) Object.assign(p.bay, { w: r1(sh.bay.w), d: r1(sh.bay.d), at: r1(sh.bay.at) }); fitShapeOps(p); }
       else p[key] = val;
     });
     buildProps(p);
@@ -8082,7 +8689,7 @@ button.trow:active{background:var(--hover)}
   if (firstRun) { useStyle(D.style); save(); render(); requestAnimationFrame(() => fit()); }
   if (!store.helped && !location.hash) { store.helped = true; save(); setTimeout(() => toast("Welcome. This is a starter house to explore: drag around, try 3D, or tap a part to change it. The ? button explains everything."), 400); }
   else if (!location.hash && !D.front.length && !D.plan.length) setTimeout(() => toast("This design is empty. Tap here to start from a Puerto Rico or US house.", () => { renderNew(); openSheet("newSheet"); $("toast").hidden = true; }), 500);
-  window.__bb = { get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; } };
+  window.__bb = { get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
 
   if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|claudeusercontent/.test(location.hostname)) {
     navigator.serviceWorker.register("sw.js").catch(noop);
