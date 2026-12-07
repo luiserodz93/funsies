@@ -4010,6 +4010,12 @@ body.rec3 #rec3{color:#c0392b}
   }
   /* Plan door kinds: swing and bifold doors open into the room; sliding, bypass, pocket and barn doors sit in the wall line. */
   const pdThin = st => st === "sliding" || st === "bypass" || st === "pocket" || st === "barn" || st === "open";
+  /* How a plan door sits, for 3D: ps its kind (swing, pair, pocket, barn...), sg +1 when the start of its plan symbol (the hinge
+     side, and the side a pocket or barn door slides toward) is at the low end of the wall, and sw the way it swings, as 3D x and z. */
+  function doorAxes(p, horiz) {
+    const th = (p.rot || 0) * Math.PI / 2, c = Math.round(Math.cos(th)), sn = Math.round(Math.sin(th)), fx = p.fx ? -1 : 1;
+    return { ps: p.style, sg: ((horiz ? c : -sn) * fx) || 1, sw: [sn, -c] };
+  }
   const pdDeep = (st, w) => st === "pair" ? w / 2 : st === "bifold" ? w / 4 : w;
   const PLAN_FOR = { slider: "sliding", double: "pair", french: "pair", bifold: "bifold", bypass: "bypass", mirror: "bypass", barn: "barn" };
   /* A look that is only a leaf (panel, flush, louvered...) keeps the plan kind it already has. */
@@ -5971,6 +5977,7 @@ body.rec3 #rec3{color:#c0392b}
   const solid = (c, rough, metal) => new THREE.MeshStandardMaterial({ color: c, roughness: rough == null ? 0.8 : rough, metalness: metal || 0 });
   /* An axis-aligned box from world min/max, with texture coordinates in world units so courses line up across pieces. */
   let TAG3 = null; // what a 3D mesh belongs to (a wall segment, an opening or the roof), for tapping
+  let LEAF3 = null; // which moving door panel a mesh is part of, while a door is built (see rigDoor)
   function boxW(group, x0, x1, y0, y1, z0, z1, mats, tile) {
     if (x1 - x0 < 0.3 || y1 - y0 < 0.3 || z1 - z0 < 0.3) return null;
     const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
@@ -5981,7 +5988,7 @@ body.rec3 #rec3{color:#c0392b}
         const u = nx > 0.5 ? Z : X, v = ny > 0.5 ? Z : Y; uv.setXY(i, u / tile[0], v / tile[1]);
       }
     }
-    const m = new THREE.Mesh(g, mats); m.position.set(cx, cy, cz); m.castShadow = true; m.receiveShadow = true; if (TAG3) m.userData.tag = TAG3; group.add(m); return m;
+    const m = new THREE.Mesh(g, mats); m.position.set(cx, cy, cz); m.castShadow = true; m.receiveShadow = true; if (TAG3) m.userData.tag = TAG3; if (LEAF3 != null) m.userData.leaf = LEAF3; group.add(m); return m;
   }
   /* Fine surface patterns for furniture, painted once: wood grain running along the piece, and a soft fabric weave.
      Both are near white so they only shade the piece's own color. */
@@ -7212,13 +7219,15 @@ body.rec3 #rec3{color:#c0392b}
           /* Doors built like real ones: jambs lining the opening, casings on both faces, a threshold outside, and leaves made of stiles and
              rails around raised panels or glass, with a handleset outside and levers inside. Depths are measured in from the outer face. */
           const st = p.style, T = s.t, inside = !s.ext, col = inside && !p.own ? Pl.idoor : p.color, Hd = o.y1 - o.y0;
+          /* the plan's kind of door decides how it hangs (pocket, barn, bifold...), the look (st) how its leaves are made */
+          const kd = p.ps || ({ double: "pair", french: "pair", slider: "sliding", bifold: "bifold", bypass: "bypass", mirror: "bypass", barn: "barn" }[st] || "swing"), sg = p.sg || 1;
           const mk = (k, c, r, m) => doorMat[k + c] || (doorMat[k + c] = solid(c, r, m));
           /* a brace board from (ua, va) to (ub, vb) across the leaf, bw wide, between depths e0 and e1 */
           const diag = (ua, va, ub, vb, bw, e0, e1, m) => {
             const len = Math.hypot(ub - ua, vb - va), ang = Math.atan2(vb - va, ub - ua), dd = (e0 + e1) / 2, th = e1 - e0;
             const b = new THREE.Mesh(s.h ? new THREE.BoxGeometry(len, bw, th) : new THREE.BoxGeometry(th, bw, len), m);
             if (s.h) { b.position.set((ua + ub) / 2, (va + vb) / 2, Zo - dz * dd); b.rotation.z = ang; } else { b.position.set(Xo - wx * dd, (va + vb) / 2, -(ua + ub) / 2); b.rotation.x = ang; }
-            b.userData.tag = TAG3; g.add(b);
+            b.userData.tag = TAG3; if (LEAF3 != null) b.userData.leaf = LEAF3; g.add(b);
           };
           const dm = mk("d", col, 0.5), core = mk("c", shade(col, -0.07), 0.55), field = mk("e", shade(col, 0.05), 0.5);
           const hw = inside ? mk("h", "#b9b8b2", 0.3, 0.9) : mk("h", "#8a7350", 0.35, 0.85), dark = mk("k", "#2a2a28", 0.6, 0.4);
@@ -7229,7 +7238,9 @@ body.rec3 #rec3{color:#c0392b}
           [[-2.2, 0.4], [T - 0.4, T + 1.6]].forEach(([c0, c1], i) => { if (i === 0 && inside) { c0 = -1.6; c1 = 0.4; }
             put(u0 - cw, u0, o.y0, o.y1 + cw, c0, c1, frameMat); put(u1, u1 + cw, o.y0, o.y1 + cw, c0, c1, frameMat); put(u0, u1, o.y1, o.y1 + cw, c0, c1, frameMat); put(u0 - cw - 1, u1 + cw + 1, o.y1 + cw, o.y1 + cw + 2, c0 - 0.4, c1, frameMat); });
           if (!inside) put(u0 - 1, u1 + 1, o.y0, o.y0 + 2.2, -3, T, mk("t", "#b8b4aa", 0.5, 0.3));
-          const a = u0 + 2, b = u1 - 2, y0 = o.y0 + (inside ? 1 : 2.2), y1 = o.y1 - 2;
+          let a = u0 + 2, b = u1 - 2, y0 = o.y0 + (inside ? 1 : 2.2), y1 = o.y1 - 2;
+          /* the latch is at the far end from the hinges, which the plan puts at the start of the door symbol */
+          const LU = sg > 0 ? b - 7 : a + 7, LD = sg > 0 ? -1 : 1;
           /* one leaf from a to b: lay = { sw, top, bot, rail, rows: [[share of height, "p" raised | "s" flat | "g" glass, columns, muntins across, muntins up]] } */
           const leaf = (la, lb, d0, d1, lay) => {
             const W = lb - la, sw = Math.min(lay.sw || 11, W * 0.17), tr = lay.top || 11, br = lay.bot || 20, rr = lay.rail || 10, mid = (d0 + d1) / 2;
@@ -7260,8 +7271,59 @@ body.rec3 #rec3{color:#c0392b}
             R(ku - 3.2, ku + 3.2, ky - 3.2, ky + 3.2, 0, 1.1); R(ku - 1, ku + 1, ky - 1, ky + 1, 1.1, 4.2); R(ku, ku + dir * 12, ky - 1, ky + 1.3, 3.2, 5.2); };
           const handleset = (ku, ky, d0) => { put(ku - 3, ku + 3, ky - 14, ky + 14, d0 - 0.8, d0, hw); put(ku - 1.1, ku + 1.1, ky - 11, ky + 9, d0 - 4.6, d0 - 2.8, hw);
             put(ku - 1.1, ku + 1.1, ky - 11, ky - 8.5, d0 - 2.8, d0 - 0.8, hw); put(ku - 1.1, ku + 1.1, ky + 6.5, ky + 9, d0 - 2.8, d0 - 0.8, hw); put(ku - 2.7, ku + 2.7, ky + 22, ky + 27.4, d0 - 1.4, d0, hw); };
-          const ky = o.y0 + 92, d0 = inside ? T / 2 - 2.2 : Math.max(3, T * 0.3), d1 = d0 + 4.4;
-          const hard = (latch, dir) => { if (inside) { lever(latch, ky, d0, true, dir); lever(latch, ky, d1, false, dir); } else { handleset(latch, ky, d0); lever(latch, ky, d1, false, dir); } };
+          /* a pocket door runs in the middle of the wall, so it can slide into it */
+          const ky = o.y0 + 92, d0 = inside || kd === "pocket" ? T / 2 - 2.2 : Math.max(3, T * 0.3), d1 = d0 + 4.4;
+          const hard = (latch, dir) => {
+            if (kd === "pocket") {
+              /* no knobs on a pocket door: a recessed cup pull on each face and a small pull in the leading edge */
+              const eu = sg > 0 ? b : a;
+              put(latch - 1.8, latch + 1.8, ky - 7, ky + 7, d0 - 0.15, d0 + 0.7, dark); put(latch - 1.8, latch + 1.8, ky - 7, ky + 7, d1 - 0.7, d1 + 0.15, dark);
+              put(Math.min(eu, eu - sg * 0.5), Math.max(eu, eu - sg * 0.5), ky - 4, ky + 4, d0 + 1.4, d1 - 1.4, dark); return;
+            }
+            if (inside) { lever(latch, ky, d0, true, dir); lever(latch, ky, d1, false, dir); } else { handleset(latch, ky, d0); lever(latch, ky, d1, false, dir); } };
+          const slab = (la, lb, e0, e1, m) => put(la, lb, y0, y1, e0, e1, m || dm);
+          const pull = (u, e0, e1) => put(u - 1, u + 1, y0 + 85, y0 + 105, e0, e1, dark);
+          const louvers = (la, lb, e0, e1) => {
+            const sw = Math.min(11, (lb - la) * 0.15); put(la, la + sw, y0, y1, e0, e1, dm); put(lb - sw, lb, y0, y1, e0, e1, dm); put(la + sw, lb - sw, y1 - 11, y1, e0, e1, dm); put(la + sw, lb - sw, y0, y0 + 18, e0, e1, dm);
+            const mid = (y0 + y1) / 2 - 2; put(la + sw, lb - sw, mid - 5, mid + 5, e0, e1, dm);
+            for (let v = y0 + 20; v < y1 - 13; v += 4.2) if (Math.abs(v - mid) > 6) put(la + sw, lb - sw, v, v + 2.6, e0 + 1.2, e1 - 1.2, field);
+          };
+          if (kd === "bifold") {
+            /* bifold: narrow panels hinged in pairs that fold back against the jambs; each panel is its own moving part */
+            const n = b - a < 75 ? 2 : 4, pw = (b - a) / n, lay = { sw: Math.min(8, pw * 0.2), top: 10, bot: 16, rail: 10, rows: [[0.45, inside ? "s" : "p"], [0.55, inside ? "s" : "p"]] };
+            for (let k = 0; k < n; k++) {
+              LEAF3 = k; const la = a + k * pw + 0.3, lb = a + (k + 1) * pw - 0.3;
+              if (st === "louvered") louvers(la, lb, d0, d1); else if (st === "flush") slab(la, lb, d0, d1); else leaf(la, lb, d0, d1, lay);
+            }
+            const pk = n === 4 ? [[1, (a + b) / 2 - 4], [2, (a + b) / 2 + 4]] : [[sg > 0 ? 1 : 0, sg > 0 ? b - 6 : a + 6]];
+            pk.forEach(([k, u]) => { LEAF3 = k; pull(u, d0 - 2.5, d0); pull(u, d1, d1 + 2.5); });
+            put(a, b, y1, y1 + 1.5, d0, d1, dark); LEAF3 = null; return;
+          }
+          if (kd === "barn") {
+            /* a barn door hangs on the face of the wall from a rail above the opening, wider than the opening, and rolls along
+               the rail to the side the plan shows. q measures out from that wall face. */
+            const out = p.sw ? (s.h ? -p.sw[1] * dz : -p.sw[0] * wx) > 0 : !inside, base = out ? 0 : T, fd = out ? -1 : 1;
+            const rng = (q0, q1) => { const e0 = base + fd * q0, e1 = base + fd * q1; return [Math.min(e0, e1), Math.max(e0, e1)]; };
+            const P = (ua, ub, va, vb, q0, q1, m) => { const r = rng(q0, q1); put(ua, ub, va, vb, r[0], r[1], m); };
+            a = u0 - 4; b = u1 + 4; y0 = o.y0 + 1; y1 = o.y1 + 10;
+            const [e0, e1] = rng(3.2, 7.6), W2 = b - a;
+            LEAF3 = 0;
+            if (st === "barn") {
+              slab(a, b, e0, e1); for (let x = a + 12; x < b - 6; x += 12) P(x - 0.4, x + 0.4, y0, y1, 7.6, 7.75, dark);
+              P(a, b, y1 - 10, y1, 7.6, 9.1, field); P(a, b, y0, y0 + 10, 7.6, 9.1, field); P(a, a + 10, y0, y1, 7.6, 9.1, field); P(b - 10, b, y0, y1, 7.6, 9.1, field); P(a, b, (y0 + y1) / 2 - 5, (y0 + y1) / 2 + 5, 7.6, 9.1, field);
+              const r = rng(7.6, 9.1);
+              [[y0 + 10, (y0 + y1) / 2 - 5], [(y0 + y1) / 2 + 5, y1 - 10]].forEach(([v0, v1]) => diag(a + 12, v0 + 4, b - 12, v1 - 4, 9, r[0], r[1], field));
+            } else if (st === "louvered") louvers(a, b, e0, e1);
+            else if (st === "flush" || st === "pivot") slab(a, b, e0, e1);
+            else leaf(a, b, e0, e1, st === "glass" || st === "french" ? { sw: 12, top: 12, bot: 22, rail: 14, rows: [[0.5, "g", 1, 3, 2], [0.5, "s", 2]] } : { sw: 12, top: 12, bot: 22, rail: 12, rows: [[0.3, "s"], [0.32, "s"], [0.38, "s"]] });
+            /* hangers: straps down the leaf to wheels on the rail; a long bar pull at the leading edge */
+            [a + 12, b - 12].forEach(x => { P(x - 2, x + 2, y1 - 16, y1 + 2, 7.6, 8.4, dark); P(x - 2, x + 2, y1, y1 + 9, 2.4, 8.4, dark); });
+            const pu = sg > 0 ? b - 10 : a + 10; P(pu - 1.3, pu + 1.3, y0 + 75, y0 + 125, 10, 12.4, dark); [y0 + 77, y0 + 123].forEach(v => P(pu - 0.8, pu + 0.8, v - 0.8, v + 0.8, 7.6, 10, dark));
+            LEAF3 = null;
+            const r0 = Math.min(a, a - sg * W2) - 3, r1 = Math.max(b, b - sg * W2) + 3;
+            P(r0, r1, y1 + 4, y1 + 8, 0, 2.6, dark); [r0, r1 - 2].forEach(x => P(x, x + 2, y1 + 2, y1 + 10, 0, 3.4, dark));
+            return;
+          }
           if (st === "slider") {
             /* a sliding glass door: the fixed panel in the outer track, the sliding one in the inner track, overlapping where they meet */
             const fm = mk("s", col, 0.45, 0.25), mid = (a + b) / 2, ta = d0 - 1, tb = d0 + 9;
@@ -7319,12 +7381,10 @@ body.rec3 #rec3{color:#c0392b}
             put(a, b, y0, y1, d0, d1, dm); const n = Math.max(4, Math.round((b - a) / 14));
             for (let k = 1; k < n; k++) { const u = a + (b - a) * k / n; put(u - 0.4, u + 0.4, y0, y1, d0 - 0.15, d0, dark); put(u - 0.4, u + 0.4, y0, y1, d1, d1 + 0.15, dark); }
             [0.18, 0.82].forEach(t => { const v = y0 + (y1 - y0) * t; put(a + 2, b - (b - a) * 0.25, v - 3, v + 3, d0 - 0.7, d0, dark); });
-            hard(b - 9, -1); return;
+            hard(sg > 0 ? b - 9 : a + 9, LD); return;
           }
           /* flush, pivot, Dutch, barn, louvered and the closet doors (bifold, bypass, mirrored) */
-          const slab = (la, lb, e0, e1, m) => put(la, lb, y0, y1, e0, e1, m || dm);
-          const pull = (u, e0, e1) => put(u - 1, u + 1, y0 + 85, y0 + 105, e0, e1, dark);
-          if (st === "flush" || st === "pocket") { slab(a, b, d0, d1); hard(b - 7, -1); return; }
+          if (st === "flush" || st === "pocket") { slab(a, b, d0, d1); hard(LU, LD); return; }
           if (st === "pivot") {
             slab(a, b, d0, d1); for (let k = 1; k < 4; k++) { const u = a + (b - a) * k / 4; put(u - 0.4, u + 0.4, y0, y1, d0 - 0.15, d0, dark); put(u - 0.4, u + 0.4, y0, y1, d1, d1 + 0.15, dark); }
             const hx = a + (b - a) * 0.76; put(hx - 1.6, hx + 1.6, y0 + 55, y0 + 165, d0 - 5, d0 - 2, hw); put(hx - 1.6, hx + 1.6, y0 + 55, y0 + 165, d1 + 2, d1 + 5, hw);
@@ -7334,7 +7394,7 @@ body.rec3 #rec3{color:#c0392b}
             const hm = (y0 + y1) / 2;
             leaf(a, b, d0, d1, { sw: 12, top: 12, bot: 22, rail: 16, rows: [[0.5, inside ? "s" : "p"], [0.5, inside ? "s" : "p"]] });
             put(a - 2, b + 2, hm + 6, hm + 10, d0 - 6, d0 + 0.5, dm); put(a, b, hm + 5.6, hm + 6.2, d0 - 0.2, d1 + 0.2, dark);
-            hard(b - 7, -1); return;
+            hard(LU, LD); return;
           }
           if (st === "barn") {
             const W2 = b - a, fe = d0 - 1.5;
@@ -7343,11 +7403,7 @@ body.rec3 #rec3{color:#c0392b}
             [[y0 + 10, (y0 + y1) / 2 - 5], [(y0 + y1) / 2 + 5, y1 - 10]].forEach(([v0, v1]) => diag(a + 12, v0 + 4, b - 12, v1 - 4, 9, fe, d0, field));
             put(a - 8, b + 8, y1 + 4, y1 + 8, d0 - 5, d0 - 2, dark); put(a + 8, a + 11, y0 + 80, y0 + 110, d0 - 4, d0, dark); return;
           }
-          if (st === "louvered") {
-            const sw = Math.min(11, (b - a) * 0.15); put(a, a + sw, y0, y1, d0, d1, dm); put(b - sw, b, y0, y1, d0, d1, dm); put(a + sw, b - sw, y1 - 11, y1, d0, d1, dm); put(a + sw, b - sw, y0, y0 + 18, d0, d1, dm);
-            const mid = (y0 + y1) / 2 - 2; put(a + sw, b - sw, mid - 5, mid + 5, d0, d1, dm);
-            for (let v = y0 + 20; v < y1 - 13; v += 4.2) if (Math.abs(v - mid) > 6) put(a + sw, b - sw, v, v + 2.6, d0 + 1.2, d1 - 1.2, field);
-            hard(b - 7, -1); return;
+          if (st === "louvered") { louvers(a, b, d0, d1); hard(LU, LD); return;
           }
           if (st === "bifold") {
             const n = b - a < 75 ? 2 : 4, pw = (b - a) / n;
@@ -7363,8 +7419,8 @@ body.rec3 #rec3{color:#c0392b}
             }); return;
           }
           const L6 = { sw: 12, top: 12, bot: 22, rail: 12, rows: inside ? [[0.3, "s"], [0.32, "s"], [0.38, "s"]] : [[0.22, "p", 2], [0.42, "p", 2], [0.36, "p", 2]] };
-          if (st === "panel") { leaf(a, b, d0, d1, L6); hard(b - 7, -1); return; }
-          if (st === "glass") { leaf(a, b, d0, d1, { sw: 12, top: 12, bot: 22, rail: 14, rows: [[0.5, "g", 1, 3, 2], [0.5, inside ? "s" : "p", 2]] }); hard(b - 7, -1); return; }
+          if (st === "panel") { leaf(a, b, d0, d1, L6); hard(LU, LD); return; }
+          if (st === "glass") { leaf(a, b, d0, d1, { sw: 12, top: 12, bot: 22, rail: 14, rows: [[0.5, "g", 1, 3, 2], [0.5, inside ? "s" : "p", 2]] }); hard(LU, LD); return; }
           const m = (a + b) / 2;
           if (st === "double" || st === "french") {
             const lay = st === "french" ? { sw: 10, top: 10, bot: 24, rail: 10, rows: [[1, "g", 1, 2, 5]] } : { sw: 12, top: 12, bot: 22, rail: 12, rows: inside ? [[0.3, "s"], [0.32, "s"], [0.38, "s"]] : [[0.3, "p"], [0.32, "p"], [0.38, "p"]] };
@@ -7372,7 +7428,7 @@ body.rec3 #rec3{color:#c0392b}
             put(m - 2.2, m + 2.2, y0, y1, d0 - 0.8, d0, dm); // astragal over the meeting stiles
             hard(m - 7, -1); hard(m + 7, 1); return;
           }
-          leaf(a, b, d0, d1, L6); hard(b - 7, -1); return;
+          leaf(a, b, d0, d1, L6); hard(LU, LD); return;
         }
         if (!s.ext && isDoor) {
           /* an inside door: a painted leaf in the middle of the wall, casings on both faces, a knob each side */
@@ -7480,7 +7536,7 @@ body.rec3 #rec3{color:#c0392b}
     for (let si = 0; si < M.segs.length; si++) {
       const s = Object.assign({}, M.segs[si], { mat: M.segs[si].ext ? facade : inMat });
       /* holes for the openings on this wall and for any that pass through it from a wall right beside it; fittings only on the opening's own wall */
-      const cutAll = M.ops.filter(o => o.seg === M.segs[si] || o.thru.indexOf(M.segs[si]) >= 0).map(o => ({ u0: o.u0, u1: o.u1, y0: clamp(o.y0, s.y0, s.y1), y1: clamp(o.y1, s.y0, s.y1), own: o.seg === M.segs[si], src: { t: o.door ? "door" : "window", style: o.fs, color: o.fc, id: o.p.id, own: hexOk(o.p.fc), hs: o.p.hs } })).filter(o => o.y1 - o.y0 > 5);
+      const cutAll = M.ops.filter(o => o.seg === M.segs[si] || o.thru.indexOf(M.segs[si]) >= 0).map(o => ({ u0: o.u0, u1: o.u1, y0: clamp(o.y0, s.y0, s.y1), y1: clamp(o.y1, s.y0, s.y1), own: o.seg === M.segs[si], src: Object.assign({ t: o.door ? "door" : "window", style: o.fs, color: o.fc, id: o.p.id, own: hexOk(o.p.fc), hs: o.p.hs }, o.door ? doorAxes(o.p, !o.vert) : null) })).filter(o => o.y1 - o.y0 > 5);
       segWall(g, s, cutAll, { seg: si });
     }
     /* Angled walls: each built as a straight wall in its own frame, turned into place, with the joints filled. */
@@ -7980,34 +8036,63 @@ body.rec3 #rec3{color:#c0392b}
      barn doors slide along the wall, pocket doors slide into it and garage doors roll up. */
   const SLIDE3 = ["slider", "bypass", "mirror"], LIFT3 = ["garage", "carriage", "gmodern", "rollup"];
   function rigDoor(g, kids, s, o, out) {
-    const st = o.src.style, crio = st === "criollo" || st === "gate", lo = crio ? o.u0 - 0.5 : o.u0 + 1.5, hi = crio ? o.u1 + 0.5 : o.u1 - 1.5;
+    const src = o.src, st = src.style, crio = st === "criollo" || st === "gate", lo = crio ? o.u0 - 0.5 : o.u0 + 1.5, hi = crio ? o.u1 + 0.5 : o.u1 - 1.5;
+    const kd = src.ps || ({ double: "pair", french: "pair", slider: "sliding", bifold: "bifold", bypass: "bypass", mirror: "bypass", barn: "barn" }[st] || "swing"), sg = src.sg || 1;
     const U = v => s.h ? v.x : -v.z, bb = new THREE.Box3(), span = m => { bb.setFromObject(m); const a = U(bb.min), b = U(bb.max); return [Math.min(a, b), Math.max(a, b), bb.min.y]; };
-    const leaf = kids.filter(m => { if (!m.isMesh) return false; const q = span(m); return q[0] >= lo - 0.01 && q[1] <= hi + 0.01 && q[2] >= o.y0 - 0.5; });
+    /* meshes built as a moving panel say so (barn doors and bifolds); otherwise the leaf is what sits inside the jambs */
+    const tagged = kids.filter(m => m.isMesh && m.userData.leaf != null);
+    const leaf = tagged.length ? tagged : kids.filter(m => { if (!m.isMesh) return false; const q = span(m); return q[0] >= lo - 0.01 && q[1] <= hi + 0.01 && q[2] >= o.y0 - 0.5; });
     if (!leaf.length) return;
     bb.makeEmpty(); leaf.forEach(m => bb.expandByObject(m)); const ctr = bb.getCenter(new THREE.Vector3()), top = bb.max.y;
     const a = o.u0 + 2, b = o.u1 - 2, mid = (a + b) / 2, ud = s.h ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, -1);
     const at = (u, y) => s.h ? new THREE.Vector3(u, y, ctr.z) : new THREE.Vector3(ctr.x, y, -u);
     const hang = (ms, hinge) => { const pv = new THREE.Group(); pv.position.copy(hinge); g.add(pv); pv.updateMatrixWorld(true); ms.forEach(m => pv.attach(m)); return pv; };
-    const base = { cx: ctr.x, cz: ctr.z, lv: s.lv || 0, n: s.h ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), amt: 0, want: 0, side: 1 };
+    const base = { cx: ctr.x, cz: ctr.z, lv: s.lv || 0, n: s.h ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), amt: 0, want: 0, side: 1, rest: 0 };
     const mc = m => { const q = span(m); return (q[0] + q[1]) / 2; };
+    /* which way to turn a leaf whose free edge points along v so it swings to the side the plan shows (rotation about y moves v toward (v.z, -v.x)) */
+    const sideFor = v => src.sw ? (v.z * src.sw[0] - v.x * src.sw[1] >= 0 ? 1 : -1) : 1;
+    const add = d => { out.push(d); if (d.rest) poseDoor(d); };
     if (SLIDE3.indexOf(st) >= 0) {
       const mv = leaf.filter(m => { const q = span(m); return q[0] >= mid - 3.6 && q[1] <= hi + 0.01; }); if (!mv.length) return;
-      out.push(Object.assign(base, { kind: "slide", pv: hang(mv, new THREE.Vector3()), d: ud.clone().multiplyScalar(-(b - mid) + 2) }));
+      add(Object.assign(base, { kind: "slide", pv: hang(mv, new THREE.Vector3()), d: ud.clone().multiplyScalar(-(b - mid) + 2) }));
       return;
     }
-    if (st === "barn" || st === "pocket") { out.push(Object.assign(base, { kind: "slide", pv: hang(leaf, new THREE.Vector3()), d: ud.clone().multiplyScalar((st === "barn" ? 1 : -1) * (b - a)) })); return; }
-    if (LIFT3.indexOf(st) >= 0) { out.push(Object.assign(base, { kind: "lift", pv: hang(leaf, at(mid, top)) })); return; }
-    if (st === "double" || st === "french") {
+    /* pocket doors slide into the wall and barn doors along it, toward the start of the plan symbol; a pocket door rests a
+       little open so it reads as one */
+    if (kd === "pocket" || kd === "barn") {
+      const run = kd === "barn" ? (s.h ? bb.max.x - bb.min.x : bb.max.z - bb.min.z) : b - a;
+      add(Object.assign(base, { kind: "slide", pv: hang(leaf, new THREE.Vector3()), d: ud.clone().multiplyScalar(-sg * (Math.abs(run) - (kd === "pocket" ? 6 : 0))), rest: kd === "pocket" ? 0.3 : 0 }));
+      return;
+    }
+    if (LIFT3.indexOf(st) >= 0) { add(Object.assign(base, { kind: "lift", pv: hang(leaf, at(mid, top)) })); return; }
+    if (kd === "bifold") {
+      /* panels fold in pairs: the outer panel turns on the jamb, the inner one on the fold between them, twice as far back */
+      const panels = []; leaf.forEach(m => { const k = m.userData.leaf || 0; (panels[k] || (panels[k] = [])).push(m); });
+      const n = panels.length, pw = (b - a) / n;
+      const uv = (u0, u1) => u1 > u0 ? ud.clone() : ud.clone().negate();
+      const fold2 = (hk, fk, hu, fu) => {
+        if (!panels[hk] || !panels[fk]) return;
+        const dir = uv(hu, fu), p1 = hang(panels[hk], at(hu, 0)), p2 = hang(panels[fk], at(fu, 0)); p1.attach(p2);
+        add(Object.assign({}, base, { kind: "fold", pv: p1, pv2: p2, side: sideFor(dir), fixed: true, rest: 0.1 }));
+      };
+      if (n >= 4) { fold2(0, 1, a, a + pw); fold2(n - 1, n - 2, b, b - pw); }
+      else if (sg > 0) fold2(0, 1, a, a + pw); else fold2(1, 0, b, b - pw);
+      return;
+    }
+    if (st === "double" || st === "french" || kd === "pair") {
       const L = leaf.filter(m => mc(m) <= mid + 0.01), R = leaf.filter(m => mc(m) > mid + 0.01);
-      if (L.length) out.push(Object.assign({}, base, { kind: "swing", pv: hang(L, at(a, 0)), dir: ud.clone() }));
-      if (R.length) out.push(Object.assign({}, base, { kind: "swing", pv: hang(R, at(b, 0)), dir: ud.clone().negate() }));
+      if (L.length) add(Object.assign({}, base, { kind: "swing", pv: hang(L, at(a, 0)), dir: ud.clone(), side: sideFor(ud), fixed: !!src.sw }));
+      if (R.length) add(Object.assign({}, base, { kind: "swing", pv: hang(R, at(b, 0)), dir: ud.clone().negate(), side: sideFor(ud.clone().negate()), fixed: !!src.sw }));
       return;
     }
-    out.push(Object.assign(base, { kind: "swing", pv: hang(leaf, at(crio ? o.u0 : a, 0)), dir: ud.clone() }));
+    /* a swing door hangs on the side the plan shows and opens the way its arc is drawn */
+    const hu = crio ? o.u0 : sg > 0 ? a : b, fr = sg > 0 || crio ? ud.clone() : ud.clone().negate();
+    add(Object.assign(base, { kind: "swing", pv: hang(leaf, at(hu, 0)), dir: fr, side: sideFor(fr), fixed: !!src.sw && !crio }));
   }
   function poseDoor(d) {
-    const e = d.amt * d.amt * (3 - 2 * d.amt);
+    const e = (d.rest || 0) + (1 - (d.rest || 0)) * d.amt * d.amt * (3 - 2 * d.amt);
     if (d.kind === "swing") d.pv.rotation.y = d.side * e * 1.48;
+    else if (d.kind === "fold") { d.pv.rotation.y = d.side * e * 1.4; d.pv2.rotation.y = -d.side * e * 2.8; }
     else if (d.kind === "slide") d.pv.position.copy(d.d).multiplyScalar(e);
     else d.pv.scale.y = 1 - 0.94 * e;
   }
@@ -9261,7 +9346,7 @@ body.rec3 #rec3{color:#c0392b}
         if (grp === "fs" && p.t === "pdoor") { const ns = planStyleFor(v, p.style); if (ns !== p.style) { p.style = ns; if (o0 && o0.seg) placeOpeningOn(p, o0.seg, o0.seg.h ? p.x : p.y, o0.seg.h ? p.w : p.h); } delete p.oh; }
         if (grp === "fs" && p.t === "pwindow") delete p.oh;
         if (grp === "fs" && p.t === "pdoor" && !isOpenLook(v)) delete p.sill;
-        if (grp === "style" && p.t === "pdoor") { if (v === "open" && !isOpenLook(p.fs)) { p.fs = "cased"; delete p.oh; delete p.sill; } else if (v !== "open" && isOpenLook(p.fs)) { delete p.fs; delete p.oh; delete p.sill; } if (o0 && o0.seg) placeOpeningOn(p, o0.seg, o0.seg.h ? p.x : p.y, o0.seg.h ? p.w : p.h); }
+        if (grp === "style" && p.t === "pdoor") { if (v === "open" && !isOpenLook(p.fs)) { p.fs = "cased"; delete p.oh; delete p.sill; } else if (v !== "open" && isOpenLook(p.fs)) { delete p.fs; delete p.oh; delete p.sill; } else if (v !== "open" && p.fs && planStyleFor(p.fs, v) !== v) { delete p.fs; delete p.oh; } if (o0 && o0.seg) placeOpeningOn(p, o0.seg, o0.seg.h ? p.x : p.y, o0.seg.h ? p.w : p.h); }
       });
       if (!p.src) remember(p); SFX.tap(); buildProps(selPart() || p); if (view3d) rebuild3D(); return;
     }
