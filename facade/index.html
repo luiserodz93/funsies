@@ -3788,13 +3788,23 @@ body.rec3 #rec3{color:#c0392b}
   /* sill and height pairs the library and templates used to set, from before windows shared a head height */
   const OLD_SILLS = [[152.4, 61], [167.6, 45.7], [121.9, 61], [150, 61]];
   const OLD_DOOR_OH = [["pivot", 243.8], ["arched", 228.6], ["barn", 213.4]];
-  function opSpec(p, B) {
+  /* A window in a bathroom (a room named bath, baño, powder, medio... or holding a toilet, shower or tub) is a bathroom
+     window: 2 ft tall under the head unless its height is set, whatever its style, on every floor. */
+  const BATHWIN_RX = /bath|ba[ñn]o|powder|toilet|w\.?c\b|medio/i, BATH_FIX = { toilet: 1, shower: 1, bath: 1, tubshower: 1, wshower: 1, fsbath: 1 }, BATH_WIN_H = 61;
+  function inBath(p, plan) {
+    if (!plan || p.t !== "pwindow") return false;
+    const vert = opVert(p), line = opLine(p), mid = vert ? p.y + p.h / 2 : p.x + p.w / 2, fl = p.fl === 1 || p.fl === 2 ? p.fl : 0;
+    return plan.some(r => r.t === "room" && !isOpenRoom(r) && onLv(r, fl) && (vert ? mid > r.y && mid < r.y + r.h && Math.min(Math.abs(r.x - line), Math.abs(r.x + r.w - line)) < 20 : mid > r.x && mid < r.x + r.w && Math.min(Math.abs(r.y - line), Math.abs(r.y + r.h - line)) < 20)
+      && (BATHWIN_RX.test(r.text || "") || plan.some(q => (q.t === "fixture" || q.t === "cabinet") && BATH_FIX[q.style] && lvOf(q) === fl && q.x + q.w / 2 > r.x && q.x + q.w / 2 < r.x + r.w && q.y + q.h / 2 > r.y && q.y + q.h / 2 < r.y + r.h)));
+  }
+  function opSpec(p, B, plan) {
+    if (plan === undefined && typeof D !== "undefined" && D && D.plan && D.plan.indexOf(p) >= 0) plan = D.plan;
     const door = p.t === "pdoor", styles = door ? TYPES.door.styles : TYPES.window.styles;
     const opn = door && p.style === "open";
     const fs = opn ? (isOpenLook(p.fs) ? p.fs : "cased") : styles.indexOf(p.fs) >= 0 && !(door && isOpenLook(p.fs)) ? p.fs : door ? ({ pair: "double", sliding: "slider", bifold: "bifold", bypass: "bypass", pocket: "flush", barn: "barn" }[p.style] || "panel") : "double";
     /* Windows hang from one head height (8 ft, or 35 cm under the ceiling on low floors), so short ones like bathroom
        windows line up across the top with the rest and only their sills sit higher. A sill set by dragging on the front stays. */
-    const dh = door ? (SIZES.door[fs] ? SIZES.door[fs][1] : 203.2) : 152.4, head = headOf(B), Pl = palOf(B);
+    const dh = door ? (SIZES.door[fs] ? SIZES.door[fs][1] : 203.2) : num(p.oh) == null && inBath(p, plan) ? BATH_WIN_H : 152.4, head = headOf(B), Pl = palOf(B);
     const own = num(p.sill) != null && !(!door && num(p.oh) != null && OLD_SILLS.some(v => Math.abs(v[0] - p.sill) < 0.2 && Math.abs(v[1] - p.oh) < 0.2));
     /* Doors stand as tall as the window heads so their tops line up, except garage doors. Heights the library used to give
        some doors (barn, arched, pivot) count as not set. A height set by dragging on the front stays. */
@@ -4038,7 +4048,7 @@ body.rec3 #rec3{color:#c0392b}
       dops.push(s);
     });
     const ops = d.plan.filter(p => isOpening(p) && !hid(p)).map(p => {
-      const S = opSpec(p, B), vert = opVert(p), line = opLine(p), u0 = vert ? p.y : p.x, u1 = vert ? p.y + p.h : p.x + p.w, mid = (u0 + u1) / 2;
+      const S = opSpec(p, B, d.plan), vert = opVert(p), line = opLine(p), u0 = vert ? p.y : p.x, u1 = vert ? p.y + p.h : p.x + p.w, mid = (u0 + u1) / 2;
       /* the opening belongs to the nearest wall it sits on; when two rooms are a few inches apart there are two walls side by side, and it goes through both */
       const near = segs.filter(s => s.lv === S.fl && s.h === !vert && mid > s.a && mid < s.b && Math.abs(s.c - line) < Math.max(12, s.t / 2 + 8)).sort((a, b) => Math.abs(a.c - line) - Math.abs(b.c - line));
       const seg = near[0] || null, thru = near.slice(1);
