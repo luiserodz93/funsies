@@ -5983,6 +5983,65 @@ body.rec3 #rec3{color:#c0392b}
     }
     const m = new THREE.Mesh(g, mats); m.position.set(cx, cy, cz); m.castShadow = true; m.receiveShadow = true; if (TAG3) m.userData.tag = TAG3; group.add(m); return m;
   }
+  /* Fine surface patterns for furniture, painted once: wood grain running along the piece, and a soft fabric weave.
+     Both are near white so they only shade the piece's own color. */
+  let GRAIN3 = null, WEAVE3 = null;
+  function grainTex() {
+    if (GRAIN3) return GRAIN3;
+    const W = 512, H = 128, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+    x.fillStyle = "#f2f2f2"; x.fillRect(0, 0, W, H); let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 38; i++) {
+      const y0 = rnd() * H, amp = 1 + rnd() * 5, fr = 0.004 + rnd() * 0.01, ph = rnd() * 6, a = 0.03 + rnd() * 0.07, w = 0.6 + rnd() * 1.8;
+      x.strokeStyle = `rgba(70,45,25,${a})`; x.lineWidth = w; x.beginPath();
+      for (let u = 0; u <= W; u += 8) { const y = y0 + Math.sin(u * fr + ph) * amp; u ? x.lineTo(u, y) : x.moveTo(u, y); } x.stroke();
+    }
+    for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(80,50,30,${0.03 + rnd() * 0.04})`; x.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 10, 0.6); }
+    GRAIN3 = new THREE.CanvasTexture(cv); GRAIN3.wrapS = GRAIN3.wrapT = THREE.RepeatWrapping; GRAIN3.colorSpace = THREE.SRGBColorSpace; GRAIN3.anisotropy = 4; return GRAIN3;
+  }
+  function weaveTex() {
+    if (WEAVE3) return WEAVE3;
+    const N = 128, cv = document.createElement("canvas"); cv.width = cv.height = N; const x = cv.getContext("2d"), im = x.createImageData(N, N); let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = 238 + ((i + j) % 2 ? 6 : -4) + (i % 4 === 0 ? -5 : 0) + (j % 4 === 0 ? -4 : 0) + rnd() * 10, k = (j * N + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = Math.min(255, v); im.data[k + 3] = 255; }
+    x.putImageData(im, 0, 0); WEAVE3 = new THREE.CanvasTexture(cv); WEAVE3.wrapS = WEAVE3.wrapT = THREE.RepeatWrapping; WEAVE3.colorSpace = THREE.SRGBColorSpace; return WEAVE3;
+  }
+  /* the same material with grain or weave on it, made once per material */
+  const FINISH3 = new WeakMap();
+  function finished3(mt, kind) {
+    let e = FINISH3.get(mt); if (!e) FINISH3.set(mt, e = {}); if (e[kind]) return e[kind];
+    const q = mt.clone(); q.map = kind === "grain" ? grainTex() : weaveTex(); if (kind === "weave") { q.roughness = Math.max(q.roughness, 0.96); } q.color = mt.color.clone().multiplyScalar(kind === "grain" ? 1.06 : 1.03); q.userData.tile = kind === "grain" ? [260, 65] : [14, 14]; return (e[kind] = q);
+  }
+  const woodish = mt => { const h = {}; mt.color.getHSL(h); return h.h > 0.04 && h.h < 0.14 && h.s > 0.12 && h.l < 0.62 && h.l > 0.12; };
+  /* A box with rounded edges and corners of radius rad (smooth normals), so furniture catches light on its edges instead
+     of reading as hard blocks. Each corner is a quarter sphere of seg steps; the faces stay flat between them. */
+  function rboxGeo(w, h, d, rad, seg) {
+    rad = Math.min(rad, w / 2 - 0.01, h / 2 - 0.01, d / 2 - 0.01);
+    const n = 2 * seg + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), pos = g.attributes.position, nor = g.attributes.normal;
+    const ax = [w / 2 - rad, h / 2 - rad, d / 2 - rad], q = [0, 0, 0], c = [0, 0, 0];
+    for (let i = 0; i < pos.count; i++) {
+      for (let k = 0; k < 3; k++) {
+        /* grid index along this axis: 0..s is the near rounded band, s+1..n the far one */
+        const t = Math.round((pos.getComponent(i, k) + 0.5) * n);
+        if (t <= seg) { q[k] = -(seg - t) / seg; c[k] = -ax[k]; } else { q[k] = (t - seg - 1) / seg; c[k] = ax[k]; }
+      }
+      const L = Math.hypot(q[0], q[1], q[2]) || 1;
+      pos.setXYZ(i, c[0] + rad * q[0] / L, c[1] + rad * q[1] / L, c[2] + rad * q[2] / L); nor.setXYZ(i, q[0] / L, q[1] / L, q[2] / L);
+    }
+    return g;
+  }
+  function rboxW(group, x0, x1, y0, y1, z0, z1, mats, tile, rad, seg) {
+    const w = x1 - x0, h = y1 - y0, d = z1 - z0;
+    if (w < 0.3 || h < 0.3 || d < 0.3) return null;
+    if (!(rad > 0.25)) return boxW(group, x0, x1, y0, y1, z0, z1, mats, tile);
+    const g = rboxGeo(w, h, d, rad, seg || 3), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+    if (tile) {
+      const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const X = pos.getX(i) + cx, Y = pos.getY(i) + cy, Z = pos.getZ(i) + cz, nx = Math.abs(nor.getX(i)), ny = Math.abs(nor.getY(i)), nz = Math.abs(nor.getZ(i));
+        const u = nx >= ny && nx >= nz ? Z : X, v = ny >= nx && ny >= nz ? Z : Y; uv.setXY(i, u / tile[0], v / tile[1]);
+      }
+    }
+    const m = new THREE.Mesh(g, mats); m.position.set(cx, cy, cz); m.castShadow = true; m.receiveShadow = true; if (TAG3) m.userData.tag = TAG3; group.add(m); return m;
+  }
   /* An upright prism over a plan polygon (points [x, y]), from y0 to y1, with texture coordinates in world units. */
   function prismW(group, pts, y0, y1, mat, tile, holes) {
     if (pts.length < 3 || y1 - y0 < 0.3) return null;
@@ -6250,20 +6309,27 @@ body.rec3 #rec3{color:#c0392b}
      style hanging under it: a tray (a lowered border with a lit cove), wood beams across the short way, a coffered grid,
      or wood planks. They show while walking, and with the roof on; looking in from above they stay out of the way. */
   async function ceilings3(M, B, plan) {
-    const cg = new THREE.Group(), rooms = M.rooms, mats = {};
+    const cg = new THREE.Group(), rooms = M.rooms, mats = {}; let ci = 0;
     const mat = (k, fn) => mats[k] || (mats[k] = fn());
     for (const r of M.encl) {
       const lv = lvOf(r), st = stOf(r), top = B.base + (lv + st) * B.fh, cs = CEILS.some(q => q[0] === r.cs) ? r.cs : "flat";
       const slab = lv + st < M.levels && rooms.some(q => lvOf(q) === lv + st && q.x < r.x + r.w && q.x + q.w > r.x && q.y < r.y + r.h && q.y + q.h > r.y);
-      const mates = r.g && r.one ? plan.filter(q => q !== r && q.t === "room" && q.g === r.g && lvOf(q) === lv) : [];
-      const touches = s => mates.some(q => s === "x0" ? Math.abs(q.x + q.w - r.x) < 2 : s === "x1" ? Math.abs(q.x - r.x - r.w) < 2 : s === "y0" ? Math.abs(q.y + q.h - r.y) < 2 : Math.abs(q.y - r.y - r.h) < 2);
-      const half = s => touches(s) ? 0 : wallTOf(r, s[0] === "y", s[1] === "0" ? -1 : 1, s[0] === "y" ? r.x + r.w / 2 : r.y + r.h / 2, rooms) / 2;
+      /* a side counts as walled where a wall piece of this floor actually stands on it (merged rooms, walls taken out
+         and cut-back stretches have none); the style details stop at the wall's face, the board itself runs to the
+         wall's middle so it always tucks into the wall, whatever its thickness, and meets the next room's board */
+      const walled = s => { const h = s[0] === "y", c = h ? (s[1] === "0" ? r.y : r.y + r.h) : (s[1] === "0" ? r.x : r.x + r.w), a = h ? r.x : r.y, b = h ? r.x + r.w : r.y + r.h;
+        return M.segs.some(q => q.lv === lv && q.h === h && Math.abs(q.c - c) < 1 && q.a - (q.ea || 0) < b - 1 && q.b + (q.eb || 0) > a + 1); };
+      const half = s => walled(s) ? wallTOf(r, s[0] === "y", s[1] === "0" ? -1 : 1, s[0] === "y" ? r.x + r.w / 2 : r.y + r.h / 2, rooms) / 2 : 0;
       const x0 = r.x + half("x0"), x1 = r.x + r.w - half("x1"), y0 = r.y + half("y0"), y1 = r.y + r.h - half("y1"); if (x1 - x0 < 20 || y1 - y0 < 20) continue;
       const yc = slab ? top - 14 : top - 2, cc = hexOk(r.cc) ? r.cc : "#f6f4ee";
       const G = new THREE.Group(); G.userData.clv = lv; cg.add(G);
       const bx = (a, b, c, d, ya, yb, m, tl) => boxW(G, a, b, ya, yb, -d, -c, m, tl);
       const board = cs === "plank" ? await matFor("wood", hexOk(r.cc) ? r.cc : "#b98a4e", { draft: true, rough: 0.7 }) : mat("c" + cc, () => { const m = solid(cc, 0.95); m.emissive = new THREE.Color(cc); m.emissiveIntensity = 0.22; return m; });
-      bx(x0, x1, y0, y1, yc - (slab ? 0.6 : 0), slab ? yc : top, board, board.userData && board.userData.tile);
+      const sg = shapeGeo(r), by0 = yc - (slab ? 0.6 : 0), by1 = slab ? yc : top - 0.3, btl = board.userData && board.userData.tile;
+      /* open sides reach 2 cm past the line into the next room's board; every other room draws a touch behind, so the
+         overlap neither flickers nor leaves a seam */
+      const ov = s => walled(s) ? 0 : 2, bm = ci++ % 2 ? mat("o" + board.uuid, () => { const q = board.clone(); q.polygonOffset = true; q.polygonOffsetFactor = 1; q.polygonOffsetUnits = 4; return q; }) : board;
+      if (sg) prismW(G, sg.pts, by0, by1, bm, btl); else bx(r.x - ov("x0"), r.x + r.w + ov("x1"), r.y - ov("y0"), r.y + r.h + ov("y1"), by0, by1, bm, btl);
       const w = x1 - x0, d = y1 - y0;
       if (cs === "tray") {
         const bw = clamp(Math.min(w, d) * 0.18, 40, 90), dr = 22, m = mat("t" + cc, () => { const q = solid(cc, 0.95); q.emissive = new THREE.Color(cc); q.emissiveIntensity = 0.15; return q; }), glow = mat("glow", () => new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffd9a0, emissiveIntensity: 0.55 }));
@@ -6674,7 +6740,20 @@ body.rec3 #rec3{color:#c0392b}
       const ra = p.t === "pequip" && roofAt ? roofAt(p.x + p.w / 2, p.y + p.h / 2) : null, y0 = ra ? ra.y : floorY(p);
       G.position.set(p.x + p.w / 2, y0, -(p.y + p.h / 2)); G.rotation.y = -(r * 90 + (p.ang || 0)) * Math.PI / 180; if (p.fx) G.scale.x = -1; (ra ? ra.g : g).add(G);
       /* local helpers: u across 0..L, v deep 0..Dp from the back, h up from the floor */
-      const box = (u0, u1, v0, v1, h0, h1, mat) => boxW(G, u0 - L / 2, u1 - L / 2, h0, h1, v0 - Dp / 2, v1 - Dp / 2, typeof mat === "string" ? M(mat) : mat, mat && mat.userData && mat.userData.tile);
+      /* furniture and fittings get soft edges: upholstery (rough, not metal) rounds like a cushion, wood, stone and metal
+         get a small eased edge; paving, fences and yard pieces stay crisp */
+      const soft3 = p.t === "furn" || p.t === "fixture" || p.t === "cabinet" || p.t === "closet";
+      const box = (u0, u1, v0, v1, h0, h1, mat) => {
+        const mt = typeof mat === "string" ? M(mat) : mat, md = Math.min(u1 - u0, v1 - v0, h1 - h0), plush = p.t === "furn" && mt && !Array.isArray(mt) && mt.roughness >= 0.9 && !mt.metalness;
+        /* a slim post standing on the floor is a leg: square, tapering toward the floor */
+        if (p.t === "furn" && h0 < 1 && h1 - h0 > 20 && u1 - u0 <= 8 && v1 - v0 <= 8 && mt && !Array.isArray(mt)) {
+          const rt = Math.min(u1 - u0, v1 - v0) / 2 * Math.SQRT2, k = mesh(G, new THREE.CylinderGeometry(rt, rt * 0.62, h1 - h0, 4), mt, (u0 + u1) / 2 - L / 2, (h0 + h1) / 2, (v0 + v1) / 2 - Dp / 2); k.rotation.y = Math.PI / 4; if (TAG3) k.userData.tag = TAG3; return k;
+        }
+        const rad = !soft3 || md < 1.6 ? 0 : plush ? Math.min(md * 0.42, 9) : Math.min(md * 0.22, 1.4);
+        /* upholstery gets a fine weave, and plain wood-toned pieces (not textured ones) get grain */
+        const fin = !soft3 || !mt || Array.isArray(mt) || mt.map || md < 1.6 ? mt : plush ? finished3(mt, "weave") : !mt.metalness && mt.roughness <= 0.8 && woodish(mt) ? finished3(mt, "grain") : mt;
+        return rboxW(G, u0 - L / 2, u1 - L / 2, h0, h1, v0 - Dp / 2, v1 - Dp / 2, fin, (fin && fin.userData && fin.userData.tile) || (mat && mat.userData && mat.userData.tile), rad, plush ? 4 : 2);
+      };
       const cyl = (u, v, r0, r1, h0, h1, mat, seg) => mesh(G, new THREE.CylinderGeometry(r1, r0, Math.max(0.3, h1 - h0), seg || 20), typeof mat === "string" ? M(mat) : mat, u - L / 2, (h0 + h1) / 2, v - Dp / 2);
       const ecyl = (u, v, rx, rz, h0, h1, mat) => { const k = cyl(u, v, 1, 1, h0, h1, mat, 28); k.scale.set(rx, 1, rz); return k; };
       const sph = (u, v, h, rx, ry, rz, mat, det) => { const k = mesh(G, new THREE.SphereGeometry(1, det || 14, det ? Math.max(4, det - 4) : 10), typeof mat === "string" ? M(mat) : mat, u - L / 2, h, v - Dp / 2); k.scale.set(rx, ry, rz); return k; };
@@ -6683,9 +6762,12 @@ body.rec3 #rec3{color:#c0392b}
       /* a chair with its back toward -z, turned by a about y, at (u, v) */
       const chair = (u, v, w, d, a, col) => {
         const C = new THREE.Group(); C.position.set(u - L / 2, 0, v - Dp / 2); C.rotation.y = a; G.add(C);
-        const wm = M(WOOD, 0.7), sm = M(col, 0.9);
-        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => boxW(C, q[0] * (w / 2 - 3) - 1.6, q[0] * (w / 2 - 3) + 1.6, 0, 44, q[1] * (d / 2 - 3) - 1.6, q[1] * (d / 2 - 3) + 1.6, wm));
-        boxW(C, -w / 2, w / 2, 44, 49, -d / 2, d / 2, sm); boxW(C, -w / 2 + 1, w / 2 - 1, 49, 88, -d / 2, -d / 2 + 4, wm);
+        const wm = finished3(M(WOOD, 0.7), "grain"), sm = finished3(M(col, 0.9), "weave");
+        /* tapered round legs (the back ones run up into the back posts), a padded seat and an eased top rail with a splat under it */
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => { const top = q[1] < 0 ? 86 : 44, k = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.1, top, 10), wm); k.position.set(q[0] * (w / 2 - 3), top / 2, q[1] * (d / 2 - 3)); k.castShadow = k.receiveShadow = true; C.add(k); });
+        rboxW(C, -w / 2 + 0.5, w / 2 - 0.5, 41, 44, -d / 2 + 0.5, d / 2 - 0.5, wm, wm.userData.tile, 1, 2); rboxW(C, -w / 2 + 1.5, w / 2 - 1.5, 44, 49.5, -d / 2 + 1.5, d / 2 - 1, sm, sm.userData.tile, 2.4, 3);
+        rboxW(C, -w / 2 + 1.2, w / 2 - 1.2, 70, 86, -d / 2 + 1.4, -d / 2 + 4.4, wm, wm.userData.tile, 1.4, 3);
+        rboxW(C, -w / 2 + 6, w / 2 - 6, 50, 68, -d / 2 + 1.6, -d / 2 + 3.6, wm, wm.userData.tile, 0.9, 2);
       };
       /* a frond or long leaf: a chain of flat pieces from (u, v, h), heading out at angle a and rising at el, drooping as it goes */
       const frond = (u, v, h, a, len, el, droop, wid, mat, n) => {
@@ -6841,11 +6923,15 @@ body.rec3 #rec3{color:#c0392b}
         }
         case "bench": { const wm = M(c, 0.6), n = Math.max(3, Math.round(Dp / 9)); for (let i = 0; i < n; i++) box(1, L - 1, Dp * i / n + 0.5, Dp * (i + 1) / n - 0.5, 42, 45, wm); [[6, 0], [L - 6, 0]].forEach(q => box(q[0] - 2.5, q[0] + 2.5, 3, Dp - 3, 0, 42, M(cd, 0.6))); break; }
         case "bed": {
-          const hb = Math.min(Dp * 0.07, 12), fm = M(cd, 0.8), white = M("#fbfaf6", 0.95), two = L >= 120, pil = Math.min(Dp * 0.14, 30);
-          box(0, L, 0, Dp, 8, 32, fm); [[4, 4], [L - 4, 4], [4, Dp - 4], [L - 4, Dp - 4]].forEach(q => cyl(q[0], q[1], 2.5, 2.5, 0, 8, M(WOOD, 0.6), 8));
-          box(0, L, 0, hb, 0, 115, M(shade(c, -0.3), 0.85)); box(2, L - 2, hb, Dp - 2, 32, 56, white);
-          const pw = two ? (L - 4) / 2 - 6 : L * 0.62; (two ? [6, L / 2 + 1] : [(L - pw) / 2]).forEach(u => { box(u, u + pw, hb + 4, hb + 4 + pil, 56, 68, white); });
-          const dy = hb + 5 + pil + 7; box(1, L - 1, dy, Dp - 1, 54, 60, M(c, 0.95)); box(-1, 1, dy, Dp - 1, 30, 60, M(c, 0.95)); box(L - 1, L + 1, dy, Dp - 1, 30, 60, M(c, 0.95)); box(1, L - 1, Dp - 1, Dp + 1, 30, 60, M(c, 0.95)); box(1, L - 1, dy, dy + 18, 60, 62, M(cl, 0.95));
+          /* a padded frame on short legs, an upholstered headboard, a mattress with soft edges, plump pillows and a
+             duvet that drapes over the sides and the foot, turned back at the top */
+          const hb = Math.min(Dp * 0.07, 12), fm = M(cd, 0.8), white = M("#fbfaf6", 0.95), two = L >= 120, pil = Math.min(Dp * 0.14, 30), R3 = (u0, u1, v0, v1, h0, h1, mt, rad, sg) => rboxW(G, u0 - L / 2, u1 - L / 2, h0, h1, v0 - Dp / 2, v1 - Dp / 2, mt, null, rad, sg || 3);
+          R3(0, L, 0, Dp, 8, 32, fm, 3); [[5, 5], [L - 5, 5], [5, Dp - 5], [L - 5, Dp - 5]].forEach(q => cyl(q[0], q[1], 2.2, 3, 0, 8, M(WOOD, 0.6), 10));
+          R3(-1, L + 1, 0, hb, 0, 115, M(shade(c, -0.3), 0.95), Math.min(hb * 0.45, 5), 4);
+          const tuft = M(shade(c, -0.42), 0.95); for (let k = 1; k < 4; k++) box(4, L - 4, hb - 0.2, hb + 0.25, 32 + k * 20.5, 32.6 + k * 20.5, tuft);
+          R3(2, L - 2, hb, Dp - 2, 32, 56, white, 6, 4);
+          const pw = two ? (L - 4) / 2 - 6 : L * 0.62; (two ? [6, L / 2 + 1] : [(L - pw) / 2]).forEach(u => { R3(u, u + pw, hb + 2, hb + 2 + pil, 55, 71, white, 7, 5); });
+          const dy = hb + 5 + pil + 7, dm = M(c, 0.95); R3(-1.5, L + 1.5, dy, Dp + 1.5, 30, 62, dm, 6, 4); R3(-1, L + 1, dy - 2, dy + 20, 58, 64.5, M(cl, 0.95), 3.2, 4);
           break;
         }
         case "desk": {
