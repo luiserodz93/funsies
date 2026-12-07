@@ -562,6 +562,7 @@ body.rec3 #rec3{color:#c0392b}
     <li><b>Walk through the house.</b> In 3D, tap Walk to stand inside at a person's height (tap it again for the next floor). Push the round pad up to walk and to the sides to turn, drag anywhere to look around, or double-tap a spot to walk there. Walls stop you, and doors open as you reach them and close behind you. On a Mac, W A S D or the arrow keys walk, Shift goes faster, and Esc steps back out.</li>
     <li><b>Sun and time of day.</b> In 3D, tap Sun and move Time and Month to see where the sun is over Puerto Rico and the shadows it casts, outside and through the windows. Front faces sets which way the house looks. Play runs the day from morning to night; after sunset the lights come on inside.</li>
     <li><b>See one floor at a time.</b> In a house with more than one floor, pick a floor at the top right of the 3D view (or press 1, 2 or 3 on a keyboard). Everything above it comes off so you can look into its rooms. All puts the whole house back.</li>
+    <li><b>Roof overhang.</b> Roof (in Plan) or Menu, Walls and roof, sets how far the roof reaches past the walls: pick 6", 1', 2'... or type any length. It works with every roof style (on a parapet roof it's a concrete ledge) and stays when you change styles. Plan shows the roof's edge as a dashed line.</li>
     <li><b>Build in 3D.</b> Tap a wall, then Add a window or Add a door, or pick Window or Door below and tap a wall. Tap a window or door to slide it, resize it, change its style or delete it, and tap the roof to change its style.</li>
     <li><b>Place parts.</b> Pick Window, Door or another part, then tap the board to drop one, or drag to draw it at any size. A window or door placed on the house's wall goes into the plan. A wall drawn beside the house adds a room, and a wall drawn on top adds a story.</li>
     <li><b>Select and adjust.</b> With Select, tap a part, drag it to move, and drag its round handles to resize. The turn button spins furniture and fixtures 90°, and the angle button turns them 15° at a time. Tap a part twice, or the sliders button, to type exact sizes, change its style, texture and color, repeat it, mirror it or add its dimensions.</li>
@@ -1081,7 +1082,11 @@ body.rec3 #rec3{color:#c0392b}
     let pts, extra = "";
     switch (p.style) {
       case "flat": return R(X, T, W, H, shade(c, 0.05), st) + R(X - 4, T, W + 8, Math.min(H * 0.35, 10), fas, st);
-      case "parapet": { const cap = Math.min(H * 0.2, 8); return R(X, T, W, H, fill, st) + R(X - 3, T, W + 6, cap, shade(c, 0.12), st) + R(X + W * 0.06, B - 3, 8, 7, edge) + R(X + W * 0.94 - 8, B - 3, 8, 7, edge); }
+      case "parapet": {
+        /* with a ledge (alero) the slab runs out past the parapet at its foot */
+        const cap = Math.min(H * 0.2, 8), lg = Math.min(+p.lg || 0, W * 0.3), lh = lg ? Math.min(14, H * 0.3) : 0, Xp = X + lg, Wp = W - 2 * lg;
+        return R(Xp, T, Wp, H - lh, fill, st) + R(Xp - 3, T, Wp + 6, cap, shade(c, 0.12), st) + (lg ? R(X, B - lh, W, lh, shade(c, 0.06), st) : R(X + W * 0.06, B - 3, 8, 7, edge) + R(X + W * 0.94 - 8, B - 3, 8, 7, edge));
+      }
       case "side": pts = [[X, B], [X + W * 0.03, T], [X + W * 0.97, T], [X + W, B]]; extra = `<path d="M${f(X + W * 0.03)} ${f(T)}H${f(X + W * 0.97)}" ${stk(edge, 2.5)} fill="none"/>`; break;
       case "hip": pts = [[X, B], [X + W * 0.28, T], [X + W * 0.72, T], [X + W, B]]; break;
       case "shed": pts = [[X, B], [X, B - H * 0.35], [X + W, T], [X + W, B]]; break;
@@ -2645,9 +2650,12 @@ body.rec3 #rec3{color:#c0392b}
       }
       case "parapet": {
         /* A flat concrete roof behind a parapet, with coping on top. Water spouts (gárgolas) are facade items placed by hand. */
-        const cap = Math.min(H * 0.2, 9);
-        o.shad += R(X, B, W, 14, "url(#gEave)");
-        return R(X, T, W, H, fill) + grain(X, T, W, H) + R(X, T, W, H, "url(#gLight)") + R(X - 3, T, W + 6, cap, shade(c, 0.1)) + R(X - 3, T, W + 6, 1, "#fff", 'opacity=".35"') + R(X - 3, T + cap, W + 6, 3, "#000", 'opacity=".16"');
+        const cap = Math.min(H * 0.2, 9), lg = Math.min(+p.lg || 0, W * 0.3), lh = lg ? Math.min(14, H * 0.3) : 0, Xp = X + lg, Wp = W - 2 * lg;
+        o.shad += R(X, B, W, lg ? Math.min(60, Math.max(18, lg * 1.2)) : 14, "url(#gEave)");
+        let s = R(Xp, T, Wp, H, fill) + grain(Xp, T, Wp, H) + R(Xp, T, Wp, H, "url(#gLight)") + R(Xp - 3, T, Wp + 6, cap, shade(c, 0.1)) + R(Xp - 3, T, Wp + 6, 1, "#fff", 'opacity=".35"') + R(Xp - 3, T + cap, Wp + 6, 3, "#000", 'opacity=".16"');
+        /* the ledge (alero): the roof slab's edge past the parapet, lit on top with a drip shadow under it */
+        if (lg) s += R(X, B - lh, W, lh, o.pat(p.tex, shade(c, 0.04))) + grain(X, B - lh, W, lh) + R(X, B - lh, W, 1.4, "#fff", 'opacity=".45"') + R(X, B - 1.6, W, 1.6, "#000", 'opacity=".28"');
+        return s;
       }
       case "side": pts = [[X, B], [X + W * 0.03, T], [X + W * 0.97, T], [X + W, B]]; extra = `<path d="M${f(X + W * 0.03)} ${f(T)}H${f(X + W * 0.97)}" stroke="${shade(c, -0.5)}" stroke-width="3"/>`; break;
       case "hip": pts = [[X, B], [X + W * 0.28, T], [X + W * 0.72, T], [X + W, B]]; break;
@@ -3606,6 +3614,10 @@ body.rec3 #rec3{color:#c0392b}
   const GEN = 1e6;
   const OPEN_RX = /marquesina|carport|garage open|balc|porch|terraz|terrace|patio|veranda|deck|galer|lanai|balcón/i;
   const isOpenRoom = r => typeof r.op === "boolean" ? r.op : OPEN_RX.test(r.text || "");
+  /* How far the roof reaches past the outside face of the outside walls. Once Luis picks an overhang (eo) it holds for
+     every style; before that pitched roofs use ov, flat ones a 6" lip and parapets none. On a parapet it is a ledge (alero). */
+  const OV_MAX = 182.9;
+  const eaveOf = R => R.eo ? R.ov : R.style === "flat" ? 15 : R.style === "parapet" ? 0 : R.ov;
   const DEF_BLD = { fh: 274.3, base: 0, wall: { tex: "stucco", color: "#ece2cc" }, roof: { on: false, style: "side", tex: "shingle", color: "#4a4b4d", pitch: 0.42, ov: 40, ph: 60 } };
   /* roof pitches as builders say them: inches of rise for every 12 inches across */
   const PITCHES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12].map(n => [String(Math.round(n / 12 * 1000) / 1000), n + "/12"]);
@@ -3629,7 +3641,8 @@ body.rec3 #rec3{color:#c0392b}
       if (TYPES.roof.texs.indexOf(r.tex) >= 0) b.roof.tex = r.tex;
       if (hexOk(r.color)) b.roof.color = r.color.toLowerCase();
       if (typeof r.pitch === "number" && isFinite(r.pitch)) b.roof.pitch = clamp(Math.round(r.pitch * 1000) / 1000, 0.1, 1.4);
-      if (num(r.ov) != null) b.roof.ov = clamp(num(r.ov), 0, 120);
+      if (num(r.ov) != null) b.roof.ov = clamp(num(r.ov), 0, OV_MAX);
+      if (r.eo === true) b.roof.eo = true;
       if (num(r.ph) != null) b.roof.ph = clamp(num(r.ph), 15, 200);
     }
     if (num(o.head) != null) b.head = clamp(num(o.head), 182.9, 400);
@@ -4076,7 +4089,8 @@ body.rec3 #rec3{color:#c0392b}
       const w = q.x1 - q.x0, dp = q.y1 - q.y0;
       /* the main roof's ridge follows the chosen style; each wing's ridge runs along the wing, meeting the main roof in valleys */
       q.ridgeX = R.style === "hip" || R.style === "mansard" ? w >= dp : q === main ? mainX : w >= dp;
-      q.ov = R.style === "parapet" ? Math.max(8, tMax / 2 + 0.5) : R.style === "flat" ? 15 : R.ov;
+      q.ov = R.style === "parapet" ? Math.max(8, tMax / 2 + 0.5) : eaveOf(R) + tMax / 2;
+      if (R.style === "parapet") { q.wf = tMax / 2; q.lg = eaveOf(R); }
       const span = q.ridgeX ? dp : w;
       q.rise = r1(clamp(R.style === "parapet" ? R.ph : R.style === "flat" ? Math.min(R.ph, 30) : R.style === "shed" ? R.pitch * (span + 2 * q.ov) * 0.5 : R.pitch * (span / 2 + q.ov), 12, 700));
       q.es = R.style === "gable" || R.style === "side" ? (q.ridgeX ? "side" : "gable") : R.style === "gambrel" ? (q.ridgeX ? "side" : "gambrel") : R.style;
@@ -4232,12 +4246,12 @@ body.rec3 #rec3{color:#c0392b}
     /* a flat or parapet roof is one slab: pieces at the same height that touch or overlap across draw as one */
     const fr = [];
     M.roofs.forEach((q, i) => {
-      const pr = { key: q.y0 - 0.2, i, x0: q.x0 - q.ov, x1: q.x1 + q.ov, top: q.top, rise: q.rise, es: q.es };
+      const reach = q.lg > 0 ? Math.max(q.ov, q.wf + q.lg) : q.ov, pr = { key: q.y0 - 0.2, i, x0: q.x0 - reach, x1: q.x1 + reach, top: q.top, rise: q.rise, es: q.es, lg: reach - q.ov };
       if (q.es === "flat" || q.es === "parapet") { const m = fr.find(o => (o.es === "flat" || o.es === "parapet") && o.es === q.es && Math.abs(o.top - q.top) < 0.5 && Math.abs(o.rise - q.rise) < 0.5 && o.x0 < pr.x1 + 1 && o.x1 > pr.x0 - 1); if (m) { m.x0 = Math.min(m.x0, pr.x0); m.x1 = Math.max(m.x1, pr.x1); m.key = Math.min(m.key, pr.key); return; } }
       fr.push(pr);
     });
     for (let again = true; again;) { again = false; for (let i = 0; i < fr.length && !again; i++) for (let j = i + 1; j < fr.length; j++) { const a = fr[i], b = fr[j]; if ((a.es === "flat" || a.es === "parapet") && a.es === b.es && Math.abs(a.top - b.top) < 0.5 && Math.abs(a.rise - b.rise) < 0.5 && a.x0 < b.x1 + 1 && a.x1 > b.x0 - 1) { a.x0 = Math.min(a.x0, b.x0); a.x1 = Math.max(a.x1, b.x1); a.key = Math.min(a.key, b.key); fr.splice(j, 1); again = true; break; } } }
-    fr.forEach(q => add(q.key, GEN * 3 + q.i, "r:" + q.i, "roof", { x: r1(q.x0), y: r1(q.top), w: r1(q.x1 - q.x0), h: q.rise, color: B.roof.color, tex: B.roof.tex, style: q.es }));
+    fr.forEach(q => add(q.key, GEN * 3 + q.i, "r:" + q.i, "roof", Object.assign({ x: r1(q.x0), y: r1(q.top), w: r1(q.x1 - q.x0), h: q.rise, color: B.roof.color, tex: B.roof.tex, style: q.es }, q.lg > 0.5 ? { lg: r1(q.lg) } : {})));
     /* facade items on street-facing walls: lights, spouts, flower boxes, awnings... */
     M.fitems.forEach(p => {
       const s = (p.rot || 0) === 0 ? streetSegs(M).filter(q => Math.abs(p.y + p.h - (q.c - q.t / 2)) < 3 && p.x + p.w / 2 > q.a - 1 && p.x + p.w / 2 < q.b + 1)[0] : null;
@@ -4904,9 +4918,10 @@ body.rec3 #rec3{color:#c0392b}
   /* ---------- walls and roof ----------
      The height of the walls on every floor, the roof (none until it is added; then its style, pitch, finish and
      overhang), and the style of the columns that hold it up over open rooms. */
+  const OVS = [0, 15.24, 30.48, 45.72, 60.96, 91.44];
   const ROOF_ORDER = ["side", "gable", "hip", "flat", "parapet", "shed", "mansard", "gambrel"];
   const roofName = R => !R.on ? "No roof" : (NAMES[R.style] || R.style) + (R.style === "flat" || R.style === "parapet" ? "" : " · " + Math.round(R.pitch * 12) + "/12");
-  const houseLine = () => { const B = bldOf(D); return "Walls " + fmtLen(B.fh) + " · " + roofName(B.roof); };
+  const houseLine = () => { const B = bldOf(D), ov = eaveOf(B.roof); return "Walls " + fmtLen(B.fh) + " · " + roofName(B.roof) + (B.roof.on && ov > 0.5 ? " · " + fmtLen(ov) + " overhang" : ""); };
   function openHouse() { renderHouse(); openSheet("houseSheet"); }
   function renderHouse() {
     const B = bldOf(D), R = B.roof, cols = D.plan.filter(p => p.t === "column"), flat = R.style === "flat" || R.style === "parapet";
@@ -4918,7 +4933,10 @@ body.rec3 #rec3{color:#c0392b}
     h += `<h3>Roof</h3>` + (R.on ? `<p class="note">${esc(roofName(R))} over every room, carport and terraza.</p>` : `<p class="note">The house has no roof yet. Pick a style${flat ? "" : " and pitch"}, then add it when the plan is ready.</p>`);
     h += `<div class="chips" data-hk="style">${ROOF_ORDER.map(v => `<button data-v="${v}" aria-pressed="${v === R.style}">${esc(NAMES[v])}</button>`).join("")}</div>`;
     if (!flat) h += `<h3>Pitch</h3><div class="chips" data-hk="pitch">${PITCHES.map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(+q[0] - R.pitch) < 0.041}">${q[1]}</button>`).join("")}</div><p class="note">Inches of rise for every 12 inches across. 4/12 to 6/12 is usual; 8/12 and up is steep.</p>`;
-    if (R.style !== "parapet") h += `<h3>Overhang</h3><div class="chips" data-hk="ov">${[[15.2, "6\""], [30.5, "1'"], [45.7, "1' 6\""], [61, "2'"]].map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(q[0] - R.ov) < 3}">${q[1]}</button>`).join("")}</div>`;
+    const ov = eaveOf(R), par = R.style === "parapet";
+    h += `<h3>${par ? "Ledge past the walls" : "Overhang past the walls"}</h3><div class="chips" data-hk="ov">${OVS.map(v => `<button data-v="${v}" aria-pressed="${Math.abs(v - ov) < 1}">${v ? esc(fmtLen(v)) : "None"}</button>`).join("")}</div>`;
+    h += `<div class="fields" style="margin-top:8px"><label class="fld"><span>${par ? "Ledge" : "Overhang"}, any length</span><input data-hf="ov" value="${esc(fmtIn(ov))}" inputmode="${S().units === "ft" ? "text" : "decimal"}" autocomplete="off" enterkeyhint="done"></label></div>`;
+    h += `<p class="note">${par ? "A concrete ledge (alero) at the foot of the parapet, sheltering the walls and windows from rain." : "How far the eaves reach past the outside face of the walls, to keep rain off them."} Plan shows it as a dashed line; Front, 3D and Walk follow. It stays when you change the roof style.</p>`;
     h += `<h3>Roof finish</h3>` + chips("rtex", TYPES.roof.texs, R.tex) + `<h3>Roof color</h3>` + swatches(R.color);
     h += R.on ? `<div class="links" style="margin-top:12px;grid-template-columns:1fr"><button data-hr="off" class="danger">Remove the roof</button></div>` : `<button class="primary" data-hr="on" style="margin-top:12px">Add the roof</button>`;
     if (cols.length || D.plan.some(q => q.t === "room" && isOpenRoom(q) && !lvOf(q))) {
@@ -4944,7 +4962,7 @@ body.rec3 #rec3{color:#c0392b}
       else if (grp === "head") B.head = clamp(+v, 182.9, B.fh - 15);
       else if (grp === "style" && ROOF_ORDER.indexOf(v) >= 0) R.style = v;
       else if (grp === "pitch") R.pitch = clamp(+v, 0.1, 1.4);
-      else if (grp === "ov") R.ov = clamp(+v, 0, 120);
+      else if (grp === "ov") { R.ov = clamp(+v, 0, OV_MAX); R.eo = true; }
       else if (grp === "k" || grp === "rtex") { if (TYPES.roof.texs.indexOf(v) >= 0) R.tex = v; }
       else if (grp === "color" && hexOk(v)) R.color = v.toLowerCase();
       else if (grp === "cstyle" && TYPES.column.styles.indexOf(v) >= 0) D.plan.forEach(p => {
@@ -4960,6 +4978,11 @@ body.rec3 #rec3{color:#c0392b}
   });
   $("houseSheet").addEventListener("input", e => { if (e.target.dataset.k === "color" && hexOk(e.target.value)) { withUndo(() => { bldOf(D).roof.color = e.target.value.toLowerCase(); }); if (view3d) rebuild3D(); } });
   $("houseSheet").addEventListener("change", e => {
+    if (e.target.dataset.hf === "ov") {
+      const v = parseLen(e.target.value);
+      if (!isFinite(v) || v < 0 || v > OV_MAX + 0.5) { toast("The overhang can be 0 to " + fmtLen(OV_MAX) + "."); renderHouse(); return; }
+      withUndo(() => { const R = bldOf(D).roof; R.ov = r1(clamp(v, 0, OV_MAX)); R.eo = true; }); SFX.tap(); houseChanged(); return;
+    }
     if (e.target.dataset.hf !== "fh") return;
     const v = parseLen(e.target.value);
     if (!isFinite(v) || v < 200 || v > 500) { toast("Walls can be " + fmtLen(200) + " to " + fmtLen(500) + " high."); renderHouse(); return; }
@@ -7963,6 +7986,13 @@ body.rec3 #rec3{color:#c0392b}
             if (e.h) boxW(rg, a, b, y0, y1, -Math.max(p0, p1), -Math.min(p0, p1), m, tl); else boxW(rg, Math.min(p0, p1), Math.max(p0, p1), y0, y1, -b, -a, m, tl); };
           strip(8, 7, 0, 0, yb, yt, rm, rtile); strip(11, 9, 0, 0, yt, yt + 5, cop);
         });
+        /* a ledge (alero): the slab runs out past the walls at the foot of the parapet, as far as the overhang Luis set */
+        const lg = rs[0].lg || 0, L = (rs[0].wf || 0) + lg, lt = Math.min(14, H * 0.3);
+        if (lg > 0.5) {
+          cutEdges(parapetEdges(rs), cuts).forEach(e => { const x = (c, fl) => fl ? 0 : e.h ? (c ? 0 : L) : (c ? -L : 0), a = e.a - x(e.ca, e.fa), b = e.b + x(e.cb, e.fb), p0 = e.c, p1 = e.c + e.n * L;
+            if (e.h) boxW(rg, a, b, yb, yb + lt, -Math.max(p0, p1), -Math.min(p0, p1), rm, rtile); else boxW(rg, Math.min(p0, p1), Math.max(p0, p1), yb, yb + lt, -b, -a, rm, rtile); });
+          cuts.forEach(k => cutBand(k, L, 0, yb, yb + lt, rm, rtile));
+        }
       });
     }
     TAG3 = null;
@@ -9335,9 +9365,27 @@ body.rec3 #rec3{color:#c0392b}
     if (a === "gen" || a === "tank") { if (hzAdd(a === "gen" ? "gen" : "cistern")) { SFX.place(); renderHz(); render(); } return; }
   });
   /* shutters on the front view (open, or closed for a storm), and the exposed marks */
+  /* The roof's edge in the plan: a dashed line where the eaves (or a parapet's ledge) reach past the outside walls,
+     drawn on each floor under that roof, with its overhang written along the front. */
+  function roofPlanArt(d) {
+    if (!d || !d.v2) return "";
+    const M = model(d), R = M.B.roof, lv = d.lvl || 0;
+    if (!R.on || !M.roofs.length) return "";
+    const rs = M.roofs.filter(q => q.lv > lv).map(q => { const L = q.es === "parapet" ? (q.lg > 0.5 ? q.wf + q.lg : 0) : q.ov; return L > 0.5 ? { x0: q.x0 - L, x1: q.x1 + L, y0: q.y0 - L, y1: q.y1 + L } : null; }).filter(Boolean);
+    if (!rs.length) return "";
+    const bb = bounds(d.plan.filter(p => lvOf(p) === lv && p.t !== "dim")), ts = ART_TS || (bb ? clamp(Math.max(bb.x1 - bb.x0, bb.y1 - Math.min(bb.y0, 0)) / 42, 10, 60) : 20);
+    const edges = parapetEdges(rs), sw = Math.max(1, ts * 0.11), dash = f(ts * 1.1) + " " + f(ts * 0.35) + " " + f(ts * 0.3) + " " + f(ts * 0.35), ink = "#9a5a32";
+    let path = "";
+    edges.forEach(e => { path += e.h ? `M${f(e.a)} ${f(-e.c)}H${f(e.b)}` : `M${f(e.c)} ${f(-e.a)}V${f(-e.b)}`; });
+    let s = `<path d="${path}" fill="none" stroke="${ink}" stroke-width="${f(sw)}" stroke-dasharray="${dash}" stroke-linecap="butt" opacity=".85" pointer-events="none"/>`;
+    /* the label goes just inside the longest front edge */
+    const fe = edges.filter(e => e.h && e.n < 0).sort((a, b) => (b.b - b.a) - (a.b - a.a))[0], ov = eaveOf(R), fs = ts * 0.85;
+    if (fe && fe.b - fe.a > fs * 14) s += `<text x="${f((fe.a + fe.b) / 2)}" y="${f(-fe.c + fs * 1.15)}" font-size="${f(fs)}" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" fill="${ink}" stroke="rgba(247,244,234,.9)" stroke-width="${f(fs * 0.3)}" paint-order="stroke" pointer-events="none">${R.style === "parapet" ? "LEDGE" : "ROOF EDGE"} · ${esc(fmtLen(ov))} PAST WALLS</text>`;
+    return s;
+  }
   function hzArt(d, mode, marks) {
     if (!d || !d.v2) return "";
-    let s = "";
+    let s = mode === "plan" ? roofPlanArt(d) : "";
     if (mode !== "plan") { const shut = !!(d.hz && d.hz.c); model(d).ops.forEach(o => { if (!o.p.hs || !o.seg || !o.seg.ext || !o.seg.h || o.seg.sign > 0 || isOpenLook(o.fs) || (d.layers[o.p.layer] && d.layers[o.p.layer].hide)) return; s += shutterSVG(o.p.hs, o.u0, o.y0, o.u1 - o.u0, o.y1 - o.y0, shut, d); }); }
     if (marks) s += hzMarks(mode);
     return s;
@@ -10317,7 +10365,10 @@ body.rec3 #rec3{color:#c0392b}
       else if (ext) extDoors++; else intDoors++;
     });
     const R = B.roof; let roofA = 0, flatRoof = true;
-    if (R.on && M.roofs.length) { flatRoof = R.style === "flat" || R.style === "parapet"; const k = flatRoof ? 1 : Math.sqrt(1 + Math.pow(+R.pitch || 0.42, 2)); roofA = M.roofs.reduce((t, q) => t + (q.x1 - q.x0) * (q.y1 - q.y0), 0) * k; }
+    if (R.on && M.roofs.length) { flatRoof = R.style === "flat" || R.style === "parapet"; const k = flatRoof ? 1 : Math.sqrt(1 + Math.pow(+R.pitch || 0.42, 2)); roofA = Array.from(new Set(M.roofs.map(q => q.lv))).reduce((t, lv) => {
+      /* each roof level with its eaves: area plus the outline pushed out by the overhang */
+      const rs = M.roofs.filter(q => q.lv === lv), e = rs[0].es === "parapet" ? 0 : rs[0].ov, P = parapetEdges(rs).reduce((u, g) => u + g.b - g.a, 0);
+      return t + rs.reduce((u, q) => u + (q.x1 - q.x0) * (q.y1 - q.y0), 0) + P * e + 4 * e * e; }, 0) * k; }
     else roofA = ground; // no roof drawn yet: priced as a flat concrete slab over the footprint
     const names = flat.filter(x => !x.open).map(x => x.name);
     const baths = names.filter(n => BATH_RX.test(n) && !HALF_RX.test(n)).length, halfs = names.filter(n => BATH_RX.test(n) && HALF_RX.test(n)).length;
