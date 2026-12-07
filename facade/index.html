@@ -4059,13 +4059,14 @@ body.rec3 #rec3{color:#c0392b}
       }
     }
     for (let k = 1; k <= topLv; k++) roofRects(byTop[k] || []).forEach(q => roofs.push(Object.assign(q, { top: B.base + k * B.fh, lv: k })));
+    const tMax = segs.filter(s => s.ext).reduce((m, s) => Math.max(m, s.t), 0);
     const area = q => (q.x1 - q.x0) * (q.y1 - q.y0), main = roofs.slice().sort((a, b) => area(b) - area(a))[0];
     const mainX = main ? (R.style === "side" ? true : R.style === "gable" || R.style === "gambrel" ? false : main.x1 - main.x0 >= main.y1 - main.y0) : true;
     roofs.forEach(q => {
       const w = q.x1 - q.x0, dp = q.y1 - q.y0;
       /* the main roof's ridge follows the chosen style; each wing's ridge runs along the wing, meeting the main roof in valleys */
       q.ridgeX = R.style === "hip" || R.style === "mansard" ? w >= dp : q === main ? mainX : w >= dp;
-      q.ov = R.style === "parapet" ? 8 : R.style === "flat" ? 15 : R.ov;
+      q.ov = R.style === "parapet" ? Math.max(8, tMax / 2 + 0.5) : R.style === "flat" ? 15 : R.ov;
       const span = q.ridgeX ? dp : w;
       q.rise = r1(clamp(R.style === "parapet" ? R.ph : R.style === "flat" ? Math.min(R.ph, 30) : R.style === "shed" ? R.pitch * (span + 2 * q.ov) * 0.5 : R.pitch * (span / 2 + q.ov), 12, 700));
       q.es = R.style === "gable" || R.style === "side" ? (q.ridgeX ? "side" : "gable") : R.style === "gambrel" ? (q.ridgeX ? "side" : "gambrel") : R.style;
@@ -4181,7 +4182,14 @@ body.rec3 #rec3{color:#c0392b}
     /* split each wall where a wall above or below it starts or ends, so a two-story part draws as one tall wall */
     ss.forEach(s => {
       const cuts = [s.a, s.b].concat(ss.filter(q => q !== s && Math.abs(q.c - s.c) < 0.5).flatMap(q => [q.a, q.b]).filter(v => v > s.a + 0.5 && v < s.b - 0.5)).sort((p, q) => p - q);
-      for (let i = 0; i < cuts.length - 1; i++) if (cuts[i + 1] - cuts[i] > 0.5) finRuns(B, M.rooms, Object.assign({}, s, { a: cuts[i], b: cuts[i + 1] })).forEach(r => pieces.push(Object.assign({}, s, r)));
+      /* the wall runs on past the room's corner to the outside face of the wall it meets (or stops at it), as in the plan and 3D,
+         so openings sit the same distance from the corners in every view */
+      for (let i = 0; i < cuts.length - 1; i++) if (cuts[i + 1] - cuts[i] > 0.5) finRuns(B, M.rooms, Object.assign({}, s, { a: cuts[i], b: cuts[i + 1] })).forEach(r => {
+        const q = Object.assign({}, s, r);
+        if (Math.abs(r.a - s.a) < 0.01) q.a = s.a - (s.ea || 0);
+        if (Math.abs(r.b - s.b) < 0.01) q.b = s.b + (s.eb || 0);
+        pieces.push(q);
+      });
     });
     pieces.sort((a, b) => a.lv - b.lv).forEach(s => {
       const st = stacks.find(q => Math.abs(q.c - s.c) < 0.5 && Math.abs(q.a - s.a) < 0.5 && Math.abs(q.b - s.b) < 0.5 && Math.abs(q.y1 - s.y0) < 0.5 && q.f === s.f);
@@ -4197,7 +4205,10 @@ body.rec3 #rec3{color:#c0392b}
     const RF0 = B.roof;
     M.dsegs.forEach((s, i) => {
       if (s.n[1] > -0.2) return;
-      const o = [s.n[0] * s.t / 2, s.n[1] * s.t / 2], xa = s.p[0] + o[0], xb = s.q[0] + o[0], x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), key = (s.p[1] + s.q[1]) / 2 + o[1];
+      const o = [s.n[0] * s.t / 2, s.n[1] * s.t / 2], xa = s.p[0] + o[0], xb = s.q[0] + o[0], key = (s.p[1] + s.q[1]) / 2 + o[1];
+      /* its ends meet the straight walls beside it with no sliver of sky between */
+      const snap = v => { const e = stacks.filter(q => q.y0 < s.y1 - 1 && q.y1 > s.y0 + 1).flatMap(q => [q.a, q.b]).filter(u => Math.abs(u - v) < s.t).sort((a, b) => Math.abs(a - v) - Math.abs(b - v))[0]; return e != null ? e : v; };
+      const x0 = snap(Math.min(xa, xb)), x1 = snap(Math.max(xa, xb));
       if (x1 - x0 < 1) return;
       add(key, GEN * 6 + i, "w:" + (5000 + i), "wall", { x: r1(x0), y: r1(s.y0), w: r1(x1 - x0), h: r1(s.y1 - s.y0), color: Math.abs(s.n[0]) > 0.2 ? shade(B.wall.color, -0.07) : B.wall.color, tex: B.wall.tex });
       if (s.op) { const L = Math.hypot(s.q[0] - s.p[0], s.q[1] - s.p[1]), ex = (s.q[0] - s.p[0]) / L, wa = xa + ex * s.op.u0, wb = xa + ex * s.op.u1; add(key - 0.1, GEN * 7 + i, "d:" + i, "window", { x: r1(Math.min(wa, wb)), y: r1(s.op.y0), w: r1(Math.abs(wb - wa)), h: r1(s.op.y1 - s.op.y0), color: s.op.fc, style: s.op.fs }); }
