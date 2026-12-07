@@ -1642,22 +1642,7 @@ body.rec3 #rec3{color:#c0392b}
       }
     });
     L0.kites.forEach(k => { d += poly(k.pts); });
-    /* the outside finish shows as a band along the outer face of each outside wall, in its color and texture */
-    let fin = "";
-    if (!ghost && D.v2) {
-      const B = bldOf(D), all = D.plan.filter(q => q.t === "room"), lv = D.lvl || 0, defs = {};
-      L0.forEach(s => {
-        if (!s.ext) return;
-        finRuns(B, all, Object.assign({}, s, { lv })).forEach((rn, i, A) => {
-          const w = Math.min(s.t * 0.42, 7), a = rn.a - (i ? 0 : s.ea), b = rn.b + (i < A.length - 1 ? 0 : s.eb), o0 = s.c + s.sign * s.t / 2, o1 = o0 - s.sign * w;
-          const id = "pf_" + rn.f.tex + "_" + rn.f.color.slice(1); if (!defs[id] && rn.f.tex !== "plain") defs[id] = patDef(rn.f.tex, rn.f.color, id);
-          const fill = rn.f.tex === "plain" ? rn.f.color : `url(#${id})`;
-          fin += s.h ? R(a, -Math.max(o0, o1), b - a, w, fill) : R(Math.min(o0, o1), -b, w, b - a, fill);
-        });
-      });
-      if (fin) fin = `<defs>${Object.values(defs).join("")}</defs><g opacity=".95">${fin}</g>`;
-    }
-    return d ? `<path d="${d}" fill="${INK}"${ghost ? ' opacity=".22"' : ""}/>` + fin + (ghost ? "" : win) : "";
+    return d ? `<path d="${d}" fill="${INK}"${ghost ? ' opacity=".22"' : ""}/>` + (ghost ? "" : win) : "";
   }
   /* ---------- dimensions on the plan, drawn the way a contractor reads them ----------
      Outside the house, up to three strings on each side: the openings (to their centers), the walls (outside corners and
