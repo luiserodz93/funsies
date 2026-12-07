@@ -131,7 +131,7 @@ header.top{display:flex; align-items:center; justify-content:space-between; gap:
 .v3bar{position:absolute; left:10px; bottom:10px; display:flex; border-radius:8px; border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); overflow:hidden}
 .v3msg{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:var(--panel-solid); border:1px solid var(--panel-line); border-radius:10px; padding:12px 16px; font-size:14px; max-width:80%; text-align:center}
 body.is3d .corner, body.is3d .snaps, body.is3d #ctx, body.is3d #areaPill{display:none !important}
-body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"]):not([data-t="pwindow"]):not([data-t="pdoor"]){opacity:.55}
+body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"]):not([data-t="pwindow"]):not([data-t="pdoor"]):not([data-t="paint"]){opacity:.55}
 .bar3{position:absolute; left:8px; right:8px; bottom:56px; z-index:3; padding:10px 10px 8px; border-radius:10px; border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); box-shadow:0 10px 30px -14px var(--shadow)}
 .bar3[hidden]{display:none}
 .joy3{position:absolute; left:14px; bottom:62px; z-index:3; width:118px; height:118px; border-radius:50%; border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); touch-action:none; box-shadow:0 10px 30px -16px var(--shadow)}
@@ -238,6 +238,16 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 .chips button{border:1px solid var(--panel-line); background:transparent; border-radius:6px; padding:7px 11px; font-weight:500; font-size:13px; cursor:pointer}
 .chips button[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:var(--panel-solid)}
 .swatches{display:grid; grid-template-columns:repeat(7, 1fr); gap:6px}
+.xtex{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px}
+.xtex button{border:1px solid var(--panel-line); background:transparent; border-radius:8px; padding:0 0 6px; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; gap:5px; color:inherit}
+.xtex svg{display:block; width:100%; height:auto; aspect-ratio:120/64}
+.xtex b{font-weight:500; font-size:12.5px}
+.xtex button[aria-pressed="true"]{border-color:var(--ink); box-shadow:0 0 0 2px var(--ink)}
+.xpaint{display:grid; grid-template-columns:repeat(4, 1fr); gap:6px}
+.xpaint button,.xpaint .xany{border:1px solid var(--panel-line); background:transparent; border-radius:8px; padding:5px; cursor:pointer; display:flex; flex-direction:column; align-items:stretch; gap:4px; font-size:11.5px; color:inherit; position:relative}
+.xpaint i{display:block; height:26px; border-radius:5px; border:1px solid rgba(0,0,0,.12)}
+.xpaint button[aria-pressed="true"]{border-color:var(--ink); box-shadow:0 0 0 2px var(--ink)}
+.xany input{position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer}
 .sw{aspect-ratio:1; border-radius:4px; border:0; cursor:pointer; box-shadow:inset 0 0 0 1px rgba(0,0,0,.14); position:relative; padding:0}
 .sw[aria-pressed="true"]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.14), 0 0 0 2px var(--panel-solid), 0 0 0 3px var(--ink)}
 .sw.custom{display:grid; place-items:center; background:conic-gradient(#b8705a,#c9b27a,#8a9a78,#6f8ea3,#7b7393,#a8788a,#b8705a); overflow:hidden}
@@ -464,7 +474,7 @@ body.rec3 #rec3{color:#c0392b}
       <g id="ui"></g>
     </svg>
         <div class="viewseg" id="viewSeg" role="group" aria-label="View"><button data-v="front" aria-pressed="true">Front</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="3d" aria-pressed="false">3D</button></div><div class="viewseg lvlseg" id="lvlSeg" role="group" aria-label="Floor" hidden></div>
-    <div id="v3" hidden><canvas id="c3"></canvas><div class="v3bar"><button class="chip" id="roof3" aria-pressed="true">Roof on</button><button class="chip" id="eye3" aria-pressed="false">Walk</button><button class="chip" id="sun3" aria-pressed="false">Sun</button><button class="chip" id="reset3">Reset view</button><button class="chip" id="rec3" aria-pressed="false">Video</button><button class="chip" id="street3" hidden>Leave</button></div><div id="joy3" class="joy3" hidden aria-label="Walk: push up to go forward, left or right to turn"><i></i></div><div id="sunp" class="sunp" hidden></div><div class="viewseg lvlseg" id="fl3" role="group" aria-label="Floor to show" hidden></div><div id="v3msg" class="v3msg" hidden></div><div id="bar3" class="bar3" hidden></div></div>
+    <div id="v3" hidden><canvas id="c3"></canvas><div class="v3bar"><button class="chip" id="roof3" aria-pressed="true">Roof on</button><button class="chip" id="eye3" aria-pressed="false">Walk</button><button class="chip" id="paint3">Paint</button><button class="chip" id="sun3" aria-pressed="false">Sun</button><button class="chip" id="reset3">Reset view</button><button class="chip" id="rec3" aria-pressed="false">Video</button><button class="chip" id="street3" hidden>Leave</button></div><div id="joy3" class="joy3" hidden aria-label="Walk: push up to go forward, left or right to turn"><i></i></div><div id="sunp" class="sunp" hidden></div><div class="viewseg lvlseg" id="fl3" role="group" aria-label="Floor to show" hidden></div><div id="v3msg" class="v3msg" hidden></div><div id="bar3" class="bar3" hidden></div></div>
     <button class="apill" id="areaPill" hidden aria-label="Lot size"></button>
     <div class="corner">
       <button class="mini" id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -527,6 +537,7 @@ body.rec3 #rec3{color:#c0392b}
 <section class="sheet" id="houseSheet" hidden aria-label="Walls and roof"></section>
 <section class="sheet" id="styleSheet" hidden aria-label="Building style"></section>
 <section class="sheet" id="colorSheet" hidden aria-label="House colors"></section>
+<section class="sheet" id="extSheet" hidden aria-label="Paint the house"></section>
 <section class="sheet" id="layersSheet" hidden aria-label="Layers"></section>
 <section class="sheet" id="designsSheet" hidden aria-label="Your designs"></section>
 <section class="sheet" id="historySheet" hidden aria-label="History"></section>
@@ -636,6 +647,8 @@ body.rec3 #rec3{color:#c0392b}
     pave: { name: "Paving", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 121.9, color: "#cfcac0", style: "concrete", styles: ["concrete", "pavers", "brick", "flagstone", "stepping", "gravel", "deck", "ptile", "asphalt", "lawn", "mulch", "pool"] },
     yard: { name: "Backyard", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 365.8, h: 304.8, color: "#a77b55", style: "rdeck", styles: ["rdeck", "gazebo", "pergola", "okitchen", "spa", "firepit"] },
     ylight: { name: "Outdoor light", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 20.3, h: 20.3, color: "#2a2a28", style: "plight", styles: ["plight", "lamppost", "bollard", "uplight", "slights"] },
+    fitem: { name: "Facade item", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 20.3, h: 17.8, color: "#2a2a28", style: "sconce", styles: ["scupper", "downspout", "sconce", "lantern", "flowerbox", "awning", "mailbox", "band", "vent"] },
+    facade: { name: "Facade item", kind: "rect", layer: "details", w: 20.3, h: 35.6, color: "#2a2a28", style: "sconce", styles: ["scupper", "downspout", "sconce", "lantern", "flowerbox", "awning", "mailbox", "band", "vent"] },
     label: { name: "Label", kind: "label", layer: "details", mode: "both", w: 200, h: 30, color: "#2a2a28" },
     line: { name: "Line", kind: "line", layer: "sketch", mode: "both", color: "#2a2a28" },
     pen: { name: "Pen stroke", kind: "pen", layer: "sketch", mode: "both", color: "#2a2a28" },
@@ -659,10 +672,13 @@ body.rec3 #rec3{color:#c0392b}
     fence: { block: [304.8, 15.2], verja: [304.8, 15.2], iron: [243.8, 10.2], wood: [243.8, 10.2], picket: [243.8, 10.2], chain: [304.8, 7.6], sgate: [365.8, 15.2], dgate: [365.8, 15.2], pgate: [106.7, 15.2] },
     pequip: { cistern: [152.4, 152.4], tank: [111.8, 111.8], solar: [213.4, 106.7], pv: [365.8, 198.1], ac: [86.4, 35.6], gen: [121.9, 71.1] },
     yard: { rdeck: [365.8, 304.8], gazebo: [365.8, 365.8], pergola: [365.8, 487.7], okitchen: [304.8, 76.2], spa: [213.4, 213.4], firepit: [121.9, 121.9] },
+    fitem: { scupper: [12.7, 45.7], downspout: [10.2, 10.2], sconce: [20.3, 17.8], lantern: [27.9, 27.9], flowerbox: [101.6, 25.4], awning: [152.4, 76.2], mailbox: [35.6, 15.2], band: [304.8, 5.1], vent: [30.5, 5.1] },
+    facade: { scupper: [12.7, 12.7], downspout: [10.2, 289.6], sconce: [20.3, 35.6], lantern: [27.9, 55.9], flowerbox: [101.6, 22.9], awning: [152.4, 45.7], mailbox: [35.6, 40.6], band: [304.8, 20.3], vent: [30.5, 30.5] },
     ylight: { plight: [20.3, 20.3], lamppost: [30.5, 30.5], bollard: [20.3, 20.3], uplight: [20.3, 20.3], slights: [609.6, 15.2] },
     pave: { concrete: [121.9, 365.8], pavers: [243.8, 243.8], brick: [121.9, 304.8], flagstone: [243.8, 243.8], stepping: [61, 304.8], gravel: [304.8, 182.9], deck: [365.8, 304.8], ptile: [304.8, 304.8], asphalt: [304.8, 609.6], lawn: [365.8, 365.8], mulch: [243.8, 91.4], pool: [487.7, 243.8] }
   };
   const NAMES = {
+    scupper: "Water spout (gárgola)", downspout: "Downspout", sconce: "Wall light", lantern: "Lantern", flowerbox: "Flower box", awning: "Awning", mailbox: "Mailbox", vent: "Vent",
     rdeck: "Raised deck", gazebo: "Gazebo", pergola: "Pergola", okitchen: "Outdoor kitchen", spa: "Hot tub", firepit: "Fire pit", plight: "Path light", lamppost: "Lamp post", bollard: "Bollard", uplight: "Uplight", slights: "String lights",
     verja: "Block and reja", iron: "Iron", picket: "Picket", chain: "Chain link", sgate: "Sliding gate", dgate: "Double gate", pgate: "Walk gate", cistern: "Cisterna", pv: "Solar panels", gen: "Generator",
     tubshower: "Tub and shower", wshower: "Walk-in shower", herring: "Chevron wood", ltile: "Large tile", hex: "Hexagon tile", cement: "Cement tile", terrazzo: "Terrazzo",
@@ -781,6 +797,10 @@ body.rec3 #rec3{color:#c0392b}
       if (typeof q.ct === "string" && Object.prototype.hasOwnProperty.call(CTOPS, q.ct)) p.ct = q.ct;
     }
     if (q.t === "ylight" && LIGHT_COLS.some(v => v[0] === q.lc)) p.lc = q.lc;
+    /* facade items: height of the bottom above their floor (z) and their height (vh); missing means the usual for the kind */
+    if (q.t === "fitem") { if (num(q.z) != null) p.z = clamp(r1(num(q.z)), -500, 1500); if (num(q.vh) != null) p.vh = clamp(r1(num(q.vh)), 2, 1500); }
+    /* a room's own outside finish on any of its sides (x0, x1, y0, y1): texture and color */
+    if (q.t === "room" && q.xf && typeof q.xf === "object" && !Array.isArray(q.xf)) { const xf = cleanFin(q.xf); if (xf) p.xf = xf; }
     if ((q.t === "cabinet" || q.t === "fixture") && typeof q.ct === "string" && Object.prototype.hasOwnProperty.call(CTOPS, q.ct)) p.ct = q.ct;
     if (q.t === "fixture" && SHOWER_GLASS.some(v => v[0] === q.sg)) p.sg = q.sg;
     if (q.t === "room") {
@@ -1049,7 +1069,13 @@ body.rec3 #rec3{color:#c0392b}
     if (shape === "arched") { const r = Math.min(W / 2, H); return `M${f(X)} ${f(T + H)}V${f(T + r)}A${f(W / 2)} ${f(r)} 0 0 1 ${f(X + W)} ${f(T + r)}V${f(T + H)}Z`; }
     return `M${f(X)} ${f(T)}h${f(W)}v${f(H)}h${f(-W)}z`;
   }
-  function wallSVG(p, o) { const { X, T, W, H } = bx(p); return R(X, T, W, H, o.pat(p.tex, p.color), stk(o.sky === "night" ? shade(p.color, -0.5) : "#2a2a28", 2)); }
+  function wallSVG(p, o) {
+    const { X, T, W, H, B } = bx(p), sc = o.sky === "night" ? shade(p.color, -0.5) : "#2a2a28";
+    if (!p.jl && !p.jr) return R(X, T, W, H, o.pat(p.tex, p.color), stk(sc, 2));
+    /* a wall running on in the same plane: outline it without a line along the shared edge (up to the neighbor's top) */
+    const el = p.jl ? Math.max(0, p.y + p.h - p.jl) : H, er = p.jr ? Math.max(0, p.y + p.h - p.jr) : H;
+    return R(X, T, W, H, o.pat(p.tex, p.color)) + `<path d="M${f(X)} ${f(B)}H${f(X + W)}M${f(X)} ${f(T)}H${f(X + W)}${el > 0.5 ? `M${f(X)} ${f(T)}v${f(el)}` : ""}${er > 0.5 ? `M${f(X + W)} ${f(T)}v${f(er)}` : ""}" fill="none" stroke="${sc}" stroke-width="2"/>`;
+  }
   function roofSVG(p, o) {
     const { X, T, W, H, B } = bx(p), c = p.color, fill = o.pat(p.tex, c), edge = shade(c, -0.45), fas = shade(c, -0.25), st = stk(edge, 1.5);
     let pts, extra = "";
@@ -1616,7 +1642,22 @@ body.rec3 #rec3{color:#c0392b}
       }
     });
     L0.kites.forEach(k => { d += poly(k.pts); });
-    return d ? `<path d="${d}" fill="${INK}"${ghost ? ' opacity=".22"' : ""}/>` + (ghost ? "" : win) : "";
+    /* the outside finish shows as a band along the outer face of each outside wall, in its color and texture */
+    let fin = "";
+    if (!ghost && D.v2) {
+      const B = bldOf(D), all = D.plan.filter(q => q.t === "room"), lv = D.lvl || 0, defs = {};
+      L0.forEach(s => {
+        if (!s.ext) return;
+        finRuns(B, all, Object.assign({}, s, { lv })).forEach((rn, i, A) => {
+          const w = Math.min(s.t * 0.42, 7), a = rn.a - (i ? 0 : s.ea), b = rn.b + (i < A.length - 1 ? 0 : s.eb), o0 = s.c + s.sign * s.t / 2, o1 = o0 - s.sign * w;
+          const id = "pf_" + rn.f.tex + "_" + rn.f.color.slice(1); if (!defs[id] && rn.f.tex !== "plain") defs[id] = patDef(rn.f.tex, rn.f.color, id);
+          const fill = rn.f.tex === "plain" ? rn.f.color : `url(#${id})`;
+          fin += s.h ? R(a, -Math.max(o0, o1), b - a, w, fill) : R(Math.min(o0, o1), -b, w, b - a, fill);
+        });
+      });
+      if (fin) fin = `<defs>${Object.values(defs).join("")}</defs><g opacity=".95">${fin}</g>`;
+    }
+    return d ? `<path d="${d}" fill="${INK}"${ghost ? ' opacity=".22"' : ""}/>` + fin + (ghost ? "" : win) : "";
   }
   /* ---------- dimensions on the plan, drawn the way a contractor reads them ----------
      Outside the house, up to three strings on each side: the openings (to their centers), the walls (outside corners and
@@ -2378,6 +2419,72 @@ body.rec3 #rec3{color:#c0392b}
     return out;
   }
   /* Outdoor lights in plan: a fixture with a soft halo showing it lights up at night; string lights run their length. */
+  /* Facade items in plan: a small symbol standing out from the wall's outside face (local v = 0 is the wall side). */
+  function fitemSVG(p, o, L, Dp) {
+    const c = p.color, e = INK, st = p.style;
+    if (st === "band" || st === "vent") return R(0, 0, L, Dp, c, stk(e, 0.6));
+    if (st === "downspout") return circ(L / 2, Dp / 2, Math.min(L, Dp) / 2, c, stk(e, 0.8)) + circ(L / 2, Dp / 2, Math.min(L, Dp) * 0.22, "none", stk(e, 0.5));
+    if (st === "scupper") return R(L * 0.15, 0, L * 0.7, Dp, c, stk(e, 0.8)) + ln(`M${f(L / 2)} ${f(Dp * 0.2)}V${f(Dp * 0.9)}`, e, 0.5);
+    if (st === "awning") return R(0, 0, L, Dp, c, stk(e, 0.8) + ' opacity=".55"') + ln(`M0 0L${f(L)} ${f(Dp)}M${f(L)} 0L0 ${f(Dp)}`, e, 0.5, 'stroke-dasharray="3 2"');
+    if (st === "flowerbox") { let s = R(0, 0, L, Dp, c, stk(e, 0.8)); for (let x = 8; x < L - 4; x += 12) s += circ(x, Dp / 2, Math.min(5, Dp * 0.3), "#6f8f4e", stk(shade("#6f8f4e", -0.4), 0.4)); return s; }
+    if (st === "sconce" || st === "lantern") { const glow = "#f2c14e"; return circ(L / 2, Dp / 2, Math.min(L, Dp) * 0.9, glow, 'opacity=".2"') + R(L * 0.2, 0, L * 0.6, Dp * 0.25, e) + circ(L / 2, Dp * 0.6, Math.min(L, Dp) * 0.34, c, stk(e, 0.8)) + circ(L / 2, Dp * 0.6, Math.min(L, Dp) * 0.15, glow); }
+    return R(0, 0, L, Dp, c, stk(e, 0.8));
+  }
+  /* Facade items seen from the street, in either drawing style (o.real shades them and drops a shadow on the wall). */
+  function facadeSVG(p, o) {
+    const { X, T, W, H, B } = bx(p), c = p.color, st = p.style, real = o.real, night = o.sky === "night", glow = night ? "#ffd27a" : "#f3e2b0";
+    const sh = (x, y, w, h) => { if (real) o.shad += R(x + 3, y + 3, w, h, "#000", 'opacity=".16"'); };
+    const edge = real ? "" : stk(o.sky === "night" ? "#9aa3ad" : "#2a2a28", 1);
+    switch (st) {
+      case "scupper": {
+        /* the open end of a spout through the wall: a lip around a dark channel, and a faint stain under it */
+        sh(X, T, W, H); if (real) o.shad += R(X + W * 0.25, B, W * 0.5, Math.min(70, H * 5), "#000", 'opacity=".05"');
+        return R(X, T, W, H, shade(c, -0.05), edge) + R(X + W * 0.2, T + H * 0.3, W * 0.6, H * 0.45, "#2b2a28") + (real ? R(X, T, W, 1.2, "#fff", 'opacity=".35"') : "");
+      }
+      case "downspout": {
+        sh(X, T, W, H);
+        let s = R(X, T, W, H, c, edge) + (real ? R(X, T, W * 0.3, H, "#fff", 'opacity=".22"') + R(X + W * 0.72, T, W * 0.28, H, "#000", 'opacity=".14"') : "");
+        for (let y = B - 90; y > T + 40; y -= 150) s += R(X - 1.5, y, W + 3, 3, shade(c, -0.18));
+        return s + R(X - 3, B - 10, W + 6, 10, shade(c, -0.08), edge) + R(X - 2, T, W + 4, 8, shade(c, -0.08), edge);
+      }
+      case "sconce": case "lantern": {
+        const big = st === "lantern", pw = W * 0.4, ly = T + H * (big ? 0.18 : 0.12), lh = H * (big ? 0.62 : 0.68);
+        sh(X, T, W, H);
+        let s = (night ? circ(X + W / 2, T + H * 0.5, Math.max(W, H) * 1.6, glow, 'opacity=".25"') : "") + R(X + W / 2 - pw / 2, T + H * 0.3, pw, H * 0.45, c, edge);
+        s += R(X + W * 0.12, ly, W * 0.76, lh, c, edge) + R(X + W * 0.22, ly + lh * 0.12, W * 0.56, lh * 0.76, glow, real ? 'opacity=".9"' : "");
+        if (big) s += P(`M${f(X)} ${f(ly)}L${f(X + W / 2)} ${f(T)}L${f(X + W)} ${f(ly)}Z`, c, edge) + R(X + W * 0.3, ly + lh, W * 0.4, H - (ly - T) - lh, c, edge);
+        else s += R(X + W * 0.08, ly - 2, W * 0.84, 3, c) + R(X + W * 0.08, ly + lh - 1, W * 0.84, 3, c);
+        return s;
+      }
+      case "flowerbox": {
+        sh(X, T, W, H);
+        let s = "", n = Math.max(3, Math.round(W / 14)); const fl = ["#c4767a", "#e2c56f", "#f3efe6", "#d98a5f"];
+        for (let i = 0; i < n; i++) { const x = X + W * (i + 0.5) / n, r = Math.min(10, W / n * 0.7); s += circ(x, T - r * 0.4, r, i % 2 ? "#6f8f4e" : "#5e7f4a") + circ(x + r * 0.3, T - r * 0.9, r * 0.32, fl[i % fl.length]); }
+        return s + R(X, T, W, H, c, edge) + (real ? R(X, T, W, 2, "#fff", 'opacity=".25"') + R(X, B - 3, W, 3, "#000", 'opacity=".2"') : "") + R(X - 3, T - 1, W + 6, 3, shade(c, -0.1));
+      }
+      case "awning": {
+        /* a fabric awning seen head on: the slope as a band of stripes, a scalloped valance under it, its shadow on the wall */
+        if (real) o.shad += R(X + 4, B, W - 8, H * 1.2, "url(#gEave)");
+        const vh = H * 0.32, n = Math.max(3, Math.round(W / 22)); let s = R(X, T, W, H - vh, c, edge);
+        for (let i = 0; i < n; i += 2) s += R(X + W * i / n, T, W / n, H - vh, "#fff", 'opacity=".55"');
+        let d = `M${f(X)} ${f(B - vh)}`; for (let i = 0; i < n; i++) { const a = X + W * i / n, b = X + W * (i + 1) / n; d += `L${f(a)} ${f(B - vh * 0.3)}Q${f((a + b) / 2)} ${f(B + vh * 0.25)} ${f(b)} ${f(B - vh * 0.3)}`; }
+        s += P(d + `L${f(X + W)} ${f(B - vh)}Z`, shade(c, -0.12), edge);
+        return s + (real ? R(X, T, W, H - vh, "url(#gLight)") : "");
+      }
+      case "mailbox":
+        sh(X, T, W, H);
+        return R(X, T, W, H, c, edge) + R(X - 1.5, T, W + 3, H * 0.18, shade(c, 0.12)) + R(X + W * 0.2, T + H * 0.38, W * 0.6, 2.5, "#000", 'opacity=".55"') + (real ? R(X, T, W * 0.2, H, "#fff", 'opacity=".12"') : "");
+      case "band":
+        if (real) o.shad += R(X, B, W, Math.max(6, H * 0.4), "url(#gEave)");
+        return R(X, T, W, H, c, edge) + (real ? R(X, T, W, 1.5, "#fff", 'opacity=".45"') + R(X, B - 2, W, 2, "#000", 'opacity=".2"') + grain(X, T, W, H, 0.6) : "");
+      case "vent": {
+        sh(X, T, W, H); let s = R(X, T, W, H, c, edge);
+        for (let y = T + 4; y < B - 2; y += 4.5) s += R(X + 3, y, W - 6, 1.6, "#000", 'opacity=".35"');
+        return s;
+      }
+    }
+    return R(X, T, W, H, c, edge);
+  }
   function ylightSVG(p, o, L, Dp) {
     const c = p.color, e = INK, m = Math.min(L, Dp), warm = p.lc !== "white", glow = warm ? "#f2c14e" : "#dfe9f2";
     if (p.style === "slights") {
@@ -2524,7 +2631,10 @@ body.rec3 #rec3{color:#c0392b}
     const { X, T, W, H, B } = bx(p), c = p.color;
     let s = R(X, T, W, H, o.pat(p.tex, c)) + grain(X, T, W, H, 0.9) + R(X, T, W, H, "url(#gLight)");
     if (p.y < 5) { const fh = Math.min(22, H * 0.1); s += R(X, B - 45, W, 45, "url(#gAO)") + R(X - 2, B - fh, W + 4, fh, "#9d988f") + grain(X - 2, B - fh, W + 4, fh) + R(X - 2, B - fh, W + 4, 1.5, "#c9c4ba"); o.grd += R(X - 30, 0, W + 60, 22, "url(#gGround)"); }
-    s += R(X, T, 3, H, "#fff", 'opacity=".1"') + R(X + W - 4, T, 4, H, "#000", 'opacity=".14"');
+    /* corner shading only where the wall really ends: none where it runs on in the same plane, up to the neighbor's top */
+    const el = p.jl ? Math.max(0, p.y + p.h - p.jl) : H, er = p.jr ? Math.max(0, p.y + p.h - p.jr) : H;
+    if (el > 0.5) s += R(X, T, 3, el, "#fff", 'opacity=".1"');
+    if (er > 0.5) s += R(X + W - 4, T, 4, er, "#000", 'opacity=".14"');
     if (p.tex === "siding" || p.tex === "board") {
       /* wood houses have corner boards and a frieze board under the eave, so the ends of the house read clearly */
       const tc = mix(c, "#f4f1ea", 0.85), cb = clamp(W * 0.014, 9, 14);
@@ -2549,12 +2659,10 @@ body.rec3 #rec3{color:#c0392b}
         return R(X, T, W, H, shade(c, 0.04)) + grain(X, T, W, H) + R(X, T, W, H, "url(#gRoofSh)") + R(X - 4, T, W + 8, ph, fas) + R(X - 4, T, W + 8, 1.2, shade(fas, 0.3)) + R(X - 4, T + ph - 1.5, W + 8, 1.5, "#000", 'opacity=".25"');
       }
       case "parapet": {
-        /* A flat concrete roof behind a parapet: coping on top, scuppers (gárgolas) near the ends and the rain stains below them. */
+        /* A flat concrete roof behind a parapet, with coping on top. Water spouts (gárgolas) are facade items placed by hand. */
         const cap = Math.min(H * 0.2, 9);
         o.shad += R(X, B, W, 14, "url(#gEave)");
-        let s = R(X, T, W, H, fill) + grain(X, T, W, H) + R(X, T, W, H, "url(#gLight)") + R(X - 3, T, W + 6, cap, shade(c, 0.1)) + R(X - 3, T, W + 6, 1, "#fff", 'opacity=".35"') + R(X - 3, T + cap, W + 6, 3, "#000", 'opacity=".16"');
-        [X + W * 0.07, X + W * 0.93 - 8].forEach(x => { s += R(x, B - 4, 8, 9, shade(c, -0.5)); o.shad += R(x + 1, B + 5, 6, 110, "#000", 'opacity=".07"'); });
-        return s;
+        return R(X, T, W, H, fill) + grain(X, T, W, H) + R(X, T, W, H, "url(#gLight)") + R(X - 3, T, W + 6, cap, shade(c, 0.1)) + R(X - 3, T, W + 6, 1, "#fff", 'opacity=".35"') + R(X - 3, T + cap, W + 6, 3, "#000", 'opacity=".16"');
       }
       case "side": pts = [[X, B], [X + W * 0.03, T], [X + W * 0.97, T], [X + W, B]]; extra = `<path d="M${f(X + W * 0.03)} ${f(T)}H${f(X + W * 0.97)}" stroke="${shade(c, -0.5)}" stroke-width="3"/>`; break;
       case "hip": pts = [[X, B], [X + W * 0.28, T], [X + W * 0.72, T], [X + W, B]]; break;
@@ -2764,8 +2872,8 @@ body.rec3 #rec3{color:#c0392b}
       }
     }
   }
-  const REAL = { wall: realWall, roof: realRoof, window: realWindow, door: realDoor, steps: realSteps, chimney: realChimney, trim: realTrim, plant: realPlant, equip: (p, o) => equipSVG(p, o, true) };
-  const DRAW = { room: roomSVG, pdoor: pdoorSVG, pwindow: pwindowSVG, stairs: stairsSVG, furn: furnSVG, fixture: fixtureSVG, cabinet: cabinetSVG, closet: closetSVG, pplant: pplantSVG, pave: paveSVG, fence: fenceSVG, pequip: pequipSVG, yard: yardSVG, ylight: ylightSVG, column: columnSVG, pwall: pwallSVG, wall: wallSVG, roof: roofSVG, window: windowSVG, door: doorSVG, trim: trimSVG, steps: stepsSVG, chimney: chimneySVG, plant: plantSVG, equip: (p, o) => equipSVG(p, o, false), label: labelSVG, line: lineSVG, pen: penSVG, dim: dimSVG };
+  const REAL = { facade: facadeSVG, wall: realWall, roof: realRoof, window: realWindow, door: realDoor, steps: realSteps, chimney: realChimney, trim: realTrim, plant: realPlant, equip: (p, o) => equipSVG(p, o, true) };
+  const DRAW = { room: roomSVG, pdoor: pdoorSVG, pwindow: pwindowSVG, stairs: stairsSVG, furn: furnSVG, fixture: fixtureSVG, cabinet: cabinetSVG, closet: closetSVG, pplant: pplantSVG, pave: paveSVG, fence: fenceSVG, pequip: pequipSVG, yard: yardSVG, ylight: ylightSVG, fitem: fitemSVG, facade: facadeSVG, column: columnSVG, pwall: pwallSVG, wall: wallSVG, roof: roofSVG, window: windowSVG, door: doorSVG, trim: trimSVG, steps: stepsSVG, chimney: chimneySVG, plant: plantSVG, equip: (p, o) => equipSVG(p, o, false), label: labelSVG, line: lineSVG, pen: penSVG, dim: dimSVG };
   const SKY = {
     day: { rtop: "#9fbad0", rbot: "#e6ecee", lawn: "#87956f", top: "#e9edef", bot: "#f6f5f1", soil: "#efece6", line: "#2a2a28", hatch: "rgba(42,42,40,.28)", halo: "rgba(246,245,241,.9)", glass: "url(#gDay)" },
     dusk: { rtop: "#4a5470", rbot: "#e0b796", lawn: "#626a52", top: "#5f6577", bot: "#d9c3b0", soil: "#c9bcb0", line: "#2b2a2e", hatch: "rgba(43,42,46,.3)", halo: "rgba(240,230,220,.85)", glass: "url(#gDusk)" },
@@ -3517,6 +3625,12 @@ body.rec3 #rec3{color:#c0392b}
   /* roof pitches as builders say them: inches of rise for every 12 inches across */
   const PITCHES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12].map(n => [String(Math.round(n / 12 * 1000) / 1000), n + "/12"]);
   const FHS = [[243.8, "8'"], [274.3, "9'"], [304.8, "10'"], [335.3, "11'"], [365.8, "12'"]];
+  /* Outside finishes for single sides: { x0|x1|y0|y1: { tex, color } }. y0 faces the street, y1 the back, x0 the left, x1 the right. */
+  function cleanFin(o) {
+    const out = {};
+    ["x0", "x1", "y0", "y1"].forEach(k => { const v = o[k]; if (v && typeof v === "object" && TYPES.wall.texs.indexOf(v.tex) >= 0 && hexOk(v.color)) out[k] = { tex: v.tex, color: v.color.toLowerCase() }; });
+    return Object.keys(out).length ? out : null;
+  }
   function cleanBld(o) {
     const b = JSON.parse(JSON.stringify(DEF_BLD));
     if (!o || typeof o !== "object") return b;
@@ -3534,6 +3648,7 @@ body.rec3 #rec3{color:#c0392b}
       if (num(r.ph) != null) b.roof.ph = clamp(num(r.ph), 15, 200);
     }
     if (num(o.head) != null) b.head = clamp(num(o.head), 182.9, 400);
+    if (o.xs && typeof o.xs === "object" && !Array.isArray(o.xs)) { const xs = cleanFin(o.xs); if (xs) b.xs = xs; }
     const q = o.pal;
     if (q && typeof q === "object") {
       const P = {};
@@ -3970,8 +4085,8 @@ body.rec3 #rec3{color:#c0392b}
       q.rise = r1(clamp(R.style === "parapet" ? R.ph : R.style === "flat" ? Math.min(R.ph, 30) : R.style === "shed" ? R.pitch * (span + 2 * q.ov) * 0.5 : R.pitch * (span / 2 + q.ov), 12, 700));
       q.es = R.style === "gable" || R.style === "side" ? (q.ridgeX ? "side" : "gable") : R.style === "gambrel" ? (q.ridgeX ? "side" : "gambrel") : R.style;
     });
-    const cols = d.plan.filter(p => p.t === "column" && !hid(p));
-    return { B, rooms, encl, open, levels, segs, ops, roofs, cols, dsegs, kites, dops };
+    const cols = d.plan.filter(p => p.t === "column" && !hid(p)), fitems = d.plan.filter(p => p.t === "fitem" && !hid(p));
+    return { B, rooms, encl, open, levels, segs, ops, roofs, cols, dsegs, kites, dops, fitems };
   }
   /* The outline of a roof made of several rectangles (plan coordinates x0..x1, y0..y1): the edge pieces with nothing of the same roof beyond them.
      h: runs across (at y = c), n: which way is outside, ca/cb: the end turns an inside corner. */
@@ -4020,6 +4135,43 @@ body.rec3 #rec3{color:#c0392b}
     if (fs) q.fs = fs;
     d.plan.push(q); return q;
   }
+  /* Outside finish of a wall piece: a room's own finish on that side, else that side of the house, else the whole house.
+     s: a wall segment (h, c, sign, lv), u: a point along it. */
+  function finOf(B, rooms, s, u) {
+    const k = sideKey(s.h, s.sign);
+    const r = rooms.find(q => q.xf && q.xf[k] && onLv(q, s.lv) && Math.abs((s.h ? (s.sign < 0 ? q.y : q.y + q.h) : (s.sign < 0 ? q.x : q.x + q.w)) - s.c) < 1 && u > (s.h ? q.x : q.y) - 0.5 && u < (s.h ? q.x + q.w : q.y + q.h) + 0.5);
+    return r ? r.xf[k] : (B.xs && B.xs[k]) || B.wall;
+  }
+  /* Splits a wall piece where the finish changes (at room ends along its line); each run carries its finish f. */
+  function finRuns(B, rooms, s) {
+    const cuts = [s.a, s.b].concat(rooms.flatMap(q => s.h ? [q.x, q.x + q.w] : [q.y, q.y + q.h]).filter(v => v > s.a + 0.5 && v < s.b - 0.5)).sort((p, q) => p - q), out = [];
+    for (let i = 0; i < cuts.length - 1; i++) {
+      if (cuts[i + 1] - cuts[i] < 0.3) continue;
+      const f = s.ext ? finOf(B, rooms, s, (cuts[i] + cuts[i + 1]) / 2) : null, l = out[out.length - 1];
+      if (l && l.f === f) l.b = cuts[i + 1]; else out.push({ a: cuts[i], b: cuts[i + 1], f });
+    }
+    return out;
+  }
+  /* Facade items: what each kind is (along the wall w, out from it d, bottom z above its floor, height vh; z null sits it
+     by the roof, vh null runs it to the roof). Spouts and downspouts are only ever placed by hand. */
+  const FX = {
+    scupper: { z: null, vh: 12.7, c: "#8e8a82" }, downspout: { z: 0, vh: null, c: "#ece7dc" }, sconce: { z: 183, vh: 35.6, c: "#2a2a28" },
+    lantern: { z: 188, vh: 55.9, c: "#2a2a28" }, flowerbox: { z: 76, vh: 22.9, c: "#6e5a4c" }, awning: { z: 228.6, vh: 45.7, c: "#2f5f8f" },
+    mailbox: { z: 107, vh: 40.6, c: "#2a2a28" }, band: { z: null, vh: 20.3, c: "#ece8df" }, vent: { z: 230, vh: 30.5, c: "#ece8df" }
+  };
+  /* the top of the walls behind a facade item: the highest room just inside the wall it is on */
+  function fTop(p, B, rooms) {
+    const r = p.rot || 0, cx = p.x + p.w / 2, cy = p.y + p.h / 2, pt = r === 0 ? [cx, p.y + p.h + 20] : r === 2 ? [cx, p.y - 20] : r === 1 ? [p.x + p.w + 20, cy] : [p.x - 20, cy];
+    const rs = rooms.filter(q => pt[0] > q.x && pt[0] < q.x + q.w && pt[1] > q.y && pt[1] < q.y + q.h);
+    return B.base + (rs.length ? Math.max.apply(null, rs.map(q => lvOf(q) + (isOpenRoom(q) ? 1 : stOf(q)))) : lvOf(p) + 1) * B.fh;
+  }
+  /* bottom and top of a facade item, above the ground */
+  function fVert(p, B, rooms) {
+    const S = FX[p.style] || FX.sconce, fl0 = B.base + lvOf(p) * B.fh, top = fTop(p, B, rooms), par = B.roof.on && B.roof.style === "parapet";
+    if (p.style === "scupper") { const y0 = p.z != null ? fl0 + p.z : par ? top + 10 : top - 22; return [y0, y0 + (p.vh || S.vh)]; }
+    if (p.style === "downspout") { const y0 = p.z != null ? fl0 + p.z : 0; return [y0, p.vh != null ? y0 + p.vh : Math.max(y0 + 30, top + (par ? 12 : -4))]; }
+    const y0 = fl0 + (p.z != null ? p.z : S.z != null ? S.z : B.fh - 28); return [y0, y0 + (p.vh || S.vh)];
+  }
   const recessColor = B => mix(B.wall.color, "#5f5648", 0.32);
   const gs = p => JSON.stringify([p.x, p.y, p.w, p.h, p.style || "", p.tex || "", p.color]);
   /* The front view of the model: street-facing walls, their openings, the shaded back of open rooms, posts and roofs,
@@ -4038,13 +4190,18 @@ body.rec3 #rec3{color:#c0392b}
     /* split each wall where a wall above or below it starts or ends, so a two-story part draws as one tall wall */
     ss.forEach(s => {
       const cuts = [s.a, s.b].concat(ss.filter(q => q !== s && Math.abs(q.c - s.c) < 0.5).flatMap(q => [q.a, q.b]).filter(v => v > s.a + 0.5 && v < s.b - 0.5)).sort((p, q) => p - q);
-      for (let i = 0; i < cuts.length - 1; i++) if (cuts[i + 1] - cuts[i] > 0.5) pieces.push(Object.assign({}, s, { a: cuts[i], b: cuts[i + 1] }));
+      for (let i = 0; i < cuts.length - 1; i++) if (cuts[i + 1] - cuts[i] > 0.5) finRuns(B, M.rooms, Object.assign({}, s, { a: cuts[i], b: cuts[i + 1] })).forEach(r => pieces.push(Object.assign({}, s, r)));
     });
     pieces.sort((a, b) => a.lv - b.lv).forEach(s => {
-      const st = stacks.find(q => Math.abs(q.c - s.c) < 0.5 && Math.abs(q.a - s.a) < 0.5 && Math.abs(q.b - s.b) < 0.5 && Math.abs(q.y1 - s.y0) < 0.5);
-      if (st) st.y1 = s.y1; else stacks.push({ c: s.c, a: s.a, b: s.b, y0: s.y0, y1: s.y1 });
+      const st = stacks.find(q => Math.abs(q.c - s.c) < 0.5 && Math.abs(q.a - s.a) < 0.5 && Math.abs(q.b - s.b) < 0.5 && Math.abs(q.y1 - s.y0) < 0.5 && q.f === s.f);
+      if (st) st.y1 = s.y1; else stacks.push({ c: s.c, a: s.a, b: s.b, y0: s.y0, y1: s.y1, f: s.f });
     });
-    stacks.forEach((s, i) => add(s.c, GEN + i, "w:" + i, "wall", { x: r1(s.a), y: r1(s.y0), w: r1(s.b - s.a), h: r1(s.y1 - s.y0), color: B.wall.color, tex: B.wall.tex }));
+    /* stretches of one wall plane with the same height and finish draw as one wall, with no seam between them */
+    stacks.sort((p, q) => p.c - q.c || p.y0 - q.y0 || p.a - q.a);
+    for (let i = stacks.length - 1; i > 0; i--) { const p = stacks[i - 1], q = stacks[i]; if (Math.abs(p.c - q.c) < 0.5 && Math.abs(p.y0 - q.y0) < 0.5 && Math.abs(p.y1 - q.y1) < 0.5 && Math.abs(p.b - q.a) < 0.5 && p.f === q.f) { p.b = q.b; stacks.splice(i, 1); } }
+    /* where a wall runs on in the same plane (a taller or shorter part, or another finish), its end gets no corner shading up to the neighbor's top */
+    const joinTop = (s, u) => stacks.filter(q => q !== s && Math.abs(q.c - s.c) < 0.5 && (Math.abs(q.a - u) < 0.5 || Math.abs(q.b - u) < 0.5) && q.y0 < s.y1 && q.y1 > s.y0).reduce((m, q) => Math.max(m, Math.min(q.y1, s.y1)), 0);
+    stacks.forEach((s, i) => { const jl = joinTop(s, s.a), jr = joinTop(s, s.b), pr = { x: r1(s.a), y: r1(s.y0), w: r1(s.b - s.a), h: r1(s.y1 - s.y0), color: s.f.color, tex: s.f.tex }; if (jl) pr.jl = r1(jl); if (jr) pr.jr = r1(jr); add(s.c, GEN + i, "w:" + i, "wall", pr); });
     /* angled walls that face the street, foreshortened, with their bay windows, and a bay's own little roof */
     const RF0 = B.roof;
     M.dsegs.forEach((s, i) => {
@@ -4060,7 +4217,22 @@ body.rec3 #rec3{color:#c0392b}
       if (!o.seg || !o.seg.ext || !o.seg.h || o.seg.sign > 0) return;
       add(o.seg.c - 0.1, GEN * 2 + o.p.id, "o:" + o.p.id, o.door ? "door" : "window", { x: r1(o.u0), y: r1(o.y0), w: r1(o.u1 - o.u0), h: r1(o.y1 - o.y0), color: o.fc, style: o.fs });
     });
-    M.roofs.forEach((q, i) => add(q.y0 - 0.2, GEN * 3 + i, "r:" + i, "roof", { x: r1(q.x0 - q.ov), y: r1(q.top), w: r1(q.x1 - q.x0 + 2 * q.ov), h: q.rise, color: B.roof.color, tex: B.roof.tex, style: q.es }));
+    /* a flat or parapet roof is one slab: pieces at the same height that touch or overlap across draw as one */
+    const fr = [];
+    M.roofs.forEach((q, i) => {
+      const pr = { key: q.y0 - 0.2, i, x0: q.x0 - q.ov, x1: q.x1 + q.ov, top: q.top, rise: q.rise, es: q.es };
+      if (q.es === "flat" || q.es === "parapet") { const m = fr.find(o => (o.es === "flat" || o.es === "parapet") && o.es === q.es && Math.abs(o.top - q.top) < 0.5 && Math.abs(o.rise - q.rise) < 0.5 && o.x0 < pr.x1 + 1 && o.x1 > pr.x0 - 1); if (m) { m.x0 = Math.min(m.x0, pr.x0); m.x1 = Math.max(m.x1, pr.x1); m.key = Math.min(m.key, pr.key); return; } }
+      fr.push(pr);
+    });
+    for (let again = true; again;) { again = false; for (let i = 0; i < fr.length && !again; i++) for (let j = i + 1; j < fr.length; j++) { const a = fr[i], b = fr[j]; if ((a.es === "flat" || a.es === "parapet") && a.es === b.es && Math.abs(a.top - b.top) < 0.5 && Math.abs(a.rise - b.rise) < 0.5 && a.x0 < b.x1 + 1 && a.x1 > b.x0 - 1) { a.x0 = Math.min(a.x0, b.x0); a.x1 = Math.max(a.x1, b.x1); a.key = Math.min(a.key, b.key); fr.splice(j, 1); again = true; break; } } }
+    fr.forEach(q => add(q.key, GEN * 3 + q.i, "r:" + q.i, "roof", { x: r1(q.x0), y: r1(q.top), w: r1(q.x1 - q.x0), h: q.rise, color: B.roof.color, tex: B.roof.tex, style: q.es }));
+    /* facade items on street-facing walls: lights, spouts, flower boxes, awnings... */
+    M.fitems.forEach(p => {
+      const s = (p.rot || 0) === 0 ? streetSegs(M).filter(q => Math.abs(p.y + p.h - (q.c - q.t / 2)) < 3 && p.x + p.w / 2 > q.a - 1 && p.x + p.w / 2 < q.b + 1)[0] : null;
+      if (!s) return;
+      const v = fVert(p, B, M.rooms);
+      add(p.y, GEN * 9 + p.id, "f:" + p.id, "facade", { x: r1(p.x), y: r1(v[0]), w: r1(p.w), h: r1(v[1] - v[0]), color: p.color, style: p.style });
+    });
     items.sort((a, b) => b.key - a.key || a.n - b.n);
     return items.map(it => { it.p.gs = gs(it.p); return it.p; });
   }
@@ -4100,6 +4272,16 @@ body.rec3 #rec3{color:#c0392b}
           if (TYPES.roof.styles.indexOf(p.rstyle) >= 0) R.style = p.rstyle;
           R.tex = p.tex; R.color = p.color;
           if (p.pitch != null) R.pitch = clamp(+p.pitch || 0.45, 0.1, 1.4);
+        } else if (kind === "f") {
+          /* a facade item moved, sized or restyled in the front: along the wall, its height off the floor, its size */
+          const q = d.plan.find(o => o.id === ref && o.t === "fitem"); if (!q) return;
+          if (TYPES.fitem.styles.indexOf(p.style) >= 0 && p.style !== g[4]) { q.style = p.style; delete q.z; delete q.vh; const sz = SIZES.fitem[p.style]; q.w = sz[0]; q.h = sz[1]; }
+          if (p.color !== g[6]) q.color = p.color;
+          if (moved) {
+            if (Math.abs(p.x - g[0]) > 0.05 || Math.abs(p.w - g[2]) > 0.05) { q.x = r1(p.x); q.w = r1(Math.max(4, p.w)); }
+            if (Math.abs(p.y - g[1]) > 0.05) q.z = r1(p.y - B.base - lvOf(q) * B.fh);
+            if (Math.abs(p.h - g[3]) > 0.05) q.vh = r1(Math.max(2, p.h));
+          }
         } else if (kind === "c") {
           const q = d.plan.find(o => o.id === ref && o.t === "column"); if (!q) return;
           if (moved && Math.abs(p.x - g[0]) > 0.05) { q.x = r1(p.x); if (q.own != null) q.mv = true; }
@@ -4118,6 +4300,18 @@ body.rec3 #rec3{color:#c0392b}
         if (p.t === "door" && !q.sill && !isGarage(p.style) && Math.abs(p.h - ((SIZES.door[p.style] || [0, TYPES.door.h])[1])) < 1) delete q.oh;
         const Pl = palOf(B); if ([TYPES[p.t].color, p.t === "door" ? Pl.door : Pl.frame].indexOf(p.color) < 0) q.fc = p.color;
         drop.push(p); if (sel === p.id) reSel = GEN * 2 + q.id; return;
+      }
+      /* A facade item dropped on a wall of the house becomes a plan part on that wall's outside face. */
+      if (p.t === "facade" && M.rooms.length) {
+        const fl = flAt(p.y), cx = p.x + p.w / 2, s = streetSeg(M, fl, cx) || streetSeg(M, null, cx);
+        if (!s || p.y > s.y1 + 60) return;
+        const st = TYPES.fitem.styles.indexOf(p.style) >= 0 ? p.style : "sconce", dp = SIZES.fitem[st][1];
+        const q = { id: d.next++, t: "fitem", layer: "details", color: p.color, style: st, x: r1(clamp(p.x, s.a - p.w / 2, s.b - p.w / 2)), w: r1(p.w), h: dp, y: r1(s.c - s.t / 2 - dp) };
+        const lv = st === "downspout" ? 0 : st === "scupper" ? s.lv : fl; if (lv) q.fl = lv;
+        /* spouts find the roof and downspouts run from the ground to it; other items keep the height they were dropped at */
+        if (st !== "scupper" && st !== "downspout") q.z = r1(p.y - B.base - lv * B.fh);
+        if (Math.abs(p.h - SIZES.facade[st][1]) > 1 && st !== "downspout") q.vh = r1(p.h);
+        d.plan.push(q); drop.push(p); if (sel === p.id) reSel = GEN * 9 + q.id; return;
       }
       if (p.t === "wall" && p.h >= 120) {
         const over = M.rooms.filter(r => r.x < p.x + p.w - 5 && r.x + r.w > p.x + 5), top = topAt(p.x + p.w / 2);
@@ -4368,6 +4562,63 @@ body.rec3 #rec3{color:#c0392b}
       track("style_apply", { style: k });
     } else if (b.dataset.sa === "new") { const t = STYLES[D.style].tpl; startTemplate(t); track("design_new", { template: t, from: "style" }); }
   });
+
+  /* ---------- paint the house ----------
+     The outside walls' finish (brick, stone, stucco, siding...) and paint color, for the whole house, one side of it, or one
+     wall, shown in the front, plan and 3D. Reached from Paint on the tool rail, the menu, a tapped wall and the 3D bar. */
+  const EXT_TEX = ["stucco", "brick", "stone", "block", "concrete", "siding", "board", "shingle", "plain"];
+  const EXT_TNAME = { stone: "Stone (rock)", plain: "Smooth paint" };
+  const EXT_PAINTS = [["#f5f3ee", "White"], ["#efe7d8", "Cream"], ["#f0e2b6", "Butter"], ["#e9d39a", "Straw"], ["#d4c6a6", "Sand"], ["#c8b8a2", "Khaki"], ["#f2c9a8", "Peach"], ["#e8a68c", "Coral"], ["#e7b9c4", "Pink"], ["#c4705a", "Terracotta"], ["#9c4f3f", "Brick red"],
+    ["#bfe0dc", "Seafoam"], ["#7fb3a8", "Caribbean"], ["#a9cde6", "Sky"], ["#5f8fb4", "Ocean blue"], ["#c9d6b4", "Mint"], ["#a9b391", "Sage"], ["#7f8c6a", "Olive"], ["#d6d3cc", "Light gray"], ["#9a9892", "Gray"], ["#5b6670", "Slate"], ["#3a3b3d", "Charcoal"]];
+  const EXT_SIDES = [["y0", "Front"], ["y1", "Back"], ["x0", "Left side"], ["x1", "Right side"]];
+  let extScope = "all", extWall = null;
+  function extCur(B) {
+    if (extScope === "wall" && extWall) { const r = D.plan.find(q => q.id === extWall.id); if (r && r.xf && r.xf[extWall.s]) return { f: r.xf[extWall.s], own: true }; return { f: (B.xs && B.xs[extWall.s]) || B.wall, own: false }; }
+    if (extScope !== "all") return B.xs && B.xs[extScope] ? { f: B.xs[extScope], own: true } : { f: B.wall, own: false };
+    return { f: B.wall, own: true };
+  }
+  const texThumb = (tex, c) => { const id = "xt_" + tex + "_" + c.slice(1); return `<svg viewBox="0 0 120 64" aria-hidden="true"><defs>${tex === "plain" ? "" : realPat(tex, c, id)}</defs><rect width="120" height="64" fill="${tex === "plain" ? c : `url(#${id})`}"/></svg>`; };
+  function openExt(scope, wall) { if (scope) { extScope = scope; extWall = wall || null; } if (extScope === "wall" && !(extWall && D.plan.some(q => q.id === extWall.id))) extScope = "all"; renderExt(); openSheet("extSheet"); }
+  function renderExt() {
+    const B = bldOf(D), cur = extCur(B), wr = extWall && D.plan.find(q => q.id === extWall.id);
+    let h = `<div class="grab"></div><h2>Paint the house</h2><p class="lede">Paint color and finish for the outside walls: stucco, brick, stone, siding and more. Do the whole house, one side, or a single wall. The front, plan and 3D all follow.</p>`;
+    h += `<h3>What to paint</h3><div class="chips" data-xk="scope"><button data-v="all" aria-pressed="${extScope === "all"}">Whole house</button>${EXT_SIDES.map(q => `<button data-v="${q[0]}" aria-pressed="${extScope === q[0]}">${q[1]}${B.xs && B.xs[q[0]] ? " •" : ""}</button>`).join("")}${wr ? `<button data-v="wall" aria-pressed="${extScope === "wall"}">This wall: ${esc(wr.text || "Room")}</button>` : ""}</div>`;
+    if (!wr) h += `<p class="note">For a single wall, tap it in the plan (with Select) and pick Paint.</p>`;
+    if (extScope !== "all" && !cur.own) h += `<p class="note">Same as the whole house now. Pick a finish or color to give it its own.</p>`;
+    h += `<h3>Finish</h3><div class="xtex" data-xk="tex">${EXT_TEX.map(t => `<button data-v="${t}" aria-pressed="${cur.f.tex === t}">${texThumb(t, cur.f.color)}<b>${esc(EXT_TNAME[t] || NAMES[t])}</b></button>`).join("")}</div>`;
+    h += `<h3>Paint color</h3><div class="xpaint" data-xk="color">${EXT_PAINTS.map(q => `<button data-v="${q[0]}" aria-pressed="${q[0] === cur.f.color}"><i style="background:${q[0]}"></i><span>${q[1]}</span></button>`).join("")}<label class="xany"><input type="color" data-xk="color" value="${cur.f.color}"><i style="background:${cur.f.color}"></i><span>Any color</span></label></div>`;
+    if (extScope !== "all" && cur.own) h += `<div class="links" style="grid-template-columns:1fr;margin-top:10px"><button data-xa="reset">Use the whole house's finish here</button></div>`;
+    if (extScope === "all" && (B.xs || D.plan.some(q => q.xf))) h += `<p class="note">Sides or walls with their own finish (marked •) keep it. </p><div class="links" style="grid-template-columns:1fr"><button data-xa="all">Put every wall back on this finish</button></div>`;
+    h += `<h3>More</h3><div class="links" style="grid-template-columns:1fr"><button data-xa="colors">Color schemes for the whole house · ${bldOf(D).pal && bldOf(D).pal.k ? esc(PALS[bldOf(D).pal.k].n) : "walls, roof, doors, windows"}</button><button data-xa="roof">Roof color and finish</button><button data-xa="brush">Paint one part with the brush (a door, column, trim...)</button></div>`;
+    h += `<button class="primary" data-close>Done</button>`;
+    const sh = $("extSheet"), top = sh.scrollTop; sh.innerHTML = h; sh.scrollTop = top;
+  }
+  function setExt(k, v) {
+    const B = bldOf(D), cur = extCur(B), f = { tex: cur.f.tex, color: cur.f.color };
+    if (k === "tex") f.tex = v; else f.color = v;
+    withUndo(() => {
+      if (extScope === "all") { B.wall.tex = f.tex; B.wall.color = f.color; if (B.pal) delete B.pal.k; }
+      else if (extScope === "wall") { const r = D.plan.find(q => q.id === extWall.id); if (r) { r.xf = r.xf || {}; r.xf[extWall.s] = f; } }
+      else { B.xs = B.xs || {}; B.xs[extScope] = f; }
+    });
+  }
+  function extChanged() { renderExt(); render(); if (view3d) rebuild3D(); }
+  $("extSheet").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const xa = b.dataset.xa, grp = b.parentElement && b.parentElement.dataset.xk, v = b.dataset.v;
+    if (xa === "colors") { SFX.tap(); renderColors(); openSheet("colorSheet"); return; }
+    if (xa === "roof") { SFX.tap(); openHouse(); return; }
+    if (xa === "brush") { closeSheets(); if (view3d) { close3D(); render(); fit(); } pickColor = false; tool = "paint"; SFX.tap(); renderDock(); renderGrid(); queue(false); toast("Tap any part to paint it. Tap Paint again to change the brush's color."); return; }
+    if (xa === "reset") {
+      withUndo(() => { const B = bldOf(D); if (extScope === "wall") { const r = D.plan.find(q => q.id === extWall.id); if (r && r.xf) { delete r.xf[extWall.s]; if (!Object.keys(r.xf).length) delete r.xf; } } else if (B.xs) { delete B.xs[extScope]; if (!Object.keys(B.xs).length) delete B.xs; } });
+      SFX.tap(); extChanged(); return;
+    }
+    if (xa === "all") { withUndo(() => { delete bldOf(D).xs; D.plan.forEach(q => { delete q.xf; }); }); SFX.tap(); extChanged(); return; }
+    if (grp === "scope" && v) { extScope = v; SFX.tap(); renderExt(); return; }
+    if ((grp === "tex" && EXT_TEX.indexOf(v) >= 0) || (grp === "color" && hexOk(v))) { setExt(grp, v); SFX.tap(); extChanged(); }
+  });
+  $("extSheet").addEventListener("change", e => { if (e.target.dataset.xk === "color" && hexOk(e.target.value)) { setExt("color", e.target.value.toLowerCase()); extChanged(); } });
+  $("paint3").addEventListener("click", () => { SFX.tap(); openExt(); });
 
   /* ---------- house colors sheet ---------- */
   const PAL_PARTS = [["wall", "Outside walls"], ["in", "Inside walls"], ["frame", "Window frames and sills"], ["door", "Outside doors"], ["idoor", "Inside doors"], ["glass", "Glass"], ["roof", "Roof"], ["col", "Columns"], ["floor", "Floors"], ["tile", "Bath and kitchen tile"], ["porch", "Porch and carport floors"]];
@@ -4711,7 +4962,7 @@ body.rec3 #rec3{color:#c0392b}
   function changed() {
     D.at = Date.now();
     const sp = selPart(); if (sp && sp.t === "room") matesOf(sp, D.plan).forEach(q => { q.text = sp.text; q.tex = sp.tex; q.color = sp.color; if (typeof sp.op === "boolean") q.op = sp.op; else delete q.op; });
-    if (D.v2) { try { syncColumns(D); fitStairs(D); seatItems(D); } catch (e) { } syncModel(); } else syncLinks();
+    if (D.v2) { try { syncColumns(D); fitStairs(D); seatItems(D); seatFacade(D); } catch (e) { } syncModel(); } else syncLinks();
     if (multi.length) { multi = multi.filter(id => D.parts.some(p => p.id === id)); if (multi.length < 2) multi = []; }
     if (sel != null && !selPart()) sel = multi.length ? multi[0] : null;
     save(); histSave(); render();
@@ -5589,6 +5840,27 @@ body.rec3 #rec3{color:#c0392b}
     });
     return n;
   }
+  /* Facade items cling to the outside face of the nearest outside wall on their floor (within about 4 ft), turned to face out. */
+  function seatFacade(d) {
+    const its = d.plan.filter(p => p.t === "fitem"); if (!its.length || !d.v2) return;
+    const M = model(d);
+    its.forEach(p => {
+      const lv = lvOf(p), r0 = p.rot || 0, Lg = r0 % 2 ? p.h : p.w, Dp = r0 % 2 ? p.w : p.h, cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+      let best = null, bd = 125;
+      M.segs.forEach(s => {
+        if (!s.ext || s.lv !== lv) return;
+        const u = s.h ? cx : cy, v = s.h ? cy : cx, face = s.c + s.sign * s.t / 2;
+        if (u < s.a - 10 || u > s.b + 10) return;
+        const dist = Math.abs(v - (face + s.sign * Dp / 2)) + (s.sign * (v - s.c) < 0 ? 40 : 0);
+        if (dist < bd) { bd = dist; best = s; }
+      });
+      if (!best) return;
+      const s = best, face = s.c + s.sign * s.t / 2, u0 = r1(clamp((s.h ? cx : cy) - Lg / 2, s.a - (s.ea || 0), s.b + (s.eb || 0) - Lg));
+      if (s.h) { p.w = Lg; p.h = Dp; p.x = u0; p.y = r1(s.sign < 0 ? face - Dp : face); p.rot = s.sign < 0 ? 0 : 2; }
+      else { p.w = Dp; p.h = Lg; p.y = u0; p.x = r1(s.sign < 0 ? face - Dp : face); p.rot = s.sign < 0 ? 1 : 3; }
+      if (!p.rot) delete p.rot; delete p.ang;
+    });
+  }
   /* Whether the wall on that side has been taken out at u (open to the next room). */
   function noWallAt(r, h, sign, u, rooms) {
     const c = h ? (sign < 0 ? r.y : r.y + r.h) : (sign < 0 ? r.x : r.x + r.w), x = h ? u : c + sign * 12, y = h ? c + sign * 12 : u;
@@ -5843,6 +6115,8 @@ body.rec3 #rec3{color:#c0392b}
     if (t === "lib") { renderLib(); openSheet("libSheet"); return; }
     /* Tools with ready-made parts (Door, Window, Room, Stairs, Furniture...) open the Library at that kind of part. */
     if (LIBFOR[t]) { renderLib(t); openSheet("libSheet"); return; }
+    /* Paint opens Paint the house (outside finish and color); its brush for single parts is one tap away there */
+    if (t === "paint" && (tool !== "paint" || !store.hinted.paint)) { store.hinted.paint = true; save(); openExt(); return; }
     if (t === tool && t !== "select") {
       if (t === "paint" || t === "pen" || t === "line") { renderPaint(); openSheet("paintSheet"); }
       else if (TYPES[t] && (TYPES[t].styles || TYPES[t].texs || TYPES[t].kind !== "label")) { renderToolSheet(t); openSheet("toolSheet"); }
@@ -5857,6 +6131,7 @@ body.rec3 #rec3{color:#c0392b}
       /* in 3D, Window and Door put one on the wall you tap next */
       tool = b.dataset.t; SFX.tap(); renderDock(); if (tool !== "select") toast("Tap a wall to put a " + (/window/.test(tool) ? "window" : "door") + " there."); return;
     }
+    if (view3d && b.dataset.t === "paint") { SFX.tap(); openExt(); return; }
     if (view3d) { close3D(); render(); fit(); }
     setTool(b.dataset.t);
   });
@@ -5880,7 +6155,7 @@ body.rec3 #rec3{color:#c0392b}
       const thick = open ? "" : `<div class="b3row wtrow"><span>Thickness</span>${WT_OPTS.map(v => `<button data-pb="wt${v}"${Math.abs(v - t) < 0.2 ? ' class="on"' : ""}>${S().units === "ft" ? Math.round(v / 2.54) + " in" : Math.round(v) + " cm"}</button>`).join("")}</div>`
         + `<div class="b3row wtrow lenrow"><span>Length</span><input id="wLen" value="${esc(fmtIn(st.s1 - st.s0))}" inputmode="${S().units === "ft" ? "text" : "decimal"}" autocomplete="off" enterkeyhint="done" aria-label="Wall length"><span class="lenhint">moves</span>${ends.map((n, i) => `<button data-pb="wend${i}"${wallEnd === i ? ' class="on"' : ""} aria-label="A typed length moves the ${n} end">${n === "left" ? "◂ " : n === "bottom" ? "▾ " : ""}${n[0].toUpperCase() + n.slice(1)}${n === "right" ? " ▸" : n === "top" ? " ▴" : ""}</button>`).join("")}</div>`;
       const full = !open && st.cut ? '<button data-pb="wfull">Full length</button>' : "";
-      if (!ws.b) h = `<div class="pline"><b>Outside wall of ${esc(ws.a.text || "Room")}</b><div class="b3row">${full}<button data-pb="wdone">Done</button></div></div>` + thick;
+      if (!ws.b) h = `<div class="pline"><b>Outside wall of ${esc(ws.a.text || "Room")}</b><div class="b3row"><button data-pb="wpaint">Paint</button>${full}<button data-pb="wdone">Done</button></div></div>` + thick;
       else {
         const names = esc(ws.a.text || "Room") + " and " + esc(ws.b.text || "Room"), inside = matesOf(ws.a, D.plan).indexOf(ws.b) >= 0;
         h = `<div class="pline"><b>${open ? "Opening" : "Wall"} ${inside ? "inside " + esc(ws.a.text || "Room") : "between " + names}</b><div class="b3row">${open ? '<button data-pb="wback">Put the wall back</button>' : '<button data-pb="wout">Take out this wall</button>'}${full}${matesOf(ws.a, D.plan).indexOf(ws.b) < 0 ? '<button data-pb="wmerge">Merge rooms</button>' : ""}<button data-pb="wdone">Done</button></div></div>` + thick;
@@ -5907,6 +6182,7 @@ body.rec3 #rec3{color:#c0392b}
     if (k === "wback") { wallAct("back"); return; }
     if (k === "wmerge") { wallAct("merge"); return; }
     if (k === "wdone") { wallAct("done"); return; }
+    if (k === "wpaint") { const w = wallSelResolve(); if (w && !w.b) { SFX.tap(); openExt("wall", { id: w.a.id, s: w.s }); } return; }
     if (k === "wend0" || k === "wend1") { wallEnd = +k.slice(4); SFX.tap(); renderPlanBar(); return; }
     if (k === "wfull") { const w = wallSelResolve(); if (w) shortenWall(w, w.u0, w.u1); return; }
     if (k.indexOf("wt") === 0) { wallAct(k); return; }
@@ -6687,6 +6963,45 @@ body.rec3 #rec3{color:#c0392b}
       return;
     }
   }
+  /* Facade items on the outside face of a wall: u along the wall, v out from it (0 at the wall), h up from the item's bottom. */
+  function fitem3(p, L, Dp, G, H, vh) {
+    const { box, cyl, sph, mesh, M } = H, c = p.color, m = M(c, 0.6), dk = M(shade(c, -0.25), 0.7), r = Math.min(L, Dp) / 2;
+    switch (p.style) {
+      case "scupper": box(0, L, 0, Dp, 0, 1.6, m); box(0, 1.4, 0, Dp, 0, vh, m); box(L - 1.4, L, 0, Dp, 0, vh, m); break;
+      case "downspout": {
+        cyl(L / 2, Dp / 2, r, r, 6, vh - 8, m, 14);
+        box(L / 2 - r - 1, L / 2 + r + 1, 0, Dp, vh - 8, vh, m); box(L / 2 - r - 1, L / 2 + r + 1, 0, Dp + 14, 0, 6, m);
+        for (let y = 90; y < vh - 40; y += 150) box(L / 2 - r - 0.8, L / 2 + r + 0.8, 0, Dp + 0.8, y, y + 2.5, dk);
+        break;
+      }
+      case "sconce": case "lantern": {
+        const big = p.style === "lantern", bulb = glowM(0xffd9a0, 1.6, "#f4efe4");
+        box(L * 0.3, L * 0.7, 0, 1.2, vh * 0.25, vh * 0.75, m); box(L * 0.44, L * 0.56, 0, Dp * 0.4, vh * 0.46, vh * 0.54, m);
+        box(L * 0.14, L * 0.86, Dp * 0.3, Dp, vh * (big ? 0.18 : 0.15), vh * (big ? 0.78 : 0.85), bulb);
+        box(L * 0.1, L * 0.9, Dp * 0.26, Dp + 0.4, vh * (big ? 0.78 : 0.85), vh * (big ? 0.84 : 0.9), m); box(L * 0.1, L * 0.9, Dp * 0.26, Dp + 0.4, vh * (big ? 0.12 : 0.1), vh * (big ? 0.18 : 0.15), m);
+        if (big) cyl(L / 2, Dp * 0.63, L * 0.5, 0.6, vh * 0.84, vh, m, 4);
+        lamp3(G, 0, vh * 0.5, Dp / 2 + 10, 0xffc98a, big ? 500 : 300, 380, 4);
+        break;
+      }
+      case "flowerbox": {
+        box(0, L, 0, Dp, 0, vh, M(c, 0.85)); box(-1.5, L + 1.5, -0.5, Dp + 1.5, vh - 2, vh, dk);
+        const n = Math.max(3, Math.round(L / 16)), lf = M("#5e7f4a", 0.9), fl = ["#c4767a", "#e2c56f", "#f3efe6", "#d98a5f"];
+        for (let i = 0; i < n; i++) { const u = L * (i + 0.5) / n; sph(u, Dp / 2, vh + 5, Math.min(9, L / n * 0.6), 7, Dp * 0.4, lf, 8); sph(u + 3, Dp / 2 + 3, vh + 10, 2.6, 2.2, 2.6, M(fl[i % 4], 0.8), 6); }
+        break;
+      }
+      case "awning": {
+        /* a sloped canvas from the wall out over the opening, a valance along its front and two arms holding it */
+        const lo = vh * 0.3, len = Math.hypot(Dp, vh - lo), ang = Math.atan2(vh - lo, Dp);
+        const k = mesh(G, new THREE.BoxGeometry(L, 1.2, len), m, 0, (vh + lo) / 2, 0); k.rotation.x = ang;
+        box(0, L, Dp - 1, Dp, lo - vh * 0.22, lo + 0.6, M(shade(c, -0.1), 0.8));
+        [2, L - 2].forEach(u => box(u - 0.8, u + 0.8, 0, Dp, lo - 1, lo + 0.6, M("#3a3d40", 0.5, 0.5)));
+        break;
+      }
+      case "mailbox": box(0, L, 0, Dp, 0, vh, m); box(-0.8, L + 0.8, -0.2, Dp + 1.2, vh - vh * 0.16, vh, M(shade(c, 0.12), 0.5)); box(L * 0.2, L * 0.8, Dp, Dp + 0.3, vh * 0.55, vh * 0.6, M("#111111", 0.6)); break;
+      case "vent": box(0, L, 0, Math.max(1.5, Dp * 0.5), 0, vh, m); for (let y = 4; y < vh - 2; y += 4.5) box(2, L - 2, 0, Dp, y, y + 1.4, dk); break;
+      default: box(0, L, 0, Dp, 0, vh, m);
+    }
+  }
   /* Outdoor lights: the fixture, a bulb that glows after dark and (for the first few) a real light. */
   function ylight3(p, L, Dp, G, H) {
     const { box, cyl, sph, M } = H, c = p.color, met = M(c, 0.45, 0.4), warm = p.lc !== "white", col = warm ? 0xffc98a : 0xe8f0ff, bulb = glowM(warm ? 0xffd9a0 : 0xf2f6ff, 2, "#f4efe4");
@@ -6734,10 +7049,10 @@ body.rec3 #rec3{color:#c0392b}
     const UP3 = new THREE.Vector3(0, 1, 0);
     const mesh = (G, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
     for (const p of plan) {
-      if (!(p.t === "furn" || p.t === "fixture" || p.t === "cabinet" || p.t === "closet" || p.t === "pplant" || p.t === "pave" || p.t === "fence" || p.t === "pequip" || p.t === "yard" || p.t === "ylight")) continue;
+      if (!(p.t === "furn" || p.t === "fixture" || p.t === "cabinet" || p.t === "closet" || p.t === "pplant" || p.t === "pave" || p.t === "fence" || p.t === "pequip" || p.t === "yard" || p.t === "ylight" || p.t === "fitem")) continue;
       const r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h, G = new THREE.Group(), c = p.color, m = Math.min(L, Dp);
       /* equipment over the house stands on its roof (and comes off with it) */
-      const ra = p.t === "pequip" && roofAt ? roofAt(p.x + p.w / 2, p.y + p.h / 2) : null, y0 = ra ? ra.y : floorY(p);
+      const fv = p.t === "fitem" ? fVert(p, B, rooms) : null, ra = p.t === "pequip" && roofAt ? roofAt(p.x + p.w / 2, p.y + p.h / 2) : null, y0 = fv ? fv[0] : ra ? ra.y : floorY(p);
       G.position.set(p.x + p.w / 2, y0, -(p.y + p.h / 2)); G.rotation.y = -(r * 90 + (p.ang || 0)) * Math.PI / 180; if (p.fx) G.scale.x = -1; (ra ? ra.g : g).add(G);
       /* local helpers: u across 0..L, v deep 0..Dp from the back, h up from the floor */
       /* furniture and fittings get soft edges: upholstery (rough, not metal) rounds like a cushion, wood, stone and metal
@@ -6790,6 +7105,7 @@ body.rec3 #rec3{color:#c0392b}
       };
       if (p.t === "fence") { fence3(p, L, Dp, box, cyl, M, rnd); continue; }
       if (p.t === "pequip") { equip3(p, L, Dp, G, box, cyl, mesh, M); continue; }
+      if (p.t === "fitem") { fitem3(p, L, Dp, G, { box, cyl, sph, mesh, M }, fv[1] - fv[0]); continue; }
       if (p.t === "yard" || p.t === "ylight") {
         const H = { box, cyl, sph, mesh, M, rodX, tm: p.t === "yard" && (p.style === "rdeck" || p.style === "gazebo") ? await matFor("deck", p.style === "gazebo" ? shade(c, 0.1) : c, { draft: true, rough: 0.75 }) : null };
         if (p.t === "yard") yard3(p, L, Dp, G, H); else ylight3(p, L, Dp, G, H);
@@ -7477,11 +7793,18 @@ body.rec3 #rec3{color:#c0392b}
       /* each door's leaves go on a hinge so they can swing, slide or roll up when someone walks up to them */
       ops.forEach(o => { const n0 = g.children.length; fit1(o); if (o.src.t === "door" && !isOpenLook(o.src.style)) rigDoor(g, g.children.slice(n0), s, o, doors3); if (o.src.hs && s.ext && !isOpenLook(o.src.style)) shut1(o); });
     };
+    /* outside finishes: the whole house's, or a side's or a single wall's own */
+    const finM = new Map([[B.wall, facade]]), finMat = async fz => { if (!finM.has(fz)) finM.set(fz, await matFor(fz.tex, fz.color)); return finM.get(fz); };
     for (let si = 0; si < M.segs.length; si++) {
-      const s = Object.assign({}, M.segs[si], { mat: M.segs[si].ext ? facade : inMat });
+      const s0 = M.segs[si], runs = s0.ext ? finRuns(B, rooms, s0) : [{ a: s0.a, b: s0.b, f: null }];
       /* holes for the openings on this wall and for any that pass through it from a wall right beside it; fittings only on the opening's own wall */
-      const cutAll = M.ops.filter(o => o.seg === M.segs[si] || o.thru.indexOf(M.segs[si]) >= 0).map(o => ({ u0: o.u0, u1: o.u1, y0: clamp(o.y0, s.y0, s.y1), y1: clamp(o.y1, s.y0, s.y1), own: o.seg === M.segs[si], src: { t: o.door ? "door" : "window", style: o.fs, color: o.fc, id: o.p.id, own: hexOk(o.p.fc), hs: o.p.hs } })).filter(o => o.y1 - o.y0 > 5);
-      segWall(g, s, cutAll, { seg: si });
+      const cutAll = M.ops.filter(o => o.seg === s0 || o.thru.indexOf(s0) >= 0).map(o => ({ u0: o.u0, u1: o.u1, y0: clamp(o.y0, s0.y0, s0.y1), y1: clamp(o.y1, s0.y0, s0.y1), own: o.seg === s0, src: { t: o.door ? "door" : "window", style: o.fs, color: o.fc, id: o.p.id, own: hexOk(o.p.fc), hs: o.p.hs } })).filter(o => o.y1 - o.y0 > 5);
+      /* a wall with more than one finish is built in runs; each opening's fittings go with the run holding its middle */
+      for (let ri = 0; ri < runs.length; ri++) {
+        const rn = runs[ri], s = Object.assign({}, s0, { a: rn.a, b: rn.b, ea: ri ? 0 : s0.ea, eb: ri < runs.length - 1 ? 0 : s0.eb, mat: s0.ext ? await finMat(rn.f) : inMat });
+        const cut = runs.length < 2 ? cutAll : cutAll.filter(o => o.u0 < rn.b && o.u1 > rn.a).map(o => Object.assign({}, o, { own: o.own && (o.u0 + o.u1) / 2 >= rn.a && (o.u0 + o.u1) / 2 < rn.b }));
+        segWall(g, s, cut, { seg: si });
+      }
     }
     /* Angled walls: each built as a straight wall in its own frame, turned into place, with the joints filled. */
     M.dsegs.forEach(ds => {
@@ -7567,7 +7890,7 @@ body.rec3 #rec3{color:#c0392b}
       cuts.forEach(k => cutBand(k, ov, 0, yb, yt, rm, rtile));
     });
     if (RF.style === "parapet") {
-      const cop = solid(shade(RF.color, 0.08), 0.85), scM = solid("#8e8a82", 0.9);
+      const cop = solid(shade(RF.color, 0.08), 0.85);
       Array.from(new Set(M.roofs.map(q => q.lv))).forEach(lv => {
         const rs = M.roofs.filter(q => q.lv === lv), yb = rs[0].top, H = rs[0].rise, yt = yb + H, slab = Math.min(20, H * 0.4), cuts = roofCuts(rs);
         gridSlab(rg, rs, yb, yb + slab, rm, rtile, cuts);
@@ -7577,10 +7900,6 @@ body.rec3 #rec3{color:#c0392b}
           const strip = (o, i, ea, eb, y0, y1, m, tl) => { const a = e.a - (e.fa ? 0 : e.ca ? i : o), b = e.b + (e.fb ? 0 : e.cb ? i : o), p0 = e.c + e.n * o, p1 = e.c - e.n * i;
             if (e.h) boxW(rg, a, b, y0, y1, -Math.max(p0, p1), -Math.min(p0, p1), m, tl); else boxW(rg, Math.min(p0, p1), Math.max(p0, p1), y0, y1, -b, -a, m, tl); };
           strip(8, 7, 0, 0, yb, yt, rm, rtile); strip(11, 9, 0, 0, yt, yt + 5, cop);
-          /* scuppers (gárgolas) through the parapet at slab level */
-          const L = e.b - e.a; if (L < 200) return;
-          (L > 900 ? [0.2, 0.8] : [0.5]).forEach(t => { const u = e.a + L * t, p0 = e.c + e.n * 8, p1 = e.c + e.n * 30;
-            if (e.h) boxW(rg, u - 4, u + 4, yb + slab - 2, yb + slab + 5, -Math.max(p0, p1), -Math.min(p0, p1), scM); else boxW(rg, Math.min(p0, p1), Math.max(p0, p1), yb + slab - 2, yb + slab + 5, -u - 4, -u + 4, scM); });
         });
       });
     }
@@ -8412,7 +8731,7 @@ body.rec3 #rec3{color:#c0392b}
     renderStreetBar(); size3D(); reset3D();
   }
   function renderStreetBar() {
-    const on = !!(v3 && v3.street); $("street3").hidden = !on; $("eye3").hidden = on;
+    const on = !!(v3 && v3.street); $("street3").hidden = !on; $("eye3").hidden = on; $("paint3").hidden = on;
     renderFl3();
   }
   async function buildStreet() {
@@ -8656,6 +8975,7 @@ body.rec3 #rec3{color:#c0392b}
       ["Garage doors", [["door", "garage", 108, 84, "Single garage"], ["door", "garage", 192, 84, "Double garage"], ["door", "carriage", 108, 84, "Carriage, single"], ["door", "carriage", 192, 84, "Carriage, double"], ["door", "gmodern", 108, 84, "Glass, single"], ["door", "gmodern", 192, 84, "Glass, double"], ["door", "rollup", 120, 96, "Roll-up"], ["door", "rollup", 192, 96, "Wide roll-up"]]],
       ["Roofs and structure", [["roof", "gable", 360, 108, "Gable roof"], ["roof", "hip", 360, 96, "Hip roof"], ["roof", "mansard", 360, 102, "Mansard roof"], ["roof", "gambrel", 360, 120, "Gambrel roof"], ["roof", "flat", 336, 10, "Flat roof"], ["chimney", null, 24, 72, "Brick chimney", { tex: "brick" }], ["chimney", null, 28, 72, "Stone chimney", { tex: "stone", color: "#9c968a" }], ["steps", "steps", 64, 21, "Steps"], ["steps", "stoop", 80, 28, "Stoop"]]],
       ["Trim", [["trim", "cornice", 336, 16, "Cornice"], ["trim", "band", 312, 8, "Band"], ["trim", "column", 16, 120, "Column"], ["trim", "pilaster", 14, 120, "Pilaster"], ["trim", "quoins", 16, 120, "Quoins"], ["trim", "frame", 60, 72, "Surround"]]],
+      ["Facade", [["facade", "scupper", 5, 5, "Water spout (gárgola)", { color: "#8e8a82" }], ["facade", "downspout", 4, 114, "Downspout", { color: "#ece7dc" }], ["facade", "sconce", 8, 14, "Wall light"], ["facade", "lantern", 11, 22, "Lantern"], ["facade", "flowerbox", 40, 9, "Flower box", { color: "#6e5a4c" }], ["facade", "awning", 60, 18, "Awning", { color: "#2f5f8f" }], ["facade", "awning", 48, 18, "Green awning", { color: "#2f6b5a" }], ["facade", "mailbox", 14, 16, "Mailbox"], ["facade", "band", 120, 8, "Trim band", { color: "#ece8df" }], ["facade", "vent", 12, 12, "Vent", { color: "#ece8df" }]]],
       ["Garden", [["plant", "shrub", 60, 36, "Shrub"], ["plant", "tree", 102, 190, "Tree"], ["plant", "palm", 118, 252, "Palm"], ["plant", "hedge", 120, 40, "Hedge"], ["plant", "flowers", 42, 18, "Flower box"], ["plant", "ivy", 48, 120, "Ivy"], ["plant", "ivy", 60, 108, "Bougainvillea", { color: "#b8466a" }]]],
       ["Puerto Rico", [["window", "jalousie", 48, 48, "Jalousie window", { color: "#c9ccce" }], ["window", "jalousie", 72, 48, "Wide jalousie", { color: "#c9ccce" }], ["window", "louver", 44, 60, "Louvered window"], ["trim", "reja", 54, 66, "Reja grille", { color: "#f5f3ee" }], ["door", "gate", 36, 84, "Door with reja", { color: "#f5f3ee" }], ["door", "criollo", 52, 106, "Criollo doors", { color: "#2f6b5a" }], ["roof", "parapet", 336, 24, "Parapet roof", { tex: "concrete", color: "#ece7dc" }], ["trim", "railing", 120, 40, "Balcony railing", { color: "#2a2a28" }], ["trim", "post", 12, 114, "Concrete column", { color: "#ece7dc" }], ["trim", "reja", 168, 60, "Marquesina gate", { color: "#f5f3ee" }], ["equip", "tank", 44, 56, "Water tank"], ["equip", "solar", 84, 44, "Solar heater"], ["equip", "ac", 34, 24, "Mini-split AC", { color: "#eeeeec" }]]],
       ["Craftsman and farmhouse", [["trim", "tapered", 20, 93, "Tapered column", { color: "#efe9dd" }], ["trim", "post", 9, 102, "Porch post", { color: "#2a2a28" }], ["roof", "side", 360, 96, "Side gable roof"], ["roof", "side", 360, 28, "Porch roof", { tex: "metal", color: "#2a2a28" }], ["roof", "gable", 216, 60, "Porch gable"], ["trim", "railing", 120, 36, "Porch railing", { color: "#efe9dd" }]]]
@@ -8678,6 +8998,7 @@ body.rec3 #rec3{color:#c0392b}
       ["Paths and paving", [["pave", "concrete", 48, 144, "Sidewalk", { color: "#cfcac0" }], ["pave", "concrete", 120, 240, "Driveway", { color: "#cfcac0" }], ["pave", "asphalt", 120, 240, "Asphalt driveway", { color: "#55575b" }], ["pave", "pavers", 96, 96, "Pavers", { color: "#bfb3a3" }], ["pave", "brick", 48, 144, "Brick path", { color: "#a0705a" }], ["pave", "flagstone", 96, 96, "Flagstone patio", { color: "#b5ab98" }], ["pave", "stepping", 24, 120, "Stepping stones", { color: "#b5b0a6" }], ["pave", "gravel", 120, 72, "Gravel", { color: "#cfc6b4" }], ["pave", "ptile", 120, 120, "Tile patio", { color: "#c49a74" }], ["pave", "deck", 144, 120, "Wood deck", { color: "#a77b55" }], ["pave", "lawn", 144, 144, "Lawn", { color: "#8fa66a" }], ["pave", "mulch", 96, 36, "Mulch bed", { color: "#6e5240" }]]],
       ["Pool and backyard", [["pave", "pool", 384, 192, "Pool, rectangle", { color: "#e6e1d6" }], ["pave", "pool", 336, 168, "Pool, rounded ends", { color: "#e6e1d6", ps: "stadium" }], ["pave", "pool", 384, 216, "Kidney pool", { color: "#d9d2c4", ps: "kidney", pst: "corner" }], ["pave", "pool", 336, 192, "Oval pool", { color: "#e6e1d6", ps: "oval" }], ["pave", "pool", 480, 264, "L-shaped pool", { color: "#e6e1d6", ps: "lshape" }], ["pave", "pool", 408, 228, "Freeform pool", { color: "#cfc4ae", ps: "free", pst: "corner" }], ["pave", "pool", 192, 96, "Plunge pool", { color: "#e6e1d6", pst: "none" }], ["yard", "spa", 84, 84, "Hot tub", { color: "#6e5a4c" }], ["yard", "rdeck", 144, 120, "Raised deck", { color: "#a77b55" }], ["yard", "rdeck", 192, 144, "Low deck", { color: "#8a6a4e", ht: 30.5, sd: "none" }], ["yard", "gazebo", 144, 144, "Gazebo", { color: "#f1eee8" }], ["yard", "gazebo", 144, 144, "Eight-sided gazebo", { color: "#f1eee8", gr: "oct", rc: "#a65a3e" }], ["yard", "pergola", 144, 192, "Pergola", { color: "#8a6a4e" }], ["yard", "okitchen", 120, 30, "Outdoor kitchen", { color: "#d8cdbb" }], ["yard", "okitchen", 144, 44, "Outdoor kitchen with bar", { color: "#b39a7c", bar: true, ct: "tgranite" }], ["yard", "firepit", 48, 48, "Fire pit", { color: "#9c968a" }]]],
       ["Outdoor lights", [["ylight", "plight", 8, 8, "Path light"], ["ylight", "bollard", 8, 8, "Bollard"], ["ylight", "lamppost", 12, 12, "Lamp post"], ["ylight", "uplight", 8, 8, "Tree uplight"], ["ylight", "slights", 240, 6, "String lights", { color: "#3a3d40" }]]],
+      ["Facade", [["fitem", "scupper", 5, 18, "Water spout (gárgola)", { color: "#8e8a82" }], ["fitem", "downspout", 4, 4, "Downspout", { color: "#ece7dc" }], ["fitem", "sconce", 8, 7, "Wall light"], ["fitem", "lantern", 11, 11, "Lantern"], ["fitem", "flowerbox", 40, 10, "Flower box", { color: "#6e5a4c" }], ["fitem", "awning", 60, 30, "Awning", { color: "#2f5f8f" }], ["fitem", "mailbox", 14, 6, "Mailbox"], ["fitem", "band", 120, 2, "Trim band", { color: "#ece8df" }], ["fitem", "vent", 12, 2, "Vent", { color: "#ece8df" }]]],
       ["Fences and gates", [["fence", "verja", 120, 6, "Block wall with reja", { color: "#ece7dc" }], ["fence", "verja", 120, 6, "Block wall, white reja", { color: "#ece7dc", ic: "#f5f3ee" }], ["fence", "block", 120, 6, "Block wall", { color: "#ece7dc" }], ["fence", "iron", 96, 4, "Iron fence", { color: "#2a2a28" }], ["fence", "wood", 96, 4, "Wood fence", { color: "#8a6a4e" }], ["fence", "picket", 96, 4, "Picket fence", { color: "#f5f3ee" }], ["fence", "chain", 120, 3, "Chain link", { color: "#a9adb0" }], ["fence", "sgate", 144, 6, "Marquesina gate, sliding", { color: "#2a2a28" }], ["fence", "dgate", 144, 6, "Double swing gate", { color: "#2a2a28" }], ["fence", "pgate", 42, 6, "Walk gate", { color: "#2a2a28" }]]],
       ["Water, sun and power", [["pequip", "cistern", 60, 60, "Cisterna", { color: "#2f5f8f" }], ["pequip", "cistern", 48, 48, "Small cisterna", { color: "#2f3133" }], ["pequip", "tank", 44, 44, "Roof water tank", { color: "#2f3133" }], ["pequip", "solar", 84, 42, "Solar water heater", { color: "#22384f" }], ["pequip", "pv", 120, 78, "Solar panels, 6", { color: "#1d2f45" }], ["pequip", "pv", 200, 136, "Solar panels, 16", { color: "#1d2f45" }], ["pequip", "ac", 34, 14, "Mini-split condenser", { color: "#eeeeec" }], ["pequip", "gen", 48, 28, "Generator", { color: "#5f6b5a" }]]],
       ["Stairs", [["stairs", "straight", 36, 130, "Stairs"], ["stairs", "lstair", 96, 96, "L stairs with landing"], ["stairs", "ustair", 76, 96, "U stairs with landing"], ["stairs", "spiral", 60, 60, "Spiral stairs"]]],
@@ -8703,9 +9024,9 @@ body.rec3 #rec3{color:#c0392b}
   /* Which library parts each tool opens to. Tools left out (Select, Wall in plan, Label, Line, Pen, Paint, Measure) work as before. */
   const LIBFOR = {
     pdoor: ["pdoor"], pwindow: ["pwindow"], room: ["room"], stairs: ["stairs"], furn: ["furn", "closet"], fixture: ["fixture", "cabinet"],
-    window: ["window"], door: ["door"], roof: ["roof", "chimney"], trim: ["trim"], plant: ["plant"], steps: ["steps"]
+    window: ["window"], door: ["door"], roof: ["roof", "chimney"], trim: ["trim", "facade"], plant: ["plant"], steps: ["steps"]
   };
-  const LIBTITLE = { pdoor: "Doors", pwindow: "Windows", room: "Rooms", stairs: "Stairs", furn: "Furniture", fixture: "Fixtures and cabinets", window: "Windows", door: "Doors", roof: "Roofs", trim: "Trim", plant: "Plants", steps: "Steps" };
+  const LIBTITLE = { pdoor: "Doors", pwindow: "Windows", room: "Rooms", stairs: "Stairs", furn: "Furniture", fixture: "Fixtures and cabinets", window: "Windows", door: "Doors", roof: "Roofs", trim: "Trim and facade items", plant: "Plants", steps: "Steps" };
   const LIBOWN = { room: "Draw a room", stairs: "Your stairs", roof: "Your roof" };
   function renderLib(ft) {
     const m = D.mode, only = ft && LIBFOR[ft];
@@ -8715,7 +9036,7 @@ body.rec3 #rec3{color:#c0392b}
       h = `<div class="grab"></div><h2>${LIBTITLE[ft]}</h2><p class="lede">Pick one, then tap the board to place it, or drag to size it. ${ft === "room" ? "Draw a room to size it yourself." : "Your own uses the style and color you set last."}</p>`;
       h += `<div class="libgrid"><button class="libitem libown" data-own="${ft}" aria-pressed="${own}"><span class="ownico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[ft]}</svg></span><b>${esc(LIBOWN[ft] || "Your " + (T ? T.name.toLowerCase() : ft))}</b><small>${st && T && T.styles ? esc(NAMES[st] || st) : "Any size"}</small></button>`;
       h += `</div>`;
-    } else h = `<div class="grab"></div><h2>Library</h2><p class="lede">${m === "plan" ? "Doors, windows, cabinets, appliances, furniture, closets, plants and paving for the floor plan. Cabinets, counters, beds and sofas tapped near a wall go back against it." : "Ready-made windows, doors, roofs, trim and plants for the front."} Pick one, then tap the board to place it, or drag to size it.</p>`;
+    } else h = `<div class="grab"></div><h2>Library</h2><p class="lede">${m === "plan" ? "Doors, windows, cabinets, appliances, furniture, closets, plants, paving and facade items for the floor plan. Cabinets, counters, beds and sofas tapped near a wall go back against it; facade items (lights, spouts, awnings...) go on the outside face of the nearest outside wall." : "Ready-made windows, doors, roofs, trim, facade items and plants for the front. Facade items dropped on the house stick to its wall and show in the plan and 3D too."} Pick one, then tap the board to place it, or drag to size it.</p>`;
     libItems(m).forEach((c, ci) => {
       if (only && !c[1].some(it => only.indexOf(it.t) >= 0)) return;
       h += `<h3>${esc(c[0])}</h3><div class="libgrid">`;
@@ -8794,7 +9115,7 @@ body.rec3 #rec3{color:#c0392b}
     if (kind === "w" || kind === "q") {
       h += `<p class="note">The house's walls come from the floor plan: move or resize rooms in Plan to change them. Their finish and the number of stories are set here for the whole house.</p>`;
       h += `<h3>Stories</h3><div class="chips" data-k="st">${[1, 2, 3].map(n => `<button data-v="${n}" aria-pressed="${M.levels === n}">${n}</button>`).join("")}</div>`;
-      if (kind === "w") h += `<h3>Texture</h3>` + chips("tex", TYPES.wall.texs, p.tex) + `<h3>Color</h3>` + swatches(p.color);
+      if (kind === "w") h += `<div class="links" style="grid-template-columns:1fr;margin-top:10px"><button data-a="ext">Paint the house: whole house, front only, or one wall</button></div><h3>Texture, whole house</h3>` + chips("tex", TYPES.wall.texs, p.tex) + `<h3>Color, whole house</h3>` + swatches(p.color);
       h += `<h3>Wall height and roof</h3><div class="links" style="grid-template-columns:1fr"><button data-a="house">${esc(houseLine())} · change</button></div>`;
     } else if (kind === "r") {
       h += `<p class="note">The roof covers every room and follows the plan. Its style, finish and pitch are set here for the whole house.</p><div class="links" style="grid-template-columns:1fr"><button data-a="house">Pitch, overhang or remove the roof</button></div>`;
@@ -9272,6 +9593,7 @@ body.rec3 #rec3{color:#c0392b}
     if (b.dataset.sw === "op") { withUndo(() => { p.op = !isOpenRoom(p); }); SFX.tap(); buildProps(p); return; }
     const a = b.dataset.a;
     if (a === "house") { openHouse(); return; }
+    if (a === "ext") { openExt(p.src && p.src[0] === "w" ? "y0" : "all"); return; }
     if (a === "furnish" && p.t === "room") { if (furnUI.k) doFurnish(p, furnUI.k, furnUI.s, b.dataset.rep === "1"); buildProps(selPart() || p); return; }
     if (a === "unfurn" && p.t === "room") { unfurnish(p); buildProps(selPart() || p); return; }
     if (a === "pcoff" && p.t === "room") { withUndo(() => [p].concat(matesOf(p, D.plan)).forEach(q => { delete q.pc; })); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); return; }
@@ -9341,7 +9663,7 @@ body.rec3 #rec3{color:#c0392b}
 
   function renderPaint() {
     const pt = store.paint;
-    let h = `<div class="grab"></div><h2>Paint box</h2><p class="lede">Paint recolors any part you tap. Line and Pen draw in this color too.</p>`;
+    let h = `<div class="grab"></div><h2>Paint box</h2><p class="lede">Paint recolors any part you tap. Line and Pen draw in this color too.</p><div class="links" style="grid-template-columns:1fr"><button id="extBtn">Paint the house: walls' color and finish</button></div>`;
     h += `<h3>Color</h3>` + swatches(pt.color);
     h += `<h3>Texture for walls, roofs and floors</h3><div class="chips" data-k="tex"><button data-v="" aria-pressed="${!pt.tex}">Keep texture</button>${ALL_TEX.map(v => `<button data-v="${v}" aria-pressed="${v === pt.tex}">${NAMES[v]}</button>`).join("")}</div>`;
     h += `<button class="secondary" id="pickBtn">Pick up a color from the drawing</button>`;
@@ -9350,6 +9672,7 @@ body.rec3 #rec3{color:#c0392b}
     $("paintSheet").innerHTML = h;
   }
   $("paintSheet").addEventListener("click", e => {
+    if (e.target.id === "extBtn") { SFX.tap(); openExt(); return; }
     if (e.target.id === "pickBtn") { pickColor = true; tool = "paint"; closeSheets(); renderDock(); toast("Tap a part to pick up its color and texture."); return; }
     const b = e.target.closest("button"); if (!b || b.dataset.v == null || !b.parentElement.dataset.k) return;
     const k = b.parentElement.dataset.k;
@@ -9382,6 +9705,7 @@ body.rec3 #rec3{color:#c0392b}
       <h3>Size and cost</h3><div class="links" style="grid-template-columns:1fr"><button data-m="size">${esc(costLine())}</button></div>
       <h3>Hurricane prep</h3><div class="links" style="grid-template-columns:1fr"><button data-m="hz">${esc(hzLine())}</button></div>
       <h3>Building style</h3><div class="links" style="grid-template-columns:1fr"><button data-m="style">${D.style ? esc(STYLES[D.style].n) + " · " + (STYLES[D.style].r === "pr" ? "Puerto Rico" : "US mainland") + " · change" : "Pick a Puerto Rico or US style"}</button></div>
+      <h3>Paint the house</h3><div class="links" style="grid-template-columns:1fr"><button data-m="ext">${esc(EXT_TNAME[bldOf(D).wall.tex] || NAMES[bldOf(D).wall.tex])} · ${esc((EXT_PAINTS.find(q => q[0] === bldOf(D).wall.color) || [0, "own color"])[1])} · change</button></div>
       <h3>House colors</h3><div class="links" style="grid-template-columns:1fr"><button data-m="colors">${bldOf(D).pal && bldOf(D).pal.k ? esc(PALS[bldOf(D).pal.k].n) + " · change" : bldOf(D).pal ? "Your own scheme · change" : "Pick a color scheme"}</button></div>
       <h3>Walls and roof</h3><div class="links" style="grid-template-columns:1fr"><button data-m="house">${esc(houseLine())} · change</button></div>
       <h3>Lot</h3><div class="links" style="grid-template-columns:1fr"><button data-m="lot">${D.lot ? esc(lotName(D.lot)) + " · change" : "Set the lot size"}</button></div>
@@ -9434,6 +9758,7 @@ body.rec3 #rec3{color:#c0392b}
     else if (m === "house") openHouse();
     else if (m === "style") { renderStyles(); openSheet("styleSheet"); }
     else if (m === "colors") { renderColors(); openSheet("colorSheet"); }
+    else if (m === "ext") openExt("all");
     else if (m === "clear") {
       if (!D.front.length && !D.plan.length) { toast("The drawing is already empty."); return; }
       if (Date.now() - clearArmed > 3000) { clearArmed = Date.now(); b.textContent = "Tap again to clear"; return; }
