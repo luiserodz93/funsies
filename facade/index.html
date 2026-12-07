@@ -528,6 +528,7 @@ button.trow:active{background:var(--hover)}
 <section class="sheet" id="designsSheet" hidden aria-label="Your designs"></section>
 <section class="sheet" id="historySheet" hidden aria-label="History"></section>
 <section class="sheet" id="sizeSheet" hidden aria-label="Size and cost"></section>
+<section class="sheet" id="hzSheet" hidden aria-label="Hurricane prep"></section>
 <section class="sheet" id="printSheet" hidden aria-label="Print plans"></section>
 <section class="sheet" id="newSheet" hidden aria-label="New design"></section>
 <section class="sheet" id="shareSheet" hidden aria-label="Share"></section>
@@ -556,6 +557,8 @@ button.trow:active{background:var(--hover)}
     <li><b>Lot.</b> Menu, then Lot, sets the property: a common US lot or a Puerto Rico urbanización or your own width and depth, with setbacks. The plan shows property lines, setbacks, the sidewalk and street; the front shows the property lines; 3D shows the yard. The badge at the top left shows the lot area and how much of it the house covers.</li>
     <li><b>Library.</b> Ready-made windows, doors, roofs, trim and plants for the front, and doors, windows, appliances, bathroom fixtures and furniture for the plan. Pick one, then tap the board to place it.</li>
     <li><b>History and versions.</b> Menu, then History, lists every change to the design; tap a step to undo back to it, or hold the Undo button to open it. Each design keeps its last 60 steps on this phone, even after closing. Duplicate to try an idea makes a copy to play with, and Your designs can open, duplicate, rename or delete each house.</li>
+    <li><b>Hurricane prep.</b> Menu, then Hurricane prep: see how many windows and glass doors have storm shutters, mark the exposed ones red on the plan and front, put shutters on all of them at once, close them for a storm, and add a generator or cisterna with rough sizes. Tap one window in Plan to pick its own shutter: accordion, roll-down, storm panels, Bahama or colonial.</li>
+    <li><b>Paint, ceilings and furnishing.</b> Tap a room in Plan: pick its wall paint, a ceiling (flat, tray, wood beams, coffered or wood planks) and its color, and its floor. Furnish lays out furniture for a living room, bedroom, dining room, office or terrace in a Modern, Tropical or Rustic style; it only happens when you tap it, and every piece stays yours to move or delete. Walk through in 3D to see it.</li>
     <li><b>Size and cost.</b> Menu, then Size and cost, or tap the area box in Plan: each room's area by floor, living space, porches and the house total, and a rough cost to build it. Puerto Rico designs are priced as concrete block, US designs as wood frame (picked from the building style, and you can switch). Pick Basic, Standard or High-end finishes, or type your own prices.</li>
     <li><b>Measure.</b> With Measure, tap two points, or drag from one to the other, to add a dimension; the distance pops up as you finish. Drag its middle handle to move it away from the wall.</li>
     <li><b>Move around.</b> Pinch to zoom and drag with two fingers, or use the + and − buttons. The corner button fits the drawing to the screen.</li>
@@ -679,6 +682,11 @@ button.trow:active{background:var(--hover)}
     "#7d8f6e", "#a9b391", "#c9b27a", "#b98a4e", "#9c4f3f", "#8a7a92"];
   const ALL_TEX = ["brick", "stone", "siding", "board", "stucco", "shingle", "tile", "slate", "metal", "zinc", "wood", "herring", "ftile", "ltile", "hex", "cement", "terrazzo", "carpet", "concrete", "plain"];
   const LINKABLE = { window: 1, door: 1, pwindow: 1, pdoor: 1 };
+  /* Interiors: paint per room, ceiling styles and colors. Hurricane shutters for outside openings. */
+  const PAINTS = [["#f6f4ee", "Bright white"], ["#efe7d8", "Cream"], ["#e6dccb", "Linen"], ["#d6cfc3", "Greige"], ["#dfe3d6", "Sage mist"], ["#a9b391", "Sage"], ["#cfe0e6", "Sky"], ["#8fa9b5", "Coastal blue"], ["#f2d9cf", "Blush"], ["#f3e3a6", "Lemon"], ["#e8b49a", "Coral"], ["#c49a74", "Clay"], ["#7f97a8", "Slate blue"], ["#4f6658", "Forest"], ["#5b6670", "Charcoal"], ["#2f5f8f", "Navy"]];
+  const CEILS = [["flat", "Flat"], ["tray", "Tray"], ["beams", "Wood beams"], ["coffered", "Coffered"], ["plank", "Wood planks"]];
+  const CEIL_COLS = ["#f6f4ee", "#efe7d8", "#e6dccb", "#d6cfc3", "#cfe0e6", "#b98a4e", "#8a6a4e", "#5b6670"];
+  const HSHUT = [["none", "None"], ["accordion", "Accordion"], ["rolldown", "Roll-down"], ["panel", "Storm panels"], ["bahama", "Bahama"], ["colonial", "Colonial"]];
   const modeOf = t => TYPES[t].mode || "front";
   const GRIDS = { m: [5, 10, 25, 50, 100], ft: [2.54, 7.62, 15.24, 30.48, 60.96] };
   const GRID_NAMES = { m: ["5 cm", "10 cm", "25 cm", "50 cm", "1 m"], ft: ["1″", "3″", "6″", "1′", "2′"] };
@@ -760,6 +768,10 @@ button.trow:active{background:var(--hover)}
       if (q.cut && typeof q.cut === "object" && !Array.isArray(q.cut)) { const c = {}; CORNERS.forEach(k => { const v = num(q.cut[k]); if (v != null && v > 0) c[k] = clamp(v, 15, 2000); }); if (Object.keys(c).length) p.cut = c; }
       if (q.bay && typeof q.bay === "object" && SIDES.indexOf(q.bay.s) >= 0) { const b = { s: q.bay.s }; ["w", "d", "at"].forEach(k => { const v = num(q.bay[k]); if (v != null && v >= 0) b[k] = clamp(v, 0, 5000); }); if (q.bay.win === false) b.win = false; if (TYPES.window.styles.indexOf(q.bay.fs) >= 0) b.fs = q.bay.fs; p.bay = b; }
     }
+    /* interiors: a room's paint, ceiling and ceiling color; hurricane shutters on an opening; furniture a room's Furnish placed */
+    if (q.t === "room") { if (hexOk(q.pc)) p.pc = q.pc.toLowerCase(); if (CEILS.some(v => v[0] === q.cs) && q.cs !== "flat") p.cs = q.cs; if (hexOk(q.cc)) p.cc = q.cc.toLowerCase(); }
+    if ((q.t === "pwindow" || q.t === "pdoor") && HSHUT.some(v => v[0] === q.hs) && q.hs !== "none") p.hs = q.hs;
+    if ((q.t === "furn" || q.t === "pplant") && Number.isInteger(q.fz) && q.fz > 0) p.fz = q.fz;
     if (q.t === "room" && typeof q.csig === "string" && q.csig.length < 4000) p.csig = q.csig;
     if (q.t === "room" && typeof q.cset === "string" && q.cset.length < 8000) p.cset = q.cset;
     if (q.t === "room" && q.cman === true) p.cman = true;
@@ -781,6 +793,7 @@ button.trow:active{background:var(--hover)}
     if (typeof o.at === "number" && isFinite(o.at)) d.at = o.at;
     d.sky = ["day", "dusk", "night"].indexOf(o.sky) >= 0 ? o.sky : "day";
     if (num(o.lx) != null) d.lx = num(o.lx);
+    if (o.hz && typeof o.hz === "object" && o.hz.c === true) d.hz = { c: true };
     if (o.sun && typeof o.sun === "object") { const fin = v => typeof v === "number" && isFinite(v); d.sun = { t: fin(o.sun.t) ? clamp(Math.round(o.sun.t * 4) / 4, 0, 24) : 15, m: fin(o.sun.m) ? clamp(Math.round(o.sun.m), 1, 12) : 3, f: fin(o.sun.f) ? ((Math.round(o.sun.f / 45) * 45) % 360 + 360) % 360 : 180 }; }
     const lot = cleanLot(o.lot); if (lot) d.lot = lot;
     if (typeof o.style === "string" && Object.prototype.hasOwnProperty.call(STYLES, o.style)) d.style = o.style;
@@ -2680,6 +2693,7 @@ button.trow:active{background:var(--hover)}
     const x0 = b.x0 - pad, x1 = b.x1 + pad, top = b.y1 + pad; let bot = plan ? b.y0 - pad : Math.min(b.y0, 0) - Math.max(40, pad * 0.6);
     if (titled) bot -= clamp(Math.min(x1 - x0, top - bot) * 0.022, 9, 40) * 6;
     const W = x1 - x0, H = top - bot, sk = SKY[d.sky] || SKY.day, a = artSVG(parts, d.sky, null, mode, false, undefined, siteOf(d));
+    a.body += hzArt(d, mode, false);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(x0)} ${f(-top)} ${f(W)} ${f(H)}" width="${f(W)}" height="${f(H)}"><defs>${STATIC_DEFS}<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S().render === "real" ? sk.rtop : sk.top}"/><stop offset="1" stop-color="${S().render === "real" ? sk.rbot : sk.bot}"/></linearGradient>${a.defs}</defs>${R(x0, -top, W, H, plan ? PAPER : "url(#sky)")}${a.body}${titled ? titleBlock(d, plan, x0, -top, W, H, sk) : ""}</svg>`;
     return { svg, W, H };
   }
@@ -2728,7 +2742,7 @@ button.trow:active{background:var(--hover)}
   function unb64u(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/")); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
   const strip = list => list.map(p => { const q = Object.assign({}, p); delete q.id; return q; });
   /* plan parts keep their ids, so the links between them (columns to their room, walls taken out between rooms) survive the trip; a plan-first house keeps its walls, height and roof settings */
-  function compactDesign(d) { const o = { name: d.name, sky: d.sky, mode: d.mode, front: d.v2 ? [] : strip(d.front), plan: d.plan.map(p => Object.assign({}, p)) }; if (typeof d.lx === "number") o.lx = d.lx; if (d.lot) o.lot = d.lot; if (d.style) o.style = d.style; if (d.cr) o.cr = d.cr; if (d.v2) { o.v2 = true; o.bld = d.bld; } return o; }
+  function compactDesign(d) { const o = { name: d.name, sky: d.sky, mode: d.mode, front: d.v2 ? [] : strip(d.front), plan: d.plan.map(p => Object.assign({}, p)) }; if (typeof d.lx === "number") o.lx = d.lx; if (d.lot) o.lot = d.lot; if (d.style) o.style = d.style; if (d.cr) o.cr = d.cr; if (d.hz) o.hz = d.hz; if (d.v2) { o.v2 = true; o.bld = d.bld; } return o; }
   async function encodeDesign(d) {
     const bytes = new TextEncoder().encode(JSON.stringify(compactDesign(d)));
     if (window.CompressionStream) {
@@ -3063,7 +3077,7 @@ button.trow:active{background:var(--hover)}
     /* an upper floor shows the floor below faintly, with its stairs, so rooms and stairs line up */
     if (lv) parts = D.plan.filter(p => lvOf(p) === lv - 1 && (p.t === "room" || p.t === "stairs" || p.t === "pwall")).map(p => Object.assign({}, p, { _ghost: true })).concat(parts);
     const a = artSVG(parts, D.sky, D.layers, D.mode, false, undefined, siteOf(D));
-    $("defs").innerHTML = a.defs; $("artBody").innerHTML = a.body;
+    $("defs").innerHTML = a.defs; $("artBody").innerHTML = a.body + hzArt(D, D.mode, true);
     stage.dataset.sky = D.mode === "plan" ? "plan" : D.sky + (S().render === "real" ? "-r" : "");
   }
   function renderGrid() {
@@ -3418,6 +3432,7 @@ button.trow:active{background:var(--hover)}
     list.forEach(p => {
       if (p.nw) { const L = p.nw.map(id => idm.get(id)).filter(Boolean); if (L.length) p.nw = L; else delete p.nw; }
       if (p.own != null) { const n = idm.get(p.own); if (n) p.own = n; else { delete p.own; delete p.mv; } }
+      if (p.fz != null) { const n = idm.get(p.fz); if (n) p.fz = n; else delete p.fz; }
       if (p.wt) { const o = {}; Object.keys(p.wt).forEach(k => { if (SIDES.indexOf(k) >= 0) o[k] = p.wt[k]; else { const n = idm.get(+k); if (n) o[n] = p.wt[k]; } }); if (Object.keys(o).length) p.wt = o; else delete p.wt; }
     });
   }
@@ -6070,14 +6085,60 @@ button.trow:active{background:var(--hover)}
     else if (sp.st === "ustair") guard([[sp.L, sw + sp.r2], [sp.L, 0], [0, 0], [0, sw + sp.r1], [sw, sw + sp.r1], [sw, sw + sp.r2], [sw + STAIR_GAP, sw + sp.r2]].filter((q, i, a) => i === 0 || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 1));
     else { const a = Math.PI / 2 + (sp.n - 1) * STAIR_TURN * Math.PI / 180, ex = Math.cos(a), ez = Math.sin(a), D = sp.sw, sides4 = [[[0, 0], [D, 0]], [[D, 0], [D, D]], [[D, D], [0, D]], [[0, D], [0, 0]]], open = Math.abs(ex) > Math.abs(ez) ? (ex > 0 ? 1 : 3) : (ez > 0 ? 2 : 0); for (let i = 1; i < 4; i++) guard(sides4[(open + i) % 4]); }
   }
+  /* Ceilings for each closed room: a flat board or the underside of the floor above in the room's ceiling color, then the
+     style hanging under it: a tray (a lowered border with a lit cove), wood beams across the short way, a coffered grid,
+     or wood planks. They show while walking, and with the roof on; looking in from above they stay out of the way. */
+  async function ceilings3(M, B, plan) {
+    const cg = new THREE.Group(), rooms = M.rooms, mats = {};
+    const mat = (k, fn) => mats[k] || (mats[k] = fn());
+    for (const r of M.encl) {
+      const lv = lvOf(r), st = stOf(r), top = B.base + (lv + st) * B.fh, cs = CEILS.some(q => q[0] === r.cs) ? r.cs : "flat";
+      const slab = lv + st < M.levels && rooms.some(q => lvOf(q) === lv + st && q.x < r.x + r.w && q.x + q.w > r.x && q.y < r.y + r.h && q.y + q.h > r.y);
+      const mates = r.g && r.one ? plan.filter(q => q !== r && q.t === "room" && q.g === r.g && lvOf(q) === lv) : [];
+      const touches = s => mates.some(q => s === "x0" ? Math.abs(q.x + q.w - r.x) < 2 : s === "x1" ? Math.abs(q.x - r.x - r.w) < 2 : s === "y0" ? Math.abs(q.y + q.h - r.y) < 2 : Math.abs(q.y - r.y - r.h) < 2);
+      const half = s => touches(s) ? 0 : wallTOf(r, s[0] === "y", s[1] === "0" ? -1 : 1, s[0] === "y" ? r.x + r.w / 2 : r.y + r.h / 2, rooms) / 2;
+      const x0 = r.x + half("x0"), x1 = r.x + r.w - half("x1"), y0 = r.y + half("y0"), y1 = r.y + r.h - half("y1"); if (x1 - x0 < 20 || y1 - y0 < 20) continue;
+      const yc = slab ? top - 14 : top - 2, cc = hexOk(r.cc) ? r.cc : "#f6f4ee";
+      const G = new THREE.Group(); G.userData.clv = lv; cg.add(G);
+      const bx = (a, b, c, d, ya, yb, m, tl) => boxW(G, a, b, ya, yb, -d, -c, m, tl);
+      const board = cs === "plank" ? await matFor("wood", hexOk(r.cc) ? r.cc : "#b98a4e", { draft: true, rough: 0.7 }) : mat("c" + cc, () => { const m = solid(cc, 0.95); m.emissive = new THREE.Color(cc); m.emissiveIntensity = 0.22; return m; });
+      bx(x0, x1, y0, y1, yc - (slab ? 0.6 : 0), slab ? yc : top, board, board.userData && board.userData.tile);
+      const w = x1 - x0, d = y1 - y0;
+      if (cs === "tray") {
+        const bw = clamp(Math.min(w, d) * 0.18, 40, 90), dr = 22, m = mat("t" + cc, () => { const q = solid(cc, 0.95); q.emissive = new THREE.Color(cc); q.emissiveIntensity = 0.15; return q; }), glow = mat("glow", () => new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffd9a0, emissiveIntensity: 0.55 }));
+        bx(x0, x1, y0, y0 + bw, yc - dr, yc, m); bx(x0, x1, y1 - bw, y1, yc - dr, yc, m); bx(x0, x0 + bw, y0 + bw, y1 - bw, yc - dr, yc, m); bx(x1 - bw, x1, y0 + bw, y1 - bw, yc - dr, yc, m);
+        const L = 3; bx(x0 + bw, x1 - bw, y0 + bw, y0 + bw + L, yc - dr, yc - dr + 4, m); bx(x0 + bw, x1 - bw, y1 - bw - L, y1 - bw, yc - dr, yc - dr + 4, m); bx(x0 + bw, x0 + bw + L, y0 + bw, y1 - bw, yc - dr, yc - dr + 4, m); bx(x1 - bw - L, x1 - bw, y0 + bw, y1 - bw, yc - dr, yc - dr + 4, m);
+        bx(x0 + bw - 2, x1 - bw + 2, y0 + bw - 2, y0 + bw, yc - dr + 4, yc - dr + 6, glow); bx(x0 + bw - 2, x1 - bw + 2, y1 - bw, y1 - bw + 2, yc - dr + 4, yc - dr + 6, glow);
+        bx(x0 + bw - 2, x0 + bw, y0 + bw, y1 - bw, yc - dr + 4, yc - dr + 6, glow); bx(x1 - bw, x1 - bw + 2, y0 + bw, y1 - bw, yc - dr + 4, yc - dr + 6, glow);
+      } else if (cs === "beams") {
+        const wm = await matFor("wood", "#6e5a4c", { draft: true, rough: 0.75 }), acrossX = w <= d, long = acrossX ? d : w, n = Math.max(2, Math.round(long / 120)), bw = 14, bd = 18;
+        for (let i = 1; i < n; i++) { const c = (acrossX ? y0 : x0) + long * i / n; if (acrossX) bx(x0, x1, c - bw / 2, c + bw / 2, yc - bd, yc, wm, wm.userData.tile); else bx(c - bw / 2, c + bw / 2, y0, y1, yc - bd, yc, wm, wm.userData.tile); }
+        if (acrossX) { bx(x0, x0 + 10, y0, y1, yc - 12, yc, wm, wm.userData.tile); bx(x1 - 10, x1, y0, y1, yc - 12, yc, wm, wm.userData.tile); } else { bx(x0, x1, y0, y0 + 10, yc - 12, yc, wm, wm.userData.tile); bx(x0, x1, y1 - 10, y1, yc - 12, yc, wm, wm.userData.tile); }
+      } else if (cs === "coffered") {
+        const m = mat("cf" + cc, () => solid(shade(cc, -0.04), 0.9)), nx = Math.max(2, Math.round(w / 110)), ny = Math.max(2, Math.round(d / 110)), bw = 12, bd = 15;
+        for (let i = 0; i <= nx; i++) { const c = clamp(x0 + w * i / nx, x0 + bw / 2, x1 - bw / 2); bx(c - bw / 2, c + bw / 2, y0, y1, yc - bd, yc, m); }
+        for (let j = 0; j <= ny; j++) { const c = clamp(y0 + d * j / ny, y0 + bw / 2, y1 - bw / 2); bx(x0, x1, c - bw / 2, c + bw / 2, yc - bd, yc, m); }
+      }
+    }
+    cg.traverse(m => { if (m.isMesh) { m.userData.ceil = 1; m.castShadow = false; } });
+    return cg;
+  }
+  function ceilVis() {
+    const cg = v3 && v3.ceils; if (!cg) return;
+    const walk = v3.eye != null, roofShown = bldOf(D).roof.on && v3.roof && v3.fl == null;
+    cg.children.forEach(G => { G.visible = walk ? (v3.fl == null || G.userData.clv <= v3.fl) : roofShown; });
+  }
   /* Wall tile in a room (wtl): a backsplash behind counters and the range, 7 ft around showers and tubs, half height or
      floor to ceiling. Each piece is a thin layer on the inside face of the room's walls, cut around doors and windows. */
   async function tiles3(g, M, B, plan) {
     for (const r of M.encl) {
-      const mode = r.wtl; if (!mode || mode === "none" || !WALL_TILE.some(q => q[0] === mode)) continue;
-      const lv = lvOf(r), fy = B.base + lv * B.fh + (lv ? 4 : 2), ceil = B.base + (lv + 1) * B.fh - (lv + 1 < M.levels ? 14 : 0);
-      const look = TILE_LOOKS.some(q => q[0] === r.wts) ? r.wts : "subway", col = hexOk(r.wtc) ? r.wtc : "#f4f2ec";
-      const tm = await matFor(look, col, { draft: true, rough: 0.25 });
+      /* the room's own paint goes on first, floor to ceiling, and any tile over it */
+      const lays = [], mode0 = r.wtl;
+      if (hexOk(r.pc)) lays.push({ mode: "full", th: 0.4, tm: solid(r.pc, 0.92) });
+      if (mode0 && mode0 !== "none" && WALL_TILE.some(q => q[0] === mode0)) { const look = TILE_LOOKS.some(q => q[0] === r.wts) ? r.wts : "subway", col = hexOk(r.wtc) ? r.wtc : "#f4f2ec"; lays.push({ mode: mode0, th: 0.8, tm: await matFor(look, col, { draft: true, rough: 0.25 }) }); }
+      if (!lays.length) continue;
+      const lv = lvOf(r), fy = B.base + lv * B.fh + (lv ? 4 : 2), ceil = B.base + (lv + stOf(r)) * B.fh - (lv + stOf(r) < M.levels ? 14 : 0);
+      for (const Ly of lays) { const mode = Ly.mode, tm = Ly.tm;
       /* items of this room standing against a wall, for the backsplash and the shower surround */
       const mine = plan.filter(q => lvOf(q) === lv && !q.ang && q.x + q.w / 2 > r.x && q.x + q.w / 2 < r.x + r.w && q.y + q.h / 2 > r.y && q.y + q.h / 2 < r.y + r.h);
       const wet = mine.filter(q => q.t === "fixture" && /shower|bath/.test(q.style) && q.style !== "fsbath");
@@ -6109,12 +6170,13 @@ button.trow:active{background:var(--hover)}
             for (let i = 0; i < cuts.length - 1; i++) {
               const a = cuts[i], b = cuts[i + 1], m = (a + b) / 2; if (b - a < 0.5) continue;
               const holes = ops.filter(o => o.u0 < m && o.u1 > m).map(o => [o.y0, o.y1]).sort((p, q) => p[0] - q[0]);
-              let y = ya; const put = (y0, y1) => { if (y1 - y0 < 0.5) return; const f0 = face, f1 = face + dir * 0.8; if (h) boxW(g, a, b, y0, y1, -Math.max(f0, f1), -Math.min(f0, f1), tm, tm.userData.tile); else boxW(g, Math.min(f0, f1), Math.max(f0, f1), y0, y1, -b, -a, tm, tm.userData.tile); };
+              let y = ya; const put = (y0, y1) => { if (y1 - y0 < 0.5) return; const f0 = face, f1 = face + dir * Ly.th; if (h) boxW(g, a, b, y0, y1, -Math.max(f0, f1), -Math.min(f0, f1), tm, tm.userData.tile); else boxW(g, Math.min(f0, f1), Math.max(f0, f1), y0, y1, -b, -a, tm, tm.userData.tile); };
               holes.forEach(hh => { if (hh[0] > y) put(y, Math.min(hh[0], yb)); y = Math.max(y, hh[1]); }); if (y < yb) put(y, yb);
             }
           });
         });
       });
+      }
     }
   }
   /* A fence, wall or gate along u (0..L) at the middle of its thickness Dp. Masonry gets block piers and a cap; reja and
@@ -6917,13 +6979,39 @@ button.trow:active{background:var(--hover)}
           put(u0 - 6, u1 + 6, o.y0 - 14, o.y0, -P - 6, 0, frameMat); put(u0 - 8, u1 + 8, o.y1, o.y1 + 10, -P - 8, 0, sm);
         }
       };
+      /* hurricane shutters outside the opening: open (stacked, rolled up, propped or folded back) or closed for a storm */
+      const shut1 = o => {
+        const st = o.src.hs, closed = hzClosed(), u0 = o.u0, u1 = o.u1, y0 = o.y0, y1 = o.y1, W = u1 - u0, H = y1 - y0;
+        const c = shutCol(st), sm = doorMat["hz" + c] || (doorMat["hz" + c] = solid(c, st === "panel" ? 0.45 : 0.55, st === "panel" ? 0.6 : 0.15)), dm = doorMat["hzd" + c] || (doorMat["hzd" + c] = solid(shade(c, -0.18), 0.6, st === "panel" ? 0.55 : 0.1));
+        TAG3 = { op: o.src.id };
+        if (st === "rolldown") {
+          put(u0 - 6, u1 + 6, y1, y1 + 26, -26, 0, sm); put(u0 - 6, u0, y0, y1, -9, 0, sm); put(u1, u1 + 6, y0, y1, -9, 0, sm);
+          if (closed) { put(u0, u1, y0, y1, -6.5, -5, sm); for (let v = y0 + 7; v < y1 - 2; v += 7) put(u0, u1, v - 0.5, v + 0.5, -7, -6.5, dm); }
+        } else if (st === "accordion") {
+          put(u0 - 14, u1 + 14, y1, y1 + 7, -14, 0, sm); put(u0 - 14, u1 + 14, y0 - 4, y0, -14, 0, sm);
+          if (closed) { const n = Math.max(4, Math.round(W / 9)), bw = W / n; for (let i = 0; i < n; i++) put(u0 + i * bw, u0 + (i + 1) * bw, y0, y1, i % 2 ? -12 : -9, i % 2 ? -9 : -6, i % 2 ? dm : sm); }
+          else [[u0 - 14, u0], [u1, u1 + 14]].forEach(([a, b]) => { put(a, b, y0, y1, -13, -2, sm); for (let x = a + 2.5; x < b - 1; x += 3) put(x - 0.4, x + 0.4, y0, y1, -13.6, -13, dm); });
+        } else if (st === "panel") {
+          put(u0 - 10, u1 + 10, y1 + 4, y1 + 8, -5, 0, sm); put(u0 - 10, u1 + 10, y0 - 8, y0 - 4, -5, 0, sm);
+          if (closed) { const n = Math.max(4, Math.round((W + 20) / 7)), bw = (W + 20) / n; for (let i = 0; i < n; i++) put(u0 - 10 + i * bw, u0 - 10 + (i + 1) * bw, y0 - 8, y1 + 8, i % 2 ? -9 : -7, i % 2 ? -7 : -5, i % 2 ? dm : sm); }
+        } else if (st === "bahama") {
+          /* hinged at the top; louvers in a frame, swung out at the bottom about 35° when open */
+          const th = closed ? 0 : 0.6, n = Math.max(6, Math.round((H + 8) / 6)), sl = (H + 8) / n, ca = Math.cos(th), sa = Math.sin(th);
+          for (let k = 0; k < n; k++) { const t0 = k * sl, t1 = (k + 1) * sl, ya = y1 + 4 - t1 * ca, yb = y1 + 4 - t0 * ca, da = -4 - t0 * sa, db = -4 - t1 * sa;
+            put(u0 - 5, u1 + 5, ya, yb, Math.min(da, db) - 2.5, Math.max(da, db), k % 2 ? dm : sm); }
+          if (!closed) [u0 + 4, u1 - 6].forEach(a => { const steps = 8; for (let k = 0; k < steps; k++) { const t = (k + 0.5) / steps, yy = y0 + 10 + (y1 + 4 - (H + 8) * ca - y0 - 10) * t; put(a, a + 2, yy - (H * 0.04), yy + (H * 0.04), -4 - (H + 8) * sa * t - 1, -4 - (H + 8) * sa * t + 1, dm); } });
+        } else if (st === "colonial") {
+          const lw = W / 2, leaf = (a, d0) => { put(a, a + lw, y0, y1, d0 - 3, d0, sm); for (let v = y0 + 6; v < y1 - 4; v += 5) put(a + 3, a + lw - 3, v - 0.6, v + 0.6, d0 - 3.8, d0 - 3, dm); };
+          if (closed) { leaf(u0, -2); leaf(u0 + lw, -2); } else { leaf(u0 - lw - 2, -1); leaf(u1 + 2, -1); }
+        }
+      };
       /* each door's leaves go on a hinge so they can swing, slide or roll up when someone walks up to them */
-      ops.forEach(o => { const n0 = g.children.length; fit1(o); if (o.src.t === "door" && !isOpenLook(o.src.style)) rigDoor(g, g.children.slice(n0), s, o, doors3); });
+      ops.forEach(o => { const n0 = g.children.length; fit1(o); if (o.src.t === "door" && !isOpenLook(o.src.style)) rigDoor(g, g.children.slice(n0), s, o, doors3); if (o.src.hs && s.ext && !isOpenLook(o.src.style)) shut1(o); });
     };
     for (let si = 0; si < M.segs.length; si++) {
       const s = Object.assign({}, M.segs[si], { mat: M.segs[si].ext ? facade : inMat });
       /* holes for the openings on this wall and for any that pass through it from a wall right beside it; fittings only on the opening's own wall */
-      const cutAll = M.ops.filter(o => o.seg === M.segs[si] || o.thru.indexOf(M.segs[si]) >= 0).map(o => ({ u0: o.u0, u1: o.u1, y0: clamp(o.y0, s.y0, s.y1), y1: clamp(o.y1, s.y0, s.y1), own: o.seg === M.segs[si], src: { t: o.door ? "door" : "window", style: o.fs, color: o.fc, id: o.p.id, own: hexOk(o.p.fc) } })).filter(o => o.y1 - o.y0 > 5);
+      const cutAll = M.ops.filter(o => o.seg === M.segs[si] || o.thru.indexOf(M.segs[si]) >= 0).map(o => ({ u0: o.u0, u1: o.u1, y0: clamp(o.y0, s.y0, s.y1), y1: clamp(o.y1, s.y0, s.y1), own: o.seg === M.segs[si], src: { t: o.door ? "door" : "window", style: o.fs, color: o.fc, id: o.p.id, own: hexOk(o.p.fc), hs: o.p.hs } })).filter(o => o.y1 - o.y0 > 5);
       segWall(g, s, cutAll, { seg: si });
     }
     /* Angled walls: each built as a straight wall in its own frame, turned into place, with the joints filled. */
@@ -7192,6 +7280,7 @@ button.trow:active{background:var(--hover)}
       TAG3 = null;
     }
     await tiles3(g, M, B, plan);
+    const ceils = await ceilings3(M, B, plan); g.add(ceils);
     /* where rooftop equipment stands: on the roof over that spot, or on top of the walls when there's no roof yet */
     const ray3 = new THREE.Raycaster(), DOWN3 = new THREE.Vector3(0, -1, 0);
     const roofAt = (x, y) => {
@@ -7211,7 +7300,7 @@ button.trow:active{background:var(--hover)}
       boxW(g, X0 - ext, X1 + ext, -8, 12, -(L.y - 300) - 15, -(L.y - 300), conc);
       boxW(g, X0 - ext, X1 + ext, -0.6, 0.2, -(L.y - 300), -(L.y - 300 - 820), solid("#4e5054", 0.95));
     }
-    return { group: g, roofs: rg, doors: doors3, box: { x0: PX0, x1: PX1, z0: Zb, z1: Zf, top: Math.max(wallTop, ...M.roofs.map(q => q.top + q.rise), ...front.filter(q => q.t === "roof" || q.t === "chimney").map(q => q.y + q.h)) } };
+    return { group: g, roofs: rg, doors: doors3, ceils, box: { x0: PX0, x1: PX1, z0: Zb, z1: Zf, top: Math.max(wallTop, ...M.roofs.map(q => q.top + q.rise), ...front.filter(q => q.t === "roof" || q.t === "chimney").map(q => q.y + q.h)) } };
   }
   function skyTex(top, bot) {
     const c = document.createElement("canvas"); c.width = 4; c.height = 256; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 256);
@@ -7381,6 +7470,7 @@ button.trow:active{background:var(--hover)}
       if (!store.hinted.walk) { store.hinted.walk = true; save(); toast(matchMedia("(hover:hover) and (pointer:fine)").matches ? "Walk with W A S D or the arrow keys (Shift goes faster) and drag to look around. Doors open as you reach them." : "Push the pad up to walk and to the sides to turn. Drag anywhere to look around, or double-tap a spot to walk there. Doors open as you reach them."); }
     }
     if (k == null && was != null) { seeThru3(false); shutDoors3(); draw3D(); }
+    ceilVis();
   }
   function eye3(to) {
     if (!v3 || !v3.box) return; const o = v3.orb, B = bldOf(D), n = floors3();
@@ -7662,7 +7752,7 @@ button.trow:active{background:var(--hover)}
   $("sun3").addEventListener("click", () => { SFX.tap(); openSun($("sunp").hidden); });
   /* a new model: glass lets the sun through (no shadow), doors get hinges, the sun and lamps are set for it */
   function attach3(res) {
-    v3.model = res.group; v3.box = res.box; v3.scene.add(res.group); v3.roofs = [res.roofs]; v3.doors = res.doors || []; v3.wr = null;
+    v3.model = res.group; v3.box = res.box; v3.scene.add(res.group); v3.roofs = [res.roofs]; v3.doors = res.doors || []; v3.ceils = res.ceils || null; v3.wr = null;
     res.group.traverse(m => { const mt = m.material; if (m.isMesh && mt && !Array.isArray(mt) && (mt.transparent || mt.userData.glass || mt.userData.frost)) m.castShadow = false; });
     applySun(); if (v3.eye != null) { seeThru3(true); walkLoop(); }
   }
@@ -7815,7 +7905,7 @@ button.trow:active{background:var(--hover)}
   }
   $("bar3").addEventListener("click", e => { const t = e.target.closest("button[data-b]"); if (t) edit3D(t.dataset.b); });
   function setRoof3D(on) {
-    const has = bldOf(D).roof.on; v3.roof = on; (v3.roofs || []).forEach(m => { m.visible = on && v3.fl == null; });
+    const has = bldOf(D).roof.on; v3.roof = on; (v3.roofs || []).forEach(m => { m.visible = on && v3.fl == null; }); ceilVis();
     $("roof3").setAttribute("aria-pressed", has && on); $("roof3").textContent = !has ? "Add roof" : on ? "Roof on" : "Roof off"; draw3D();
   }
   /* Floor switcher: showing one floor takes away everything above it (the floors, walls and roof over it), so the
@@ -7833,12 +7923,12 @@ button.trow:active{background:var(--hover)}
     const B = bldOf(D), k = v3.fl, cut = k == null ? Infinity : (B.base || 0) + (k + 1) * B.fh - 15, bb = new THREE.Box3();
     v3.model.updateMatrixWorld(true);
     v3.model.traverse(m => {
-      if (!m.geometry) return; const u = m.userData;
+      if (!m.geometry) return; const u = m.userData; if (u.ceil) return;
       if (u.y0 == null) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); u.y0 = bb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld).min.y; u.vis0 = m.visible; }
       m.visible = u.vis0 && u.y0 < cut;
     });
     if (v3.lampG) applySun();
-    renderFl3();
+    ceilVis(); renderFl3();
   }
   function pickFloor3(k) {
     if (!v3 || !v3.box) return; v3.fl = k; sel3 = null; renderBar3(); floor3(); setRoof3D(v3.roof);
@@ -8041,6 +8131,289 @@ button.trow:active{background:var(--hover)}
     h += `<div class="row"><div><label>Guard rail upstairs</label><small>Around the opening in the floor above</small></div><button class="switch" data-sw="rg" role="switch" aria-checked="${p.rg !== false}" aria-label="Guard rail upstairs"></button></div>`;
     return h;
   }
+  /* ---------- hurricane prep: storm shutters on the outside openings, backup power and water ----------
+     Every window and glass door in an outside wall needs protection; a shutter style on the opening (hs) covers it.
+     D.hz.c closes them all, in Front and 3D, like the day before a storm. */
+  const GLASS_DOOR = { glass: 1, french: 1, slider: 1, gmodern: 1 };
+  let hzShow = false, hzPick = "accordion";
+  const hzSide = o => o.seg.h ? (o.seg.sign < 0 ? "Front" : "Back") : (o.seg.sign < 0 ? "Left" : "Right");
+  /* outside openings that can take a shutter (no doorless openings), glass ones flagged */
+  function hzList(M) {
+    M = M || model(D);
+    return M.ops.filter(o => o.seg && o.seg.ext && !isOpenLook(o.fs)).map(o => ({ o, p: o.p, glass: !o.door || !!GLASS_DOOR[o.fs], side: hzSide(o), fl: o.fl }));
+  }
+  const hzClosed = () => !!(D && D.hz && D.hz.c);
+  const hzCan = p => { if (!isOpening(p) || !D.v2) return false; const o = model(D).ops.find(q => q.p === p); return !!(o && o.seg && o.seg.ext && !isOpenLook(o.fs)); };
+  const shutCol = (st, d) => st === "panel" ? "#b7b9b6" : st === "colonial" || st === "bahama" ? palOf(bldOf(d || D)).frame : "#ebe8e1";
+  /* A shutter drawn on the front view over a generated window or door (x, bottom y, w, h in front coordinates). */
+  function shutterSVG(st, x, y, w, h, shut, d) {
+    const c = shutCol(st, d), e = INK, top = -(y + h), bot = -y, dk = shade(c, -0.22), ln1 = (d, sw) => `<path d="${d}" stroke="${dk}" stroke-width="${sw || 0.8}" fill="none"/>`;
+    const R0 = (a, b, ww, hh, fill) => `<rect x="${f(a)}" y="${f(b)}" width="${f(ww)}" height="${f(hh)}" fill="${fill}" stroke="${e}" stroke-width=".9"/>`;
+    let s = "";
+    if (st === "rolldown") {
+      s += R0(x - 5, top - 24, w + 10, 24, c) + R0(x - 5, top, 5, h, c) + R0(x + w, top, 5, h, c);
+      if (shut) { s += R0(x, top, w, h, c); let d = ""; for (let v = top + 6; v < bot - 2; v += 6) d += `M${f(x)} ${f(v)}H${f(x + w)}`; s += ln1(d, 0.6); }
+    } else if (st === "accordion") {
+      s += R0(x - 12, top - 6, w + 24, 6, c) + R0(x - 12, bot, w + 24, 4, c);
+      if (shut) { const n = Math.max(4, Math.round(w / 8)), bw = w / n; for (let i = 0; i < n; i++) s += `<rect x="${f(x + i * bw)}" y="${f(top)}" width="${f(bw)}" height="${f(h)}" fill="${i % 2 ? dk : c}"/>`; s += `<rect x="${f(x)}" y="${f(top)}" width="${f(w)}" height="${f(h)}" fill="none" stroke="${e}" stroke-width=".9"/>`; }
+      else s += R0(x - 12, top, 12, h, c) + R0(x + w, top, 12, h, c) + ln1(`M${f(x - 6)} ${f(top)}V${f(bot)}M${f(x + w + 6)} ${f(top)}V${f(bot)}`);
+    } else if (st === "panel") {
+      s += R0(x - 8, top - 6, w + 16, 4, c) + R0(x - 8, bot + 2, w + 16, 4, c);
+      if (shut) { s += R0(x - 8, top - 6, w + 16, h + 12, c); let d = ""; for (let u = x - 2; u < x + w + 8; u += 7) d += `M${f(u)} ${f(top - 6)}V${f(bot + 6)}`; s += ln1(d, 0.7); }
+    } else if (st === "bahama") {
+      const hh = shut ? h : h * 0.82; s += R0(x - 4, top - 4, w + 8, hh + 4, c); let d = ""; for (let v = top + 4; v < top + hh - 2; v += 5) d += `M${f(x)} ${f(v)}H${f(x + w)}`; s += ln1(d, 0.6);
+      if (!shut) s += ln1(`M${f(x + 3)} ${f(top + hh)}L${f(x + 8)} ${f(bot)}M${f(x + w - 3)} ${f(top + hh)}L${f(x + w - 8)} ${f(bot)}`, 1.2);
+    } else if (st === "colonial") {
+      const lw = w / 2, leaf = a => { let d = ""; for (let v = top + 6; v < bot - 4; v += 5) d += `M${f(a + 3)} ${f(v)}H${f(a + lw - 3)}`; return R0(a, top, lw, h, c) + ln1(d, 0.6); };
+      s += shut ? leaf(x) + leaf(x + lw) : leaf(x - lw - 2) + leaf(x + w + 2);
+    }
+    return s;
+  }
+  /* Rough sizing for the backup systems: the living area sets the generator; tank sizes give the water on hand. */
+  function tankGal(p) {
+    const m = Math.min(p.w, p.h), r = m / 2 - 2, h = p.style === "cistern" ? Math.max(140, m * 1.05) : Math.max(100, m * 1.1), dome = r * 0.32;
+    return (Math.PI * r * r * (h - dome) + Math.PI * r * r * dome * 2 / 3) / 3785.41;
+  }
+  function renderHz() {
+    const M = model(D), L = hzList(M), glass = L.filter(q => q.glass), bare = glass.filter(q => !q.p.hs), done = glass.length - bare.length, ft = S().units === "ft";
+    const gens = D.plan.filter(p => p.t === "pequip" && p.style === "gen"), tanks = D.plan.filter(p => p.t === "pequip" && (p.style === "cistern" || p.style === "tank"));
+    const N = houseNumbers(D), sqft = Math.round((N.living || 0) / 929.03), kw = Math.max(10, Math.round(sqft * 0.011 / 2) * 2), gal = tanks.reduce((a, p) => a + tankGal(p), 0);
+    const by = {}; bare.forEach(q => { const k = q.side + (M.levels > 1 ? ", floor " + (q.fl + 1) : ""); by[k] = (by[k] || 0) + 1; });
+    let h = `<div class="grab"></div><h2>Hurricane prep</h2><p class="lede">Storm shutters for the windows and glass doors, and backup power and water.</p>`;
+    h += `<h3>Windows and glass doors</h3>`;
+    if (!glass.length) h += `<p class="note">There are no windows or glass doors in the outside walls yet.</p>`;
+    else {
+      h += `<p class="note"><b>${done} of ${glass.length} protected.</b> ${bare.length ? "Exposed: " + Object.keys(by).map(k => `${esc(k)} ${by[k]}`).join(" · ") + "." : "Every window and glass door has shutters."}</p>`;
+      h += `<div class="row"><div><label>Show exposed on the plan</label><small>Red marks the ones with no shutters, green the protected ones, in Plan and Front</small></div><button class="switch" data-hz="show" role="switch" aria-checked="${hzShow}" aria-label="Show exposed windows"></button></div>`;
+      if (bare.length) h += `<h3>Shutters for the exposed ones</h3>` + chipsL("hzp", HSHUT.slice(1), hzPick) + `<div class="acts" style="grid-template-columns:1fr;margin-top:8px"><button data-hz="all">Put ${esc(HSHUT.find(q => q[0] === hzPick)[1].toLowerCase())} shutters on ${bare.length === 1 ? "the exposed one" : "all " + bare.length}</button></div><p class="note">To pick a style for one window, tap it in Plan.</p>`;
+      if (L.some(q => q.p.hs)) h += `<h3>Shutters</h3><div class="seg" data-hz="close"><button data-v="open" aria-pressed="${!hzClosed()}">Open</button><button data-v="shut" aria-pressed="${hzClosed()}">Closed for a storm</button></div>`;
+    }
+    h += `<h3>Backup power</h3><p class="note">${gens.length ? `<b>${gens.length === 1 ? "A generator" : gens.length + " generators"} placed.</b> ` : ""}For about ${sqft.toLocaleString()} ft² of living space, a whole-house standby generator runs around ${kw} kW; just the fridge, fans, lights and one AC take 7 to 9 kW. Rough sizes only.</p>`;
+    h += `<div class="acts" style="grid-template-columns:1fr"><button data-hz="gen">${gens.length ? "Add another generator" : "Add a generator"}</button></div>`;
+    const days = gal / 100;
+    h += `<h3>Backup water</h3><p class="note">${tanks.length ? `<b>About ${ft ? Math.round(gal / 10) * 10 + " gallons" : Math.round(gal * 3.785 / 50) * 50 + " litres"} on hand</b>, around ${days < 1 ? "less than a day" : Math.round(days) + (Math.round(days) === 1 ? " day" : " days")} for 4 people using 25 gallons each a day.` : "No cisterna or water tank yet. A 600 gallon cisterna lasts about 6 days for 4 people using 25 gallons each a day."}</p>`;
+    h += `<div class="acts" style="grid-template-columns:1fr"><button data-hz="tank">${tanks.length ? "Add another cisterna" : "Add a cisterna"}</button></div>`;
+    h += `<button class="primary" data-close>Done</button>`;
+    const sh = $("hzSheet"), top = sh.scrollTop; sh.innerHTML = h; sh.scrollTop = top;
+  }
+  function openHz() { renderHz(); openSheet("hzSheet"); }
+  function hzLine() { const g = D.v2 ? hzList().filter(q => q.glass) : []; if (!g.length) return "Shutters, generator and water"; const n = g.filter(q => !q.p.hs).length; return n ? `${n} of ${g.length} windows and glass doors exposed` : `All ${g.length} windows and glass doors protected`; }
+  /* a generator or cisterna beside the house, toward the back of the right side, clear of what's there */
+  function hzAdd(kind) {
+    const F = houseFoot(D); if (!F || !isFinite(F.x0)) { toast("Draw the house in Plan first."); return null; }
+    const sz = kind === "gen" ? [121.9, 71.1] : [152.4, 152.4];
+    let x = F.x1 + 75, y = F.y1 - sz[1] - 60;
+    const busy = (x, y) => D.plan.some(q => q.t !== "room" && kindOf(q) === "rect" && !lvOf(q) && x < q.x + q.w + 20 && x + sz[0] + 20 > q.x && y < q.y + q.h + 20 && y + sz[1] + 20 > q.y);
+    for (let k = 0; k < 12 && busy(x, y); k++) y -= sz[1] + 40;
+    const p = cleanPart({ t: "pequip", style: kind, x: r1(x), y: r1(y), w: sz[0], h: sz[1], color: kind === "gen" ? "#5f6b5a" : "#2f5f8f" }, D.next, "plan");
+    withUndo(() => { D.plan.push(p); D.next++; });
+    if (view3d) rebuild3D();
+    toast((kind === "gen" ? "Generator" : "Cisterna") + " added beside the house. Move it anywhere in Plan.");
+    return p;
+  }
+  $("hzSheet").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const grp = b.parentElement && (b.parentElement.dataset.k || b.parentElement.dataset.hz), a = b.dataset.hz;
+    if (grp === "hzp" && b.dataset.v) { hzPick = b.dataset.v; SFX.tap(); renderHz(); return; }
+    if (grp === "close" && b.dataset.v) { withUndo(() => { if (b.dataset.v === "shut") D.hz = { c: true }; else delete D.hz; }); SFX.tap(); renderHz(); render(); if (view3d) rebuild3D(); return; }
+    if (a === "show") { hzShow = !hzShow; SFX.tap(); renderHz(); render(); return; }
+    if (a === "all") { const bare = hzList().filter(q => q.glass && !q.p.hs); withUndo(() => bare.forEach(q => { q.p.hs = hzPick; })); SFX.place(); renderHz(); render(); if (view3d) rebuild3D(); toast(`Shutters on ${bare.length} ${bare.length === 1 ? "opening" : "openings"}.`); return; }
+    if (a === "gen" || a === "tank") { if (hzAdd(a === "gen" ? "gen" : "cistern")) { SFX.place(); renderHz(); render(); } return; }
+  });
+  /* shutters on the front view (open, or closed for a storm), and the exposed marks */
+  function hzArt(d, mode, marks) {
+    if (!d || !d.v2) return "";
+    let s = "";
+    if (mode !== "plan") { const shut = !!(d.hz && d.hz.c); model(d).ops.forEach(o => { if (!o.p.hs || !o.seg || !o.seg.ext || !o.seg.h || o.seg.sign > 0 || isOpenLook(o.fs) || (d.layers[o.p.layer] && d.layers[o.p.layer].hide)) return; s += shutterSVG(o.p.hs, o.u0, o.y0, o.u1 - o.u0, o.y1 - o.y0, shut, d); }); }
+    if (marks) s += hzMarks(mode);
+    return s;
+  }
+  /* plan and front marks for exposed (red) and protected (green) openings, while "Show exposed" is on */
+  function hzMarks(mode) {
+    if (!hzShow || !D.v2) return "";
+    let s = "";
+    hzList().filter(q => q.glass).forEach(q => {
+      const c = q.p.hs ? "#3f7a4a" : "#c0392b";
+      if (mode === "plan") { const p = q.p; if (lvOf(p) !== (D.lvl || 0)) return; s += `<rect x="${f(p.x - 6)}" y="${f(-(p.y + p.h) - 6)}" width="${f(p.w + 12)}" height="${f(p.h + 12)}" rx="5" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="3"/>`; }
+      else { const o = q.o; if (!o.seg.h || o.seg.sign > 0) return; s += `<rect x="${f(o.u0 - 6)}" y="${f(-o.y1 - 6)}" width="${f(o.u1 - o.u0 + 12)}" height="${f(o.y1 - o.y0 + 12)}" rx="4" fill="none" stroke="${c}" stroke-width="4"/>`; }
+    });
+    return s;
+  }
+
+  /* ---------- furnish a room: lays out furniture for the room in a style, only when tapped ----------
+     The pieces are ordinary furniture marked with the room (fz), so Furnish again replaces them and nothing else. */
+  const FURN_KINDS = [["living", "Living room"], ["bed", "Bedroom"], ["dining", "Dining"], ["office", "Office"], ["terrace", "Terrace"]];
+  const FSTY = {
+    modern: { n: "Modern", soft: "#8b8d8f", wood: "#3b3430", rug: "#d9d6cf", bed: "#e9e7e2", chair: "#2a2a28", plant: "snake", plant2: "fiddle", light: "chand" },
+    tropical: { n: "Tropical", soft: "#e9e1cf", wood: "#b98a4e", rug: "#c9b27a", bed: "#f4f1e8", chair: "#c9a97a", plant: "areca", plant2: "monstera", light: "fan" },
+    rustic: { n: "Rustic", soft: "#8a5444", wood: "#6e5a4c", rug: "#9c4f3f", bed: "#d8cbb5", chair: "#6e5a4c", plant: "fern", plant2: "pot", light: "fan" }
+  };
+  let furnUI = { id: 0, k: null, s: "modern" };
+  function roomKind(r) {
+    const t = r.text || "";
+    if (/marquesina|carport|garage|garaje/i.test(t)) return null;
+    if (isOpenRoom(r) || /terra|porch|balc|patio|deck|lanai|veranda|galer/i.test(t)) return "terrace";
+    if (/dining|comedor/i.test(t)) return "dining";
+    if (/office|study|oficina|estudio/i.test(t)) return "office";
+    if (/bed|cuarto|dormitor|habitaci|master|suite|nursery|guest|kids/i.test(t)) return "bed";
+    if (/living|sala|family|great|estar|lounge|den\b/i.test(t)) return "living";
+    return null;
+  }
+  const ROT_BACK = { y1: 0, x1: 1, y0: 2, x0: 3 };
+  function furnishRoom(r, kind, sty) {
+    const S0 = FSTY[sty] || FSTY.modern, lv = lvOf(r), rooms = D.plan.filter(q => q.t === "room"), open = isOpenRoom(r);
+    const grp = r.g && r.one ? rooms.filter(q => q.g === r.g && lvOf(q) === lv) : [r];
+    const bx0 = Math.min(...grp.map(q => q.x)), bx1 = Math.max(...grp.map(q => q.x + q.w)), by0 = Math.min(...grp.map(q => q.y)), by1 = Math.max(...grp.map(q => q.y + q.h));
+    const half = s => open ? 15 : grp.length > 1 ? WT0 / 2 : wallTOf(r, s[0] === "y", s[1] === "0" ? -1 : 1, s[0] === "y" ? r.x + r.w / 2 : r.y + r.h / 2, rooms) / 2;
+    const I = { x0: bx0 + half("x0"), x1: bx1 - half("x1"), y0: by0 + half("y0"), y1: by1 - half("y1") };
+    if (I.x1 - I.x0 < 150 || I.y1 - I.y0 < 150) return { n: 0, why: "This room is too small to furnish." };
+    const inRoom = (x, y) => grp.some(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h);
+    /* door swings and other people's things to keep clear of */
+    const M = model(D), zones = [];
+    M.ops.filter(o => o.door && o.fl === lv).forEach(o => {
+      const W = o.u1 - o.u0 + 20;
+      [["x0", I.x0, 1], ["x1", I.x1, -1], ["y0", I.y0, 1], ["y1", I.y1, -1]].forEach(([s, c, dir]) => {
+        if ((s[0] === "x") !== o.vert || Math.abs(o.line - c) > (o.seg ? o.seg.t / 2 + 8 : 20)) return;
+        const lo = s[0] === "x" ? I.y0 : I.x0, hi = s[0] === "x" ? I.y1 : I.x1; if (o.u1 < lo - 5 || o.u0 > hi + 5) return;
+        const a = c, b = c + dir * Math.min(W, 110);
+        if (s[0] === "x") zones.push({ x0: Math.min(a, b), x1: Math.max(a, b), y0: o.u0 - 10, y1: o.u1 + 10, side: s, u0: o.u0, u1: o.u1 });
+        else zones.push({ x0: o.u0 - 10, x1: o.u1 + 10, y0: Math.min(a, b), y1: Math.max(a, b), side: s, u0: o.u0, u1: o.u1 });
+      });
+    });
+    const OBST = { furn: 1, fixture: 1, cabinet: 1, closet: 1, stairs: 1, pplant: 1, column: 1 };
+    const obst = D.plan.filter(q => OBST[q.t] && lvOf(q) === lv && q.fz !== r.id && !(q.t === "furn" && (q.style === "rug" || q.style === "fan" || q.style === "chand")) && q.x < I.x1 && q.x + q.w > I.x0 && q.y < I.y1 && q.y + q.h > I.y0).map(q => ({ x0: q.x, x1: q.x + q.w, y0: q.y, y1: q.y + q.h }));
+    const hit = (a, b) => a.x0 < b.x1 - 0.5 && a.x1 > b.x0 + 0.5 && a.y0 < b.y1 - 0.5 && a.y1 > b.y0 + 0.5;
+    /* each side's longest stretch free of doors and things against it */
+    const clearOf = s => {
+      const h = s[0] === "y", lo = h ? I.x0 : I.y0, hi = h ? I.x1 : I.y1, c = s === "x0" ? I.x0 : s === "x1" ? I.x1 : s === "y0" ? I.y0 : I.y1, band = s[1] === "0" ? [c, c + 70] : [c - 70, c];
+      const blk = zones.filter(z => z.side === s).map(z => [z.u0 - 10, z.u1 + 10]).concat(obst.filter(o => h ? o.y0 < Math.max(...band) && o.y1 > Math.min(...band) : o.x0 < Math.max(...band) && o.x1 > Math.min(...band)).map(o => h ? [o.x0, o.x1] : [o.y0, o.y1])).sort((a, b) => a[0] - b[0]);
+      let best = [lo, lo], at = lo;
+      blk.forEach(([a, b]) => { if (a - at > best[1] - best[0]) best = [at, a]; at = Math.max(at, b); });
+      if (hi - at > best[1] - best[0]) best = [at, hi];
+      /* an open room's best side is the one against the house */
+      const house = open ? rooms.some(q => q !== r && !isOpenRoom(q) && lvOf(q) === lv && (h ? Math.abs((s === "y0" ? q.y + q.h : q.y) - (s === "y0" ? by0 : by1)) < 2 && q.x < bx1 && q.x + q.w > bx0 : Math.abs((s === "x0" ? q.x + q.w : q.x) - (s === "x0" ? bx0 : bx1)) < 2 && q.y < by1 && q.y + q.h > by0)) : false;
+      return { s, a: Math.max(lo, best[0]), b: Math.min(hi, best[1]), len: Math.max(0, Math.min(hi, best[1]) - Math.max(lo, best[0])) + (house ? 1000 : 0) };
+    };
+    const sides = ["y1", "x0", "x1", "y0"].map(clearOf).sort((a, b) => b.len - a.len);
+    /* the anchor wall: where the sofa, bed or desk goes; for a dining room, its china cabinet */
+    const A = sides[0], As = A.s, opp = oppSide(As), U = As[0] === "y" ? I.x1 - I.x0 : I.y1 - I.y0, V = As[0] === "y" ? I.y1 - I.y0 : I.x1 - I.x0;
+    const ua = (As[0] === "y" ? A.a - I.x0 : A.a - I.y0), ub = (As[0] === "y" ? A.b - I.x0 : A.b - I.y0), uc = (ua + ub) / 2, room = ub - ua;
+    const lEnd = As[0] === "y" ? "x0" : "y0", rEnd = As[0] === "y" ? "x1" : "y1";
+    const P = (u, v) => As === "y1" ? [I.x0 + u, I.y1 - v] : As === "y0" ? [I.x0 + u, I.y0 + v] : As === "x1" ? [I.x1 - v, I.y0 + u] : [I.x0 + v, I.y0 + u];
+    const out = [], soft = { rug: 1, fan: 1, chand: 1 };
+    const put = (t, style, L, Dp, u, v, back, color, must) => {
+      const c = P(u, v), along = back[0] === "y", w = along ? L : Dp, h = along ? Dp : L;
+      const q = { t, style, x: r1(c[0] - w / 2), y: r1(c[1] - h / 2), w: r1(w), h: r1(h), color, rot: ROT_BACK[back] || undefined, fl: lv || undefined, fz: r.id };
+      const bx = { x0: q.x, x1: q.x + q.w, y0: q.y, y1: q.y + q.h };
+      if (!soft[style] || t !== "furn") {
+        if (bx.x0 < I.x0 - 1 || bx.x1 > I.x1 + 1 || bx.y0 < I.y0 - 1 || bx.y1 > I.y1 + 1) return null;
+        if (!inRoom(c[0], c[1]) || zones.some(z => hit(z, bx)) || obst.some(o => hit(o, bx)) || out.some(o => !soft[o.style] && hit(o.bx, bx))) { if (!must) return null; }
+      }
+      q.bx = bx; out.push(q); return q;
+    };
+    const corner = (style, size, prefer) => {
+      const cs = [[size / 2 + 4, size / 2 + 4], [U - size / 2 - 4, size / 2 + 4], [size / 2 + 4, V - size / 2 - 4], [U - size / 2 - 4, V - size / 2 - 4]];
+      (prefer || [0, 1, 2, 3]).some(i => put("pplant", style, size, size, cs[i][0], cs[i][1], "y1", TYPES.pplant.color));
+    };
+    const light = () => { if (kind === "dining" && sty !== "tropical") put("furn", "chand", 76, 76, U / 2, V / 2, "y1", sty === "rustic" ? "#2f3133" : "#c9a36a"); else put("furn", "fan", 132, 132, U / 2, V / 2, "y1", sty === "tropical" ? "#b98a4e" : "#efece6"); };
+    if (kind === "living" || kind === "terrace") {
+      const sL = room >= 230 ? 213 : room >= 165 ? 152 : 0, sD = 91, out0 = kind === "terrace";
+      if (sL) put("furn", "sofa", sL, sD, uc, sD / 2 + 2, As, out0 && sty === "tropical" ? "#e9e1cf" : S0.soft, true);
+      const cv = sL ? sD + 45 + 30 : 75;
+      if (V >= cv + 60) {
+        put("furn", "rug", Math.min(U - 40, (sL || 150) + 80), Math.min(V - cv + 30, 200), uc, cv, As, S0.rug);
+        put("furn", "coffee", Math.min(122, (sL || 150) * 0.6), 61, uc, cv, As, S0.wood);
+        const ax = (sL || 120) / 2 + 30 + 43;
+        if (sty !== "modern" || kind === "terrace") { put("furn", "armchair", 86, 86, uc - ax, cv + 10, lEnd, S0.chair); put("furn", "armchair", 86, 86, uc + ax, cv + 10, rEnd, S0.chair); }
+        else put("furn", "armchair", 86, 86, uc + ax, cv + 10, rEnd, S0.chair);
+      }
+      if (sL) put("furn", "sidetbl", 51, 51, uc - sL / 2 - 30, 28, As, S0.wood);
+      if (kind === "living" && V - (cv + 30) >= 150) put("furn", "tv", 183, 46, uc, V - 25, opp, S0.wood);
+      if (kind === "terrace" && sty === "rustic") put("furn", "grill", 137, 61, U - 72, V - 33, opp, "#2f3133");
+      corner(S0.plant2, 76, [1, 0, 3, 2]); if (sty === "tropical") corner(S0.plant, 76, [0, 3, 2, 1]);
+      if (kind === "living" && sty !== "modern") light();
+      if (kind === "terrace" && sty === "tropical" && !open) light();
+    } else if (kind === "bed") {
+      const king = room >= 330 && V >= 420, queen = room >= 280 && V >= 330, full = room >= 230 && V >= 300;
+      const bL = king ? 193 : queen ? 152 : full ? 137 : 99, bD = king || queen ? 203 : 190;
+      if (!put("furn", "bed", bL, bD, uc, bD / 2 + 2, As, S0.bed, true)) return { n: 0, why: "There's no wall long enough for a bed." };
+      put("furn", "rug", Math.min(U - 30, bL + 100), Math.min(bD * 0.75, V - bD * 0.35), uc, bD * 0.62, As, S0.rug);
+      [-1, 1].forEach(sg => put("furn", "nightstand", 56, 46, uc + sg * (bL / 2 + 6 + 28), 25, As, S0.wood));
+      if (sty === "rustic") put("furn", "bench", Math.min(122, bL - 20), 41, uc, bD + 2 + 25, As, S0.wood);
+      if (V - bD >= 51 + 80) put("furn", "dresser", 152, 51, uc, V - 27, opp, S0.wood) || put("furn", "dresser", 122, 51, uc, V - 27, opp, S0.wood);
+      if (sty === "modern") put("furn", "armchair", 86, 86, U - 47, V - 47, opp, S0.chair) || put("furn", "armchair", 86, 86, 47, V - 47, opp, S0.chair);
+      corner(sty === "modern" ? S0.plant2 : S0.plant, 61, [2, 3, 0, 1]);
+      if (sty !== "modern") light();
+    } else if (kind === "dining") {
+      const W0 = I.x1 - I.x0, H0 = I.y1 - I.y0, alongX = W0 >= H0, Lr = Math.max(W0, H0), Sr = Math.min(W0, H0);
+      const tb = Lr >= 480 && Sr >= 330 ? [290, 168] : Lr >= 380 && Sr >= 320 ? [198, 163] : [142, 152];
+      const cx = U / 2, cv = V / 2, back = alongX ? "y1" : "x1";
+      put("furn", "rug", tb[0] + 70, tb[1] + 70, cx, cv, back, S0.rug);
+      if (!put("furn", sty === "tropical" && Sr < 330 ? "rtable" : "table", sty === "tropical" && Sr < 330 ? 152 : tb[0], sty === "tropical" && Sr < 330 ? 152 : tb[1], cx, cv, back, S0.wood, true)) return { n: 0, why: "The table doesn't fit." };
+      put("furn", "china", 152, 46, uc, 25, As, S0.wood) || put("furn", "china", 122, 46, uc, 25, As, S0.wood);
+      corner(S0.plant2, 61, [1, 0, 3, 2]);
+      light();
+    } else if (kind === "office") {
+      put("furn", "desk", 137, 71, uc, 38, As, S0.wood, true);
+      put("furn", "chair", 51, 56, uc, 71 + 40, opp, S0.chair);
+      put("furn", "bookcase", 91, 33, U - 50, V - 19, opp, S0.wood) || put("furn", "bookcase", 91, 33, 50, V - 19, opp, S0.wood);
+      put("furn", "armchair", 86, 86, 47, V - 47, opp, S0.chair) || put("furn", "armchair", 86, 86, U - 47, V - 47, opp, S0.chair);
+      put("furn", "rug", Math.min(U - 60, 200), Math.min(V - 60, 150), U / 2, V / 2, As, S0.rug);
+      corner(S0.plant2, 61, [1, 0, 3, 2]);
+      if (sty !== "modern") light();
+    }
+    return { list: out.map(q => { delete q.bx; return q; }), n: out.length };
+  }
+  /* run from the room sheet: take out what Furnish placed here before, lay out the new set, seat it on the walls */
+  /* loose furniture and plants already standing in the room that Furnish didn't place */
+  function roomLoose(r) {
+    const lv = lvOf(r), grp = r.g && r.one ? D.plan.filter(q => q.t === "room" && q.g === r.g && lvOf(q) === lv) : [r];
+    return D.plan.filter(q => (q.t === "furn" || q.t === "pplant") && lvOf(q) === lv && q.fz !== r.id && grp.some(g => q.x + q.w / 2 > g.x && q.x + q.w / 2 < g.x + g.w && q.y + q.h / 2 > g.y && q.y + q.h / 2 < g.y + g.h));
+  }
+  function doFurnish(r, kind, sty, replace) {
+    let res = null, made = [];
+    withUndo(() => {
+      const gone = replace ? roomLoose(r) : [];
+      D.plan = D.plan.filter(q => q.fz !== r.id && gone.indexOf(q) < 0);
+      res = furnishRoom(r, kind, sty);
+      (res.list || []).forEach(q => { const p = cleanPart(q, D.next, "plan"); if (p) { if (q.rot) p.rot = q.rot; D.plan.push(p); D.next++; made.push(p); } });
+      if (made.length) seatItems(D, made.filter(p => p.style !== "rug" && p.style !== "fan" && p.style !== "chand" && p.t === "furn"));
+      made.filter(isFan).forEach(centerFan);
+    });
+    if (!made.length) { toast(res && res.why ? res.why : "Nothing fit in this room."); return 0; }
+    SFX.place(); render(); if (view3d) rebuild3D();
+    toast(`${FSTY[sty].n} ${FURN_KINDS.find(q => q[0] === kind)[1].toLowerCase()}: ${made.length} pieces placed. Move, restyle or delete any of them.`);
+    return made.length;
+  }
+  function unfurnish(r) { const n = D.plan.filter(q => q.fz === r.id).length; if (!n) return; withUndo(() => { D.plan = D.plan.filter(q => q.fz !== r.id); }); SFX.del(); render(); if (view3d) rebuild3D(); toast("Took out the furniture Furnish placed here. Undo brings it back."); }
+  /* the room sheet's Paint, Ceiling and Furnish sections, and an opening's hurricane shutter */
+  function interiorProps(p) {
+    let h = "";
+    if (p.t === "room" && !isOpenRoom(p)) {
+      const pc = hexOk(p.pc) ? p.pc : null, cs = CEILS.some(q => q[0] === p.cs) ? p.cs : "flat", cc = hexOk(p.cc) ? p.cc : "#f6f4ee";
+      h += `<h3>Wall paint${pc ? "" : " · house color"}</h3><div class="swatches" data-k="pc">${PAINTS.map(q => `<button class="sw" data-v="${q[0]}" style="background:${q[0]}" aria-label="${esc(q[1])}" title="${esc(q[1])}" aria-pressed="${q[0] === pc}"></button>`).join("")}<label class="sw custom" aria-label="Any color"><input type="color" data-k="pc" value="${pc || palOf(bldOf(D)).in}"></label></div>`;
+      if (pc) h += `<div class="acts" style="grid-template-columns:1fr;margin-top:8px"><button data-a="pcoff">Use the house's inside color</button></div>`;
+      h += `<h3>Ceiling</h3>` + chipsL("cs", CEILS, cs);
+      h += `<div class="swatches" data-k="cc" style="margin-top:8px">${CEIL_COLS.map(c => `<button class="sw" data-v="${c}" style="background:${c}" aria-label="Ceiling color ${c}" aria-pressed="${c === cc}"></button>`).join("")}<label class="sw custom" aria-label="Any color"><input type="color" data-k="cc" value="${cc}"></label></div>`;
+      h += `<p class="note">Paint and ceilings show in 3D: walk in, or put the roof on.</p>`;
+    }
+    if (p.t === "room") {
+      if (furnUI.id !== p.id) furnUI = { id: p.id, k: roomKind(p), s: furnUI.s || "modern" };
+      const placed = D.plan.filter(q => q.fz === p.id).length;
+      h += `<h3>Furnish</h3><p class="note">Lays out furniture for this room in a style. Every piece is yours to move, restyle or delete.</p>`;
+      h += chipsL("fkind", FURN_KINDS, furnUI.k) + `<div style="height:8px"></div>` + chipsL("fsty", Object.keys(FSTY).map(k => [k, FSTY[k].n]), furnUI.s);
+      const loose = roomLoose(p).length, kn = furnUI.k ? FURN_KINDS.find(q => q[0] === furnUI.k)[1].toLowerCase() : "";
+      if (!furnUI.k) h += `<p class="note">Pick what the room is to furnish it.</p>`;
+      else if (loose) h += `<p class="note">${loose === 1 ? "One piece is" : loose + " pieces are"} already here.</p><div class="acts" style="grid-template-columns:1fr 1fr;margin-top:8px"><button data-a="furnish" data-rep="1">Replace ${loose === 1 ? "it" : "them"}</button><button data-a="furnish">Furnish around ${loose === 1 ? "it" : "them"}</button></div>`;
+      else h += `<div class="acts" style="grid-template-columns:1fr;margin-top:8px"><button data-a="furnish">${placed ? "Furnish again" : "Furnish as " + esc(kn)}</button></div>`;
+      if (placed) h += `<div class="acts" style="grid-template-columns:1fr;margin-top:8px"><button data-a="unfurn">Take out what Furnish placed (${placed})</button></div>`;
+    }
+    if ((p.t === "pwindow" || p.t === "pdoor") && hzCan(p)) {
+      h += `<h3>Hurricane shutter</h3>` + chipsL("hs", HSHUT, HSHUT.some(q => q[0] === p.hs) ? p.hs : "none");
+      if (p.hs) h += `<p class="note">${{ accordion: "Folds out from both sides and locks in the middle.", rolldown: "Rolls down from a box over the opening.", panel: "Metal panels bolted on before a storm.", bahama: "Hinged at the top and propped open for shade.", colonial: "Two louvered leaves that close over the opening." }[p.hs]} ${hzClosed() ? "Shown closed." : "Shown open; close them all from Menu, Hurricane prep."}</p>`;
+    }
+    return h;
+  }
   /* Finishes: countertops, shower glass, fence height and reja color, and wall tile in a room. */
   const chipsL = (k, list, cur) => `<div class="chips" data-k="${k}">${list.map(q => `<button data-v="${q[0]}" aria-pressed="${q[0] === cur}">${esc(q[1])}</button>`).join("")}</div>`;
   const WALL_TILE = [["none", "None"], ["back", "Backsplash"], ["wet", "Around tub and shower"], ["half", "Half wall"], ["full", "Floor to ceiling"]];
@@ -8078,6 +8451,7 @@ button.trow:active{background:var(--hover)}
         h += `<h3>Tile color</h3><div class="swatches" data-k="wtc">${TILE_COLS.map(c => `<button class="sw" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === tc}"></button>`).join("")}<label class="sw custom" aria-label="Any color"><input type="color" data-k="wtc" value="${tc}"></label></div>`;
       }
     }
+    h += interiorProps(p);
     return h;
   }
   function buildProps(p) {
@@ -8114,7 +8488,7 @@ button.trow:active{background:var(--hover)}
     if (p.t === "stairs") h += stairProps(p);
     h += finishProps(p);
     if (T.texs) h += `<h3>${p.t === "room" ? "Floor" : "Texture"}</h3>` + chips("tex", T.texs, p.tex);
-    h += `<h3>Color</h3>` + swatches(p.color);
+    h += `<h3>${p.t === "room" ? "Floor color" : "Color"}</h3>` + swatches(p.color);
     const plan = D.mode === "plan", yl = plan ? "Bottom edge" : "Height above ground";
     if (mates.length) { h += `<h3>Arrange</h3><div class="acts"><button data-a="copy">Copy</button><button data-a="dup">Duplicate</button><button data-a="del" class="danger">Delete</button></div><button class="primary" data-close>Done</button>`; const sh = $("propSheet"), top = sh.scrollTop; sh.innerHTML = h; sh.scrollTop = top; return; }
     h += `<h3>Size and position</h3><div class="fields">`;
@@ -8151,6 +8525,12 @@ button.trow:active{background:var(--hover)}
       const note = wallFitNote(r); if (note) toast(note.trim());
       return;
     }
+    if (grp && b.dataset.v && p.t === "room" && (grp === "fkind" || grp === "fsty")) { furnUI.id = p.id; furnUI[grp === "fkind" ? "k" : "s"] = b.dataset.v; SFX.tap(); buildProps(p); return; }
+    if (grp && b.dataset.v && ((p.t === "room" && (grp === "pc" || grp === "cs" || grp === "cc")) || grp === "hs")) {
+      const v = b.dataset.v, list = p.t === "room" ? [p].concat(matesOf(p, D.plan)) : [p];
+      withUndo(() => list.forEach(q => { if ((grp === "hs" && v === "none") || (grp === "cs" && v === "flat")) delete q[grp]; else q[grp] = v; }));
+      SFX.tap(); buildProps(selPart() || p); render(); if (view3d) rebuild3D(); return;
+    }
     if (grp && b.dataset.v) {
       if (p.t === "stairs" && STAIR_KEYS[grp]) { withUndo(() => setStairOpt(p, grp, b.dataset.v)); remember(p); SFX.tap(); buildProps(selPart() || p); if (view3d) rebuild3D(); return; }
       const v = ["st", "fl", "pitch"].indexOf(grp) >= 0 ? +b.dataset.v : b.dataset.v, o0 = isOpening(p) ? model(D).ops.find(o => o.p === p) : null;
@@ -8171,6 +8551,9 @@ button.trow:active{background:var(--hover)}
     if (b.dataset.sw === "op") { withUndo(() => { p.op = !isOpenRoom(p); }); SFX.tap(); buildProps(p); return; }
     const a = b.dataset.a;
     if (a === "house") { openHouse(); return; }
+    if (a === "furnish" && p.t === "room") { if (furnUI.k) doFurnish(p, furnUI.k, furnUI.s, b.dataset.rep === "1"); buildProps(selPart() || p); return; }
+    if (a === "unfurn" && p.t === "room") { unfurnish(p); buildProps(selPart() || p); return; }
+    if (a === "pcoff" && p.t === "room") { withUndo(() => [p].concat(matesOf(p, D.plan)).forEach(q => { delete q.pc; })); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); return; }
     if (a === "ophead") { withUndo(() => { delete p.oh; delete p.sill; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); return; }
     if (a === "housecol") { withUndo(() => { delete p.fc; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); return; }
     if (a === "center") { centerOnWall(); buildProps(p); }
@@ -8197,6 +8580,7 @@ button.trow:active{background:var(--hover)}
   });
   $("propSheet").addEventListener("change", e => {
     const p = selPart(); if (!p) return; const t = e.target;
+    if (t.type === "color" && p.t === "room" && (t.dataset.k === "pc" || t.dataset.k === "cc")) { if (hexOk(t.value)) { withUndo(() => [p].concat(matesOf(p, D.plan)).forEach(q => { q[t.dataset.k] = t.value.toLowerCase(); })); buildProps(p); if (view3d) rebuild3D(); } return; }
     if (t.type === "color" && (t.dataset.k === "fc" || t.dataset.k === "wtc")) { if (hexOk(t.value)) { withUndo(() => { p[t.dataset.k] = t.value.toLowerCase(); }); buildProps(p); if (view3d) rebuild3D(); } return; }
     if (t.type === "color") { if (hexOk(t.value)) { withUndo(() => { p.color = t.value.toLowerCase(); }); remember(p); buildProps(p); } return; }
     const key = t.dataset.f; if (!key || key === "repN" || key === "repG") return;
@@ -8274,6 +8658,7 @@ button.trow:active{background:var(--hover)}
       <div class="field"><label for="nameIn">Design name</label><input id="nameIn" maxlength="40" value="${esc(D.name)}" autocomplete="off" enterkeyhint="done"></div>
       <div class="links" style="margin-top:10px"><button data-m="designs">Your designs (${store.designs.length})</button><button data-m="new">New design</button><button data-m="hist">History${undoStack.length ? " (" + undoStack.length + ")" : ""}</button><button data-m="dupd">Duplicate to try an idea</button></div>
       <h3>Size and cost</h3><div class="links" style="grid-template-columns:1fr"><button data-m="size">${esc(costLine())}</button></div>
+      <h3>Hurricane prep</h3><div class="links" style="grid-template-columns:1fr"><button data-m="hz">${esc(hzLine())}</button></div>
       <h3>Building style</h3><div class="links" style="grid-template-columns:1fr"><button data-m="style">${D.style ? esc(STYLES[D.style].n) + " · " + (STYLES[D.style].r === "pr" ? "Puerto Rico" : "US mainland") + " · change" : "Pick a Puerto Rico or US style"}</button></div>
       <h3>House colors</h3><div class="links" style="grid-template-columns:1fr"><button data-m="colors">${bldOf(D).pal && bldOf(D).pal.k ? esc(PALS[bldOf(D).pal.k].n) + " · change" : bldOf(D).pal ? "Your own scheme · change" : "Pick a color scheme"}</button></div>
       <h3>Walls and roof</h3><div class="links" style="grid-template-columns:1fr"><button data-m="house">${esc(houseLine())} · change</button></div>
@@ -8310,6 +8695,7 @@ button.trow:active{background:var(--hover)}
     if (m === "designs") { renderDesigns(); openSheet("designsSheet"); }
     else if (m === "hist") openHistory();
     else if (m === "size") openSize();
+    else if (m === "hz") openHz();
     else if (m === "print") openPrint();
     else if (m === "cmp") { closeSheets(); openCompare(); }
     else if (m === "dupd") { const c = copyDesign(D, D.name + " idea"); switchTo(c); closeSheets(); toast("You're in " + c.name + ". The original is safe in Your designs."); }
@@ -9185,7 +9571,7 @@ button.trow:active{background:var(--hover)}
   if (firstRun) { useStyle(D.style); save(); render(); requestAnimationFrame(() => fit()); }
   if (!store.helped && !location.hash) { store.helped = true; save(); setTimeout(() => toast("Welcome. This is a starter house to explore: drag around, try 3D, or tap a part to change it. The ? button explains everything."), 400); }
   else if (!location.hash && !D.front.length && !D.plan.length) setTimeout(() => toast("This design is empty. Tap here to start from a Puerto Rico or US house.", () => { renderNew(); openSheet("newSheet"); $("toast").hidden = true; }), 500);
-  window.__bb = { get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
+  window.__bb = { setMode, open3D, startTemplate, doFurnish, openHz, hzList, eye3, rebuild3D, selectPart, openProps, get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
 
   if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|claudeusercontent/.test(location.hostname)) {
     navigator.serviceWorker.register("sw.js").catch(noop);
