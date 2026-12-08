@@ -643,8 +643,8 @@ body.rec3 #rec3{color:#c0392b}
     fixture: { name: "Fixture", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 40, h: 70, color: "#f7f6f2", style: "toilet", styles: ["toilet", "sink", "dsink", "bath", "tubshower", "fsbath", "shower", "wshower", "stove", "fridge", "counter", "dishwasher", "washer", "dryer", "wheater", "bidet", "cbath"] },
     cabinet: { name: "Cabinet", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 91.4, h: 61, color: "#ebe7df", style: "base", styles: ["base", "drawers", "sinkbase", "sinkdw", "dsinkbase", "dsinkdw", "dwbase", "upper", "tall", "island", "vanity", "shelf", "corner", "hood", "oven", "wine", "ofridge"] },
     closet: { name: "Closet", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 61, color: "#e3d6c2", style: "rod", styles: ["rod", "dblrod", "cshelf", "shoes", "cdrawer", "cisland", "hamper"] },
-    pplant: { name: "Plant", kind: "rect", layer: "details", mode: "plan", bare: true, w: 60, h: 60, color: "#7d8f6e", style: "pot", styles: ["pot", "fern", "monstera", "snake", "fiddle", "succulent", "areca", "orchid", "shrub", "hedge", "fbed", "grass", "hibiscus", "bougain", "croton", "banana", "bamboo", "cactus", "planter", "palm", "tree", "flamboyan"] },
-    column: { name: "Column", kind: "rect", layer: "structure", mode: "plan", bare: true, w: 20.3, h: 20.3, color: "#f1eee8", style: "square", styles: ["square", "rect", "round", "tapered", "classic", "steel", "brick"] },
+    pplant: { name: "Plant", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 60, h: 60, color: "#7d8f6e", style: "pot", styles: ["pot", "fern", "monstera", "snake", "fiddle", "succulent", "areca", "orchid", "shrub", "hedge", "fbed", "grass", "hibiscus", "bougain", "croton", "banana", "bamboo", "cactus", "planter", "palm", "tree", "flamboyan"] },
+    column: { name: "Column", kind: "rect", layer: "structure", mode: "plan", rot: true, bare: true, w: 20.3, h: 20.3, color: "#f1eee8", style: "square", styles: ["square", "rect", "round", "tapered", "classic", "steel", "brick"] },
     fence: { name: "Fence", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 304.8, h: 15.2, color: "#ece7dc", style: "verja", styles: ["block", "verja", "iron", "wood", "picket", "chain", "sgate", "dgate", "pgate"] },
     pequip: { name: "Equipment", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 152.4, h: 152.4, color: "#2f5f8f", style: "cistern", styles: ["cistern", "tank", "solar", "pv", "ac", "gen"] },
     pave: { name: "Paving", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 121.9, color: "#cfcac0", style: "concrete", styles: ["concrete", "pavers", "brick", "flagstone", "stepping", "gravel", "deck", "ptile", "asphalt", "lawn", "mulch", "pool"] },
@@ -2133,8 +2133,8 @@ body.rec3 #rec3{color:#c0392b}
     }
   }
   /* Plants from above. Indoor ones stand in a pot; garden ones are drawn as canopies, beds and clumps. */
-  function pplantSVG(p) {
-    const { X, T, W, H } = bx(p), c = p.color, e = shade(c, -0.5), cx = X + W / 2, cy = T + H / 2, rnd = mulberry(p.id * 131 + 7), m = Math.min(W, H);
+  function pplantSVG(p, o, L, Dp) {
+    const { X, T, W, H } = L == null ? bx(p) : { X: 0, T: 0, W: L, H: Dp }, c = p.color, e = shade(c, -0.5), cx = X + W / 2, cy = T + H / 2, rnd = mulberry(p.id * 131 + 7), m = Math.min(W, H);
     const wash = (k, op) => `fill="${shade(c, k == null ? 0.45 : k)}" fill-opacity="${op || 0.92}" stroke="${e}" stroke-width="1" stroke-linejoin="round"`;
     const pot = (r, col) => circ(cx, cy, r, col || "#c8806a", `stroke="${shade(col || "#c8806a", -0.45)}" stroke-width="1"`) + circ(cx, cy, r * 0.82, "#6e5a4c", "");
     const leaf = (a, l, w, k, x0, y0) => { x0 = x0 == null ? cx : x0; y0 = y0 == null ? cy : y0; const x1 = x0 + Math.cos(a) * l, y1 = y0 + Math.sin(a) * l, nx = -Math.sin(a) * w, ny = Math.cos(a) * w, mx = (x0 + x1) / 2, my = (y0 + y1) / 2; return `<path d="M${f(x0)} ${f(y0)}Q${f(mx + nx)} ${f(my + ny)} ${f(x1)} ${f(y1)}Q${f(mx - nx)} ${f(my - ny)} ${f(x0)} ${f(y0)}Z" ${wash(k)}/>` + ln(`M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}`, e, 0.5, 'opacity=".5"'); };
@@ -2193,8 +2193,8 @@ body.rec3 #rec3{color:#c0392b}
   }
   /* Paving: sidewalks, pavers, paths, decks, lawn and a pool, drawn under everything else. */
   /* Columns in plan: the cut through the shaft, the way a drafter draws a post. */
-  function columnSVG(p, o) {
-    const { X, T, W, H } = bx(p), c = p.color, e = INK, cx = X + W / 2, cy = T + H / 2, m = Math.min(W, H);
+  function columnSVG(p, o, L, Dp) {
+    const { X, T, W, H } = L == null ? bx(p) : { X: 0, T: 0, W: L, H: Dp }, c = p.color, e = INK, cx = X + W / 2, cy = T + H / 2, m = Math.min(W, H);
     switch (p.style) {
       case "round": return circ(cx, cy, m / 2, c, stk(e, 1.4));
       case "classic": return R(X, T, W, H, shade(c, -0.05), stk(e, 0.9)) + circ(cx, cy, m * 0.38, c, stk(e, 1.3));
@@ -2892,6 +2892,8 @@ body.rec3 #rec3{color:#c0392b}
     return R(X - rv, T - rv, W + 2 * rv, H + rv, shade(wc, -0.45)) + R(X - rv, T - rv, rv, H + rv, shade(wc, -0.1)) + R(X + W, T - rv, rv, H + rv, shade(wc, -0.32)) + R(X - rv, T - rv, W + 2 * rv, rv, shade(wc, -0.52));
   }
   const SHADOWED = { furn: 1, fixture: 1, cabinet: 1, closet: 1 }, NOSHADOW = { rug: 1, upper: 1, ofridge: 1, shelf: 1, shower: 1, table: 1, rtable: 1, desk: 1, toilet: 1, island: 1, sectional: 1, lounger: 1, grill: 1, fan: 1, hood: 1, car: 1, suv: 1, pickup: 1, grand: 1 }, ROUNDISH = { rtable: 1, sidetbl: 1, stool: 1, person: 1, fsbath: 1, wheater: 1 };
+  /* the steps down from a raised floor, drawn in the plan under the doors and walls (set around each plan drawing) */
+  let PLAN_FOOT = "";
   function artSVG(parts, sky, layers, mode, noGround, style, site) {
     const pats = new Map(), sk = SKY[sky] || SKY.day, real = mode !== "plan" && (style || S().render) === "real";
     const b = bounds(parts.filter(p => p.t !== "dim"));
@@ -2920,11 +2922,11 @@ body.rec3 #rec3{color:#c0392b}
     /* rugs lie on the floor, under the furniture standing on them, wall cabinets show over the base cabinets below them, and ceiling fans hang over everything, whatever order they were placed in */
     if (mode === "plan") parts = parts.filter(isUnder).concat(parts.filter(p => p.t === "room" && isOpenRoom(p)), parts.filter(p => p.t === "room" && !isOpenRoom(p)), parts.filter(isRug), parts.filter(p => !isUnder(p) && p.t !== "room" && !isRug(p) && !isFan(p) && !isHung(p)), parts.filter(isHung), parts.filter(isFan));
     o.all = parts;
-    let gw = mode === "plan" ? planWallsSVG(parts, layers, true) : "", cw = mode === "plan" ? planWallsSVG(parts, layers, false) : "";
+    let gw = mode === "plan" ? planWallsSVG(parts, layers, true) : "", cw = mode === "plan" ? planWallsSVG(parts, layers, false) : "", foot = mode === "plan" ? PLAN_FOOT : "";
     parts.forEach(p => {
       /* the floor below's walls go under this floor's rooms, this floor's walls over them and under everything else */
       if (gw && !(p.t === "room" && (p._ghost || isOpenRoom(p))) && !isUnder(p)) { body += gw; gw = ""; }
-      if (cw && p.t !== "room" && !isUnder(p)) { body += cw; cw = ""; }
+      if (cw && p.t !== "room" && !isUnder(p)) { body += foot + cw; cw = foot = ""; }
       if (layers && layers[p.layer] && layers[p.layer].hide) return;
       if (p.t === "label" && S().labels === false) return;
       const T = TYPES[p.t], draw = real && REAL[p.t] ? REAL[p.t] : DRAW[p.t]; let s;
@@ -2943,7 +2945,7 @@ body.rec3 #rec3{color:#c0392b}
       /* In the realistic view plants stand in front of the eave shadows. */
       if (real && p.t === "plant") after += s; else body += s;
     });
-    body += gw + cw;
+    body += gw + foot + cw;
     if (o.dims) body += planDimsSVG(parts, o);
     const shadows = real && o.shad && o.clip ? `<clipPath id="wallsClip">${o.clip}</clipPath><g clip-path="url(#wallsClip)">${o.shad}</g>` : "";
     const fig = mode !== "plan" && !noGround && S().figure ? figureSVG(parts.filter(p => !(layers && layers[p.layer] && layers[p.layer].hide)), o) : "";
@@ -2966,7 +2968,9 @@ body.rec3 #rec3{color:#c0392b}
     pad = pad == null ? Math.max(60, (b.x1 - b.x0) * 0.06) : pad;
     const x0 = b.x0 - pad, x1 = b.x1 + pad, top = b.y1 + pad; let bot = plan ? b.y0 - pad : Math.min(b.y0, 0) - Math.max(40, pad * 0.6);
     if (titled) bot -= clamp(Math.min(x1 - x0, top - bot) * 0.022, 9, 40) * 6;
+    PLAN_FOOT = plan ? footPlanArt(d) : "";
     const W = x1 - x0, H = top - bot, sk = SKY[d.sky] || SKY.day, a = artSVG(parts, d.sky, null, mode, false, undefined, siteOf(d));
+    PLAN_FOOT = "";
     a.body += hzArt(d, mode, false);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(x0)} ${f(-top)} ${f(W)} ${f(H)}" width="${f(W)}" height="${f(H)}"><defs>${STATIC_DEFS}<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S().render === "real" ? sk.rtop : sk.top}"/><stop offset="1" stop-color="${S().render === "real" ? sk.rbot : sk.bot}"/></linearGradient>${a.defs}</defs>${R(x0, -top, W, H, plan ? PAPER : "url(#sky)")}${a.body}${titled ? titleBlock(d, plan, x0, -top, W, H, sk) : ""}</svg>`;
     return { svg, W, H };
@@ -3350,7 +3354,9 @@ body.rec3 #rec3{color:#c0392b}
     let parts = (preview ? D.parts.concat([preview]) : D.parts).filter(p => D.mode !== "plan" || lvOf(p) === lv);
     /* an upper floor shows the floor below faintly, with its stairs, so rooms and stairs line up */
     if (lv) parts = D.plan.filter(p => lvOf(p) === lv - 1 && (p.t === "room" || p.t === "stairs" || p.t === "pwall")).map(p => Object.assign({}, p, { _ghost: true })).concat(parts);
+    PLAN_FOOT = D.mode === "plan" ? footPlanArt(D) : "";
     const a = artSVG(parts, D.sky, D.layers, D.mode, false, undefined, siteOf(D));
+    PLAN_FOOT = "";
     $("defs").innerHTML = a.defs; $("artBody").innerHTML = a.body + hzArt(D, D.mode, true);
     stage.dataset.sky = D.mode === "plan" ? "plan" : D.sky + (S().render === "real" ? "-r" : "");
   }
@@ -3468,8 +3474,8 @@ body.rec3 #rec3{color:#c0392b}
   function renderDock() {
     const p = selPart(), list = selList(), many = list.length > 1;
     $("ctx").hidden = !p || !!wallPick;
-    const rot = !!(p && !many && TYPES[p.t].rot);
-    $("cRot").hidden = !rot; $("cAng").hidden = !(rot && canAng(p) && D.mode === "plan"); $("cFront").hidden = rot || many; $("cBack").hidden = rot || many;
+    const rot = !!(p && (many ? groupTurns(list) : TYPES[p.t].rot));
+    $("cRot").hidden = !rot; $("cAng").hidden = !(rot && (many ? list.every(canAng) : canAng(p)) && D.mode === "plan"); $("cFront").hidden = rot || many; $("cBack").hidden = rot || many;
     const rsel = roomsSel(), merged = isMerged(rsel);
     $("cGroup").hidden = !many || merged; $("cMerge").hidden = !rsel || D.mode !== "plan";
     $("cMerge").textContent = merged ? "Split" : "Merge"; $("cMerge").setAttribute("aria-label", merged ? "Split into separate rooms" : "Merge into one room");
@@ -4115,7 +4121,7 @@ body.rec3 #rec3{color:#c0392b}
       q.es = R.style === "gable" || R.style === "side" ? (q.ridgeX ? "side" : "gable") : R.style === "gambrel" ? (q.ridgeX ? "side" : "gambrel") : R.style;
     });
     const cols = d.plan.filter(p => p.t === "column" && !hid(p)), fitems = d.plan.filter(p => p.t === "fitem" && !hid(p));
-    return { B, rooms, encl, open, levels, segs, ops, roofs, cols, dsegs, kites, dops, fitems };
+    return { d, B, rooms, encl, open, levels, segs, ops, roofs, cols, dsegs, kites, dops, fitems };
   }
   /* The outline of a roof made of several rectangles (plan coordinates x0..x1, y0..y1): the edge pieces with nothing of the same roof beyond them.
      h: runs across (at y = c), n: which way is outside, ca/cb: the end turns an inside corner. */
@@ -4148,11 +4154,35 @@ body.rec3 #rec3{color:#c0392b}
     const n = Math.max(1, Math.ceil(B.base / 19)), rise = B.base / n, tr = 27.9, land = n >= 3 ? 91.4 : tr, tO = fndOut(M), up = fndRooms(M);
     const raisedAt = (x, y) => up.some(r => x > r.x - tO && x < r.x + r.w + tO && y > r.y - tO && y < r.y + r.h + tO);
     const run = land + (n - 1) * tr;
+    /* what steps must stay clear of: the ground floor's rooms and walls (Luis, 2026-12-08: steps landed over doors) */
+    const slabs = (M.d || { plan: [] }).plan.filter(q => q.t === "yard" && q.style === "slab" && !lvOf(q)), slabAt = (x, y) => slabs.filter(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h).reduce((t, q) => Math.max(t, slabHt(q)), 0);
+    const placed = [], solid = M.encl.filter(r => !lvOf(r)).map(r => ({ x0: r.x, x1: r.x + r.w, y0: r.y, y1: r.y + r.h }))
+      .concat(M.segs.filter(s => !s.lv).map(s => s.h ? { x0: s.a, x1: s.b, y0: s.c - s.t / 2, y1: s.c + s.t / 2 } : { x0: s.c - s.t / 2, x1: s.c + s.t / 2, y0: s.a, y1: s.b }));
+    const hits = bs => bs.some(q => solid.concat(placed).some(z => q.x0 < z.x1 - 1 && q.x1 > z.x0 + 1 && q.y0 < z.y1 - 1 && q.y1 > z.y0 + 1));
     M.ops.forEach(o => {
       const s = o.seg; if (!o.door || o.fl || !s || !s.ext || s.lv || o.y0 > B.base + 3 || isGarage(o.fs)) return;
-      const face = s.c + s.sign * Math.max(s.t / 2, tO), m = (o.u0 + o.u1) / 2, pc = face + s.sign * 20;
+      const off = Math.max(s.t / 2, tO), face = s.c + s.sign * off, m = (o.u0 + o.u1) / 2, pc = face + s.sign * 20;
       if (s.h ? raisedAt(m, pc) : raisedAt(pc, m)) return;
-      out.push({ h: s.h, sign: s.sign, face, u0: o.u0 - 15, u1: o.u1 + 15, n, rise, tr, land, run, k: "d" + o.p.id });
+      /* a door that swings out gets a landing at floor height deep enough for its leaf, and the steps start past it */
+      const p = o.p, reach = p.ang ? 0 : s.h ? (s.sign > 0 ? p.y + p.h - s.c : s.c - p.y) : (s.sign > 0 ? p.x + p.w - s.c : s.c - p.x);
+      /* onto a concrete patio slab the steps only go down to the slab */
+      const g = s.h ? slabAt(m, pc) : slabAt(pc, m), drop = B.base - g; if (drop < 9) return;
+      const n = Math.max(1, Math.ceil(drop / 19)), rise = drop / n, land = n >= 3 ? 91.4 : tr;
+      const ld = Math.max(land, reach - off > 2 ? reach - off + 15 : 0);
+      const S0 = { h: s.h, sign: s.sign, face, u0: o.u0 - 15, u1: o.u1 + 15, n, rise, tr, land: ld, run: ld + (n - 1) * tr, k: "d" + p.id };
+      if (n > 1 && hits(stepBoxes(S0, B.base))) { S0.u0 = o.u0; S0.u1 = o.u1; }
+      if (n > 1 && hits(stepBoxes(S0, B.base))) {
+        /* no room straight out: the landing runs along the wall and the steps go down to one side, where there is room */
+        const dd = Math.max(ld, 91.4), mk = dir => {
+          const bx = [], P = (u0, u1, d0, d1, top) => { const a = face + s.sign * d0, c = face + s.sign * d1; return s.h ? { x0: u0, x1: u1, y0: Math.min(a, c), y1: Math.max(a, c), top } : { x0: Math.min(a, c), x1: Math.max(a, c), y0: u0, y1: u1, top }; };
+          bx.push(P(S0.u0, S0.u1, 0, dd, B.base));
+          for (let k = 1; k < n; k++) { const e = dir > 0 ? S0.u1 + (k - 1) * tr : S0.u0 - k * tr; bx.push(P(e, e + tr, 0, Math.min(dd, 121.9), B.base - k * rise)); }
+          return bx;
+        };
+        const side = [1, -1].map(dir => ({ dir, bx: mk(dir) })).find(q => !hits(q.bx));
+        if (side) { const us = side.bx.map(q => s.h ? [q.x0, q.x1] : [q.y0, q.y1]).flat(); Object.assign(S0, { bx: side.bx, turn: side.dir, land: dd, run: dd, u0: Math.min(...us), u1: Math.max(...us) }); }
+      }
+      out.push(S0); placed.push(...stepBoxes(S0, B.base));
     });
     const ground = M.rooms.filter(r => !lvOf(r));
     up.filter(isOpenRoom).forEach(r => {
@@ -4171,6 +4201,7 @@ body.rec3 #rec3{color:#c0392b}
   }
   /* a run of steps as boxes in plan: [u0, u1, d0, d1 (out from the face), top] */
   function stepBoxes(S0, base) {
+    if (S0.bx) return S0.bx;
     const bs = [[S0.u0, S0.u1, 0, S0.land, base]];
     for (let k = 1; k < S0.n; k++) bs.push([S0.u0, S0.u1, S0.land + (k - 1) * S0.tr, S0.land + k * S0.tr, base - k * S0.rise]);
     return bs.map(b => { const a = S0.face + S0.sign * b[2], c = S0.face + S0.sign * b[3]; return S0.h ? { x0: b[0], x1: b[1], y0: Math.min(a, c), y1: Math.max(a, c), top: b[4] } : { x0: Math.min(a, c), x1: Math.max(a, c), y0: b[0], y1: b[1], top: b[4] }; });
@@ -6164,10 +6195,20 @@ body.rec3 #rec3{color:#c0392b}
     SFX.place();
     if (!(m && m.id !== p.id)) toast(D.mode === "plan" ? "Flipped. Doors now swing the other way." : "Flipped around its own center. With a wall in place, Mirror copies across the main wall.");
   }
+  /* several plan items turn together about their middle (Luis, 2026-12-08: every item turns); doors and windows stay on their walls */
+  const groupTurns = list => D.mode === "plan" && list.length > 1 && list.every(q => TYPES[q.t].rot && q.t !== "pdoor" && q.t !== "pwindow");
   function rotate(by) {
-    const p = selPart(); if (!p || !TYPES[p.t].rot) return;
-    by = typeof by === "number" ? by : 90; if (by % 90 && !canAng(p)) return;
-    withUndo(() => setTurn(p, turnOf(p) + by));
+    const p = selPart(), list = selList(); if (!p) return;
+    by = typeof by === "number" ? by : 90;
+    if (list.length > 1) {
+      if (!groupTurns(list) || (by % 90 && !list.every(canAng))) return;
+      const bs = list.map(q => ({ x: q.x + q.w / 2, y: q.y + q.h / 2 })), gx = (Math.min(...bs.map(v => v.x)) + Math.max(...bs.map(v => v.x))) / 2, gy = (Math.min(...bs.map(v => v.y)) + Math.max(...bs.map(v => v.y))) / 2;
+      withUndo(() => list.forEach((q, i) => { const v = rotCW(bs[i].x - gx, bs[i].y - gy, by); setTurn(q, turnOf(q) + by); q.x = r1(gx + v.x - q.w / 2); q.y = r1(gy + v.y - q.h / 2); if (q.t === "column" && q.own != null) q.mv = true; }));
+      SFX.tap(); return;
+    }
+    if (!TYPES[p.t].rot) return;
+    if (by % 90 && !canAng(p)) return;
+    withUndo(() => { setTurn(p, turnOf(p) + by); if (p.t === "column" && p.own != null) p.mv = true; });
     SFX.tap(); if (by % 90) showAngle(p);
   }
   function showAngle(p) { const d = turnOf(p); toast(d ? `Turned ${d}°` : "Square again"); }
@@ -8135,7 +8176,10 @@ body.rec3 #rec3{color:#c0392b}
     TAG3 = null;
     /* Columns from the floor to the roof, and the beams they carry along the open sides of a carport, porch or terraza. */
     const colM = {}, colMat = async p => { const k = p.style + p.color; if (!colM[k]) colM[k] = p.style === "brick" ? await matFor("brick", p.color) : p.style === "steel" ? solid("#3a3d40", 0.45, 0.6) : solid(p.color, 0.7); return colM[k]; };
+    const g0 = g;
     for (const p of M.cols) {
+      /* a column turned at an angle is built square in its own frame, turned about its center */
+      let g = g0; if (p.ang) { const O = new THREE.Group(), I = new THREE.Group(); O.position.set(p.x + p.w / 2, 0, -(p.y + p.h / 2)); O.rotation.y = -p.ang * Math.PI / 180; I.position.set(-(p.x + p.w / 2), 0, p.y + p.h / 2); O.add(I); g0.add(O); g = I; }
       /* a column under a carport, or standing out in the yard, starts on the ground; on a raised porch, on its floor */
       const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2, down = !lvOf(p) && !fndRooms(M).some(r => pcx > r.x && pcx < r.x + r.w && pcy > r.y && pcy < r.y + r.h) ? B.base : 0;
       const m = await colMat(p), y0 = B.base + lvOf(p) * B.fh - down, y1 = B.base + lvOf(p) * B.fh + B.fh, w = Math.min(p.w, p.h), cx = p.x + p.w / 2, cz = -(p.y + p.h / 2), H = y1 - y0;
@@ -9534,15 +9578,15 @@ body.rec3 #rec3{color:#c0392b}
     footSteps(M).forEach(S0 => {
       const bs = stepBoxes(S0, B.base).filter(q => q.x1 - q.x0 > 0.5 && q.y1 - q.y0 > 0.5);
       bs.forEach((q, i) => { s += `<rect x="${f(q.x0)}" y="${f(-q.y1)}" width="${f(q.x1 - q.x0)}" height="${f(q.y1 - q.y0)}" fill="${i ? "#e7e3da" : "#efebe3"}" stroke="${INK}" stroke-width="1" pointer-events="none"/>`; });
-      if (bs.length > 1) { const a = bs[0], z = bs[bs.length - 1], cx = (Math.min(a.x0, z.x0) + Math.max(a.x1, z.x1)) / 2, cy = (Math.min(a.y0, z.y0) + Math.max(a.y1, z.y1)) / 2;
-        const ax = S0.h ? 0 : S0.sign, ay = S0.h ? S0.sign : 0, Lr = S0.run * 0.32;
+      if (bs.length > 1) { const a = bs[S0.turn ? 1 : 0], z = bs[bs.length - 1], cx = (Math.min(a.x0, z.x0) + Math.max(a.x1, z.x1)) / 2, cy = (Math.min(a.y0, z.y0) + Math.max(a.y1, z.y1)) / 2;
+        const ax = S0.turn ? (S0.h ? S0.turn : 0) : S0.h ? 0 : S0.sign, ay = S0.turn ? (S0.h ? 0 : S0.turn) : S0.h ? S0.sign : 0, Lr = S0.turn ? Math.max(12, (bs.length - 1) * S0.tr * 0.32) : S0.run * 0.32;
         s += `<path d="M${f(cx - ax * Lr)} ${f(-(cy - ay * Lr))}L${f(cx + ax * Lr)} ${f(-(cy + ay * Lr))}" stroke="${INK}" stroke-width="1.1" fill="none" marker-end="url(#dnArrow)" pointer-events="none" opacity=".7"/>`; }
     });
     return s ? `<defs><marker id="dnArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${INK}"/></marker></defs>` + s : "";
   }
   function hzArt(d, mode, marks) {
     if (!d || !d.v2) return "";
-    let s = mode === "plan" ? footPlanArt(d) + roofPlanArt(d) : "";
+    let s = mode === "plan" ? roofPlanArt(d) : "";
     if (mode !== "plan") { const shut = !!(d.hz && d.hz.c); model(d).ops.forEach(o => { if (!o.p.hs || !o.seg || !o.seg.ext || !o.seg.h || o.seg.sign > 0 || isOpenLook(o.fs) || (d.layers[o.p.layer] && d.layers[o.p.layer].hide)) return; s += shutterSVG(o.p.hs, o.u0, o.y0, o.u1 - o.u0, o.y1 - o.y0, shut, d); }); }
     if (marks) s += hzMarks(mode);
     return s;
@@ -9845,7 +9889,7 @@ body.rec3 #rec3{color:#c0392b}
     if (k === "line") h += `<div class="row"><label>Dashed</label><button class="switch" data-sw="dash" role="switch" aria-checked="${!!p.dash}" aria-label="Dashed"></button></div>`;
     h += `<h3>Layer</h3><div class="seg" data-k="layer">${LAYERS.map(l => `<button data-v="${l.id}" aria-pressed="${p.layer === l.id}">${l.name}</button>`).join("")}</div>`;
     if (canAng(p)) h += `<h3>Angle</h3><div class="acts angs"><button data-a="angm" aria-label="Turn 15 degrees counterclockwise">↺ 15°</button><b>${turnOf(p)}°</b><button data-a="angp" aria-label="Turn 15 degrees clockwise">↻ 15°</button></div>`;
-    h += `<h3>Arrange</h3><div class="acts">${TYPES[p.t].rot ? '<button data-a="rot">Rotate 90°</button>' : ""}${p.t === "column" && Math.abs(p.w - p.h) > 0.5 ? '<button data-a="colturn">Turn 90°</button>' : ""}${k === "rect" || k === "label" ? `<button data-a="center">${plan ? "Center in room" : "Center on wall"}</button>` : ""}${k === "rect" ? '<button data-a="dims">Add dimensions</button>' : ""}${linkBtn(p)}<button data-a="copy">Copy</button><button data-a="mirror">Mirror copy</button><button data-a="dup">Duplicate</button><button data-a="front">Bring to front</button><button data-a="back">Send to back</button><button data-a="del" class="danger">Delete</button></div>`;
+    h += `<h3>Arrange</h3><div class="acts">${TYPES[p.t].rot ? '<button data-a="rot">Rotate 90°</button>' : ""}${k === "rect" || k === "label" ? `<button data-a="center">${plan ? "Center in room" : "Center on wall"}</button>` : ""}${k === "rect" ? '<button data-a="dims">Add dimensions</button>' : ""}${linkBtn(p)}<button data-a="copy">Copy</button><button data-a="mirror">Mirror copy</button><button data-a="dup">Duplicate</button><button data-a="front">Bring to front</button><button data-a="back">Send to back</button><button data-a="del" class="danger">Delete</button></div>`;
     h += nudgePad();
     h += `<h3>Repeat</h3><div class="rep">${fld("Copies", "repN", "2").replace('data-f="repN"', 'id="repN" inputmode="numeric"')}${fld("Gap", "repG", fmtIn(gsnap(60))).replace('data-f="repG"', 'id="repG"')}</div>
       <div class="seg" id="repDir" style="margin-top:8px"><button data-v="right" aria-pressed="true">To the right</button><button data-v="up" aria-pressed="false">Upward</button></div>
@@ -9904,7 +9948,6 @@ body.rec3 #rec3{color:#c0392b}
     if (a === "housecol") { withUndo(() => { delete p.fc; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); return; }
     if (a === "center") { centerOnWall(); buildProps(p); }
     else if (a === "rot") { rotate(90); buildProps(p); }
-    else if (a === "colturn") { withUndo(() => { const cx = p.x + p.w / 2, cy = p.y + p.h / 2, w = p.w; p.w = p.h; p.h = w; p.x = r1(cx - p.w / 2); p.y = r1(cy - p.h / 2); if (p.own != null) p.mv = true; }); SFX.tap(); buildProps(p); if (view3d) rebuild3D(); }
     else if (a === "angp" || a === "angm") { rotate(a === "angp" ? 15 : -15); buildProps(p); }
     else if (a === "split") { selectPart(p); mergeRooms(); closeSheets(); }
     else if (a === "cols") { withUndo(() => resetColumns(p)); SFX.tap(); buildProps(p); }
