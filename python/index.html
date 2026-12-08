@@ -151,6 +151,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 .lrow.done .dot{background:var(--vine); border-color:var(--vine); color:#fff}
 .lrow .dot svg{width:14px; height:14px}
 .lrow .id{color:var(--ink2); font-weight:700; font-size:13px; width:28px; flex:none}
+.lrow .id.p{width:36px}
 .lrow .tag{margin-left:auto; font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); flex:none}
 .lrow.next{background:var(--code-line)}
 .play-card{display:flex; align-items:center; gap:12px; padding:14px; margin-top:12px; width:100%; text-align:left; border:1px solid var(--panel-line)}
@@ -259,6 +260,23 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 .toast{position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top, 0px)); transform:translateX(-50%); z-index:60; background:var(--ink); color:var(--bg1); padding:10px 16px; border-radius:12px; font-weight:700; font-size:14px;
   box-shadow:0 8px 24px -8px var(--shadow); max-width:calc(100vw - 32px); text-align:center; animation:drop .25s ease-out}
 @keyframes drop{from{transform:translate(-50%, -12px); opacity:0}}
+/* Projects */
+.lrow small.file{display:block; font-family:var(--font-code); font-size:11.5px; font-weight:600; color:var(--ink2); margin-top:1px}
+.proj-foot{display:flex; justify-content:flex-end; padding:6px 4px 4px}
+.proj-foot .btn{gap:6px}
+.sample-note{margin:0 0 10px; padding:10px 12px; border-radius:12px; background:var(--warn-bg); border:1px solid var(--panel-line); font-size:14px; line-height:1.45}
+.verdict .btn + .btn{margin-top:8px}
+.files-actions{display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 6px}
+.files-actions .btn{flex:1 1 140px}
+.file-list{display:flex; flex-direction:column; gap:8px; margin-top:8px}
+.file-list details{border:1px solid var(--code-line); border-radius:12px; background:var(--code-bg); overflow:hidden}
+.file-list summary{list-style:none; display:flex; align-items:center; gap:8px; min-height:48px; padding:4px 6px 4px 12px; cursor:pointer; font-family:var(--font-code); font-weight:600; font-size:14px}
+.file-list summary::-webkit-details-marker{display:none}
+.file-list summary .sz{flex:1; min-width:0; font-family:var(--font-ui); font-size:12px; font-weight:700; color:var(--ink2)}
+.file-list summary .btn{min-height:36px; font-size:13px; padding:0 12px}
+.file-list pre{margin:0; padding:10px 12px; border-top:1px dashed var(--code-line); font-family:var(--font-code); font-size:12.5px; line-height:1.5; overflow:auto; max-height:50vh; white-space:pre; -webkit-overflow-scrolling:touch}
+.sheet ol{margin:0 0 8px; padding-left:20px; color:var(--ink2); font-size:14px; line-height:1.5}
+.sheet ol code{font-family:var(--font-code); font-size:.9em}
 @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important} }
 </style>
 </head>
@@ -286,6 +304,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       </div>
       <div class="section-title">Chapters</div>
       <div class="chapters" id="chapters"></div>
+      <div class="section-title">Projects</div>
+      <div class="chapters" id="projects"></div>
       <div class="section-title">Practice</div>
       <button class="panel play-card" id="playBtn">
         <span class="ch-num" aria-hidden="true">&gt;_</span>
@@ -316,8 +336,9 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     <div class="panel task" id="lsTask"><h3 id="lsTaskTitle">Your task</h3><div class="prose" id="lsTaskText"></div></div>
   </div>
   <div id="workPart">
+    <p class="sample-note" id="sampleNote" hidden>Some earlier lessons of this project aren't done yet, so your project uses their sample code for now. Tap Files to see it.</p>
     <div class="editor-box">
-      <div class="ed-head"><span id="edLabel">Your code</span><span><button class="mini" id="resetBtn">Start over</button></span></div>
+      <div class="ed-head"><span id="edLabel">Your code</span><span><button class="mini" id="filesBtn" hidden>Files</button><button class="mini" id="resetBtn">Start over</button></span></div>
       <div id="editor"></div>
     </div>
     <div class="panel inputs" id="inputsBox">
@@ -347,6 +368,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 
 <script src="vendor/editor.js"></script>
 <script src="lessons.js"></script>
+<script src="projects.js"></script>
+<script src="project.js"></script>
 <script>
 (function () {
   "use strict";
@@ -356,10 +379,14 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   var ALL = [];
   COURSE.forEach(function (ch, ci) { ch.lessons.forEach(function (L, li) { L.ch = ch; L.ci = ci; L.li = li; L.idx = ALL.length; ALL.push(L); }); });
   var BY_ID = {}; ALL.forEach(function (L) { BY_ID[L.id] = L; });
+  var Project = window.Project;
+  Project.setup(COURSE);
+  var COURSE_LESSONS = ALL.filter(function (L) { return !L.ch.project; });
+  var PART_IDS = {}; COURSE.forEach(function (ch) { if (ch.parts) ch.parts.forEach(function (p) { PART_IDS[p.id] = 1; }); });
 
   /* ---------- saved state ---------- */
   var KEY = "learn-python-v1";
-  var S = { done: {}, code: {}, inputs: {}, hints: {}, open: {}, last: null, play: "", playInputs: "", season: "auto", sound: true };
+  var S = { done: {}, code: {}, parts: {}, inputs: {}, hints: {}, open: {}, last: null, play: "", playInputs: "", season: "auto", sound: true };
   /* Saved data is checked field by field, so a damaged or edited save can't break the page. */
   function mapOf(v, ok) { var o = {}; if (v && typeof v === "object" && !Array.isArray(v)) Object.keys(v).forEach(function (k) { if (BY_ID[k] && ok(v[k])) o[k] = v[k]; }); return o; }
   function isStr(x) { return typeof x === "string" && x.length <= 200000; }
@@ -369,6 +396,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     if (!v || typeof v !== "object") return;
     S.done = mapOf(v.done, function (x) { return x === true; });
     S.code = mapOf(v.code, isStr);
+    S.parts = {};
+    if (v.parts && typeof v.parts === "object" && !Array.isArray(v.parts)) Object.keys(v.parts).forEach(function (k) { if (PART_IDS[k] && isStr(v.parts[k])) S.parts[k] = v.parts[k]; });
     S.inputs = mapOf(v.inputs, isStr);
     S.hints = mapOf(v.hints, function (x) { return x === 1 || x === 2 || x === 3; });
     if (v.open && typeof v.open === "object") COURSE.forEach(function (ch) { if (typeof v.open[ch.id] === "boolean") S.open[ch.id] = v.open[ch.id]; });
@@ -433,7 +462,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     worker.onerror = function () { setStatus("", "Python failed to load"); };
   }
   function whenReady() { return new Promise(function (r) { if (pyReady) r(); else waiting.push(r); }); }
-  function py(kind, code, test, inputs) {
+  function py(kind, code, test, inputs, ctx) {
     return whenReady().then(function () {
       return new Promise(function (resolve) {
         var id = ++jobN;
@@ -444,7 +473,9 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
           resolve({ timeout: true, out: "", error: { text: "Your code was still running after " + (limit / 1000) + " seconds, so it was stopped.", tip: "This usually means a loop that never ends. Check that something inside the loop changes, so its condition eventually becomes False, or that a break is reached." } });
         }, limit);
         jobs[id] = { resolve: resolve, timer: timer };
-        worker.postMessage({ id: id, kind: kind, code: code, test: test || "", inputs: inputs || [] });
+        var msg = { id: id, kind: kind, code: code, test: test || "", inputs: inputs || [] };
+        if (ctx) { msg.pre = ctx.pre || ""; msg.files = ctx.files || {}; msg.file = ctx.file || null; }
+        worker.postMessage(msg);
       });
     });
   }
@@ -496,7 +527,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   /* ---------- editor ---------- */
   var cur = null;            // the open lesson, or null for the Playground
   var ed = PyEditor.create($("editor"), "", function (src) {
-    if (cur) S.code[cur.id] = src; else S.play = src;
+    if (cur && cur.part) S.parts[cur.part] = src; else if (cur) S.code[cur.id] = src; else S.play = src;
     save();
   });
   function getInputs() { return $("inputsText").value.replace(/\r/g, "").split("\n").filter(function (l, i, a) { return !(i === a.length - 1 && l === ""); }); }
@@ -507,9 +538,10 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     ["home", "lesson"].forEach(function (s) { $(s).hidden = s !== id; });
     hideKeys();
   }
-  function progress() {
-    var n = ALL.filter(function (L) { return S.done[L.id]; }).length;
-    return { n: n, total: ALL.length, next: ALL.filter(function (L) { return !S.done[L.id]; })[0] || null };
+  function progress(list) {
+    list = list || COURSE_LESSONS;
+    var n = list.filter(function (L) { return S.done[L.id]; }).length;
+    return { n: n, total: list.length, next: list.filter(function (L) { return !S.done[L.id]; })[0] || null };
   }
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function renderHome() {
@@ -517,11 +549,12 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     $("heroBar").style.width = (p.total ? Math.round(100 * p.n / p.total) : 0) + "%";
     $("heroDone").textContent = p.n + " of " + p.total + " lessons done";
     $("heroPct").textContent = (p.total ? Math.round(100 * p.n / p.total) : 0) + "%";
-    var resume = S.last && BY_ID[S.last] && !S.done[S.last] ? BY_ID[S.last] : p.next;
+    var resume = S.last && BY_ID[S.last] && !S.done[S.last] && !BY_ID[S.last].ch.project ? BY_ID[S.last] : p.next;
     $("continueBtn").textContent = !p.n && !S.last ? "Start with lesson 1.1" : resume ? "Continue: " + resume.id + " " + resume.title : "Review any lesson";
     $("continueBtn").dataset.go = resume ? resume.id : ALL[0].id;
-    var html = "";
+    var html = "", phtml = "";
     COURSE.forEach(function (ch, ci) {
+      if (ch.project) { phtml += projectCard(ch); return; }
       var done = ch.lessons.filter(function (L) { return S.done[L.id]; }).length, all = ch.lessons.length;
       var open = !ch.soon && (S.open[ch.id] != null ? S.open[ch.id] : (resume && resume.ch === ch));
       html += '<div class="panel ch' + (ch.soon ? " soon" : "") + (all && done === all ? " done" : "") + '">';
@@ -537,15 +570,38 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       html += "</div>";
     });
     $("chapters").innerHTML = html;
+    $("projects").innerHTML = phtml;
   }
-  $("chapters").addEventListener("click", function (e) {
+  /* A project card: like a chapter, with its own next lesson and the export button. */
+  function projectCard(ch) {
+    var p = progress(ch.lessons), all = ch.lessons.length;
+    var last = S.last && BY_ID[S.last] && BY_ID[S.last].ch === ch && !S.done[S.last] ? BY_ID[S.last] : p.next;
+    var open = S.open[ch.id] != null ? S.open[ch.id] : !!(S.last && BY_ID[S.last] && BY_ID[S.last].ch === ch);
+    var h = '<div class="panel ch' + (p.n === all ? " done" : "") + '">';
+    h += '<button class="ch-head" data-ch="' + ch.id + '" aria-expanded="' + !!open + '"><span class="ch-num" aria-hidden="true">' + (p.n === all ? CHECK : "$") + '</span><span class="ch-txt"><b>' + esc(ch.title) + "</b><span>" + esc(ch.blurb) + '</span></span><span class="ch-count">' + p.n + "/" + all + "</span></button>";
+    if (open) {
+      h += '<div class="ch-list">';
+      ch.lessons.forEach(function (L) {
+        var d = S.done[L.id];
+        h += '<button class="lrow' + (d ? " done" : "") + (last === L ? " next" : "") + '" data-go="' + L.id + '"><span class="dot">' + (d ? CHECK : "") + '</span><span class="id p">' + L.id + "</span><span>" + esc(L.title) + '<small class="file">' + esc(L.file) + "</small></span>" + (L.boss ? '<span class="tag">Challenge</span>' : "") + "</button>";
+      });
+      h += '<div class="proj-foot"><button class="btn small" data-files="' + ch.id + '">' + FOLDER + (p.n === all ? "Export project" : "Project files") + "</button></div></div>";
+    }
+    return h + "</div>";
+  }
+  var FOLDER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  function chapterClick(e) {
     var h = e.target.closest("[data-ch]"), g = e.target.closest("[data-go]");
     if (g) { openLesson(BY_ID[g.dataset.go]); return; }
     if (h && !h.disabled) {
       var ch = COURSE.filter(function (c) { return c.id === h.dataset.ch; })[0];
       S.open[ch.id] = h.getAttribute("aria-expanded") !== "true"; save(); renderHome();
     }
-  });
+    var fb = e.target.closest("[data-files]");
+    if (fb) openFiles(COURSE.filter(function (c) { return c.id === fb.dataset.files; })[0]);
+  }
+  $("chapters").addEventListener("click", chapterClick);
+  $("projects").addEventListener("click", chapterClick);
   $("continueBtn").addEventListener("click", function () { openLesson(BY_ID[this.dataset.go]); });
   $("playBtn").addEventListener("click", function () { openLesson(null); });
 
@@ -569,20 +625,24 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     $("hintList").innerHTML = "";
     if (L) {
       S.last = L.id; save();
-      $("lsChapter").textContent = "Chapter " + (L.ci + 1) + " · " + L.ch.title;
+      $("lsChapter").textContent = L.ch.project ? "Project · " + L.ch.title : "Chapter " + (L.ci + 1) + " · " + L.ch.title;
       $("lsTitle").textContent = L.id + " " + L.title;
       $("lsBody").innerHTML = md(L.body, true);
       $("lsTask").hidden = false;
       $("lsTask").classList.toggle("boss", !!L.boss);
       $("lsTaskTitle").textContent = S.done[L.id] ? "Your task · done" : L.boss ? "Chapter challenge" : "Your task";
       $("lsTaskText").innerHTML = md(L.task, false);
-      ed.set(S.code[L.id] != null ? S.code[L.id] : L.starter);
+      ed.set(L.part ? Project.openCode(L, S) : S.code[L.id] != null ? S.code[L.id] : L.starter);
+      if (L.part) { S.parts[L.part] = ed.get(); save(); }
       var usesInput = !!(L.inputs && L.inputs.length) || /input\(/.test(L.starter);
       $("inputsBox").hidden = !usesInput;
       $("inputsText").value = S.inputs[L.id] != null ? S.inputs[L.id] : (L.inputs || []).join("\n");
       $("checkBtn").hidden = false;
       $("helpRow").hidden = false;
-      $("edLabel").textContent = "Your code";
+      $("edLabel").textContent = L.part ? L.file : "Your code";
+      $("filesBtn").hidden = !L.part;
+      var ctxNow = L.part ? Project.context(L, S) : null;
+      $("sampleNote").hidden = !(ctxNow && ctxNow.sample.length);
       var shown = S.hints[L.id] || 0;
       for (var i = 0; i < shown; i++) addHint(i);
       updateHelp();
@@ -599,6 +659,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       $("checkBtn").hidden = true;
       $("helpRow").hidden = true;
       $("edLabel").textContent = "Playground";
+      $("filesBtn").hidden = true;
+      $("sampleNote").hidden = true;
       $("nextBtn").hidden = true;
     }
     show("lesson");
@@ -628,17 +690,19 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     else if (btn.dataset.html) { btn.innerHTML = btn.dataset.html; btn.disabled = false; }
   }
   var running = false;
+  function ctxFor(L) { return L && L.part ? Project.context(L, S) : null; }
   $("runBtn").addEventListener("click", function () {
     if (running) return; running = true;
     var b = this; busy(b, true); $("verdict").innerHTML = "";
-    py("run", ed.get(), "", getInputs()).then(function (r) { busy(b, false); running = false; showResult(r); scrollToOut(); });
+    py("run", ed.get(), "", getInputs(), ctxFor(cur)).then(function (r) { busy(b, false); running = false; showResult(r); scrollToOut(); });
   });
   $("checkBtn").addEventListener("click", function () {
     if (running || !cur) return; running = true;
     var b = this, L = cur; busy(b, true);
-    py("run", ed.get(), "", getInputs()).then(function (r1) {
+    var ctx = ctxFor(L);
+    py("run", ed.get(), "", getInputs(), ctx).then(function (r1) {
       showResult(r1);
-      return py("check", ed.get(), L.test, L.inputs || []);
+      return py("check", ed.get(), L.test, L.inputs || [], ctx);
     }).then(function (r) {
       busy(b, false); running = false;
       if (cur !== L) return;
@@ -647,10 +711,14 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
         var first = !S.done[L.id];
         S.done[L.id] = true; save();
         $("lsTaskTitle").textContent = "Your task · done";
-        var nx = ALL[L.idx + 1], p = progress();
-        var msg = L.boss ? "Chapter " + (L.ci + 1) + " complete." : PRAISE[Math.floor(Math.random() * PRAISE.length)];
-        $("verdict").innerHTML = '<div class="verdict pass"><b>' + esc(msg) + "</b>" + (first ? p.n + " of " + p.total + " lessons done." : "Still correct.") +
-          (nx ? '<button class="btn ok" id="goNext">Next: ' + esc(nx.id + " " + nx.title) + "</button>" : '<button class="btn ok" id="goHome">Back to chapters</button>') + "</div>";
+        var nx = ALL[L.idx + 1], p = progress(L.ch.project ? L.ch.lessons : null);
+        if (nx && nx.ch !== L.ch && (L.ch.project || nx.ch.project)) nx = null;
+        var lastOfProject = L.ch.project && L.li === L.ch.lessons.length - 1;
+        var msg = lastOfProject ? "Your app is finished." : L.boss && !L.ch.project ? "Chapter " + (L.ci + 1) + " complete." : PRAISE[Math.floor(Math.random() * PRAISE.length)];
+        $("verdict").innerHTML = '<div class="verdict pass"><b>' + esc(msg) + "</b>" + (lastOfProject ? "Export it and put it on GitHub. " : "") + (first ? p.n + " of " + p.total + (L.ch.project ? " project lessons done." : " lessons done.") : "Still correct.") +
+          (lastOfProject ? '<button class="btn ok" id="goFiles">' + FOLDER + "Export project</button>" : "") +
+          (nx ? '<button class="btn ok" id="goNext">Next: ' + esc(nx.id + " " + nx.title) + "</button>" : '<button class="btn' + (lastOfProject ? "" : " ok") + '" id="goHome">Back to chapters</button>') + "</div>";
+        if ($("goFiles")) $("goFiles").onclick = function () { openFiles(L.ch); };
         if ($("goNext")) $("goNext").onclick = function () { openLesson(nx); };
         if ($("goHome")) $("goHome").onclick = function () { renderHome(); show("home"); };
         sfx.pass();
@@ -675,7 +743,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     var b = e.target.closest("[data-ex]"); if (!b) return;
     var code = examples[+b.dataset.ex], box = b.closest(".ex").querySelector(".ex-out");
     busy(b, true);
-    py("run", code, "", cur && cur.inputs ? cur.inputs : []).then(function (r) {
+    var exCtx = cur && cur.part ? Project.context(cur, S) : null;
+    py("run", code, "", cur && cur.inputs ? cur.inputs : [], exCtx ? { pre: "", files: exCtx.exampleFiles, file: null } : null).then(function (r) {
       busy(b, false); box.hidden = false;
       box.firstElementChild.innerHTML = esc(r.out || "") + (r.error ? '<span style="color:var(--bad)">' + (r.out ? "\n" : "") + esc(r.error.text) + "</span>" : "") || '<span class="empty">(nothing was printed)</span>';
     });
@@ -763,7 +832,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     $("sheetHost").innerHTML = '<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-label="Menu"><div class="grab"></div><h2>Learn Python</h2>' +
       "<h4>Season</h4><div class=\"seg\">" + seasons.map(function (s) { return '<button data-season="' + s[0] + '" aria-pressed="' + (S.season === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div>" +
       '<h4>Sound</h4><div class="seg"><button data-sound="1" aria-pressed="' + !!S.sound + '">On</button><button data-sound="0" aria-pressed="' + !S.sound + '">Off</button></div>' +
-      "<h4>About</h4><p>Your code runs as real Python 3 inside this page, so it works offline once loaded. Progress is saved on this device. 12 chapters take you from your first print() to classes, generators, testing and a final project.</p>" +
+      "<h4>About</h4><p>Your code runs as real Python 3 inside this page, so it works offline once loaded. Progress is saved on this device. 12 chapters take you from your first print() to classes, generators, testing and a final project. Projects build a real app across several files that you can export and put on GitHub.</p>" +
       '<h4>Progress</h4><div class="seg"><button data-reset>Erase all progress</button></div></div>';
   }
   $("menuBtn").addEventListener("click", openMenu);
@@ -774,11 +843,60 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     else if (t.dataset.sound) { S.sound = t.dataset.sound === "1"; save(); openMenu(); sfx.tap(); }
     else if (t.hasAttribute("data-reset")) {
       if (t.dataset.sure) {
-        S.done = {}; S.code = {}; S.inputs = {}; S.hints = {}; S.open = {}; S.last = null; save(); closeSheets(); renderHome(); toast("Progress erased.");
+        S.done = {}; S.code = {}; S.parts = {}; S.inputs = {}; S.hints = {}; S.open = {}; S.last = null; save(); closeSheets(); renderHome(); toast("Progress erased.");
       } else { t.dataset.sure = "1"; t.textContent = "Tap again to erase everything"; t.setAttribute("aria-pressed", "true"); }
     }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheets(); });
+
+  /* ---------- project files and export ---------- */
+  var filesCh = null, filesOut = null;
+  function openFiles(ch) {
+    if (!ch || !ch.project) return;
+    ed.blur(); hideKeys();
+    filesCh = ch; filesOut = Project.exportFiles(ch, S);
+    var p = progress(ch.lessons);
+    var canShare = false;
+    try { canShare = !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.zip", { type: "application/zip" })] })); } catch (e) {}
+    var html = '<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-label="Project files"><div class="grab"></div><h2>' + esc(ch.title) + " files</h2>";
+    html += "<p>" + p.n + " of " + p.total + " lessons done. " + (filesOut.sample.length ? "Parts from lessons you haven't passed yet use the sample code, so the app always runs." : p.n === p.total ? "Every file is your own code." : "") + "</p>";
+    html += '<div class="files-actions">' + (canShare ? '<button class="btn primary" data-share>Share .zip</button>' : "") + '<button class="btn' + (canShare ? "" : " primary") + '" data-zip>Download .zip</button></div>';
+    html += '<div class="file-list">' + filesOut.files.map(function (f, i) {
+      var n = f.text.split("\n").length - 1;
+      return '<details><summary><span>' + esc(f.name) + '</span><span class="sz">' + n + " lines</span><button class=\"btn small\" data-copy=\"" + i + '">Copy</button></summary><pre>' + (/\.py$/.test(f.name) ? hl(f.text) : esc(f.text)) + "</pre></details>";
+    }).join("") + "</div>";
+    html += "<h4>Put it on GitHub</h4><ol><li>Download or share the .zip, then unzip it (on an iPhone, tap it in the Files app).</li><li>On github.com, make a new repository, then choose Add file, then Upload files, and add the files from the folder.</li><li>Or with git on a computer, in the folder: <code>git init</code>, <code>git add .</code>, <code>git commit -m \"Tab splitter\"</code>, then the push commands GitHub shows.</li></ol><p>Run it with <code>python app.py</code> and test it with <code>python -m unittest</code>.</p></div>";
+    $("sheetHost").innerHTML = html;
+  }
+  function projectZip() {
+    var folder = filesCh.project.folder;
+    return Project.zip(filesOut.files.map(function (f) { return { name: folder + "/" + f.name, text: f.text }; }));
+  }
+  function copyText(text, label) {
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      ta.remove(); toast(ok ? "Copied " + label + "." : "Couldn't copy. Open the file and select its text.");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast("Copied " + label + "."); }, fallback);
+    else fallback();
+  }
+  $("sheetHost").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-copy], [data-zip], [data-share]"); if (!b || !filesOut) return;
+    e.preventDefault();
+    if (b.hasAttribute("data-copy")) { var f = filesOut.files[+b.dataset.copy]; copyText(f.text, f.name); }
+    else if (b.hasAttribute("data-zip")) {
+      var url = URL.createObjectURL(projectZip()), a = document.createElement("a");
+      a.href = url; a.download = filesCh.project.folder + ".zip"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      toast("Saved " + filesCh.project.folder + ".zip");
+    } else if (b.hasAttribute("data-share")) {
+      var file = new File([projectZip()], filesCh.project.folder + ".zip", { type: "application/zip" });
+      navigator.share({ files: [file], title: filesCh.title }).catch(function (err) { if (!err || err.name !== "AbortError") toast("Couldn't share. Try Download .zip."); });
+    }
+  });
+  $("filesBtn").addEventListener("click", function () { if (cur && cur.ch.project) openFiles(cur.ch); });
 
   /* ---------- toast ---------- */
   var toastT = 0;
@@ -820,7 +938,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|claudeusercontent/.test(location.hostname)) {
     navigator.serviceWorker.register("sw.js").catch(noop);
   }
-  window.__lp = { openLesson: openLesson, BY_ID: BY_ID, ed: ed, S: S };
+  window.__lp = { openLesson: openLesson, openFiles: openFiles, BY_ID: BY_ID, ed: ed, S: S, renderHome: renderHome };
 })();
 </script>
 </body>

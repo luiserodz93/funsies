@@ -1,0 +1,1999 @@
+"""Source for the Tab splitter project course in Learn Python.
+
+Run `python3 python/tools/tab_course.py` to rebuild python/projects.js from this file.
+Writing the lessons here, as Python strings, keeps the Python code free of JavaScript escaping.
+
+Each lesson edits one "part" of one project file. Lessons that share a part keep building the
+same code (the learner's code carries over). A file is all of its parts in order, with the
+imports gathered at the top. Checks use the same helpers as the main course (see lessons.js).
+"""
+
+import json
+import os
+
+PROJECT = {
+    "name": "Tab splitter",
+    "folder": "tab-splitter",
+    "files": [
+        {"name": "money.py", "doc": "Money math for the tab splitter. Every amount is a whole number of cents."},
+        {"name": "bill.py", "doc": "A bill: who is at the table, what was ordered, tax, tip and each person's share."},
+        {"name": "settle.py", "doc": "Settling up: who paid, who owes, and the payments that make everyone even."},
+        {"name": "app.py", "doc": "The tab splitter app: type commands, see the bill and who owes what.\n\nRun it with: python app.py"},
+        {"name": "test_tab.py", "doc": "Tests for the tab splitter. Run them with: python -m unittest"},
+    ],
+}
+
+L = []
+
+
+def lesson(**kw):
+    L.append(kw)
+
+
+# ---------------------------------------------------------------- money.py
+
+TO_CENTS_1 = r'''from decimal import Decimal, ROUND_HALF_UP
+
+CENT = Decimal("0.01")
+
+
+def to_cents(text):
+    """Turns money text like "12.34" into whole cents: 1234."""
+    amount = Decimal(text)
+    return int(amount.quantize(CENT, rounding=ROUND_HALF_UP) * 100)
+'''
+
+lesson(
+    id="T.1", title="Money without floats", file="money.py", part="to_cents",
+    body='''In this project you'll build a **tab splitter**: an app that takes a restaurant bill and works out exactly what each person owes, with tax, tip, shared plates and uneven splits. You'll write the math yourself first, in small tested pieces, then build the app on top. At the end you can export the files and put them in a GitHub repository of your own.
+
+The project has five files. Each lesson adds to one of them, and the editor's title shows which. Later lessons use the code you wrote earlier, so do them in order. **Files**, at the top of the editor, shows your whole project so far.
+
+The first rule of money code: **don't use floats**. A float stores numbers in binary, and most decimal amounts can't be stored exactly:
+
+~~~
+print(0.1 + 0.2)
+print(round(2.675, 2))
+~~~
+
+`round(2.675, 2)` gives 2.67 because the float closest to 2.675 is a tiny bit smaller. On a bill, those tiny errors turn into missing or extra cents. The fix is to count **whole cents** with ints, which are always exact. To read an amount like "2.675" without going through a float, use `Decimal` from the `decimal` module, made from **text**:
+
+~~~
+from decimal import Decimal, ROUND_HALF_UP
+
+print(Decimal(2.675))      # made from a float: the error is already there
+print(Decimal("2.675"))    # made from text: exact
+amount = Decimal("2.675").quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+print(amount)              # rounded to the cent, halves round up
+print(int(amount * 100))   # whole cents
+~~~
+
+`quantize(Decimal("0.01"))` rounds to two decimal places. `ROUND_HALF_UP` rounds a half cent up, the way people expect on a receipt.''',
+    task='''In **money.py**, finish `to_cents(text)`: turn money text into whole cents, as an int. `to_cents("12.34")` is `1234`, `to_cents("5")` is `500`, and `to_cents("2.675")` rounds up to `268`. Don't use `float`.''',
+    starter=r'''from decimal import Decimal, ROUND_HALF_UP
+
+CENT = Decimal("0.01")
+
+
+def to_cents(text):
+    """Turns money text like "12.34" into whole cents: 1234."""
+    # Make a Decimal from the text, round it to the cent, then turn it into cents.
+''',
+    test=r'''f = need("to_cents", "function")
+expect(not calls("float"), "Don't use float(). Make a Decimal straight from the text.")
+r = f("12.34")
+expect(r is not None, "to_cents should return the number of cents. Did you forget return?")
+expect(type(r) is int, "to_cents should return an int (whole cents), not " + type(r).__name__ + ". Wrap the result in int().")
+expect(r == 1234, "to_cents('12.34') should be 1234, not " + show(r) + ".")
+expect(f("5") == 500, "to_cents('5') should be 500.")
+expect(f("0.1") == 10, "to_cents('0.1') should be 10.")
+expect(f("2.675") == 268, "to_cents('2.675') should round half a cent up, to 268. Use quantize with ROUND_HALF_UP.")
+expect(f("19.999") == 2000, "to_cents('19.999') should round to 2000.")
+expect(f("0.004") == 0, "to_cents('0.004') should round down to 0.")''',
+    hints=[
+        "Start with amount = Decimal(text).",
+        "amount.quantize(CENT, rounding=ROUND_HALF_UP) rounds it to two decimal places.",
+        "return int(amount.quantize(CENT, rounding=ROUND_HALF_UP) * 100)",
+    ],
+    solution=TO_CENTS_1,
+)
+
+TO_CENTS_2 = r'''from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+CENT = Decimal("0.01")
+
+
+def to_cents(text):
+    """Turns money text like "12.34", "$1,250" or "7" into whole cents: 1234."""
+    cleaned = str(text).strip().replace("$", "").replace(",", "")
+    try:
+        amount = Decimal(cleaned)
+    except InvalidOperation:
+        raise ValueError(f"Not an amount of money: {text!r}")
+    if not amount.is_finite():
+        raise ValueError(f"Not an amount of money: {text!r}")
+    if amount < 0:
+        raise ValueError(f"Amounts can't be negative: {text!r}")
+    return int(amount.quantize(CENT, rounding=ROUND_HALF_UP) * 100)
+'''
+
+lesson(
+    id="T.2", title="Reading what people type", file="money.py", part="to_cents",
+    body='''People type money in many ways: `$12.50`, ` 1,250.00 `, `7`. They also make mistakes, and the app should say so clearly instead of crashing or guessing.
+
+`Decimal` doesn't understand `$` or commas, so clean the text first. When the text isn't a number at all, `Decimal` raises `decimal.InvalidOperation`, which is not a `ValueError`:
+
+~~~
+from decimal import Decimal, InvalidOperation
+
+for text in ["12.50", "abc", "NaN", "Infinity"]:
+    try:
+        d = Decimal(text)
+        print(text, "->", d, "finite:", d.is_finite())
+    except InvalidOperation:
+        print(text, "-> InvalidOperation")
+~~~
+
+Notice that `Decimal` happily accepts "NaN" (not a number) and "Infinity", so check `is_finite()` too. It's a good habit for every part of the program to raise the same kind of error for bad input, so the app only has to catch one thing. This project uses `ValueError` with a message a person can read, because the app will show that message on the screen.''',
+    task='''Improve `to_cents`:
+
+- Accept a `$` sign, commas and spaces around the text: `to_cents(" $1,250.50 ")` is `125050`.
+- Accept numbers too: `to_cents(7)` is `700` (use `str(text)` first).
+- Raise `ValueError` with a helpful message for text that isn't a number (`"abc"`, `""`), for `"NaN"` and `"Infinity"`, and for negative amounts.''',
+    starter=TO_CENTS_1,
+    test=r'''f = need("to_cents", "function")
+expect(not calls("float"), "Don't use float(). Keep working with Decimal.")
+def bad(text):
+    try:
+        f(text)
+    except ValueError as e:
+        expect(str(e).strip() != "", "Give the ValueError a message, like ValueError(\"Not an amount of money\").")
+        return True
+    except Exception as e:
+        raise CheckFail("to_cents(" + repr(text) + ") raised " + type(e).__name__ + ". Catch it and raise ValueError instead.")
+    return False
+def good(text, want, tip):
+    try:
+        got = f(text)
+    except Exception as e:
+        raise CheckFail("to_cents(" + repr(text) + ") raised " + type(e).__name__ + ". " + tip)
+    expect(got == want, "to_cents(" + repr(text) + ") should be " + str(want) + ", not " + show(got) + ". " + tip)
+good("12.34", 1234, "")
+good("$12.50", 1250, "Remove the $ first.")
+good(" 1,250.50 ", 125050, "Strip the spaces and remove the commas.")
+good(7, 700, "Turn it into text with str() first.")
+good("2.675", 268, "It should still round half a cent up.")
+expect(bad("abc"), "to_cents('abc') should raise ValueError.")
+expect(bad(""), "to_cents('') should raise ValueError.")
+expect(bad("NaN"), "to_cents('NaN') should raise ValueError. Check amount.is_finite().")
+expect(bad("Infinity"), "to_cents('Infinity') should raise ValueError. Check amount.is_finite().")
+expect(bad("-5"), "to_cents('-5') should raise ValueError: amounts on a bill can't be negative.")''',
+    hints=[
+        "cleaned = str(text).strip().replace(\"$\", \"\").replace(\",\", \"\")",
+        "Wrap Decimal(cleaned) in try / except InvalidOperation, and raise ValueError(...) in the except. Import InvalidOperation from decimal.",
+        "After that: if not amount.is_finite(): raise ValueError(...), and the same for amount < 0.",
+    ],
+    solution=TO_CENTS_2,
+)
+
+FMT = r'''def fmt(cents):
+    """Shows cents as dollars: 123456 -> "$1,234.56"."""
+    sign = "-" if cents < 0 else ""
+    dollars, rest = divmod(abs(cents), 100)
+    return f"{sign}${dollars:,}.{rest:02d}"
+'''
+
+lesson(
+    id="T.3", title="Showing money", file="money.py", part="fmt",
+    body='''Inside the program, money is cents. People want to see dollars. `divmod(a, b)` gives the whole part and the remainder of a division in one go:
+
+~~~
+print(divmod(123456, 100))
+print(f"{1234:,}")    # thousands separator
+print(f"{5:02d}")     # at least 2 digits, padded with zeros
+~~~
+
+So 123456 cents is 1234 dollars and 56 cents, shown as `$1,234.56`. Watch the cents: 5 cents must show as `.05`, not `.5`.
+
+For negative amounts, which settling up will need, work with `abs(cents)` and put the minus sign in front: `-$3.20`. Using `divmod` on a negative number directly gives a surprise, because Python rounds down toward minus infinity:
+
+~~~
+print(divmod(-320, 100))
+~~~''',
+    task='''Write `fmt(cents)` in **money.py**. It returns text like `$1,234.56`: a dollar sign, the dollars with commas, a dot and exactly two digits of cents. `fmt(5)` is `$0.05` and `fmt(-320)` is `-$3.20`.''',
+    starter=r'''def fmt(cents):
+    """Shows cents as dollars: 123456 -> "$1,234.56"."""
+''',
+    test=r'''f = need("fmt", "function")
+cases = [(123456, "$1,234.56"), (5, "$0.05"), (0, "$0.00"), (100, "$1.00"), (99, "$0.99"), (-320, "-$3.20"), (123456789, "$1,234,567.89"), (-5, "-$0.05")]
+for c, want in cases:
+    got = f(c)
+    expect(got == want, "fmt(" + str(c) + ") should be " + want + ", not " + show(got) + ".")''',
+    hints=[
+        "dollars, rest = divmod(abs(cents), 100)",
+        "f\"{dollars:,}\" adds commas and f\"{rest:02d}\" pads the cents to two digits.",
+        "sign = \"-\" if cents < 0 else \"\", then return f\"{sign}${dollars:,}.{rest:02d}\"",
+    ],
+    solution=FMT,
+)
+
+PERCENT = r'''def percent_of(cents, rate):
+    """rate percent of an amount in cents, rounded to the nearest cent (halves round up)."""
+    cleaned = str(rate).strip().rstrip("%").strip()
+    try:
+        rate = Decimal(cleaned)
+    except InvalidOperation:
+        raise ValueError(f"Not a percentage: {cleaned!r}")
+    if not rate.is_finite() or rate < 0:
+        raise ValueError(f"Not a percentage: {cleaned!r}")
+    exact = Decimal(cents) * rate / 100
+    return int(exact.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+'''
+
+lesson(
+    id="T.4", title="Tax and tip percentages", file="money.py", part="percent_of",
+    body='''Tax and tip are percentages. Sales tax in New York City is 8.875%, for example. On a $45.50 subtotal that's 403.8125 cents, which has to become a whole number of cents. Like before, do the math with `Decimal` so nothing is lost, then round once at the end:
+
+~~~
+from decimal import Decimal, ROUND_HALF_UP
+
+exact = Decimal(4550) * Decimal("8.875") / 100
+print(exact)
+print(exact.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+~~~
+
+`quantize(Decimal(1))` rounds to a whole number. Make the rate with `Decimal(str(rate))`, so it works whether the rate comes in as text like `"8.875"` or as a number like `20`. People also type rates with a percent sign, like `20%`, so strip that off first.
+
+Because `percent_of` is in the same file as `to_cents`, it can use `Decimal`, `InvalidOperation` and `ROUND_HALF_UP` without importing them again.''',
+    task='''Write `percent_of(cents, rate)`: `rate` percent of `cents`, rounded to the nearest cent, halves up. `percent_of(4550, "8.875")` is `404`, `percent_of(50, 25)` is `13` (12.5 rounds up) and `percent_of(1000, "20%")` is `200`. Raise `ValueError` for a rate that isn't a number, isn't finite, or is negative.''',
+    starter=r'''def percent_of(cents, rate):
+    """rate percent of an amount in cents, rounded to the nearest cent (halves round up)."""
+''',
+    test=r'''f = need("percent_of", "function")
+expect(not calls("float"), "Don't use float(). Use Decimal(str(rate)).")
+def bad(rate):
+    try:
+        f(1000, rate)
+    except ValueError:
+        return True
+    except Exception as e:
+        raise CheckFail("percent_of(1000, " + repr(rate) + ") raised " + type(e).__name__ + ". Raise ValueError instead.")
+    return False
+r = f(4550, "8.875")
+expect(type(r) is int, "percent_of should return an int number of cents, not " + type(r).__name__ + ".")
+expect(r == 404, "percent_of(4550, '8.875') should be 404, not " + show(r) + ".")
+expect(f(50, 25) == 13, "percent_of(50, 25) is 12.5 cents, which should round up to 13.")
+expect(f(1000, "20%") == 200, "percent_of(1000, '20%') should be 200. Strip the % sign.")
+expect(f(1000, 0) == 0, "percent_of(1000, 0) should be 0.")
+expect(f(3333, "18") == 600, "percent_of(3333, '18') should be 600 (599.94 rounded).")
+expect(f(1, "0.1") == 0, "percent_of(1, '0.1') should round down to 0.")
+expect(bad("lots"), "percent_of(1000, 'lots') should raise ValueError.")
+expect(bad("-5"), "percent_of(1000, '-5') should raise ValueError.")
+expect(bad("NaN"), "percent_of(1000, 'NaN') should raise ValueError.")''',
+    hints=[
+        "cleaned = str(rate).strip().rstrip(\"%\").strip(), then Decimal(cleaned) inside try / except InvalidOperation.",
+        "exact = Decimal(cents) * rate / 100",
+        "return int(exact.quantize(Decimal(1), rounding=ROUND_HALF_UP))",
+    ],
+    solution=PERCENT,
+)
+
+SPLIT_EVENLY = r'''def split_evenly(total, people):
+    """Splits total cents among people. The parts differ by at most 1 cent and add up to total."""
+    if people < 1:
+        raise ValueError("Need at least one person")
+    base, extra = divmod(total, people)
+    return [base + 1 if i < extra else base for i in range(people)]
+'''
+
+lesson(
+    id="T.5", title="Splitting a cent", file="money.py", part="split_evenly",
+    body='''Here's the problem every tab splitter has to solve. Split $10.00 three ways: each person owes $3.333..., which isn't a real amount. Round everyone to $3.33 and the restaurant is a cent short. Round up to $3.34 and they get a cent too much.
+
+The answer is to hand out the **leftover cents** one at a time. 1000 cents among 3 people is 333 each, with 1 cent left over, so one person pays 334:
+
+~~~
+total, people = 1000, 3
+base, extra = divmod(total, people)
+print(base, extra)
+shares = [base + 1 if i < extra else base for i in range(people)]
+print(shares, sum(shares))
+~~~
+
+The parts always add up to the total exactly, and nobody pays more than a cent more than anyone else. This idea, that **the parts must add up to the whole**, is the most important rule in the whole project.''',
+    task='''Write `split_evenly(total, people)`: a list of `people` amounts in cents that add up to exactly `total`, differing by at most one cent, with the extra cents going to the first people. `split_evenly(1000, 3)` is `[334, 333, 333]`. Raise `ValueError` if `people` is less than 1.''',
+    starter=r'''def split_evenly(total, people):
+    """Splits total cents among people. The parts differ by at most 1 cent and add up to total."""
+''',
+    test=r'''f = need("split_evenly", "function")
+expect(f(1000, 3) == [334, 333, 333], "split_evenly(1000, 3) should be [334, 333, 333], not " + show(f(1000, 3)) + ".")
+expect(f(900, 3) == [300, 300, 300], "split_evenly(900, 3) should be [300, 300, 300].")
+expect(f(1001, 4) == [251, 250, 250, 250], "split_evenly(1001, 4) should be [251, 250, 250, 250].")
+expect(f(1003, 4) == [251, 251, 251, 250], "split_evenly(1003, 4) should be [251, 251, 251, 250].")
+expect(f(2, 5) == [1, 1, 0, 0, 0], "split_evenly(2, 5) should be [1, 1, 0, 0, 0].")
+expect(f(500, 1) == [500], "split_evenly(500, 1) should be [500].")
+for t in range(0, 300, 7):
+    for n in range(1, 9):
+        r = f(t, n)
+        expect(len(r) == n and sum(r) == t, "split_evenly(" + str(t) + ", " + str(n) + ") gave " + show(r) + ", which doesn't add up to " + str(t) + ".")
+        expect(max(r) - min(r) <= 1, "split_evenly(" + str(t) + ", " + str(n) + ") gave " + show(r) + ". The parts should differ by at most 1 cent.")
+try:
+    f(100, 0)
+    raise CheckFail("split_evenly(100, 0) should raise ValueError.")
+except ValueError:
+    pass
+except ZeroDivisionError:
+    raise CheckFail("split_evenly(100, 0) should raise ValueError before dividing by zero.")''',
+    hints=[
+        "base, extra = divmod(total, people)",
+        "The first extra people get base + 1, everyone else gets base.",
+        "return [base + 1 if i < extra else base for i in range(people)]",
+    ],
+    solution=SPLIT_EVENLY,
+)
+
+ALLOCATE = r'''def allocate(total, weights):
+    """Splits total cents in proportion to weights. The parts always add up to total exactly."""
+    if any(w < 0 for w in weights):
+        raise ValueError("Weights can't be negative")
+    whole = sum(weights)
+    if whole == 0:
+        raise ValueError("At least one weight must be more than zero")
+    parts = []
+    leftovers = []
+    for i, w in enumerate(weights):
+        share, rest = divmod(total * w, whole)
+        parts.append(share)
+        leftovers.append((rest, i))
+    short = total - sum(parts)
+    leftovers.sort(key=lambda pair: (-pair[0], pair[1]))
+    for rest, i in leftovers[:short]:
+        parts[i] += 1
+    return parts
+'''
+
+lesson(
+    id="T.6", title="Fair shares", file="money.py", part="allocate",
+    body='''Even splits aren't enough. Tax should follow what each person ordered: if Ana's food was $30 and Ben's was $10, Ana pays three times as much tax. One plate might be shared two-to-one. All of these are the same job: split a total **in proportion to weights**.
+
+The method is called **largest remainder**. Give everyone the rounded-down share, then hand the leftover cents to whoever lost the most in the rounding. Split 100 cents with weights 1 and 2:
+
+~~~
+total, weights = 100, [1, 2]
+whole = sum(weights)
+for w in weights:
+    share, rest = divmod(total * w, whole)
+    print("share", share, "remainder", rest, "out of", whole)
+~~~
+
+The exact shares are 33.33 and 66.67. Rounded down that's 33 + 66 = 99, one cent short. The second person's remainder (2 out of 3) is bigger than the first's (1 out of 3), so the cent goes to them: `[33, 67]`. When remainders tie, give the cent to the earlier person, so the answer is always the same.
+
+Everything here is int math: `total * w` and `divmod` are exact, so the parts always add up.''',
+    task='''Write `allocate(total, weights)`: split `total` cents in proportion to a list of whole-number `weights`, using the largest remainder method, with ties going to the earlier position. `allocate(100, [1, 2])` is `[33, 67]` and `allocate(1000, [1, 1, 1])` is `[334, 333, 333]`. The parts must add up to `total` exactly. A weight of 0 gets 0. Raise `ValueError` if any weight is negative or if all weights are 0.''',
+    starter=r'''def allocate(total, weights):
+    """Splits total cents in proportion to weights. The parts always add up to total exactly."""
+''',
+    test=r'''f = need("allocate", "function")
+expect(not calls("float") and not calls("round"), "Use whole-number math with divmod, not float() or round().")
+expect(f(100, [1, 2]) == [33, 67], "allocate(100, [1, 2]) should be [33, 67], not " + show(f(100, [1, 2])) + ".")
+expect(f(1000, [1, 1, 1]) == [334, 333, 333], "allocate(1000, [1, 1, 1]) should be [334, 333, 333]: ties go to the earlier position.")
+expect(f(1000, [3000, 1000]) == [750, 250], "allocate(1000, [3000, 1000]) should be [750, 250].")
+expect(f(10, [0, 1, 1]) == [0, 5, 5], "allocate(10, [0, 1, 1]) should be [0, 5, 5].")
+expect(f(5, [1, 0, 1, 1]) == [2, 0, 2, 1], "allocate(5, [1, 0, 1, 1]) should be [2, 0, 2, 1].")
+expect(f(100, [1, 1, 1, 3]) == [17, 17, 16, 50], "allocate(100, [1, 1, 1, 3]) should be [17, 17, 16, 50].")
+expect(f(0, [1, 2]) == [0, 0], "allocate(0, [1, 2]) should be [0, 0].")
+import random as _r
+_g = _r.Random(7)
+for _ in range(300):
+    t = _g.randint(0, 50000)
+    w = [_g.randint(0, 9) for _ in range(_g.randint(1, 6))]
+    if sum(w) == 0:
+        continue
+    r = f(t, w)
+    expect(len(r) == len(w) and sum(r) == t, "allocate(" + str(t) + ", " + show(w) + ") gave " + show(r) + ", which doesn't add up to " + str(t) + ".")
+    for part, weight in zip(r, w):
+        exact = t * weight / sum(w)
+        expect(abs(part - exact) < 1, "allocate(" + str(t) + ", " + show(w) + ") gave " + show(r) + ". Each part should be less than a cent from its exact share.")
+for w in ([0, 0], [1, -1]):
+    try:
+        f(100, w)
+        raise CheckFail("allocate(100, " + show(w) + ") should raise ValueError.")
+    except ValueError:
+        pass
+    except ZeroDivisionError:
+        raise CheckFail("allocate(100, " + show(w) + ") should raise ValueError before dividing by zero.")''',
+    hints=[
+        "For each weight: share, rest = divmod(total * w, sum(weights)). Keep the shares in one list and (rest, i) pairs in another.",
+        "short = total - sum(parts) is how many cents are still missing. Sort the pairs by biggest rest first, then smallest i: key=lambda pair: (-pair[0], pair[1]).",
+        "for rest, i in leftovers[:short]: parts[i] += 1",
+    ],
+    solution=ALLOCATE,
+)
+
+# ---------------------------------------------------------------- bill.py
+
+ITEM = r'''from dataclasses import dataclass
+from money import to_cents, percent_of, allocate, split_evenly
+
+
+@dataclass
+class Item:
+    """Something on the bill. price is in cents; shares maps each person to how many parts they had."""
+    name: str
+    price: int
+    shares: dict
+
+    def split(self):
+        names = list(self.shares)
+        parts = allocate(self.price, [self.shares[n] for n in names])
+        return dict(zip(names, parts))
+'''
+
+lesson(
+    id="T.7", title="Items on the bill", file="bill.py", part="item",
+    body='''The money math is done, and **money.py** is a module now. A new file, **bill.py**, uses it with an import, just like a standard library module:
+
+~~~
+from money import fmt, allocate
+
+print(fmt(allocate(2400, [1, 1, 1])[0]))
+~~~
+
+Each thing on the bill is an **item** with a name, a price in cents, and who shared it. Shares are a dictionary of weights: `{"Ana": 1, "Ben": 1}` means Ana and Ben split it evenly, and `{"Ana": 2, "Ben": 1}` means Ana had two parts of three, like two of three slices. A single person's dish is just `{"Ben": 1}`.
+
+A dataclass is a good fit for an item. Its `split()` method uses `allocate` to turn the price into cents per person, and because `allocate` always adds up, so does every item.''',
+    task='''In **bill.py**, make a dataclass `Item` with fields `name` (str), `price` (int, cents) and `shares` (dict). Give it a method `split()` that returns a dictionary of each person's cents, in the order of `shares`. `Item("Wings", 1200, {"Ana": 2, "Ben": 1}).split()` is `{"Ana": 800, "Ben": 400}`.''',
+    starter=r'''from dataclasses import dataclass
+from money import to_cents, percent_of, allocate, split_evenly
+
+
+@dataclass
+class Item:
+    """Something on the bill. price is in cents; shares maps each person to how many parts they had."""
+''',
+    test=r'''import dataclasses as _dc
+I = need("Item", "class")
+expect(_dc.is_dataclass(I), "Put @dataclass on the line above class Item.")
+fields = [x.name for x in _dc.fields(I)]
+expect(fields == ["name", "price", "shares"], "Item's fields should be name, price and shares, in that order. Yours: " + ", ".join(fields))
+it = I("Wings", 1200, {"Ana": 2, "Ben": 1})
+expect(hasattr(it, "split"), "Give Item a method split(self).")
+r = it.split()
+expect(r == {"Ana": 800, "Ben": 400}, "Item('Wings', 1200, {'Ana': 2, 'Ben': 1}).split() should be {'Ana': 800, 'Ben': 400}, not " + show(r) + ".")
+expect(list(I("Pizza", 1000, {"Cleo": 1, "Ana": 1, "Ben": 1}).split().items()) == [("Cleo", 334), ("Ana", 333), ("Ben", 333)], "split() should keep the order of shares, and give leftover cents to the earlier names: Cleo 334, Ana 333, Ben 333.")
+expect(I("Soup", 750, {"Ben": 1}).split() == {"Ben": 750}, "A dish for one person should all go to them.")
+expect(sum(I("Odd", 1001, {"a": 3, "b": 5, "c": 7}).split().values()) == 1001, "The split should add up to the price.")''',
+    hints=[
+        "@dataclass above class Item:, then three lines: name: str, price: int, shares: dict",
+        "In split, make names = list(self.shares) and weights from self.shares[n] for each name.",
+        "parts = allocate(self.price, weights), then return dict(zip(names, parts))",
+    ],
+    solution=ITEM,
+)
+
+BILL_1 = r'''class Bill:
+    """Everyone at the table and everything they ordered."""
+
+    def __init__(self, people):
+        names = [str(p).strip() for p in people]
+        if not names or "" in names:
+            raise ValueError("A tab needs at least one person, each with a name")
+        if len(set(names)) != len(names):
+            raise ValueError("Each person needs a different name")
+        self.people = names
+        self.items = []
+        self.tax_rate = "0"
+        self.tip_rate = "0"
+        self.tip_on = "subtotal"
+        self.tip_amount = None
+
+    def add(self, name, price, who=None):
+        """Adds an item. who is None (everyone), a list of names, or a dict of name -> parts."""
+        name = str(name).strip()
+        if not name:
+            raise ValueError("The item needs a name")
+        if not who:
+            shares = {p: 1 for p in self.people}
+        elif isinstance(who, dict):
+            shares = dict(who)
+        else:
+            shares = {p: 1 for p in who}
+        for person, weight in shares.items():
+            if person not in self.people:
+                raise ValueError(f"{person} isn't on this tab")
+            if not isinstance(weight, int) or weight < 1:
+                raise ValueError(f"{person}'s share should be a whole number, 1 or more")
+        item = Item(name, to_cents(price), shares)
+        self.items.append(item)
+        return item
+
+    def subtotal(self):
+        return sum(item.price for item in self.items)
+'''
+
+lesson(
+    id="T.8", title="A bill for the table", file="bill.py", part="bill",
+    body='''Now a class for the whole bill. It knows who's at the table and holds the items. The next few lessons keep adding methods to this same class, one feature at a time.
+
+Checking input as early as possible keeps bugs out of the math later. If someone adds an item for "Bne" instead of "Ben", the bill should refuse it right away with a clear message, instead of quietly charging nobody.
+
+`isinstance` tells you what kind of value you've got, which lets `add` accept three ways of saying who shared an item:
+
+~~~
+for who in [None, ["Ana", "Cleo"], {"Ana": 2, "Ben": 1}]:
+    if not who:
+        print("everyone")
+    elif isinstance(who, dict):
+        print("weights:", who)
+    else:
+        print("these people:", who)
+~~~
+
+The price comes in as text, like `"24.00"`, so `add` can pass it to `to_cents`, which already handles dollar signs, commas and bad input. The bill also starts with tax and tip settings, which the next lesson uses.''',
+    task='''Make a class `Bill`:
+
+- `Bill(people)` takes a list of names and keeps them in `self.people`, with `self.items = []`. Raise `ValueError` if there are no people, a name is blank, or two names are the same. The starter sets the tax and tip settings for you.
+- `add(name, price, who=None)` makes an `Item` with the price in cents (use `to_cents`), appends it to `self.items` and returns it. `who` is `None` for everyone (1 part each), a list of names (1 part each), or a dict of name to parts. Raise `ValueError` for a blank item name, a person who isn't on the bill, or parts that aren't whole numbers of 1 or more.
+- `subtotal()` returns the total of all item prices.''',
+    starter=r'''class Bill:
+    """Everyone at the table and everything they ordered."""
+
+    def __init__(self, people):
+        names = [str(p).strip() for p in people]
+        # Check the names, then keep them in self.people and start self.items as an empty list.
+
+        self.tax_rate = "0"
+        self.tip_rate = "0"
+        self.tip_on = "subtotal"
+        self.tip_amount = None
+
+    def add(self, name, price, who=None):
+        """Adds an item. who is None (everyone), a list of names, or a dict of name -> parts."""
+
+    def subtotal(self):
+        """The total of all item prices, in cents."""
+''',
+    test=r'''B = need("Bill", "class")
+def bad(fn, what):
+    try:
+        fn()
+    except ValueError:
+        return
+    except Exception as e:
+        raise CheckFail(what + " raised " + type(e).__name__ + ". It should raise ValueError.")
+    raise CheckFail(what + " should raise ValueError.")
+b = B(["Ana", "Ben", "Cleo"])
+expect(getattr(b, "people", None) == ["Ana", "Ben", "Cleo"], "Bill(['Ana', 'Ben', 'Cleo']).people should be the list of names.")
+expect(getattr(b, "items", None) == [], "A new bill should start with self.items = [].")
+bad(lambda: B([]), "Bill([])")
+bad(lambda: B(["Ana", "Ana"]), "Bill(['Ana', 'Ana'])")
+bad(lambda: B(["Ana", " "]), "Bill(['Ana', ' '])")
+it = b.add("Pizza", "24.00")
+expect(isinstance(it, Item), "add() should return the Item it made.")
+expect(it.price == 2400, "add('Pizza', '24.00') should store the price in cents: 2400. Use to_cents(price).")
+expect(it.shares == {"Ana": 1, "Ben": 1, "Cleo": 1}, "With no who, everyone gets 1 part: {'Ana': 1, 'Ben': 1, 'Cleo': 1}. Yours: " + show(it.shares))
+it2 = b.add("Wine", "$30", ["Ana", "Cleo"])
+expect(it2.shares == {"Ana": 1, "Cleo": 1}, "With a list, those people get 1 part each. Yours: " + show(it2.shares))
+it3 = b.add("Wings", "12", {"Ana": 2, "Ben": 1})
+expect(it3.shares == {"Ana": 2, "Ben": 1}, "With a dict, use its parts as they are. Yours: " + show(it3.shares))
+expect(len(b.items) == 3, "Each add() should append the item to self.items.")
+expect(b.subtotal() == 6600, "subtotal() should add up the item prices: 6600 here, not " + show(b.subtotal()) + ".")
+n = len(b.items)
+bad(lambda: b.add("Soup", "8", ["Bne"]), "add('Soup', '8', ['Bne']) with a name not on the bill")
+bad(lambda: b.add("Soup", "8", {"Ana": 0}), "add('Soup', '8', {'Ana': 0})")
+bad(lambda: b.add("Soup", "8", {"Ana": "two"}), "add('Soup', '8', {'Ana': 'two'})")
+bad(lambda: b.add(" ", "8"), "add(' ', '8') with a blank name")
+bad(lambda: b.add("Soup", "free"), "add('Soup', 'free')")
+expect(len(b.items) == n, "When add() raises an error, the item shouldn't be added. Check everything before appending.")
+expect(B(["Ana"]).subtotal() == 0, "A bill with no items should have a subtotal of 0.")''',
+    hints=[
+        "In __init__: if not names or \"\" in names: raise ValueError(...), and len(set(names)) != len(names) finds repeats.",
+        "In add, build shares first: {p: 1 for p in self.people} when not who, dict(who) for a dict, else {p: 1 for p in who}. Then loop over shares.items() to check each person and weight.",
+        "item = Item(name, to_cents(price), shares); self.items.append(item); return item. subtotal: return sum(item.price for item in self.items)",
+    ],
+    solution=BILL_1,
+)
+
+BILL_2_ADD = r'''
+    def set_tax(self, rate):
+        percent_of(0, rate)
+        self.tax_rate = str(rate).strip().rstrip("%").strip()
+
+    def set_tip(self, rate, on="subtotal"):
+        if on not in ("subtotal", "total"):
+            raise ValueError("A tip is on the subtotal or the total")
+        percent_of(0, rate)
+        self.tip_rate = str(rate).strip().rstrip("%").strip()
+        self.tip_on = on
+        self.tip_amount = None
+
+    def set_tip_amount(self, amount):
+        self.tip_amount = to_cents(amount)
+
+    def tax(self):
+        return percent_of(self.subtotal(), self.tax_rate)
+
+    def tip(self):
+        if self.tip_amount is not None:
+            return self.tip_amount
+        base = self.subtotal()
+        if self.tip_on == "total":
+            base += self.tax()
+        return percent_of(base, self.tip_rate)
+
+    def total(self):
+        return self.subtotal() + self.tax() + self.tip()
+'''
+BILL_2 = BILL_1 + BILL_2_ADD
+
+BILL_2_STUB = r'''
+    def set_tax(self, rate):
+        """Sets the tax rate in percent, like "8.875"."""
+
+    def set_tip(self, rate, on="subtotal"):
+        """Sets the tip in percent of the subtotal, or of the total with tax (on="total")."""
+
+    def set_tip_amount(self, amount):
+        """Sets a fixed tip, like "$10"."""
+
+    def tax(self):
+        """The tax in cents."""
+
+    def tip(self):
+        """The tip in cents."""
+
+    def total(self):
+        """Subtotal plus tax plus tip, in cents."""
+'''
+
+lesson(
+    id="T.9", title="Tax and tip", file="bill.py", part="bill", stub=BILL_2_STUB, stubIf="def set_tax",
+    body='''Restaurants work out tax on the **whole subtotal**, then round once. That's what the receipt shows, so the app does the same, and later splits that one tax amount among the people. Rounding each person's tax separately would often give a different total than the receipt.
+
+Tips have choices. Some people tip on the subtotal before tax, some on the total after tax, and sometimes the table just agrees on a fixed amount:
+
+~~~
+from money import percent_of, fmt
+
+subtotal = 6600
+tax = percent_of(subtotal, "8.875")
+print("tax", fmt(tax))
+print("20% tip before tax", fmt(percent_of(subtotal, 20)))
+print("20% tip after tax ", fmt(percent_of(subtotal + tax, 20)))
+~~~
+
+The bill stores the rates as clean text (like `"8.875"`), and the tip as either a rate or a fixed amount in cents (`tip_amount`, which is `None` when the tip is a rate). Calling `percent_of(0, rate)` is a quick way to check a rate: it raises `ValueError` if the rate is bad.''',
+    task='''Add these methods to `Bill` (they're stubbed at the bottom of the class):
+
+- `set_tax(rate)`: check the rate and store it in `self.tax_rate` as text without a `%` sign.
+- `set_tip(rate, on="subtotal")`: `on` is `"subtotal"` or `"total"` (anything else is a `ValueError`). Store the rate in `self.tip_rate` and `on` in `self.tip_on`, and set `self.tip_amount = None`.
+- `set_tip_amount(amount)`: a fixed tip, stored in cents in `self.tip_amount`.
+- `tax()`, `tip()` and `total()` return cents. The tip is the fixed amount if there is one, otherwise the rate of the subtotal, or of subtotal plus tax when `tip_on` is `"total"`.''',
+    starter=BILL_1 + BILL_2_STUB,
+    test=r'''B = need("Bill", "class")
+b = B(["Ana", "Ben"])
+b.add("Pizza", "24.00")
+b.add("Wine", "30")
+b.add("Wings", "12")
+expect(b.tax() == 0 and b.tip() == 0 and b.total() == 6600, "With no tax or tip set, tax() and tip() should be 0 and total() the subtotal, 6600.")
+b.set_tax("8.875")
+expect(str(b.tax_rate) == "8.875", "set_tax('8.875') should store '8.875' in self.tax_rate.")
+expect(b.tax() == 586, "tax() should be 8.875% of 6600 = 585.75, rounded to 586. Yours: " + show(b.tax()))
+b.set_tip("20%")
+expect(str(b.tip_rate) == "20" and b.tip_on == "subtotal" and b.tip_amount is None, "set_tip('20%') should store tip_rate '20', tip_on 'subtotal' and tip_amount None.")
+expect(b.tip() == 1320, "tip() at 20% of the subtotal should be 1320. Yours: " + show(b.tip()))
+expect(b.total() == 6600 + 586 + 1320, "total() should be subtotal + tax + tip = 8506. Yours: " + show(b.total()))
+b.set_tip("20", "total")
+expect(b.tip() == 1437, "With on='total', the tip is 20% of 6600 + 586, which is 1437.2 rounded to 1437. Yours: " + show(b.tip()))
+b.set_tip_amount("$15")
+expect(b.tip_amount == 1500 and b.tip() == 1500, "set_tip_amount('$15') should make tip() 1500.")
+expect(b.total() == 6600 + 586 + 1500, "total() should use the fixed tip.")
+b.set_tip("18")
+expect(b.tip_amount is None and b.tip() == 1188, "set_tip() after a fixed tip should go back to a percentage: 18% of 6600 = 1188.")
+for call, what in [(lambda: b.set_tax("lots"), "set_tax('lots')"), (lambda: b.set_tip("20", "after"), "set_tip('20', 'after')"), (lambda: b.set_tip("-3"), "set_tip('-3')"), (lambda: b.set_tip_amount("abc"), "set_tip_amount('abc')")]:
+    try:
+        call()
+        raise CheckFail(what + " should raise ValueError.")
+    except ValueError:
+        pass''',
+    hints=[
+        "set_tax: percent_of(0, rate) checks it, then self.tax_rate = str(rate).strip().rstrip(\"%\").strip()",
+        "tax(): return percent_of(self.subtotal(), self.tax_rate). set_tip_amount: self.tip_amount = to_cents(amount)",
+        "tip(): if self.tip_amount is not None, return it. Otherwise base = self.subtotal(), add self.tax() when self.tip_on == \"total\", and return percent_of(base, self.tip_rate).",
+    ],
+    solution=BILL_2,
+)
+
+BILL_3_ADD = r'''
+    def subtotals(self):
+        """Each person's share of the items, in cents."""
+        totals = {p: 0 for p in self.people}
+        for item in self.items:
+            for person, cents in item.split().items():
+                totals[person] += cents
+        return totals
+'''
+BILL_3 = BILL_2 + BILL_3_ADD
+BILL_3_STUB = r'''
+    def subtotals(self):
+        """Each person's share of the items, in cents."""
+'''
+
+lesson(
+    id="T.10", title="Who ordered what", file="bill.py", part="bill", stub=BILL_3_STUB, stubIf="def subtotals",
+    body='''Now the per-item split. Each item already knows how to split itself, so a person's share of the food is their part of every item they shared, added up.
+
+This handles **mixed splits** with no extra code: one person's steak, an appetizer shared by two, a pitcher shared by everyone and a dessert split two-to-one all go on the same bill. Everyone pays for exactly what they had:
+
+~~~
+from bill import Item
+
+items = [Item("Steak", 2800, {"Ana": 1}), Item("Nachos", 1100, {"Ana": 1, "Ben": 1}), Item("Pie", 900, {"Ana": 2, "Ben": 1})]
+totals = {"Ana": 0, "Ben": 0}
+for item in items:
+    for person, cents in item.split().items():
+        totals[person] += cents
+print(totals, sum(totals.values()))
+~~~
+
+Start everyone at 0, so a person who didn't order anything still shows up with a share of 0 instead of being left out.''',
+    task='''Add `subtotals()` to `Bill`: a dictionary of every person (in the order of `self.people`) to their share of the items in cents. People who had nothing get `0`. The values must add up to `subtotal()`.''',
+    starter=BILL_2 + BILL_3_STUB,
+    test=r'''B = need("Bill", "class")
+b = B(["Ana", "Ben", "Cleo"])
+expect(b.subtotals() == {"Ana": 0, "Ben": 0, "Cleo": 0}, "With no items, everyone's share should be 0. Yours: " + show(b.subtotals()))
+b.add("Steak", "28", ["Ana"])
+b.add("Nachos", "11", ["Ana", "Ben"])
+b.add("Pie", "9", {"Ana": 2, "Ben": 1})
+r = b.subtotals()
+expect(r == {"Ana": 2800 + 550 + 600, "Ben": 550 + 300, "Cleo": 0}, "subtotals() should be {'Ana': 3950, 'Ben': 850, 'Cleo': 0}. Yours: " + show(r))
+expect(list(r) == ["Ana", "Ben", "Cleo"], "Keep the people in the order of self.people.")
+b.add("Pitcher", "10.00")
+b.add("Odd", "0.05")
+r = b.subtotals()
+expect(sum(r.values()) == b.subtotal(), "The shares should add up to subtotal(). Yours add up to " + show(sum(r.values())) + ", the subtotal is " + show(b.subtotal()) + ".")
+expect(r["Cleo"] == 333 + 1, "Cleo should have 333 cents of the pitcher and 1 of the 5-cent item.")''',
+    hints=[
+        "Start with totals = {p: 0 for p in self.people}",
+        "Loop over self.items, and for each one over item.split().items().",
+        "totals[person] += cents, then return totals after both loops.",
+    ],
+    solution=BILL_3,
+)
+
+BILL_4_ADD = r'''
+    def spread(self, amount, weights):
+        """Splits amount by weights, or evenly when every weight is 0."""
+        if sum(weights) == 0:
+            weights = [1] * len(weights)
+        return allocate(amount, weights)
+
+    def shares(self):
+        """What each person owes: their items, their part of the tax and tip, and the total."""
+        items = self.subtotals()
+        food = [items[p] for p in self.people]
+        tax = self.spread(self.tax(), food)
+        if self.tip_amount is None and self.tip_on == "total":
+            tip = self.spread(self.tip(), [f + t for f, t in zip(food, tax)])
+        else:
+            tip = self.spread(self.tip(), food)
+        result = {}
+        for person, f, t, p in zip(self.people, food, tax, tip):
+            result[person] = {"items": f, "tax": t, "tip": p, "total": f + t + p}
+        return result
+'''
+BILL_4 = BILL_3 + BILL_4_ADD
+BILL_4_STUB = r'''
+    def spread(self, amount, weights):
+        """Splits amount by weights, or evenly when every weight is 0."""
+
+    def shares(self):
+        """What each person owes: their items, their part of the tax and tip, and the total."""
+'''
+
+lesson(
+    id="T.11", title="The full split", file="bill.py", part="bill", stub=BILL_4_STUB, stubIf="def shares",
+    body='''This is the heart of the back end: what each person owes in total.
+
+- **Items:** from `subtotals()`.
+- **Tax:** the bill's one tax amount, split in proportion to each person's items. Someone whose food was three times as expensive pays three times the tax.
+- **Tip:** split in proportion to items too. When the tip is on the total with tax, split it by items plus tax.
+
+Every split uses `allocate`, so every column adds up: the people's items add up to the subtotal, their tax to the bill's tax, their tip to the bill's tip, and their totals to the bill's total, to the cent.
+
+One corner case: a fixed tip on a bill with no items, or a person list where nobody has items yet. `allocate` refuses weights that are all 0, so a small helper `spread` falls back to splitting evenly:
+
+~~~
+from money import allocate
+
+def spread(amount, weights):
+    if sum(weights) == 0:
+        weights = [1] * len(weights)
+    return allocate(amount, weights)
+
+print(spread(1000, [0, 0, 0]))
+print(spread(1000, [3000, 1000, 0]))
+~~~''',
+    task='''Add two methods to `Bill`:
+
+- `spread(amount, weights)`: `allocate(amount, weights)`, but split evenly when all the weights are 0.
+- `shares()`: a dictionary of each person (in order) to a dictionary with `"items"`, `"tax"`, `"tip"` and `"total"`, all in cents. Split the tax by items. Split the tip by items, or by items plus tax when it's a percentage on the total.''',
+    starter=BILL_3 + BILL_4_STUB,
+    test=r'''B = need("Bill", "class")
+b = B(["Ana", "Ben", "Cleo"])
+expect(b.spread(1000, [0, 0, 0]) == [334, 333, 333], "spread(1000, [0, 0, 0]) should split evenly: [334, 333, 333].")
+expect(b.spread(1000, [3, 1, 0]) == [750, 250, 0], "spread(1000, [3, 1, 0]) should be [750, 250, 0].")
+b.add("Pizza", "24.00")
+b.add("Wine", "30", ["Ana", "Cleo"])
+b.add("Fish tacos", "13.50", ["Ben"])
+b.add("Wings", "12", {"Ana": 2, "Ben": 1})
+b.set_tax("8.875")
+b.set_tip("20")
+s = b.shares()
+expect(isinstance(s, dict) and list(s) == ["Ana", "Ben", "Cleo"], "shares() should be a dict with every person, in order.")
+expect(all(set(v) >= {"items", "tax", "tip", "total"} for v in s.values()), "Each person's share should have 'items', 'tax', 'tip' and 'total'.")
+want = {"Ana": {"items": 3100, "tax": 275, "tip": 620, "total": 3995}, "Ben": {"items": 2550, "tax": 227, "tip": 510, "total": 3287}, "Cleo": {"items": 2300, "tax": 204, "tip": 460, "total": 2964}}
+for p in want:
+    got = {k: s[p][k] for k in ("items", "tax", "tip", "total")}
+    expect(got == want[p], p + "'s share should be " + show(want[p]) + ". Yours: " + show(got))
+expect(sum(v["total"] for v in s.values()) == b.total(), "The totals should add up to the bill's total.")
+b.set_tip("20", "total")
+s = b.shares()
+expect(sum(v["tip"] for v in s.values()) == b.tip(), "The tips should add up to the bill's tip.")
+expect([s[p]["tip"] for p in b.people] == allocate(b.tip(), [s[p]["items"] + s[p]["tax"] for p in b.people]), "With a tip on the total, split the tip by each person's items plus tax.")
+b.set_tip_amount("10")
+s = b.shares()
+expect([s[p]["tip"] for p in b.people] == [390, 321, 289], "A fixed $10 tip split by items should be 390, 321 and 289 cents. Yours: " + show([s[p]["tip"] for p in b.people]))
+e = B(["Ana", "Ben"])
+e.set_tip_amount("5")
+s = e.shares()
+expect(s["Ana"]["tip"] + s["Ben"]["tip"] == 500 and s["Ana"]["total"] == 250, "With no items, a fixed $5 tip should still be split evenly: 250 each.")
+import random as _r
+g = _r.Random(3)
+for _ in range(40):
+    people = ["P" + str(i) for i in range(g.randint(1, 6))]
+    x = B(people)
+    for k in range(g.randint(0, 6)):
+        who = g.sample(people, g.randint(1, len(people)))
+        x.add("i" + str(k), str(g.randint(0, 9999) / 100), {p: g.randint(1, 3) for p in who})
+    x.set_tax(str(g.randint(0, 12000) / 1000))
+    x.set_tip(str(g.randint(0, 30)), g.choice(["subtotal", "total"]))
+    s = x.shares()
+    for k, f in (("items", x.subtotal), ("tax", x.tax), ("tip", x.tip), ("total", x.total)):
+        expect(sum(v[k] for v in s.values()) == f(), "On a random bill, the people's " + k + " added up to " + show(sum(v[k] for v in s.values())) + " instead of " + show(f()) + ".")''',
+    hints=[
+        "In shares: items = self.subtotals(), then food = [items[p] for p in self.people] and tax = self.spread(self.tax(), food).",
+        "For the tip: if self.tip_amount is None and self.tip_on == \"total\", spread it by [f + t for f, t in zip(food, tax)]. Otherwise spread it by food.",
+        "for person, f, t, p in zip(self.people, food, tax, tip): result[person] = {\"items\": f, \"tax\": t, \"tip\": p, \"total\": f + t + p}",
+    ],
+    solution=BILL_4,
+)
+
+BILL_5_ADD = r'''
+    def even(self):
+        """The whole total split evenly, ignoring who ordered what."""
+        return dict(zip(self.people, split_evenly(self.total(), len(self.people))))
+'''
+BILL_5 = BILL_4 + BILL_5_ADD
+BILL_5_STUB = r'''
+    def even(self):
+        """The whole total split evenly, ignoring who ordered what."""
+'''
+
+lesson(
+    id="T.12", title="Splitting evenly", file="bill.py", part="bill", stub=BILL_5_STUB, stubIf="def even",
+    body='''Sometimes the table just wants to split the whole thing evenly. That's one line, because `split_evenly` from money.py already does the hard part.
+
+`zip` pairs the names with the amounts, and `dict()` turns the pairs into a dictionary:
+
+~~~
+names = ["Ana", "Ben", "Cleo"]
+amounts = [3416, 3415, 3415]
+print(dict(zip(names, amounts)))
+~~~
+
+With this, the back end is complete: even splits, per-item splits, shared and uneven items, tax, three kinds of tip, and every amount adds up to the cent. Next comes settling up.''',
+    task='''Add `even()` to `Bill`: a dictionary of each person (in order) to an even share of `total()`, in cents. Use `split_evenly`.''',
+    starter=BILL_4 + BILL_5_STUB,
+    test=r'''B = need("Bill", "class")
+b = B(["Ana", "Ben", "Cleo"])
+b.add("Pizza", "24.00")
+b.add("Wine", "30", ["Ana", "Cleo"])
+b.add("Fish tacos", "13.50", ["Ben"])
+b.add("Wings", "12", {"Ana": 2, "Ben": 1})
+b.set_tax("8.875")
+b.set_tip("20")
+r = b.even()
+expect(r == {"Ana": 3416, "Ben": 3415, "Cleo": 3415}, "even() should be {'Ana': 3416, 'Ben': 3415, 'Cleo': 3415}. Yours: " + show(r))
+expect(list(r) == ["Ana", "Ben", "Cleo"], "Keep the people in order.")
+one = B(["Solo"])
+one.add("Coffee", "3.75")
+expect(one.even() == {"Solo": 375}, "One person pays it all.")''',
+    hints=[
+        "split_evenly(self.total(), len(self.people)) gives the list of amounts.",
+        "zip(self.people, amounts) pairs them up.",
+        "return dict(zip(self.people, split_evenly(self.total(), len(self.people))))",
+    ],
+    solution=BILL_5,
+)
+
+# ---------------------------------------------------------------- settle.py
+
+BALANCES = r'''from money import fmt
+
+
+def balances(owed, paid):
+    """How far each person is from even: positive means they paid too much."""
+    for person in paid:
+        if person not in owed:
+            raise ValueError(f"{person} isn't on this tab")
+    total_owed = sum(owed.values())
+    total_paid = sum(paid.values())
+    if total_paid != total_owed:
+        raise ValueError(f"Payments add up to {fmt(total_paid)}, but the bill is {fmt(total_owed)}")
+    return {person: paid.get(person, 0) - owed[person] for person in owed}
+'''
+
+lesson(
+    id="T.13", title="Who paid", file="settle.py", part="balances",
+    body='''Usually one or two people pay the restaurant, and everyone else pays them back. A new file, **settle.py**, works out who owes whom.
+
+It takes two dictionaries of cents: `owed`, what each person's share is, and `paid`, what each person handed the restaurant. The difference is their **balance**: positive means they paid more than their share and should get money back, negative means they owe.
+
+~~~
+owed = {"Ana": 3995, "Ben": 3287, "Cleo": 2964}
+paid = {"Ana": 10246}
+print({p: paid.get(p, 0) - owed[p] for p in owed})
+~~~
+
+The balances always add up to 0 when the payments add up to the bill. If they don't, someone typed a payment wrong, and the honest thing is to say so instead of guessing.''',
+    task='''In **settle.py**, write `balances(owed, paid)`: a dictionary of every person in `owed` (in order) to `paid - owed` in cents, where people missing from `paid` paid 0. Raise `ValueError` if `paid` has someone who isn't in `owed`, or if the payments don't add up to the total owed. Use `fmt` to show the amounts in that message.''',
+    starter=r'''from money import fmt
+
+
+def balances(owed, paid):
+    """How far each person is from even: positive means they paid too much."""
+''',
+    test=r'''f = need("balances", "function")
+r = f({"Ana": 3995, "Ben": 3287, "Cleo": 2964}, {"Ana": 10246})
+expect(r == {"Ana": 6251, "Ben": -3287, "Cleo": -2964}, "balances should be {'Ana': 6251, 'Ben': -3287, 'Cleo': -2964}. Yours: " + show(r))
+expect(list(r) == ["Ana", "Ben", "Cleo"], "Keep the order of owed.")
+r = f({"Ana": 1000, "Ben": 1000}, {"Ana": 1500, "Ben": 500})
+expect(r == {"Ana": 500, "Ben": -500}, "Two payers: {'Ana': 500, 'Ben': -500}. Yours: " + show(r))
+try:
+    f({"Ana": 1000, "Ben": 1000}, {"Ana": 1500})
+    raise CheckFail("Payments of $15.00 on a $20.00 bill should raise ValueError.")
+except ValueError as e:
+    expect("$15.00" in str(e) and "$20.00" in str(e), "The message should show both amounts with fmt, like: Payments add up to $15.00, but the bill is $20.00. Yours: " + str(e))
+try:
+    f({"Ana": 1000}, {"Ana": 500, "Zed": 500})
+    raise CheckFail("A payment from someone not on the tab should raise ValueError.")
+except ValueError:
+    pass''',
+    hints=[
+        "Loop over paid and raise ValueError for a person not in owed.",
+        "Compare sum(owed.values()) with sum(paid.values()), and raise ValueError(f\"Payments add up to {fmt(total_paid)}, but the bill is {fmt(total_owed)}\") when they differ.",
+        "return {person: paid.get(person, 0) - owed[person] for person in owed}",
+    ],
+    solution=BALANCES,
+)
+
+SETTLE = r'''def settle(owed, paid):
+    """The payments that make everyone even, as (from, to, cents)."""
+    debtors = []
+    creditors = []
+    for person, balance in balances(owed, paid).items():
+        if balance < 0:
+            debtors.append([person, -balance])
+        elif balance > 0:
+            creditors.append([person, balance])
+    payments = []
+    while debtors and creditors:
+        debtors.sort(key=lambda d: -d[1])
+        creditors.sort(key=lambda c: -c[1])
+        debtor, creditor = debtors[0], creditors[0]
+        amount = min(debtor[1], creditor[1])
+        payments.append((debtor[0], creditor[0], amount))
+        debtor[1] -= amount
+        creditor[1] -= amount
+        if debtor[1] == 0:
+            debtors.pop(0)
+        if creditor[1] == 0:
+            creditors.pop(0)
+    return payments
+'''
+
+lesson(
+    id="T.14", title="Settling up", file="settle.py", part="settle",
+    body='''Now turn balances into payments: "Ben pays Ana $32.87". With one payer it's simple, everyone pays them. With several, a greedy method keeps the number of payments small: match whoever owes the most with whoever is owed the most, move the smaller of the two amounts, and repeat.
+
+~~~
+debtors = [["Ben", 1500], ["Cleo", 500]]
+creditors = [["Ana", 1200], ["Dev", 800]]
+debtor, creditor = debtors[0], creditors[0]
+amount = min(debtor[1], creditor[1])
+print(debtor[0], "pays", creditor[0], amount)
+debtor[1] -= amount
+creditor[1] -= amount
+print(debtors, creditors)
+~~~
+
+Each step settles at least one person completely, so with n people there are at most n - 1 payments. Lists like `["Ben", 1500]` are used instead of tuples so the amounts can go down as payments are made.''',
+    task='''Write `settle(owed, paid)` in **settle.py**: use `balances`, then return a list of payments as `(from_person, to_person, cents)` tuples that leave everyone even. Use the greedy method: always match the person who owes the most with the person owed the most. Return `[]` when everyone is already even.''',
+    starter=r'''def settle(owed, paid):
+    """The payments that make everyone even, as (from, to, cents)."""
+''',
+    test=r'''f = need("settle", "function")
+r = f({"Ana": 3995, "Ben": 3287, "Cleo": 2964}, {"Ana": 10246})
+expect(isinstance(r, list), "settle should return a list of (from, to, cents) tuples.")
+expect(sorted(r) == [("Ben", "Ana", 3287), ("Cleo", "Ana", 2964)], "With Ana paying it all: Ben pays Ana 3287 and Cleo pays Ana 2964. Yours: " + show(r))
+expect(f({"Ana": 1000, "Ben": 1000}, {"Ana": 1000, "Ben": 1000}) == [], "When everyone paid their share, there's nothing to do: [].")
+r = f({"A": 1000, "B": 1000, "C": 1000, "D": 1000}, {"A": 2200, "D": 1800})
+expect(r[0] == ("B", "A", 1000) or r[0] == ("C", "A", 1000), "Start by matching whoever owes the most with whoever is owed the most (A, owed 1200). Yours started with " + show(r[0] if r else None))
+import random as _r
+g = _r.Random(11)
+for _ in range(200):
+    names = ["P" + str(i) for i in range(g.randint(1, 7))]
+    owed = {n: g.randint(0, 5000) for n in names}
+    total = sum(owed.values())
+    payers = g.sample(names, g.randint(1, len(names)))
+    cuts = sorted(g.randint(0, total) for _ in payers[1:])
+    amounts = [b - a for a, b in zip([0] + cuts, cuts + [total])]
+    paid = dict(zip(payers, amounts))
+    pays = f(owed, paid)
+    left = dict(balances(owed, paid))
+    for item in pays:
+        expect(isinstance(item, tuple) and len(item) == 3, "Each payment should be a tuple (from, to, cents). Got " + show(item))
+        a, b, c = item
+        expect(c > 0, "Every payment should be more than 0 cents. Got " + show(item))
+        left[a] += c
+        left[b] -= c
+    expect(all(v == 0 for v in left.values()), "After the payments, everyone should be even. owed=" + show(owed) + " paid=" + show(paid) + " gave " + show(pays))
+    expect(len(pays) <= max(0, len(names) - 1), "With " + str(len(names)) + " people there should be at most " + str(len(names) - 1) + " payments. Yours: " + show(pays))''',
+    hints=[
+        "Make two lists from balances(owed, paid): debtors [[person, -balance], ...] for balances below 0, creditors [[person, balance], ...] for those above 0.",
+        "while debtors and creditors: sort both biggest first (key=lambda d: -d[1]), take debtors[0] and creditors[0], and amount = min of their amounts.",
+        "Append (debtor[0], creditor[0], amount), subtract amount from both, and pop(0) whichever reached 0.",
+    ],
+    solution=SETTLE,
+)
+
+# ---------------------------------------------------------------- app.py
+
+PARSE_ADD = r'''from money import to_cents
+
+
+def parse_add(words):
+    """Reads the words after "add": a name, a price, then who shared it."""
+    for i, word in enumerate(words):
+        try:
+            to_cents(word)
+        except ValueError:
+            continue
+        name = " ".join(words[:i])
+        if not name:
+            raise ValueError("Write the item's name before its price, like: add Pizza 24.00")
+        who = {}
+        for token in words[i + 1:]:
+            person, _, weight = token.partition(":")
+            if weight == "":
+                who[person] = 1
+            elif weight.isdigit() and int(weight) > 0:
+                who[person] = int(weight)
+            else:
+                raise ValueError(f"A share should be a whole number, like Ana:2 (not {token})")
+        return name, word, who or None
+    raise ValueError("Add needs a price, like: add Pizza 24.00")
+'''
+
+lesson(
+    id="T.15", title="Reading commands", file="app.py", part="parse_add",
+    body='''The back end is done and tested. Now the app: **app.py** reads commands like these and runs them on a bill:
+
+~~~
+for line in ["add Pizza 24.00", "add Fish tacos 13.50 Ben", "add Wings 12 Ana:2 Ben"]:
+    print(line.split())
+~~~
+
+The hardest one to read is `add`. An item's name can have spaces ("Fish tacos"), so the app can't just take the first word. The rule: **the first word that's an amount of money is the price**. Everything before it is the name, and everything after it is who shared it, where `Ana:2` means two parts. `to_cents` already knows what counts as money, so use it as the test, and `partition` splits `Ana:2`:
+
+~~~
+print("Ana:2".partition(":"))
+print("Ben".partition(":"))
+~~~''',
+    task='''In **app.py**, write `parse_add(words)` for the list of words after `add`. Return `(name, price_text, who)`:
+
+- `price_text` is the first word that `to_cents` accepts, and `name` is the words before it joined with spaces.
+- `who` is a dict of name to parts (`Ana` is 1 part, `Ana:2` is 2), or `None` when nobody is listed.
+- Raise `ValueError` with a helpful message when there's no price, no name before it, or a share like `Ana:x` or `Ana:0`.
+
+`parse_add(["Fish", "tacos", "13.50", "Ben"])` is `("Fish tacos", "13.50", {"Ben": 1})`.''',
+    starter=r'''from money import to_cents
+
+
+def parse_add(words):
+    """Reads the words after "add": a name, a price, then who shared it."""
+''',
+    test=r'''f = need("parse_add", "function")
+r = f(["Pizza", "24.00"])
+expect(r == ("Pizza", "24.00", None), "parse_add(['Pizza', '24.00']) should be ('Pizza', '24.00', None). Yours: " + show(r))
+r = f(["Fish", "tacos", "13.50", "Ben"])
+expect(r == ("Fish tacos", "13.50", {"Ben": 1}), "parse_add(['Fish', 'tacos', '13.50', 'Ben']) should be ('Fish tacos', '13.50', {'Ben': 1}). Yours: " + show(r))
+r = f(["Wings", "$12", "Ana:2", "Ben"])
+expect(r == ("Wings", "$12", {"Ana": 2, "Ben": 1}), "parse_add(['Wings', '$12', 'Ana:2', 'Ben']) should be ('Wings', '$12', {'Ana': 2, 'Ben': 1}). Yours: " + show(r))
+r = f(["Wine", "30", "Ana", "Cleo"])
+expect(r[2] == {"Ana": 1, "Cleo": 1}, "Each listed name gets 1 part: {'Ana': 1, 'Cleo': 1}. Yours: " + show(r[2]))
+for words in (["Pizza"], ["24.00", "Ana"], [], ["Wings", "12", "Ana:x"], ["Wings", "12", "Ana:0"]):
+    try:
+        f(words)
+        raise CheckFail("parse_add(" + show(words) + ") should raise ValueError.")
+    except ValueError as e:
+        expect(str(e).strip() != "", "Give the ValueError a message the person can read.")''',
+    hints=[
+        "for i, word in enumerate(words): try to_cents(word), and continue to the next word on ValueError.",
+        "Once a price is found: name = \" \".join(words[:i]). Then loop over words[i + 1:], using token.partition(\":\") on each.",
+        "An empty weight means 1; weight.isdigit() and int(weight) > 0 means that many parts. Return name, word, who or None. If the loop ends with no price, raise ValueError.",
+    ],
+    solution=PARSE_ADD,
+)
+
+REPORT = r'''from money import fmt
+
+
+def row(label, cents):
+    """One line of the receipt: the label on the left, the amount on the right."""
+    return f"{label:<20}{fmt(cents):>10}"
+
+
+def receipt(bill):
+    """The bill as text, like a receipt."""
+    lines = [row(item.name, item.price) for item in bill.items]
+    lines.append(row("Subtotal", bill.subtotal()))
+    lines.append(row(f"Tax {bill.tax_rate}%", bill.tax()))
+    if bill.tip_amount is not None:
+        label = "Tip"
+    elif bill.tip_on == "total":
+        label = f"Tip {bill.tip_rate}% of total"
+    else:
+        label = f"Tip {bill.tip_rate}%"
+    lines.append(row(label, bill.tip()))
+    lines.append(row("Total", bill.total()))
+    return "\n".join(lines)
+
+
+def person_lines(bill):
+    """One line per person with what they owe."""
+    lines = []
+    for person, share in bill.shares().items():
+        lines.append(f"{person}: {fmt(share['total'])} (items {fmt(share['items'])}, tax {fmt(share['tax'])}, tip {fmt(share['tip'])})")
+    return "\n".join(lines)
+'''
+
+lesson(
+    id="T.16", title="A receipt", file="app.py", part="report",
+    body='''The app needs to show the bill. A receipt lines up the amounts on the right, which f-strings can do: `:<20` pads text on the right to 20 characters, and `:>10` pads on the left to 10:
+
+~~~
+from money import fmt
+
+def row(label, cents):
+    return f"{label:<20}{fmt(cents):>10}"
+
+print(row("Pizza", 2400))
+print(row("Subtotal", 10246))
+~~~
+
+At 30 characters wide, a receipt fits on a phone screen. The starter has `row` already. Then each person gets one line with their total and how it's made up, so nobody has to trust the app blindly: they can see their items, tax and tip.''',
+    task='''Write two functions that take a `Bill`:
+
+- `receipt(bill)`: one `row` per item (name and price), then rows for `Subtotal`, `Tax 8.875%` (with the bill's rate), the tip and `Total`, joined with `"\\n"`. The tip's label is `Tip 20%` for a rate on the subtotal, `Tip 20% of total` for a rate on the total, and just `Tip` for a fixed amount.
+- `person_lines(bill)`: one line per person, like `Ana: $39.95 (items $31.00, tax $2.75, tip $6.20)`, joined with `"\\n"`.''',
+    starter=r'''from money import fmt
+
+
+def row(label, cents):
+    """One line of the receipt: the label on the left, the amount on the right."""
+    return f"{label:<20}{fmt(cents):>10}"
+
+
+def receipt(bill):
+    """The bill as text, like a receipt."""
+
+
+def person_lines(bill):
+    """One line per person with what they owe."""
+''',
+    test=r'''from bill import Bill as _B
+need("receipt", "function"); need("person_lines", "function")
+b = _B(["Ana", "Ben", "Cleo"])
+b.add("Pizza", "24.00")
+b.add("Wine", "30", ["Ana", "Cleo"])
+b.add("Fish tacos", "13.50", ["Ben"])
+b.add("Wings", "12", {"Ana": 2, "Ben": 1})
+b.set_tax("8.875")
+b.set_tip("20")
+want = """Pizza                   $24.00
+Wine                    $30.00
+Fish tacos              $13.50
+Wings                   $12.00
+Subtotal                $79.50
+Tax 8.875%               $7.06
+Tip 20%                 $15.90
+Total                  $102.46"""
+got = receipt(b)
+expect(isinstance(got, str), "receipt should return the text (a string), not print it.")
+gl, wl = got.split("\n"), want.split("\n")
+for i, w in enumerate(wl):
+    expect(i < len(gl), "The receipt is missing lines. It should end with: " + wl[-1].strip())
+    expect(gl[i].rstrip() == w, "Line " + str(i + 1) + " of the receipt should be:\n" + w + "\nYours:\n" + gl[i])
+expect(len(gl) == len(wl), "The receipt has extra lines after Total.")
+b.set_tip("18", "total")
+expect(receipt(b).split("\n")[6].rstrip() == row("Tip 18% of total", b.tip()), "With a tip on the total, the label should be: Tip 18% of total")
+b.set_tip_amount("$15")
+expect(receipt(b).split("\n")[6].rstrip() == row("Tip", 1500), "With a fixed tip, the label should be just: Tip")
+b.set_tip("20")
+p = person_lines(b)
+expect(isinstance(p, str), "person_lines should return a string.")
+wantp = ["Ana: $39.95 (items $31.00, tax $2.75, tip $6.20)", "Ben: $32.87 (items $25.50, tax $2.27, tip $5.10)", "Cleo: $29.64 (items $23.00, tax $2.04, tip $4.60)"]
+expect(p.split("\n") == wantp, "person_lines should be:\n" + "\n".join(wantp) + "\nYours:\n" + p)''',
+    hints=[
+        "Start with lines = [row(item.name, item.price) for item in bill.items], then append the Subtotal and Tax rows.",
+        "Pick the tip label with if bill.tip_amount is not None / elif bill.tip_on == \"total\" / else, then append row(label, bill.tip()) and the Total row. return \"\\n\".join(lines)",
+        "In person_lines, loop over bill.shares().items() and build f\"{person}: {fmt(share['total'])} (items {fmt(share['items'])}, tax {fmt(share['tax'])}, tip {fmt(share['tip'])})\"",
+    ],
+    solution=REPORT,
+)
+
+SAVING = r'''from bill import Bill
+
+
+def to_dict(state):
+    """The tab as plain data that json can save."""
+    bill = state["bill"]
+    return {
+        "people": bill.people,
+        "items": [{"name": i.name, "price": fmt(i.price), "shares": i.shares} for i in bill.items],
+        "tax": bill.tax_rate,
+        "tip": bill.tip_rate,
+        "tip_on": bill.tip_on,
+        "tip_amount": None if bill.tip_amount is None else fmt(bill.tip_amount),
+        "paid": {person: fmt(cents) for person, cents in state["paid"].items()},
+    }
+
+
+def from_dict(data):
+    """Rebuilds a tab from to_dict's data, checking it on the way in."""
+    bill = Bill(data["people"])
+    for item in data["items"]:
+        bill.add(item["name"], item["price"], item["shares"])
+    bill.set_tax(data["tax"])
+    bill.set_tip(data["tip"], data["tip_on"])
+    if data["tip_amount"] is not None:
+        bill.set_tip_amount(data["tip_amount"])
+    paid = {person: to_cents(amount) for person, amount in data["paid"].items()}
+    return {"bill": bill, "paid": paid}
+'''
+
+lesson(
+    id="T.17", title="Saving a tab", file="app.py", part="saving",
+    body='''The app keeps its state in one dictionary: the bill, and who has paid what so far.
+
+~~~
+state = {"bill": None, "paid": {}}
+~~~
+
+To save a tab to a file, turn it into plain data that `json` understands: dictionaries, lists, text and numbers. A neat trick for money: save amounts as the text `fmt` makes, like `"$24.00"`. The file is easy to read, and loading it back goes through `to_cents` and `Bill.add`, so a file that was edited by hand gets the same checks as typed input.
+
+~~~
+import json
+from money import fmt, to_cents
+
+data = {"price": fmt(2400)}
+text = json.dumps(data)
+print(text)
+print(to_cents(json.loads(text)["price"]))
+~~~''',
+    task='''Write `to_dict(state)` and `from_dict(data)`:
+
+- `to_dict` returns `{"people", "items", "tax", "tip", "tip_on", "tip_amount", "paid"}`. Each item is `{"name", "price", "shares"}` with the price as `fmt` text. `tax` and `tip` are the bill's rate texts, `tip_amount` is `fmt` text or `None`, and `paid` maps names to `fmt` text.
+- `from_dict` builds a new `Bill` from that data (using `add`, `set_tax`, `set_tip` and `set_tip_amount`) and returns a new state `{"bill": ..., "paid": ...}` with payments in cents.''',
+    starter=r'''from bill import Bill
+
+
+def to_dict(state):
+    """The tab as plain data that json can save."""
+
+
+def from_dict(data):
+    """Rebuilds a tab from to_dict's data, checking it on the way in."""
+''',
+    test=r'''import json as _j
+need("to_dict", "function"); need("from_dict", "function")
+b = Bill(["Ana", "Ben", "Cleo"])
+b.add("Pizza", "24.00")
+b.add("Wings", "12", {"Ana": 2, "Ben": 1})
+b.set_tax("8.875")
+b.set_tip("18", "total")
+st = {"bill": b, "paid": {"Ana": 5000}}
+d = to_dict(st)
+expect(isinstance(d, dict), "to_dict should return a dictionary.")
+want = {"people": ["Ana", "Ben", "Cleo"], "items": [{"name": "Pizza", "price": "$24.00", "shares": {"Ana": 1, "Ben": 1, "Cleo": 1}}, {"name": "Wings", "price": "$12.00", "shares": {"Ana": 2, "Ben": 1}}], "tax": "8.875", "tip": "18", "tip_on": "total", "tip_amount": None, "paid": {"Ana": "$50.00"}}
+for k in want:
+    expect(k in d, "to_dict is missing the key " + repr(k) + ".")
+    expect(d[k] == want[k], "to_dict()[" + repr(k) + "] should be " + show(want[k]) + ". Yours: " + show(d[k]))
+try:
+    text = _j.dumps(d)
+except TypeError as e:
+    raise CheckFail("json can't save what to_dict returns: " + str(e))
+s2 = from_dict(_j.loads(text))
+expect(isinstance(s2, dict) and isinstance(s2.get("bill"), Bill), "from_dict should return a state dict with a Bill under 'bill'.")
+b2 = s2["bill"]
+expect(b2.people == b.people and len(b2.items) == 2 and b2.total() == b.total() and b2.shares() == b.shares(), "The loaded bill should match the saved one: same people, items, tax, tip and shares.")
+expect(s2.get("paid") == {"Ana": 5000}, "Payments should come back in cents: {'Ana': 5000}. Yours: " + show(s2.get("paid")))
+b.set_tip_amount("$10")
+d = to_dict({"bill": b, "paid": {}})
+expect(d["tip_amount"] == "$10.00", "A fixed tip should be saved as '$10.00'.")
+expect(from_dict(_j.loads(_j.dumps(d)))["bill"].tip() == 1000, "A fixed tip should load back as 1000 cents.")
+d["items"][0]["price"] = "lots"
+try:
+    from_dict(d)
+    raise CheckFail("from_dict should refuse an item with a bad price (it goes through add, which raises ValueError).")
+except ValueError:
+    pass''',
+    hints=[
+        "In to_dict, bill = state[\"bill\"], and the items are [{\"name\": i.name, \"price\": fmt(i.price), \"shares\": i.shares} for i in bill.items].",
+        "tip_amount: None if bill.tip_amount is None else fmt(bill.tip_amount). paid: {person: fmt(cents) for person, cents in state[\"paid\"].items()}",
+        "from_dict: bill = Bill(data[\"people\"]), add each item with bill.add(item[\"name\"], item[\"price\"], item[\"shares\"]), set tax and tip, then set_tip_amount when it isn't None. Payments come back with to_cents.",
+    ],
+    solution=SAVING,
+)
+
+HELP_TEXT = '''HELP = """Commands:
+  people Ana Ben Cleo   start a new tab
+  add Pizza 24.00       shared by everyone
+  add Wine 30 Ana Cleo  shared by some
+  add Wings 12 Ana:2 Ben  uneven shares
+  tax 8.875             tax in percent
+  tip 20                tip on the subtotal
+  tip 20 total          tip on the total with tax
+  tip $10               a fixed tip
+  show                  the bill and every share
+  even                  split the total evenly
+  paid Ana 50           who paid how much
+  settle                who pays whom
+  save tab.json         save the tab
+  load tab.json         open a saved tab
+  quit                  stop"""
+'''
+
+COMMANDS_HEAD = r'''import json
+from settle import settle
+
+''' + HELP_TEXT + r'''
+
+def run_command(state, line):
+    """Runs one command on the state and returns the text to show. Raises ValueError for mistakes."""
+    words = line.split()
+    if not words:
+        return ""
+    command, args = words[0].lower(), words[1:]
+    if command == "help":
+        return HELP
+    if command == "people":
+        state["bill"] = Bill(args)
+        state["paid"] = {}
+        return "New tab: " + ", ".join(state["bill"].people)
+'''
+
+COMMANDS_LOAD = r'''    if command == "load":
+        if len(args) != 1:
+            raise ValueError("Load needs a file name, like: load tab.json")
+        try:
+            with open(args[0]) as f:
+                data = json.load(f)
+        except OSError:
+            raise ValueError(f"Can't open {args[0]}")
+        try:
+            state.update(from_dict(data))
+        except (KeyError, TypeError, AttributeError):
+            raise ValueError(f"{args[0]} isn't a saved tab")
+        return f"Loaded {args[0]}"
+'''
+
+COMMANDS_MID = r'''    bill = state["bill"]
+    if bill is None:
+        raise ValueError("Start a tab first, like: people Ana Ben")
+    if command == "add":
+        name, price, who = parse_add(args)
+        item = bill.add(name, price, who)
+        if who is None:
+            whose = "everyone"
+        else:
+            whose = ", ".join(p if w == 1 else f"{p}:{w}" for p, w in item.shares.items())
+        return f"Added {item.name} {fmt(item.price)} ({whose})"
+    if command == "tax":
+        if len(args) != 1:
+            raise ValueError("Tax needs a rate, like: tax 8.875")
+        bill.set_tax(args[0])
+        return f"Tax {bill.tax_rate}%"
+    if command == "tip":
+        if not args or len(args) > 2:
+            raise ValueError("Tip needs a percent, like: tip 20")
+        if args[0].startswith("$"):
+            bill.set_tip_amount(args[0])
+            return f"Tip {fmt(bill.tip_amount)}"
+        on = args[1].lower() if len(args) == 2 else "subtotal"
+        bill.set_tip(args[0], on)
+        if on == "total":
+            return f"Tip {bill.tip_rate}% of the total with tax"
+        return f"Tip {bill.tip_rate}% of the subtotal"
+    if command == "show":
+        return receipt(bill) + "\n\n" + person_lines(bill)
+'''
+
+COMMANDS_MORE = r'''    if command == "even":
+        return "\n".join(f"{person}: {fmt(cents)}" for person, cents in bill.even().items())
+    if command == "paid":
+        if len(args) != 2:
+            raise ValueError("Paid needs a name and an amount, like: paid Ana 50")
+        person, amount = args
+        if person not in bill.people:
+            raise ValueError(f"{person} isn't on this tab")
+        state["paid"][person] = state["paid"].get(person, 0) + to_cents(amount)
+        return f"{person} paid {fmt(state['paid'][person])}"
+    if command == "settle":
+        if not state["paid"]:
+            raise ValueError("Nobody has paid yet. Use: paid Ana 50")
+        owed = {person: share["total"] for person, share in bill.shares().items()}
+        payments = settle(owed, state["paid"])
+        if not payments:
+            return "Everyone is even."
+        return "\n".join(f"{a} pays {b} {fmt(c)}" for a, b, c in payments)
+    if command == "save":
+        if len(args) != 1:
+            raise ValueError("Save needs a file name, like: save tab.json")
+        with open(args[0], "w") as f:
+            json.dump(to_dict(state), f, indent=2)
+        return f"Saved {args[0]}"
+'''
+
+COMMANDS_TAIL = r'''    raise ValueError(f"Unknown command: {command}. Type help to see the commands.")
+'''
+
+COMMANDS_1 = COMMANDS_HEAD + COMMANDS_MID + COMMANDS_TAIL
+COMMANDS_2 = COMMANDS_HEAD + COMMANDS_LOAD + COMMANDS_MID + COMMANDS_MORE + COMMANDS_TAIL
+
+lesson(
+    id="T.18", title="Running commands", file="app.py", part="commands",
+    body='''Now one function to run any command. `run_command(state, line)` takes the app's state and one line the person typed, changes the state, and **returns** the text to show. It doesn't print, and it doesn't catch errors: when something's wrong it raises `ValueError` with a message. Keeping printing and input out of it makes it easy to test, and the main loop (two lessons from now) is the only part that talks to the screen.
+
+The first word is the command, and the rest are its arguments:
+
+~~~
+words = "tip 20 total".split()
+command, args = words[0].lower(), words[1:]
+print(command, args)
+~~~
+
+The starter handles `help` and `people`, which starts a new tab. Every other command needs a tab to exist first. This lesson adds the commands that build the bill: `add`, `tax`, `tip` and `show`. Try it with Run: the starter's "Try it" lines at the bottom run a few commands and print what they return. They're only for trying things out, so the next lesson asks you to take them out.''',
+    task='''Finish `run_command` so it handles these, each returning the text shown:
+
+- If there's no bill yet, any other command raises `ValueError("Start a tab first, like: people Ana Ben")`.
+- `add ...`: use `parse_add` and `bill.add`. Return `Added Pizza $24.00 (everyone)`, or with names: `Added Wine $30.00 (Ana, Cleo)`, and `Ana:2` for parts above 1: `Added Wings $12.00 (Ana:2, Ben)`.
+- `tax 8.875`: returns `Tax 8.875%`.
+- `tip 20` returns `Tip 20% of the subtotal`, `tip 20 total` returns `Tip 20% of the total with tax`, and `tip $10` (starts with `$`) sets a fixed tip and returns `Tip $10.00`. Raise `ValueError` when there's no amount.
+- `show`: the receipt, a blank line, then the person lines.
+- Anything else: `ValueError("Unknown command: x. Type help to see the commands.")` with the command in place of x.''',
+    starter=COMMANDS_HEAD + r'''    bill = state["bill"]
+    # Check that there is a bill, then handle add, tax, tip and show here.
+
+    raise ValueError(f"Unknown command: {command}. Type help to see the commands.")
+
+
+# Try it: tap Run.
+state = {"bill": None, "paid": {}}
+for line in ["people Ana Ben Cleo", "add Pizza 24.00", "add Wine 30 Ana Cleo", "tax 8.875", "tip 20", "show"]:
+    print(">", line)
+    print(run_command(state, line))
+''',
+    test=r'''f = need("run_command", "function")
+st = {"bill": None, "paid": {}}
+def go(line):
+    try:
+        return f(st, line)
+    except ValueError as e:
+        raise CheckFail("run_command(state, " + repr(line) + ") raised ValueError: " + str(e))
+def err(line, part=None):
+    try:
+        f(st, line)
+    except ValueError as e:
+        if part:
+            expect(part in str(e), "The error for " + repr(line) + " should say: " + part + ". Yours: " + str(e))
+        return
+    raise CheckFail("run_command(state, " + repr(line) + ") should raise ValueError.")
+err("add Pizza 24", "Start a tab first")
+expect(go("people Ana Ben Cleo") == "New tab: Ana, Ben, Cleo", "people should still work.")
+expect(go("") == "", "An empty line should return ''.")
+for line, want in [("add Pizza 24.00", "Added Pizza $24.00 (everyone)"), ("add Wine 30 Ana Cleo", "Added Wine $30.00 (Ana, Cleo)"), ("add Fish tacos 13.50 Ben", "Added Fish tacos $13.50 (Ben)"), ("add Wings 12 Ana:2 Ben", "Added Wings $12.00 (Ana:2, Ben)"), ("tax 8.875", "Tax 8.875%"), ("tip 18 total", "Tip 18% of the total with tax"), ("tip $15", "Tip $15.00"), ("TIP 20", "Tip 20% of the subtotal")]:
+    got = go(line)
+    expect(got == want, repr(line) + " should return " + repr(want) + ". Yours: " + show(got))
+b = st["bill"]
+expect(len(b.items) == 4 and b.tax() == 706 and b.tip() == 1590, "The commands should change the bill: 4 items, tax 8.875%, tip 20%.")
+got = go("show")
+want = receipt(b) + "\n\n" + person_lines(b)
+expect(got == want, "show should return the receipt, a blank line, then the person lines. Yours:\n" + show(got))
+err("tip", "")
+err("tax", "")
+err("add Pizza", "price")
+err("add Soup 5 Zed", "Zed")
+err("dance", "Unknown command: dance")
+expect(len(b.items) == 4, "A failed add shouldn't change the bill.")''',
+    hints=[
+        "After bill = state[\"bill\"]: if bill is None: raise ValueError(\"Start a tab first, like: people Ana Ben\")",
+        "For add: name, price, who = parse_add(args); item = bill.add(name, price, who). whose is \"everyone\" when who is None, else \", \".join(p if w == 1 else f\"{p}:{w}\" for p, w in item.shares.items())",
+        "For tip: if args[0].startswith(\"$\") use bill.set_tip_amount. Otherwise on = args[1].lower() if len(args) == 2 else \"subtotal\", then bill.set_tip(args[0], on). show returns receipt(bill) + \"\\n\\n\" + person_lines(bill).",
+    ],
+    solution=COMMANDS_1,
+)
+
+lesson(
+    id="T.19", title="Paying and settling", file="app.py", part="commands",
+    body='''Now the rest of the commands. `even` uses `bill.even()`. `paid Ana 50` records a payment; paying twice adds up, because people sometimes pay with cash and a card. `settle` uses `settle` from settle.py on everyone's shares and the payments. And `save` and `load` use `json` with your `to_dict` and `from_dict`.
+
+Files need care. Opening a file that isn't there raises `FileNotFoundError`, which is a kind of `OSError`, and a file that isn't a saved tab can raise `KeyError` or `TypeError` deep inside `from_dict`. Turn those into `ValueError`s with a clear message, so the app reports them like any other mistake:
+
+~~~
+try:
+    with open("no-such-file.json") as f:
+        print(f.read())
+except OSError as e:
+    print("Can't open it:", type(e).__name__)
+~~~
+
+`load` has to work **before** there's a bill, so it goes above the "Start a tab first" check. The others go below it, before the final `raise`.''',
+    task='''Add these to `run_command`:
+
+- `load tab.json` (above the "Start a tab first" check): read the file with `json.load`, and replace the state's bill and payments with `from_dict` (`state.update(...)` does that). Return `Loaded tab.json`. Raise `ValueError` if the file can't be opened (`OSError`) or isn't a saved tab.
+- `even`: one line per person, like `Ana: $34.16`.
+- `paid Ana 50`: add to Ana's payments in `state["paid"]` and return `Ana paid $50.00` with her total so far. Raise `ValueError` for someone who isn't on the tab.
+- `settle`: raise `ValueError` if nobody has paid. Otherwise return one line per payment, like `Ben pays Ana $32.87`, or `Everyone is even.` when there are none.
+- `save tab.json`: write `to_dict(state)` with `json.dump` and return `Saved tab.json`.
+
+Also take out the "Try it" lines at the bottom.''',
+    starter=COMMANDS_1,
+    test=r'''f = need("run_command", "function")
+import ast as _a
+_extra = [n for n in _a.parse(src).body if not isinstance(n, (_a.FunctionDef, _a.ClassDef, _a.Import, _a.ImportFrom, _a.Assign))]
+expect(not _extra, "Take out the Try it lines at the bottom (line " + str(_extra[0].lineno if _extra else 0) + "). In the finished app, this file should only define things; main() will run the commands.")
+st = {"bill": None, "paid": {}}
+def go(line):
+    try:
+        return f(st, line)
+    except ValueError as e:
+        raise CheckFail("run_command(state, " + repr(line) + ") raised ValueError: " + str(e))
+def err(line, part=""):
+    try:
+        f(st, line)
+    except ValueError as e:
+        expect(part in str(e), "The error for " + repr(line) + " should mention " + repr(part) + ". Yours: " + str(e))
+        return
+    except Exception as e:
+        raise CheckFail("run_command(state, " + repr(line) + ") raised " + type(e).__name__ + ". Turn it into a ValueError.")
+    raise CheckFail("run_command(state, " + repr(line) + ") should raise ValueError.")
+for line in ["people Ana Ben Cleo", "add Pizza 24.00", "add Wine 30 Ana Cleo", "add Fish tacos 13.50 Ben", "add Wings 12 Ana:2 Ben", "tax 8.875", "tip 20"]:
+    go(line)
+expect(go("even") == "Ana: $34.16\nBen: $34.15\nCleo: $34.15", "even should return:\nAna: $34.16\nBen: $34.15\nCleo: $34.15\nYours:\n" + show(f(st, "even")))
+err("settle", "")
+expect(go("paid Ana 60") == "Ana paid $60.00", "paid Ana 60 should return 'Ana paid $60.00'.")
+expect(go("paid Ana 42.46") == "Ana paid $102.46", "Paying again should add up: 'Ana paid $102.46'.")
+expect(st["paid"] == {"Ana": 10246}, "state['paid'] should hold cents: {'Ana': 10246}. Yours: " + show(st["paid"]))
+err("paid Zed 5", "Zed")
+err("paid Ana", "")
+expect(go("settle") == "Ben pays Ana $32.87\nCleo pays Ana $29.64", "settle should return:\nBen pays Ana $32.87\nCleo pays Ana $29.64\nYours:\n" + show(f(st, "settle")))
+expect(go("save check-tab.json") == "Saved check-tab.json", "save should return 'Saved check-tab.json'.")
+saved_total = st["bill"].total()
+st2 = {"bill": None, "paid": {}}
+st = st2
+expect(go("load check-tab.json") == "Loaded check-tab.json", "load should work before there's a bill, and return 'Loaded check-tab.json'.")
+expect(st["bill"] is not None and st["bill"].total() == saved_total and st["paid"] == {"Ana": 10246}, "After load, the state should have the saved bill and payments.")
+err("load nothing-here.json", "nothing-here.json")
+with open("not-a-tab.json", "w") as _f:
+    _f.write("[1, 2, 3]")
+err("load not-a-tab.json", "not-a-tab.json")
+go("people Ana Ben")
+go("add Tea 4")
+go("paid Ana 2")
+go("paid Ben 2")
+expect(go("settle") == "Everyone is even.", "When everyone paid their share, settle should return 'Everyone is even.'")''',
+    hints=[
+        "load: try: with open(args[0]) as f: data = json.load(f), except OSError: raise ValueError(...). Then try: state.update(from_dict(data)), except (KeyError, TypeError, AttributeError): raise ValueError(...).",
+        "paid: person, amount = args, check person in bill.people, then state[\"paid\"][person] = state[\"paid\"].get(person, 0) + to_cents(amount).",
+        "settle: owed = {person: share[\"total\"] for person, share in bill.shares().items()}, then payments = settle(owed, state[\"paid\"]) and one f\"{a} pays {b} {fmt(c)}\" line per payment.",
+    ],
+    solution=COMMANDS_2,
+)
+
+MAIN = r'''def main():
+    state = {"bill": None, "paid": {}}
+    print("Tab splitter. Type help to see the commands.")
+    while True:
+        try:
+            line = input("> ")
+        except EOFError:
+            break
+        if line.strip().lower() in ("quit", "exit"):
+            break
+        try:
+            text = run_command(state, line)
+        except ValueError as e:
+            print(f"Error: {e}")
+        else:
+            if text:
+                print(text)
+
+
+if __name__ == "__main__":
+    main()
+'''
+
+lesson(
+    id="T.20", title="The app", file="app.py", part="main", boss=True,
+    inputs=["people Ana Ben Cleo", "add Pizza 24.00", "add Wine 30 Ana Cleo", "add Fish tacos 13.50 Ben", "add Wings 12 Ana:2 Ben", "tax 8.875", "tip 20", "show", "paid Ana 102.46", "settle", "quit"],
+    body='''Time to put it together. The main loop is the only code that reads input and prints. It reads a line, runs it, and prints the result, or `Error:` and the message when `run_command` raises `ValueError`. That's why every part of the back end raises `ValueError` with a readable message: one `except` here handles them all.
+
+`try` / `except` / `else` runs the `else` part only when nothing went wrong:
+
+~~~
+for text in ["12", "twelve"]:
+    try:
+        n = int(text)
+    except ValueError as e:
+        print("Error:", e)
+    else:
+        print("Got", n)
+~~~
+
+In a real terminal, pressing Ctrl-D ends input, and `input()` raises `EOFError`. Catch it and stop cleanly, the same as `quit`. When the file ends with `if __name__ == "__main__": main()`, running `python app.py` starts the app, while tests can still import its functions.
+
+The Input box has a whole dinner ready. Tap Run to use your app.''',
+    task='''Write `main()`: print `Tab splitter. Type help to see the commands.`, then loop: read a line with `input("> ")`, stop on `quit` or `exit` (any capitals) or at `EOFError`, and otherwise print what `run_command` returns (skip empty results). When it raises `ValueError`, print `Error: ` and the message, and keep going. End the file with the `if __name__ == "__main__":` check that calls `main()`.''',
+    starter=r'''def main():
+    state = {"bill": None, "paid": {}}
+    print("Tab splitter. Type help to see the commands.")
+''',
+    test=r'''need("main", "function")
+expect("__main__" in src, "End the file with: if __name__ == \"__main__\": main()")
+o = run(["people Ana Ben", "add Tea 4", "even", "quit", "show"])
+want = "Tab splitter. Type help to see the commands.\nNew tab: Ana, Ben\nAdded Tea $4.00 (everyone)\nAna: $2.00\nBen: $2.00"
+expect(o.strip() == want, "With the input people Ana Ben, add Tea 4, even, quit, show, the app should print:\n" + want + "\n\nYours:\n" + o.strip())
+o = run(["people Ana Ben", "dance", "add Tea", "", "EXIT"])
+lines_ = o.strip().split("\n")
+expect(lines_[2:] == ["Error: Unknown command: dance. Type help to see the commands.", "Error: Add needs a price, like: add Pizza 24.00"], "Mistakes should print Error: and the message, then keep going. Yours:\n" + o.strip())
+o = run(["people Ana"])
+expect(o.strip().endswith("New tab: Ana"), "When the input runs out (EOFError), the app should stop without an error.")
+o = run(["people Ana Ben Cleo", "add Pizza 24.00", "add Wine 30 Ana Cleo", "add Fish tacos 13.50 Ben", "add Wings 12 Ana:2 Ben", "tax 8.875", "tip 20", "paid Ana 102.46", "settle", "quit"])
+expect(o.strip().endswith("Ben pays Ana $32.87\nCleo pays Ana $29.64"), "A whole dinner should end with:\nBen pays Ana $32.87\nCleo pays Ana $29.64")''',
+    hints=[
+        "Inside while True: put line = input(\"> \") in a try, and break on except EOFError.",
+        "if line.strip().lower() in (\"quit\", \"exit\"): break",
+        "try: text = run_command(state, line), except ValueError as e: print(f\"Error: {e}\"), else: if text: print(text). Then at the very bottom, not indented: if __name__ == \"__main__\": main()",
+    ],
+    solution=MAIN,
+)
+
+# ---------------------------------------------------------------- test_tab.py
+
+TESTS_HEAD = r'''import unittest
+from money import to_cents, fmt, percent_of, allocate
+from bill import Bill
+from settle import settle
+
+
+class TestMoney(unittest.TestCase):
+    def test_to_cents(self):
+        self.assertEqual(to_cents("12.34"), 1234)
+        self.assertEqual(to_cents("$1,250"), 125000)
+        self.assertEqual(to_cents("2.675"), 268)
+
+    def test_to_cents_rejects_bad_text(self):
+        with self.assertRaises(ValueError):
+            to_cents("pizza")
+
+    def test_fmt(self):
+        self.assertEqual(fmt(123456), "$1,234.56")
+        self.assertEqual(fmt(5), "$0.05")
+
+    def test_percent_of(self):
+        self.assertEqual(percent_of(4550, "8.875"), 404)
+        self.assertEqual(percent_of(50, 25), 13)
+
+    def test_allocate_adds_up(self):
+        self.assertEqual(allocate(1000, [1, 1, 1]), [334, 333, 333])
+        self.assertEqual(allocate(100, [1, 2]), [33, 67])
+        self.assertEqual(sum(allocate(10001, [3, 5, 7])), 10001)
+'''
+
+TESTS_BILL = r'''
+
+class TestBill(unittest.TestCase):
+    def make_bill(self):
+        bill = Bill(["Ana", "Ben", "Cleo"])
+        bill.add("Pizza", "24.00")
+        bill.add("Wine", "30", ["Ana", "Cleo"])
+        bill.add("Wings", "12", {"Ana": 2, "Ben": 1})
+        bill.set_tax("8.875")
+        bill.set_tip("20")
+        return bill
+
+    def test_total(self):
+        bill = self.make_bill()
+        self.assertEqual(bill.subtotal(), 6600)
+        self.assertEqual(bill.total(), 6600 + 586 + 1320)
+
+    def test_shares_add_up(self):
+        bill = self.make_bill()
+        shares = bill.shares()
+        self.assertEqual(sum(s["total"] for s in shares.values()), bill.total())
+        self.assertEqual(shares["Ana"]["items"], 800 + 1500 + 800)
+
+    def test_tax_follows_what_you_ordered(self):
+        shares = self.make_bill().shares()
+        self.assertEqual(shares["Ana"]["tax"], 275)
+        self.assertEqual(shares["Ben"]["tax"], 107)
+
+    def test_settle(self):
+        payments = settle({"Ana": 3000, "Ben": 2000}, {"Ana": 5000})
+        self.assertEqual(payments, [("Ben", "Ana", 2000)])
+'''
+
+TESTS_BILL_STUB = r'''
+
+class TestBill(unittest.TestCase):
+    def make_bill(self):
+        bill = Bill(["Ana", "Ben", "Cleo"])
+        bill.add("Pizza", "24.00")
+        bill.add("Wine", "30", ["Ana", "Cleo"])
+        bill.add("Wings", "12", {"Ana": 2, "Ben": 1})
+        bill.set_tax("8.875")
+        bill.set_tip("20")
+        return bill
+'''
+
+TESTS_MAIN = r'''
+
+if __name__ == "__main__":
+    unittest.main()
+'''
+
+TESTS_1 = TESTS_HEAD + TESTS_MAIN
+TESTS_2 = TESTS_HEAD + TESTS_BILL + TESTS_MAIN
+
+MUTANTS_SETUP = r'''import unittest as _u, io as _io, sys as _sys
+def _cases():
+    return [v for v in list(ns.values()) if isinstance(v, type) and issubclass(v, _u.TestCase) and v.__module__ == "__main__"]
+def _passes():
+    suite = _u.TestSuite()
+    for c in _cases():
+        suite.addTests(_u.defaultTestLoader.loadTestsFromTestCase(c))
+    r = _u.TextTestRunner(stream=_io.StringIO(), verbosity=0).run(suite)
+    return r.wasSuccessful(), r.testsRun
+def _swap(module, name, value):
+    """Puts value in place of module.name, both in the module and in the test file."""
+    m = _sys.modules[module]
+    old = (getattr(m, name), ns.get(name, None), name in ns)
+    setattr(m, name, value)
+    if name in ns:
+        ns[name] = value
+    return old
+def _unswap(module, name, old):
+    setattr(_sys.modules[module], name, old[0])
+    if old[2]:
+        ns[name] = old[1]
+def _caught(module, name, value):
+    old = _swap(module, name, value)
+    try:
+        ok, _n = _passes()
+    except Exception:
+        ok = False
+    finally:
+        _unswap(module, name, old)
+    return not ok
+'''
+
+lesson(
+    id="T.21", title="Testing the money math", file="test_tab.py", part="tests",
+    body='''Money code deserves tests: small checks you can re-run after every change, so a fix in one place can't quietly break another. The last file, **test_tab.py**, uses `unittest` (from lesson 12.6) to test the back end.
+
+A good test pins down the tricky cases, the ones a broken version would get wrong: a half cent that has to round up, cents that need a leading zero, a cent left over in a split.
+
+~~~
+import unittest
+from money import fmt
+
+class TestFmt(unittest.TestCase):
+    def test_small(self):
+        self.assertEqual(fmt(5), "$0.05")
+
+suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestFmt)
+unittest.TextTestRunner(verbosity=2).run(suite)
+~~~
+
+The file ends with `unittest.main()` under the `__name__` check, which finds and runs every test in the file. On your computer, `python -m unittest` in the project folder finds every file named `test_*.py` and runs it. Here, tap Run to run your tests. The check also runs your tests against **broken** versions of money.py, and they should catch each one.''',
+    task='''Write a `TestCase` class `TestMoney` with tests for `to_cents`, `fmt`, `percent_of` and `allocate`. Your tests should pass on your money.py, and fail on four broken versions: a `to_cents` that goes through `float`, a `fmt` that doesn't pad the cents, a `percent_of` that rounds down, and an `allocate` that drops the leftover cents. Keep the `unittest.main()` lines at the bottom.''',
+    starter=r'''import unittest
+from money import to_cents, fmt, percent_of, allocate
+from bill import Bill
+from settle import settle
+
+
+class TestMoney(unittest.TestCase):
+    def test_fmt(self):
+        self.assertEqual(fmt(123456), "$1,234.56")
+
+
+if __name__ == "__main__":
+    unittest.main()
+''',
+    test=MUTANTS_SETUP + r'''expect("TestMoney" in ns and isinstance(ns["TestMoney"], type) and issubclass(ns["TestMoney"], _u.TestCase), "Make a class TestMoney(unittest.TestCase).")
+expect("unittest.main()" in src and "__main__" in src, "Keep the unittest.main() lines at the bottom of the file.")
+ok, n = _passes()
+expect(n >= 4, "Write at least 4 test methods (each named test_something). You have " + str(n) + ".")
+expect(ok, "Your tests should all pass on your money.py. Tap Run to see which one fails.")
+from decimal import Decimal as _D
+import math as _m
+missed = []
+def _float_cents(text):
+    return int(round(float(str(text).replace("$", "").replace(",", "")), 2) * 100)
+if not _caught("money", "to_cents", _float_cents):
+    missed.append("to_cents through float (try to_cents('2.675'), which should be 268)")
+if not _caught("money", "fmt", lambda c: ("-" if c < 0 else "") + "$" + f"{abs(c) // 100:,}" + "." + str(abs(c) % 100)):
+    missed.append("fmt without padding (try fmt(5), which should be '$0.05')")
+if not _caught("money", "percent_of", lambda c, r: int(_D(c) * _D(str(r).strip().rstrip("%")) / 100)):
+    missed.append("percent_of rounding down (try percent_of(50, 25), which should be 13)")
+if not _caught("money", "allocate", lambda t, w: [t * x // sum(w) for x in w]):
+    missed.append("allocate dropping leftover cents (try allocate(1000, [1, 1, 1]))")
+expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
+    hints=[
+        "Each test is a method: def test_to_cents(self): self.assertEqual(to_cents(\"2.675\"), 268)",
+        "Test the tricky cases: fmt(5) is \"$0.05\" and percent_of(50, 25) is 13.",
+        "For allocate: self.assertEqual(allocate(1000, [1, 1, 1]), [334, 333, 333])",
+    ],
+    solution=TESTS_1,
+)
+
+lesson(
+    id="T.22", title="Testing the bill, and shipping it", file="test_tab.py", part="tests", boss=True,
+    stub=TESTS_BILL_STUB,
+    stubIf="class TestBill",
+    body='''The last tests cover the bill and settling up. The most valuable test in the whole project checks the rule from the start: **the shares add up to the total**. If that ever breaks, someone pays the wrong amount.
+
+A helper method like `make_bill` builds the same bill for several tests. It doesn't start with `test`, so unittest doesn't run it as a test on its own.
+
+**Putting it on GitHub.** When this check passes, your app is finished. Tap **Files** at the top of the editor, then **Download .zip** (or **Share** on a phone, and save it to Files). The zip has a folder with your five files, a README and a .gitignore. Then either:
+
+- On github.com, make a new repository, choose **Add file**, then **Upload files**, and add the files from the folder (unzip it first: on an iPhone, tap the zip in the Files app).
+- Or, on a computer with git: unzip it, open a terminal in the folder, and run `git init`, `git add .`, `git commit -m "Tab splitter"`, then follow the commands GitHub shows for pushing an existing repository.
+
+Anyone with Python 3 can then run it with `python app.py` and test it with `python -m unittest`.''',
+    task='''Add a `TestCase` class `TestBill` (started for you, above the `unittest.main()` lines) with at least 3 tests. Test that the shares add up to the total, that tax follows what each person ordered, and that `settle` gives the right payments. The check runs your tests against a bill that splits tax evenly, a bill whose total forgets the tip, and a `settle` that loses track of payments.''',
+    starter=TESTS_HEAD + TESTS_BILL_STUB + TESTS_MAIN,
+    test=MUTANTS_SETUP + r'''expect("TestBill" in ns and isinstance(ns["TestBill"], type) and issubclass(ns["TestBill"], _u.TestCase), "Make a class TestBill(unittest.TestCase).")
+expect("unittest.main()" in src and "__main__" in src, "Keep the unittest.main() lines at the bottom of the file.")
+expect(src.index("class TestBill") < src.index("__main__"), "Put class TestBill above the if __name__ == \"__main__\": lines.")
+bill_tests = [n for n in dir(ns["TestBill"]) if n.startswith("test")]
+expect(len(bill_tests) >= 3, "Write at least 3 test methods in TestBill. You have " + str(len(bill_tests)) + ".")
+ok, n = _passes()
+expect(ok, "Your tests should all pass on your project. Tap Run to see which one fails.")
+_Bill = _sys.modules["bill"].Bill
+missed = []
+def _try_method(name, fake):
+    old = getattr(_Bill, name)
+    setattr(_Bill, name, fake)
+    try:
+        ok, _n = _passes()
+    except Exception:
+        ok = False
+    finally:
+        setattr(_Bill, name, old)
+    return not ok
+_real_shares = _Bill.shares
+def _even_tax(self):
+    s = _real_shares(self)
+    taxes = _sys.modules["money"].split_evenly(self.tax(), len(self.people))
+    for p, t in zip(self.people, taxes):
+        s[p]["total"] += t - s[p]["tax"]
+        s[p]["tax"] = t
+    return s
+if not _try_method("shares", _even_tax):
+    missed.append("a bill that splits tax evenly instead of by what people ordered")
+if not _try_method("total", lambda self: self.subtotal() + self.tax()):
+    missed.append("a total that forgets the tip")
+_real_settle = _sys.modules["settle"].settle
+if not _caught("settle", "settle", lambda owed, paid: [(a, b, c // 2) for a, b, c in _real_settle(owed, paid)]):
+    missed.append("a settle that only asks for half of each payment")
+expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
+    hints=[
+        "def test_shares_add_up(self): bill = self.make_bill(), then self.assertEqual(sum(s[\"total\"] for s in bill.shares().values()), bill.total())",
+        "Ana's items are $31.00 and Ben's $12.00 of the $66.00, so of the $5.86 tax Ana pays 275 cents and Ben 107: self.assertEqual(shares[\"Ana\"][\"tax\"], 275). Also check bill.total() is 6600 + 586 + 1320.",
+        "def test_settle(self): self.assertEqual(settle({\"Ana\": 3000, \"Ben\": 2000}, {\"Ana\": 5000}), [(\"Ben\", \"Ana\", 2000)])",
+    ],
+    solution=TESTS_2,
+)
+
+
+README = '''# Tab splitter
+
+A small command line app that splits a restaurant bill: even splits, per-item splits, shared and uneven items, tax, and tips on the subtotal, on the total or as a fixed amount. Every amount is worked out in whole cents, and everyone's shares add up to the bill exactly.
+
+Built step by step in the Tab splitter project of Learn Python.
+
+## Run it
+
+You need Python 3.
+
+```
+python app.py
+```
+
+Then type commands, for example:
+
+```
+people Ana Ben Cleo
+add Pizza 24.00
+add Wine 30 Ana Cleo
+add Wings 12 Ana:2 Ben
+tax 8.875
+tip 20
+show
+paid Ana 102.46
+settle
+```
+
+Type `help` for every command, and `quit` to stop.
+
+## Test it
+
+```
+python -m unittest
+```
+
+## Files
+
+| File | What it does |
+| ---- | ------------ |
+| `money.py` | Money math in whole cents: reading amounts, showing them, percentages and fair splits |
+| `bill.py` | The bill: people, items, tax, tip and each person's share |
+| `settle.py` | Who paid, and the payments that make everyone even |
+| `app.py` | The command line app |
+| `test_tab.py` | Tests |
+'''
+
+
+def build():
+    out = dict(PROJECT)
+    out["readme"] = README
+    out["gitignore"] = "__pycache__/\n*.pyc\n"
+    lessons = []
+    for raw in L:
+        x = dict(raw)
+        x.setdefault("inputs", [])
+        lessons.append(x)
+    chapter = {
+        "id": "p-tab", "title": "Tab splitter",
+        "blurb": "Build an app that splits a restaurant bill to the cent, then export it to GitHub.",
+        "project": out,
+        "lessons": lessons,
+    }
+    return chapter
+
+
+if __name__ == "__main__":
+    here = os.path.dirname(os.path.abspath(__file__))
+    chapter = build()
+    text = ("/* Learn Python: project courses. Built by tools/tab_course.py, so edit that file and rebuild.\n"
+            "   A project lesson edits one part of one file (file, part). Lessons that share a part keep\n"
+            "   building on the learner's code; stub is added when the learner's code doesn't have stubIf yet. */\n"
+            "window.COURSE.push(" + json.dumps(chapter, indent=1, ensure_ascii=False) + ");\n")
+    with open(os.path.join(here, "..", "projects.js"), "w") as f:
+        f.write(text)
+    print("wrote projects.js:", len(chapter["lessons"]), "lessons")
