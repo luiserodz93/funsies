@@ -2076,8 +2076,8 @@ body.rec3 #rec3{color:#c0392b}
       case "hood": return R(0, 0, L, Dp, "#c9c9c4", 'opacity=".55"') + R(0, 0, L, Dp, "none", stk(e, 1) + ' stroke-dasharray="6 4"') + R(L * 0.33, 0, L * 0.34, Dp * 0.55, "none", stk(e, 0.8)) + ln(`M0 ${f(Dp)}L${f(L * 0.33)} ${f(Dp * 0.55)}M${f(L)} ${f(Dp)}L${f(L * 0.67)} ${f(Dp * 0.55)}`, e, 0.6);
       case "oven": return rr(0, 0, L, Dp, 1.5, c, st) + ln(`M0 0L${f(L)} ${f(Dp)}M${f(L)} 0L0 ${f(Dp)}`, e, 0.7) + rr(L * 0.12, Dp - 6, L * 0.76, 4, 1, "#3b3d40") + ln(`M0 ${f(Dp - 2)}H${f(L)}`, dk, 0.6);
       case "wine": { let s = rr(0, 0, L, Dp, 1.5, "#b9bab6", st) + rr(L * 0.08, Dp * 0.1, L * 0.84, Dp * 0.8, 2, "#2f3133", stk(e, 0.5)); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s += circ(L * (0.25 + i * 0.25), Dp * (0.28 + j * 0.22), m * 0.06, ["#6b2335", "#c9b27a", "#4f6658"][(i + j) % 3]); return s; }
-      case "ofridge":
       case "ucorner": { const d = Math.min(33, m * 0.45), P = `M0 0H${f(L)}V${f(d)}H${f(d)}V${f(Dp)}H0Z`; return `<path d="${P}" fill="${c}" opacity=".55"/><path d="${P}" fill="none" ${stk(e, 1)} stroke-dasharray="6 4"/>` + ln(`M0 0L${f(d)} ${f(d)}`, e, 0.6, 'stroke-dasharray="4 4" opacity=".6"'); }
+      case "ofridge":
       case "upper": return R(0, 0, L, Dp, c, 'opacity=".55"') + R(0, 0, L, Dp, "none", stk(e, 1) + ' stroke-dasharray="6 4"') + ln(`M0 0L${f(L)} ${f(Dp)}M${f(L)} 0L0 ${f(Dp)}`, e, 0.6, 'stroke-dasharray="4 4" opacity=".6"');
       case "shelf": return R(0, 0, L, Dp, shade(c, 0.1), 'opacity=".6"') + R(0, 0, L, Dp, "none", stk(e, 0.9) + ' stroke-dasharray="6 4"') + ln(`M3 ${f(Dp / 2)}H${f(L - 3)}`, dk, 0.6, 'stroke-dasharray="2 3"');
       case "tall": return rr(0, 0, L, Dp, 1.5, c, st) + ln(`M0 0L${f(L)} ${f(Dp)}M${f(L)} 0L0 ${f(Dp)}`, e, 0.7) + doors(0, L, Dp - 5) + ln(`M0 ${f(Dp - 3)}H${f(L)}`, dk, 0.6);
