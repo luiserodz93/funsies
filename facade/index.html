@@ -562,6 +562,8 @@ body.rec3 #rec3{color:#c0392b}
     <li><b>Walk through the house.</b> In 3D, tap Walk to stand inside at a person's height (tap it again for the next floor). Push the round pad up to walk and to the sides to turn, drag anywhere to look around, or double-tap a spot to walk there. Walls stop you, and doors open as you reach them and close behind you. On a Mac, W A S D or the arrow keys walk, Shift goes faster, and Esc steps back out.</li>
     <li><b>Sun and time of day.</b> In 3D, tap Sun and move Time and Month to see where the sun is over Puerto Rico and the shadows it casts, outside and through the windows. Front faces sets which way the house looks. Play runs the day from morning to night; after sunset the lights come on inside.</li>
     <li><b>See one floor at a time.</b> In a house with more than one floor, pick a floor at the top right of the 3D view (or press 1, 2 or 3 on a keyboard). Everything above it comes off so you can look into its rooms. All puts the whole house back.</li>
+    <li><b>Raised foundation.</b> Menu, Walls and roof, Foundation: pick a raised slab, a crawlspace or piers (zocos) and how high the floor sits, like 1' or 2', or type any height. The whole house goes up in Plan, Front and 3D, with steps at the outside doors and porches (you can turn them off). Carports stay on the ground.</li>
+    <li><b>Patio slab.</b> In Plan, Library, Paths and paving: a concrete patio slab for an open patio. Drag its corners to size it; tap it to set its height and thickness, steps and a railing.</li>
     <li><b>Roof overhang.</b> Roof (in Plan) or Menu, Walls and roof, sets how far the roof reaches past the walls: pick 6", 1', 2'... or type any length. It works with every roof style (on a parapet roof it's a concrete ledge) and stays when you change styles. Plan shows the roof's edge as a dashed line.</li>
     <li><b>Build in 3D.</b> Tap a wall, then Add a window or Add a door, or pick Window or Door below and tap a wall. Tap a window or door to slide it, resize it, change its style or delete it, and tap the roof to change its style.</li>
     <li><b>Place parts.</b> Pick Window, Door or another part, then tap the board to drop one, or drag to draw it at any size. A window or door placed on the house's wall goes into the plan. A wall drawn beside the house adds a room, and a wall drawn on top adds a story.</li>
@@ -629,7 +631,7 @@ body.rec3 #rec3{color:#c0392b}
     door: { name: "Door", kind: "rect", layer: "openings", w: 91.4, h: 203.2, color: "#3e4a4f", style: "panel", styles: ["panel", "glass", "double", "french", "slider", "arched", "garage", "carriage", "gmodern", "rollup", "flush", "dutch", "pivot", "barn", "louvered", "bifold", "bypass", "mirror", "criollo", "gate", "cased", "opening", "archway", "passthru"] },
     trim: { name: "Trim", kind: "rect", layer: "details", w: 800, h: 20, color: "#ece8df", style: "band", styles: ["band", "cornice", "column", "pilaster", "quoins", "frame", "post", "tapered", "railing", "reja"] },
     plant: { name: "Plant", kind: "rect", layer: "details", w: 150, h: 90, color: "#7d8f6e", style: "shrub", styles: ["shrub", "tree", "palm", "hedge", "flowers", "ivy"] },
-    steps: { name: "Steps", kind: "rect", layer: "structure", w: 160, h: 51, color: "#bdb7ad", style: "steps", styles: ["steps", "stoop"] },
+    steps: { name: "Steps", kind: "rect", layer: "structure", w: 160, h: 51, color: "#bdb7ad", style: "steps", styles: ["steps", "stoop", "slab"] },
     equip: { name: "Equipment", kind: "rect", layer: "details", bare: true, w: 110, h: 140, color: "#2f3133", style: "tank", styles: ["tank", "solar", "ac"] },
     chimney: { name: "Chimney", kind: "rect", layer: "structure", w: 60, h: 180, color: "#8a6f60", tex: "brick", texs: ["brick", "stone", "stucco", "plain"] },
     room: { name: "Room", kind: "rect", layer: "structure", mode: "plan", w: 426.7, h: 365.8, color: "#e6dccb", tex: "wood", texs: ["wood", "herring", "ftile", "ltile", "hex", "cement", "terrazzo", "carpet", "stone", "concrete", "plain"] },
@@ -646,7 +648,7 @@ body.rec3 #rec3{color:#c0392b}
     fence: { name: "Fence", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 304.8, h: 15.2, color: "#ece7dc", style: "verja", styles: ["block", "verja", "iron", "wood", "picket", "chain", "sgate", "dgate", "pgate"] },
     pequip: { name: "Equipment", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 152.4, h: 152.4, color: "#2f5f8f", style: "cistern", styles: ["cistern", "tank", "solar", "pv", "ac", "gen"] },
     pave: { name: "Paving", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 121.9, h: 121.9, color: "#cfcac0", style: "concrete", styles: ["concrete", "pavers", "brick", "flagstone", "stepping", "gravel", "deck", "ptile", "asphalt", "lawn", "mulch", "pool"] },
-    yard: { name: "Backyard", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 365.8, h: 304.8, color: "#a77b55", style: "rdeck", styles: ["rdeck", "gazebo", "pergola", "okitchen", "spa", "firepit"] },
+    yard: { name: "Backyard", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 365.8, h: 304.8, color: "#a77b55", style: "rdeck", styles: ["rdeck", "slab", "gazebo", "pergola", "okitchen", "spa", "firepit"] },
     ylight: { name: "Outdoor light", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 20.3, h: 20.3, color: "#2a2a28", style: "plight", styles: ["plight", "lamppost", "bollard", "uplight", "slights"] },
     fitem: { name: "Facade item", kind: "rect", layer: "details", mode: "plan", rot: true, bare: true, w: 20.3, h: 17.8, color: "#2a2a28", style: "sconce", styles: ["scupper", "downspout", "sconce", "lantern", "flowerbox", "awning", "mailbox", "band", "vent"] },
     facade: { name: "Facade item", kind: "rect", layer: "details", w: 20.3, h: 35.6, color: "#2a2a28", style: "sconce", styles: ["scupper", "downspout", "sconce", "lantern", "flowerbox", "awning", "mailbox", "band", "vent"] },
@@ -672,7 +674,7 @@ body.rec3 #rec3{color:#c0392b}
     column: { square: [20.3, 20.3], rect: [20.3, 40.6], round: [25.4, 25.4], tapered: [30.5, 30.5], classic: [30.5, 30.5], steel: [10.2, 10.2], brick: [40.6, 40.6] },
     fence: { block: [304.8, 15.2], verja: [304.8, 15.2], iron: [243.8, 10.2], wood: [243.8, 10.2], picket: [243.8, 10.2], chain: [304.8, 7.6], sgate: [365.8, 15.2], dgate: [365.8, 15.2], pgate: [106.7, 15.2] },
     pequip: { cistern: [152.4, 152.4], tank: [111.8, 111.8], solar: [213.4, 106.7], pv: [365.8, 198.1], ac: [86.4, 35.6], gen: [121.9, 71.1] },
-    yard: { rdeck: [365.8, 304.8], gazebo: [365.8, 365.8], pergola: [365.8, 487.7], okitchen: [304.8, 76.2], spa: [213.4, 213.4], firepit: [121.9, 121.9] },
+    yard: { rdeck: [365.8, 304.8], slab: [365.8, 304.8], gazebo: [365.8, 365.8], pergola: [365.8, 487.7], okitchen: [304.8, 76.2], spa: [213.4, 213.4], firepit: [121.9, 121.9] },
     fitem: { scupper: [12.7, 45.7], downspout: [10.2, 10.2], sconce: [20.3, 17.8], lantern: [27.9, 27.9], flowerbox: [101.6, 25.4], awning: [152.4, 76.2], mailbox: [35.6, 15.2], band: [304.8, 5.1], vent: [30.5, 5.1] },
     facade: { scupper: [12.7, 12.7], downspout: [10.2, 289.6], sconce: [20.3, 35.6], lantern: [27.9, 55.9], flowerbox: [101.6, 22.9], awning: [152.4, 45.7], mailbox: [35.6, 40.6], band: [304.8, 20.3], vent: [30.5, 30.5] },
     ylight: { plight: [20.3, 20.3], lamppost: [30.5, 30.5], bollard: [20.3, 20.3], uplight: [20.3, 20.3], slights: [609.6, 15.2] },
@@ -680,7 +682,7 @@ body.rec3 #rec3{color:#c0392b}
   };
   const NAMES = {
     scupper: "Water spout (gárgola)", downspout: "Downspout", sconce: "Wall light", lantern: "Lantern", flowerbox: "Flower box", awning: "Awning", mailbox: "Mailbox", vent: "Vent",
-    rdeck: "Raised deck", gazebo: "Gazebo", pergola: "Pergola", okitchen: "Outdoor kitchen", spa: "Hot tub", firepit: "Fire pit", plight: "Path light", lamppost: "Lamp post", bollard: "Bollard", uplight: "Uplight", slights: "String lights",
+    rdeck: "Raised deck", slab: "Concrete slab", gazebo: "Gazebo", pergola: "Pergola", okitchen: "Outdoor kitchen", spa: "Hot tub", firepit: "Fire pit", plight: "Path light", lamppost: "Lamp post", bollard: "Bollard", uplight: "Uplight", slights: "String lights",
     verja: "Block and reja", iron: "Iron", picket: "Picket", chain: "Chain link", sgate: "Sliding gate", dgate: "Double gate", pgate: "Walk gate", cistern: "Cisterna", pv: "Solar panels", gen: "Generator",
     tubshower: "Tub and shower", wshower: "Walk-in shower", herring: "Chevron wood", ltile: "Large tile", hex: "Hexagon tile", cement: "Cement tile", terrazzo: "Terrazzo",
     square: "Square", rect: "Rectangular", classic: "Classical", steel: "Steel post",
@@ -716,7 +718,7 @@ body.rec3 #rec3{color:#c0392b}
   const HSHUT = [["none", "None"], ["accordion", "Accordion"], ["rolldown", "Roll-down"], ["panel", "Storm panels"], ["bahama", "Bahama"], ["colonial", "Colonial"]];
   const modeOf = t => TYPES[t].mode || "front";
   /* paving, raised decks, gazebos and pergolas lie under everything else in the plan (what stands on them shows over them) */
-  const isUnder = p => p.t === "pave" || (p.t === "yard" && (p.style === "rdeck" || p.style === "gazebo" || p.style === "pergola"));
+  const isUnder = p => p.t === "pave" || (p.t === "yard" && (p.style === "rdeck" || p.style === "slab" || p.style === "gazebo" || p.style === "pergola"));
   const GRIDS = { m: [5, 10, 25, 50, 100], ft: [2.54, 7.62, 15.24, 30.48, 60.96] };
   const GRID_NAMES = { m: ["5 cm", "10 cm", "25 cm", "50 cm", "1 m"], ft: ["1″", "3″", "6″", "1′", "2′"] };
 
@@ -793,7 +795,7 @@ body.rec3 #rec3{color:#c0392b}
     /* pools: shape, depths and steps; backyard builds: deck height, railing, stairs side, gazebo roof, kitchen bar; light color */
     if (q.t === "pave" && q.style === "pool") { if (POOL_SHAPES.some(v => v[0] === q.ps)) p.ps = q.ps; if (POOL_STEPS.some(v => v[0] === q.pst)) p.pst = q.pst; if (num(q.dsh) != null) p.dsh = clamp(num(q.dsh), 60, 300); if (num(q.ddp) != null) p.ddp = clamp(num(q.ddp), 60, 400); }
     if (q.t === "yard") {
-      if (num(q.ht) != null) p.ht = clamp(num(q.ht), 15, 400); if (["auto", "on", "off"].indexOf(q.rl) >= 0) p.rl = q.rl; if (DECK_SIDES.some(v => v[0] === q.sd)) p.sd = q.sd;
+      if (num(q.ht) != null) p.ht = clamp(num(q.ht), q.style === "slab" ? 2.5 : 15, 400); if (num(q.th) != null) p.th = clamp(num(q.th), 5, 61); if (["auto", "on", "off"].indexOf(q.rl) >= 0) p.rl = q.rl; if (DECK_SIDES.some(v => v[0] === q.sd)) p.sd = q.sd;
       if (GAZ_ROOFS.some(v => v[0] === q.gr)) p.gr = q.gr; if (hexOk(q.rc)) p.rc = q.rc.toLowerCase(); if (q.bar === true) p.bar = true;
       if (typeof q.ct === "string" && Object.prototype.hasOwnProperty.call(CTOPS, q.ct)) p.ct = q.ct;
     }
@@ -1484,8 +1486,10 @@ body.rec3 #rec3{color:#c0392b}
     return s;
   }
 
-  function stepsSVG(p) {
+  function stepsSVG(p, o) {
     const { X, T, W, H, B } = bx(p), c = p.color, e = shade(c, -0.35), st = stk(e, 1);
+    /* a concrete slab or platform seen side on: its face, a lit top edge and a shadow line along the ground */
+    if (p.style === "slab") return R(X, T, W, H, o && o.pat ? o.pat("concrete", c) : c, st) + R(X, T, W, Math.min(2.5, H * 0.25), shade(c, 0.22)) + R(X, B - Math.min(2, H * 0.15), W, Math.min(2, H * 0.15), shade(c, -0.3), 'opacity=".6"');
     const n = Math.max(1, Math.round(H / 17)), sh = H / n; let out = "";
     let sx = X, sw = W;
     if (p.style === "stoop") { const cw = Math.max(8, W * 0.12); out += R(X, T, cw, H, shade(c, -0.15), st) + R(X + W - cw, T, cw, H, shade(c, -0.15), st); sx = X + cw; sw = W - 2 * cw; }
@@ -2339,20 +2343,28 @@ body.rec3 #rec3{color:#c0392b}
   }
   /* Backyard builds in plan: a raised deck with its steps, a gazebo or pergola seen from above, an outdoor kitchen,
      a hot tub and a fire pit. */
-  const deckSide = p => DECK_SIDES.some(v => v[0] === p.sd) ? p.sd : "front";
+  const deckSide = p => DECK_SIDES.some(v => v[0] === p.sd) ? p.sd : p.style === "slab" ? "none" : "front";
   const deckHt = p => num(p.ht) != null ? clamp(+p.ht, 15, 400) : 76.2;
-  const deckRail = p => p.rl === "on" || (p.rl !== "off" && deckHt(p) >= 76);
+  /* A concrete slab for an open patio (Luis, 2026-12-08): its top ht above the ground (4" unless he sets it) and its
+     thickness th. Raised higher than it is thick, it stands on a block wall all round, filled in. No roof, ever. */
+  const slabHt = p => num(p.ht) != null ? clamp(+p.ht, 2.5, 400) : 10.2;
+  const slabTh = p => clamp(num(p.th) != null ? +p.th : 10.2, 5, 61);
+  const yardHt = p => p.style === "slab" ? slabHt(p) : deckHt(p);
+  const deckRail = p => p.rl === "on" || (p.rl !== "off" && yardHt(p) >= 76);
   /* the deck's steps: width, run and how many, along one side, sticking out from it */
   function deckStairs(p, L, Dp) {
     const sd = deckSide(p); if (sd === "none") return null;
-    const ht = deckHt(p), n = Math.max(1, Math.ceil(ht / 19)), run = n * 28, along = sd === "front" || sd === "back" ? L : Dp, w = Math.min(121.9, along * 0.5);
+    const ht = yardHt(p), n = Math.max(1, Math.ceil(ht / 19)), run = n * 28, along = sd === "front" || sd === "back" ? L : Dp, w = Math.min(121.9, along * 0.5);
     return { sd, n, run, w, rise: ht / n };
   }
   function yardSVG(p, o, L, Dp) {
     const c = p.color, e = INK, m = Math.min(L, Dp), rnd = mulberry(p.id * 31 + 7);
     switch (p.style) {
-      case "rdeck": {
-        let s = R(0, 0, L, Dp, o.pat("deck", c)) + R(0, 0, L, Dp, "none", stk(e, 1.3));
+      case "rdeck": case "slab": {
+        const sl = p.style === "slab";
+        let s = R(0, 0, L, Dp, o.pat(sl ? "concrete" : "deck", c)) + R(0, 0, L, Dp, "none", stk(e, 1.3));
+        if (sl) { const ht = slabHt(p), fs = clamp(m * 0.08, 8, 20); if (ht > slabTh(p) + 2) s += R(m * 0.04, m * 0.04, L - m * 0.08, Dp - m * 0.08, "none", stk(shade(c, -0.4), 0.7) + ' stroke-dasharray="6 4" opacity=".6"');
+          if (m > fs * 4) s += `<text x="${f(L / 2)}" y="${f(Dp / 2)}" text-anchor="middle" dominant-baseline="middle" font-size="${f(fs)}" font-family="IBM Plex Mono, ui-monospace, monospace" fill="${shade(c, -0.55)}" opacity=".8">+${esc(fmtLen(ht))}</text>`; }
         if (deckRail(p)) s += R(4, 4, L - 8, Dp - 8, "none", stk(shade(c, -0.45), 1.6) + ' opacity=".7"');
         const S0 = deckStairs(p, L, Dp);
         if (S0) {
@@ -2779,6 +2791,7 @@ body.rec3 #rec3{color:#c0392b}
   }
   function realSteps(p, o) {
     const { X, T, W, H, B } = bx(p), c = p.color, n = Math.max(1, Math.round(H / 17)), sh = H / n;
+    if (p.style === "slab") { groundShadow(o, X, W, 10); return R(X, T, W, H, o.pat("concrete", c)) + grain(X, T, W, H, 0.8) + R(X, T, W, Math.min(3, H * 0.25), shade(c, 0.24)) + R(X, T + Math.min(3, H * 0.25), W, Math.min(5, H * 0.3), "#000", 'opacity=".12"') + R(X, B - Math.min(3, H * 0.2), W, Math.min(3, H * 0.2), "#000", 'opacity=".18"'); }
     let out = "", sx = X, sw = W;
     if (p.style === "stoop") { const cw = Math.max(8, W * 0.12); out += R(X, T, cw, H, shade(c, -0.08)) + R(X + W - cw, T, cw, H, shade(c, -0.08)) + grain(X, T, W, H) + R(X + cw - 2, T, 2, H, "#000", 'opacity=".2"'); sx = X + cw; sw = W - 2 * cw; }
     for (let i = 0; i < n; i++) { const y = B - (i + 1) * sh; out += R(sx, y, sw, sh, shade(c, -0.04 * i)) + R(sx, y, sw, Math.min(3, sh * 0.2), shade(c, 0.22)) + R(sx, y + Math.min(3, sh * 0.2), sw, Math.min(6, sh * 0.35), "#000", 'opacity=".14"'); }
@@ -3618,6 +3631,11 @@ body.rec3 #rec3{color:#c0392b}
      every style; before that pitched roofs use ov, flat ones a 6" lip and parapets none. On a parapet it is a ledge (alero). */
   const OV_MAX = 182.9;
   const eaveOf = R => R.eo ? R.ov : R.style === "flat" ? 15 : R.style === "parapet" ? 0 : R.ov;
+  const FND_KINDS = [["slab", "Raised slab"], ["crawl", "Crawlspace"], ["piers", "Piers (zocos)"]];
+  const fndOf = B => FND_KINDS.some(v => v[0] === B.fk) ? B.fk : "slab";
+  const fndColor = B => hexOk(B.fc) ? B.fc : "#bdb8ae";
+  const GRADE_RX = /carport|marquesina|garaje|garage/i;
+  const atGrade = r => !lvOf(r) && isOpenRoom(r) && GRADE_RX.test(r.text || "");
   const DEF_BLD = { fh: 274.3, base: 0, wall: { tex: "stucco", color: "#ece2cc" }, roof: { on: false, style: "side", tex: "shingle", color: "#4a4b4d", pitch: 0.42, ov: 40, ph: 60 } };
   /* roof pitches as builders say them: inches of rise for every 12 inches across */
   const PITCHES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12].map(n => [String(Math.round(n / 12 * 1000) / 1000), n + "/12"]);
@@ -3633,6 +3651,7 @@ body.rec3 #rec3{color:#c0392b}
     if (!o || typeof o !== "object") return b;
     if (num(o.fh) != null) b.fh = clamp(num(o.fh), 200, 500);
     if (num(o.base) != null) b.base = clamp(num(o.base), 0, 400);
+    if (FND_KINDS.some(v => v[0] === o.fk)) b.fk = o.fk; if (hexOk(o.fc)) b.fc = o.fc.toLowerCase(); if (o.fns === true) b.fns = true;
     if (o.wall && typeof o.wall === "object") { if (TYPES.wall.texs.indexOf(o.wall.tex) >= 0) b.wall.tex = o.wall.tex; if (hexOk(o.wall.color)) b.wall.color = o.wall.color.toLowerCase(); }
     const r = o.roof;
     if (r && typeof r === "object") {
@@ -4115,6 +4134,47 @@ body.rec3 #rec3{color:#c0392b}
     out.forEach(e => { const pt = u => e.h ? [u, e.c + e.n * 0.5] : [e.c + e.n * 0.5, u]; e.ca = inside(...pt(e.a - 0.5)); e.cb = inside(...pt(e.b + 0.5)); });
     return out;
   }
+  /* Foundation (Luis, 2026-12-08): the ground floor stands B.base above the ground (he picks it, 0 to 13 ft) on a slab
+     with its edge showing, a crawlspace (block stem walls with vents) or concrete piers (zocos) open underneath.
+     Carports stay down on the ground; every other ground-floor room, porch and terraza goes up with the house. */
+  const fndRooms = M => M.rooms.filter(r => !lvOf(r) && !atGrade(r));
+  /* how far the foundation reaches past the room lines: the outside face of the outside walls */
+  const fndOut = M => M.segs.filter(s => s.ext && !s.lv).reduce((m, s) => Math.max(m, s.t / 2), 7.6);
+  /* Steps down from the raised floor, at each outside door that opens to the ground (not onto a raised porch, and not a
+     garage door) and at the open side of each raised porch or terraza. Luis can turn them off (B.fns).
+     Each run: h (along x), sign (the way out), face (where it starts), u0..u1 across, n risers, rise, tr tread, land. */
+  function footSteps(M) {
+    const B = M.B, out = []; if (B.base < 9 || B.fns) return out;
+    const n = Math.max(1, Math.ceil(B.base / 19)), rise = B.base / n, tr = 27.9, land = n >= 3 ? 91.4 : tr, tO = fndOut(M), up = fndRooms(M);
+    const raisedAt = (x, y) => up.some(r => x > r.x - tO && x < r.x + r.w + tO && y > r.y - tO && y < r.y + r.h + tO);
+    const run = land + (n - 1) * tr;
+    M.ops.forEach(o => {
+      const s = o.seg; if (!o.door || o.fl || !s || !s.ext || s.lv || o.y0 > B.base + 3 || isGarage(o.fs)) return;
+      const face = s.c + s.sign * Math.max(s.t / 2, tO), m = (o.u0 + o.u1) / 2, pc = face + s.sign * 20;
+      if (s.h ? raisedAt(m, pc) : raisedAt(pc, m)) return;
+      out.push({ h: s.h, sign: s.sign, face, u0: o.u0 - 15, u1: o.u1 + 15, n, rise, tr, land, run, k: "d" + o.p.id });
+    });
+    const ground = M.rooms.filter(r => !lvOf(r));
+    up.filter(isOpenRoom).forEach(r => {
+      const runs = freeRuns(r, ground); if (!runs.length) return;
+      const len = q => q.u1 - q.u0, pick = runs.filter(q => q.h && q.sign < 0).sort((a, b) => len(b) - len(a))[0] || runs.slice().sort((a, b) => len(b) - len(a))[0];
+      if (len(pick) < 70) return;
+      /* between the columns on that side, in the widest gap */
+      const cs = M.cols.filter(c => c.own === r.id && Math.abs((pick.h ? c.y + c.h / 2 : c.x + c.w / 2) - pick.c) < 40).map(c => pick.h ? [c.x, c.x + c.w] : [c.y, c.y + c.h]).sort((a, b) => a[0] - b[0]);
+      let lo = pick.u0, best = [pick.u0, pick.u1], bw = 0;
+      cs.concat([[pick.u1, pick.u1]]).forEach(c => { if (c[0] - lo > bw) { bw = c[0] - lo; best = [lo, c[0]]; } lo = Math.max(lo, c[1]); });
+      const w = Math.min(152.4, bw - 10); if (w < 60) return;
+      const mid = (best[0] + best[1]) / 2;
+      out.push({ h: pick.h, sign: pick.sign, face: pick.c + pick.sign * tO, u0: mid - w / 2, u1: mid + w / 2, n, rise, tr, land: 0, run: (n - 1) * tr, k: "p" + r.id });
+    });
+    return out;
+  }
+  /* a run of steps as boxes in plan: [u0, u1, d0, d1 (out from the face), top] */
+  function stepBoxes(S0, base) {
+    const bs = [[S0.u0, S0.u1, 0, S0.land, base]];
+    for (let k = 1; k < S0.n; k++) bs.push([S0.u0, S0.u1, S0.land + (k - 1) * S0.tr, S0.land + k * S0.tr, base - k * S0.rise]);
+    return bs.map(b => { const a = S0.face + S0.sign * b[2], c = S0.face + S0.sign * b[3]; return S0.h ? { x0: b[0], x1: b[1], y0: Math.min(a, c), y1: Math.max(a, c), top: b[4] } : { x0: Math.min(a, c), x1: Math.max(a, c), y0: b[0], y1: b[1], top: b[4] }; });
+  }
   const streetSegs = (M, fl) => M.segs.filter(s => s.ext && s.h && s.sign < 0 && (fl == null || s.lv === fl));
   /* The street-facing wall on a floor at a point across, nearest the street, the one seen in the front view there. */
   function streetSeg(M, fl, cx) { return streetSegs(M, fl).filter(s => cx > s.a - 1 && cx < s.b + 1).sort((a, b) => a.c - b.c)[0] || null; }
@@ -4225,6 +4285,34 @@ body.rec3 #rec3{color:#c0392b}
     /* where a wall runs on in the same plane (a taller or shorter part, or another finish), its end gets no corner shading up to the neighbor's top */
     const joinTop = (s, u) => stacks.filter(q => q !== s && Math.abs(q.c - s.c) < 0.5 && (Math.abs(q.a - u) < 0.5 || Math.abs(q.b - u) < 0.5) && q.y0 < s.y1 && q.y1 > s.y0).reduce((m, q) => Math.max(m, Math.min(q.y1, s.y1)), 0);
     stacks.forEach((s, i) => { const jl = joinTop(s, s.a), jr = joinTop(s, s.b), pr = { x: r1(s.a), y: r1(s.y0), w: r1(s.b - s.a), h: r1(s.y1 - s.y0), color: s.f.color, tex: s.f.tex }; if (jl) pr.jl = r1(jl); if (jr) pr.jr = r1(jr); add(s.c, GEN + i, "w:" + i, "wall", pr); });
+    /* the foundation under the raised ground floor as the street sees it, the steps down from street-facing doors and
+       porches, and concrete patio slabs standing out of the ground */
+    if (B.base > 1) {
+      const fk = fndOf(B), fc = fndColor(B), tO = fndOut(M), runs = [];
+      stacks.filter(s => Math.abs(s.y0 - B.base) < 0.5).forEach(s => runs.push({ key: s.c, a: s.a, b: s.b }));
+      fndRooms(M).filter(isOpenRoom).forEach(r => runs.push({ key: r.y - tO, a: r.x - tO, b: r.x + r.w + tO }));
+      M.dsegs.filter(s => !s.lv && s.n[1] <= -0.2).forEach(s => { const o = s.n[0] * s.t / 2, a = Math.min(s.p[0], s.q[0]) + o, b = Math.max(s.p[0], s.q[0]) + o; if (b - a > 1) runs.push({ key: (s.p[1] + s.q[1]) / 2, a, b }); });
+      runs.sort((p, q) => p.key - q.key || p.a - q.a);
+      for (let i = runs.length - 1; i > 0; i--) { const p = runs[i - 1], q = runs[i]; if (Math.abs(p.key - q.key) < 0.5 && q.a <= p.b + 0.5) { p.b = Math.max(p.b, q.b); runs.splice(i, 1); } }
+      const fs = footSteps(M).filter(q => q.h && q.sign < 0), BEAM = Math.min(25, B.base);
+      runs.forEach((q, i) => {
+        const w = q.b - q.a, id = GEN * 10 + i * 40;
+        if (fk === "piers") {
+          add(q.key + 1, id, "b:" + i, "wall", { x: r1(q.a), y: 0, w: r1(w), h: r1(B.base - BEAM), color: "#45423d", tex: "plain" });
+          add(q.key, id + 1, "b:" + i, "wall", { x: r1(q.a), y: r1(B.base - BEAM), w: r1(w), h: r1(BEAM), color: fc, tex: "concrete" });
+          const n = Math.max(1, Math.ceil(w / 244));
+          for (let k = 0; k <= n && k < 38; k++) { const cx = q.a + 15.2 + (w - 30.5) * k / n; add(q.key - 0.5, id + 2 + k, "b:" + i, "trim", { x: r1(cx - 15.2), y: 0, w: 30.5, h: r1(B.base - BEAM), color: fc, style: "post" }); }
+        } else {
+          add(q.key, id, "b:" + i, "wall", { x: r1(q.a), y: 0, w: r1(w), h: r1(B.base), color: fc, tex: fk === "crawl" ? "block" : "concrete" });
+          if (fk === "crawl" && B.base >= 35) {
+            const n = Math.max(1, Math.round(w / 244));
+            for (let k = 0; k < n && k < 38; k++) { const cx = q.a + w * (k + 0.5) / n; if (fs.some(S0 => cx > S0.u0 - 30 && cx < S0.u1 + 30)) continue; add(q.key - 0.5, id + 2 + k, "b:" + i, "facade", { x: r1(cx - 20.3), y: r1(B.base / 2 - 10), w: 40.6, h: 20.3, color: "#4a4b4d", style: "vent" }); }
+          }
+        }
+      });
+      fs.forEach((S0, i) => add(S0.face - S0.run, GEN * 11 + i, "s:" + i, "steps", { x: r1(S0.u0), y: 0, w: r1(S0.u1 - S0.u0), h: r1(B.base), color: fc, style: "steps" }));
+    }
+    d.plan.filter(p => p.t === "yard" && p.style === "slab" && !lvOf(p) && !(d.layers && d.layers[p.layer] && d.layers[p.layer].hide) && slabHt(p) >= 4).forEach(p => add(p.y, GEN * 12 + p.id, "y:" + p.id, "steps", { x: r1(p.x), y: 0, w: r1(p.w), h: r1(slabHt(p)), color: p.color, style: "slab" }));
     /* angled walls that face the street, foreshortened, with their bay windows, and a bay's own little roof */
     const RF0 = B.roof;
     M.dsegs.forEach((s, i) => {
@@ -4312,6 +4400,10 @@ body.rec3 #rec3{color:#c0392b}
           const q = d.plan.find(o => o.id === ref && o.t === "column"); if (!q) return;
           if (moved && Math.abs(p.x - g[0]) > 0.05) { q.x = r1(p.x); if (q.own != null) q.mv = true; }
           if (p.color !== g[6]) q.color = p.color;
+        } else if (kind === "b" || kind === "s") {
+          if (p.color !== g[6] && hexOk(p.color) && p.color !== "#45423d" && p.color !== "#4a4b4d") B.fc = p.color.toLowerCase();
+        } else if (kind === "y") {
+          const q = d.plan.find(o => o.id === ref && o.t === "yard"); if (q && p.color !== g[6]) q.color = p.color;
         }
         return;
       }
@@ -4921,7 +5013,10 @@ body.rec3 #rec3{color:#c0392b}
   const OVS = [0, 15.24, 30.48, 45.72, 60.96, 91.44];
   const ROOF_ORDER = ["side", "gable", "hip", "flat", "parapet", "shed", "mansard", "gambrel"];
   const roofName = R => !R.on ? "No roof" : (NAMES[R.style] || R.style) + (R.style === "flat" || R.style === "parapet" ? "" : " · " + Math.round(R.pitch * 12) + "/12");
-  const houseLine = () => { const B = bldOf(D), ov = eaveOf(B.roof); return "Walls " + fmtLen(B.fh) + " · " + roofName(B.roof) + (B.roof.on && ov > 0.5 ? " · " + fmtLen(ov) + " overhang" : ""); };
+  const houseLine = () => { const B = bldOf(D), ov = eaveOf(B.roof); return "Walls " + fmtLen(B.fh) + " · " + roofName(B.roof) + (B.roof.on && ov > 0.5 ? " · " + fmtLen(ov) + " overhang" : "") + (B.base >= 1 ? " · floor " + fmtLen(B.base) + " up" : ""); };
+  const fndLine = B => B.base < 1 ? "Slab on grade" : FND_KINDS.find(v => v[0] === fndOf(B))[1] + ", floor " + fmtLen(B.base) + " up";
+  const BASES = [[0, "On the ground"], [15.2, "6\""], [30.5, "1'"], [45.7, "18\""], [61, "2'"], [91.4, "3'"], [121.9, "4'"], [243.8, "8'"]];
+  const FND_MIN = { slab: 0, crawl: 45.7, piers: 61 };
   function openHouse() { renderHouse(); openSheet("houseSheet"); }
   function renderHouse() {
     const B = bldOf(D), R = B.roof, cols = D.plan.filter(p => p.t === "column"), flat = R.style === "flat" || R.style === "parapet";
@@ -4930,6 +5025,13 @@ body.rec3 #rec3{color:#c0392b}
     h += `<div class="fields" style="margin-top:8px"><label class="fld"><span>Floor to ceiling, each floor</span><input data-hf="fh" value="${esc(fmtIn(B.fh))}" inputmode="${S().units === "ft" ? "text" : "decimal"}" autocomplete="off" enterkeyhint="done"></label></div>`;
     const hd = headOf(B), HEADS = [[203.2, "6' 8\""], [213.4, "7'"], [228.6, "7' 6\""], [243.8, "8'"], [274.3, "9'"]].filter(q => q[0] <= B.fh - 15);
     h += `<h3>Door and window height</h3><div class="chips" data-hk="head">${HEADS.map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(q[0] - hd) < 1}">${q[1]}</button>`).join("")}</div><p class="note">Doors stand this tall and windows hang from the same line, so their tops match. Garage doors and any door or window you've sized yourself keep their height.</p>`;
+    const fk = fndOf(B), fc = fndColor(B);
+    h += `<h3>Foundation</h3><div class="chips" data-hk="fk">${FND_KINDS.map(q => `<button data-v="${q[0]}" aria-pressed="${q[0] === fk}">${esc(q[1])}</button>`).join("")}</div>`;
+    h += `<h3>Floor above the ground</h3><div class="chips" data-hk="base">${BASES.map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(q[0] - B.base) < 0.6}">${q[1]}</button>`).join("")}</div>`;
+    h += `<div class="fields" style="margin-top:8px"><label class="fld"><span>Floor above the ground, any height</span><input data-hf="base" value="${esc(fmtIn(B.base))}" inputmode="${S().units === "ft" ? "text" : "decimal"}" autocomplete="off" enterkeyhint="done"></label></div>`;
+    h += `<p class="note">${B.base < 1 ? "The house sits on a slab on the ground. Pick a height to raise it." : fk === "crawl" ? "Block stem walls with vents all round, and a crawlspace under the floor." : fk === "piers" ? "Concrete piers (zocos) under a beam, open underneath, like a casa en zocos." : "A solid foundation with its concrete edge showing under the walls."} Walls, floors, doors and windows go up with it in every view. Carports stay on the ground.</p>`;
+    if (B.base >= 9) h += `<h3>Steps at outside doors and porches</h3><div class="chips" data-hk="fns"><button data-v="on" aria-pressed="${!B.fns}">On</button><button data-v="off" aria-pressed="${!!B.fns}">Off</button></div>`;
+    if (B.base >= 1) h += `<h3>Foundation color</h3><div class="chips" data-hk="fc">${[["#bdb8ae", "Concrete"], [B.wall.color, "Match the walls"], ["#8c877e", "Dark gray"], ["#ece8df", "White"]].map(q => `<button data-v="${q[1] === "Concrete" ? "" : q[0]}" aria-pressed="${q[1] === "Concrete" ? !hexOk(B.fc) : B.fc === q[0]}">${q[1]}</button>`).join("")}</div>`;
     h += `<h3>Roof</h3>` + (R.on ? `<p class="note">${esc(roofName(R))} over every room, carport and terraza.</p>` : `<p class="note">The house has no roof yet. Pick a style${flat ? "" : " and pitch"}, then add it when the plan is ready.</p>`);
     h += `<div class="chips" data-hk="style">${ROOF_ORDER.map(v => `<button data-v="${v}" aria-pressed="${v === R.style}">${esc(NAMES[v])}</button>`).join("")}</div>`;
     if (!flat) h += `<h3>Pitch</h3><div class="chips" data-hk="pitch">${PITCHES.map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(+q[0] - R.pitch) < 0.041}">${q[1]}</button>`).join("")}</div><p class="note">Inches of rise for every 12 inches across. 4/12 to 6/12 is usual; 8/12 and up is steep.</p>`;
@@ -4956,9 +5058,13 @@ body.rec3 #rec3{color:#c0392b}
       SFX.tap(); if (view3d && R.on) v3.roof = true; houseChanged();
       if (R.on) { closeSheets(); toast(roofName(R) + " roof added. Tap it in 3D or use Roof to change it."); } return;
     }
-    if (!grp || v == null) return;
+    if (!grp || (v == null && grp !== "fc")) return;
     withUndo(() => {
       if (grp === "fh") B.fh = clamp(+v, 200, 500);
+      else if (grp === "fk" && FND_MIN[v] != null) { if (v === "slab") delete B.fk; else B.fk = v; if (B.base < FND_MIN[v]) B.base = FND_MIN[v]; }
+      else if (grp === "base") B.base = clamp(+v, 0, 400);
+      else if (grp === "fns") { if (v === "off") B.fns = true; else delete B.fns; }
+      else if (grp === "fc") { if (hexOk(v)) B.fc = v.toLowerCase(); else delete B.fc; }
       else if (grp === "head") B.head = clamp(+v, 182.9, B.fh - 15);
       else if (grp === "style" && ROOF_ORDER.indexOf(v) >= 0) R.style = v;
       else if (grp === "pitch") R.pitch = clamp(+v, 0.1, 1.4);
@@ -4982,6 +5088,11 @@ body.rec3 #rec3{color:#c0392b}
       const v = parseLen(e.target.value);
       if (!isFinite(v) || v < 0 || v > OV_MAX + 0.5) { toast("The overhang can be 0 to " + fmtLen(OV_MAX) + "."); renderHouse(); return; }
       withUndo(() => { const R = bldOf(D).roof; R.ov = r1(clamp(v, 0, OV_MAX)); R.eo = true; }); SFX.tap(); houseChanged(); return;
+    }
+    if (e.target.dataset.hf === "base") {
+      const v = parseLen(e.target.value);
+      if (!isFinite(v) || v < 0 || v > 400.5) { toast("The floor can be 0 to " + fmtLen(400) + " above the ground."); renderHouse(); return; }
+      withUndo(() => { bldOf(D).base = r1(clamp(v, 0, 400)); }); SFX.tap(); houseChanged(); return;
     }
     if (e.target.dataset.hf !== "fh") return;
     const v = parseLen(e.target.value);
@@ -6879,15 +6990,20 @@ body.rec3 #rec3{color:#c0392b}
   function yard3(p, L, Dp, G, H) {
     const { box, cyl, M, sph } = H, c = p.color, st = p.style, m = Math.min(L, Dp);
     const wood = M(c, 0.8), dark = M(shade(c, -0.25), 0.85);
-    if (st === "rdeck") {
-      const ht = deckHt(p), S0 = deckStairs(p, L, Dp), tm = H.tm;
-      box(0, L, 0, Dp, ht - 4, ht, tm);
-      box(0, L, 0, 3, Math.max(0, ht - 26), ht - 4, dark); box(0, L, Dp - 3, Dp, Math.max(0, ht - 26), ht - 4, dark); box(0, 3, 3, Dp - 3, Math.max(0, ht - 26), ht - 4, dark); box(L - 3, L, 3, Dp - 3, Math.max(0, ht - 26), ht - 4, dark);
-      if (ht > 30) { const nu = Math.max(1, Math.ceil(L / 240)), nv = Math.max(1, Math.ceil(Dp / 240)); for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = 8 + (L - 16) * i / nu, v = 8 + (Dp - 16) * j / nv; box(u - 5, u + 5, v - 5, v + 5, 0, ht - 26, dark); } }
+    if (st === "rdeck" || st === "slab") {
+      const sl = st === "slab", ht = yardHt(p), S0 = deckStairs(p, L, Dp), tm = H.tm;
+      if (sl) {
+        /* the slab itself, its edge a touch darker; raised past its thickness, a block wall all round under it */
+        const th = Math.min(slabTh(p), ht), bm = H.bm || M(shade(c, -0.12), 0.95);
+        box(0, L, 0, Dp, ht - th, ht, tm);
+        if (ht - th > 0.5) box(4, L - 4, 4, Dp - 4, 0, ht - th, bm);
+      } else box(0, L, 0, Dp, ht - 4, ht, tm);
+      if (!sl) box(0, L, 0, 3, Math.max(0, ht - 26), ht - 4, dark); box(0, L, Dp - 3, Dp, Math.max(0, ht - 26), ht - 4, dark); box(0, 3, 3, Dp - 3, Math.max(0, ht - 26), ht - 4, dark); box(L - 3, L, 3, Dp - 3, Math.max(0, ht - 26), ht - 4, dark);
+      if (ht > 30 && !sl) { const nu = Math.max(1, Math.ceil(L / 240)), nv = Math.max(1, Math.ceil(Dp / 240)); for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = 8 + (L - 16) * i / nu, v = 8 + (Dp - 16) * j / nv; box(u - 5, u + 5, v - 5, v + 5, 0, ht - 26, dark); } }
       /* the steps stick out from one side, a solid stack of treads */
       let gap = null;
       if (S0) {
-        const tread = M(shade(c, 0.06), 0.8);
+        const tread = sl ? tm : M(shade(c, 0.06), 0.8);
         for (let i = 0; i < S0.n; i++) {
           const top = ht - (i + 1) * S0.rise, d0 = i * 28, d1 = (i + 1) * 28;
           if (top < 1) break;
@@ -7069,16 +7185,16 @@ body.rec3 #rec3{color:#c0392b}
     const waterM = mats.water || (mats.water = new THREE.MeshStandardMaterial({ color: 0x4f9fb8, roughness: 0.08, metalness: 0.15 }));
     const STEEL = "#b9bab6", DARK = "#2f3133", WHITE = "#f4f3ef", TOP = "#d9d4ca", WOOD = "#8a6a4e";
     const paves = plan.filter(p => p.t === "pave");
-    const yards = plan.filter(p => p.t === "yard" && (p.style === "rdeck" || p.style === "gazebo"));
+    const yards = plan.filter(p => p.t === "yard" && (p.style === "rdeck" || p.style === "slab" || p.style === "gazebo"));
     /* pools dug into the ground: their outlines cut holes in paving around them (and later in the lot and the lawn) */
     const pits = plan.filter(isPit).map(poolPit); PITS3.push(...pits);
     const roomAt = (x, y, lv) => rooms.find(r => lvOf(r) === lv && x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h);
     /* what an item stands on: a room's floor, a raised deck or paving outside, or the ground */
     const floorY = p => {
       const lv = lvOf(p), cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-      if (roomAt(cx, cy, lv)) return B.base + lv * B.fh + (lv ? 4 : 2);
+      const rr = roomAt(cx, cy, lv); if (rr) return atGrade(rr) ? 2.6 : B.base + lv * B.fh + (lv ? 4 : 2);
       let y = lv ? B.base + lv * B.fh : 0;
-      if (!(p.t === "yard" && (p.style === "rdeck" || p.style === "gazebo"))) yards.forEach(q => { if (q !== p && lvOf(q) === lv && cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h) y = Math.max(y, (lv ? B.base + lv * B.fh : 0) + (q.style === "rdeck" ? deckHt(q) : 15)); });
+      if (!(p.t === "yard" && (p.style === "rdeck" || p.style === "slab" || p.style === "gazebo"))) yards.forEach(q => { if (q !== p && lvOf(q) === lv && cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h) y = Math.max(y, (lv ? B.base + lv * B.fh : 0) + (q.style === "gazebo" ? 15 : yardHt(q))); });
       if (p.t !== "pave") paves.forEach(q => { if (lvOf(q) === lv && q.style !== "pool" && q.style !== "stepping" && cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h) y = Math.max(y, (lv ? B.base + lv * B.fh : 0.4) + PAVE_H[q.style]); });
       return y;
     };
@@ -7143,7 +7259,7 @@ body.rec3 #rec3{color:#c0392b}
       if (p.t === "pequip") { equip3(p, L, Dp, G, box, cyl, mesh, M); continue; }
       if (p.t === "fitem") { fitem3(p, L, Dp, G, { box, cyl, sph, mesh, M }, fv[1] - fv[0]); continue; }
       if (p.t === "yard" || p.t === "ylight") {
-        const H = { box, cyl, sph, mesh, M, rodX, tm: p.t === "yard" && (p.style === "rdeck" || p.style === "gazebo") ? await matFor("deck", p.style === "gazebo" ? shade(c, 0.1) : c, { draft: true, rough: 0.75 }) : null };
+        const H = { box, cyl, sph, mesh, M, rodX, tm: p.t === "yard" && p.style === "slab" ? await matFor("concrete", c, { draft: true, rough: 0.95 }) : p.t === "yard" && (p.style === "rdeck" || p.style === "gazebo") ? await matFor("deck", p.style === "gazebo" ? shade(c, 0.1) : c, { draft: true, rough: 0.75 }) : null, bm: p.t === "yard" && p.style === "slab" ? await matFor("block", shade(c, -0.08), { draft: true, rough: 0.95 }) : null };
         if (p.t === "yard") yard3(p, L, Dp, G, H); else ylight3(p, L, Dp, G, H);
         continue;
       }
@@ -7501,8 +7617,29 @@ body.rec3 #rec3{color:#c0392b}
     const holes = [[], [], [], []]; plan.filter(p => p.t === "stairs" && lvOf(p) < 3).forEach(p => { if (floorAbove(p, rooms)) holes[lvOf(p) + 1].push(...stairHoles(p)); });
     /* a room with cut corners or a bay gets a floor in its outline (unless stairs cut through it) */
     const shapedFloor = (r, holeList) => { const sg = shapeGeo(r); return sg && !holeList.some(h => h.x0 < r.x + r.w && h.x1 > r.x && h.y0 < r.y + r.h && h.y1 > r.y) ? sg : null; };
-    for (const r of rooms) { const fm = await matFor(r.tex, r.color, { draft: true, rough: 0.7 }), y = B.base + lvOf(r) * B.fh + (lvOf(r) ? 2 : 0), sg = shapedFloor(r, holes[lvOf(r)] || []); if (sg) prismW(g, sg.pts, y, y + 2, fm, fm.userData.tile); else holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, y, y + 2, holes[lvOf(r)], fm, fm.userData.tile); }
-    if (B.base > 5) rooms.filter(r => !lvOf(r)).forEach(r => boxW(g, r.x - 4, r.x + r.w + 4, B.base - 18, B.base, -(r.y + r.h) - 4, -r.y + 4, plaster));
+    for (const r of rooms) { const fm = await matFor(r.tex, r.color, { draft: true, rough: 0.7 }), y = atGrade(r) ? 0.6 : B.base + lvOf(r) * B.fh + (lvOf(r) ? 2 : 0), sg = shapedFloor(r, holes[lvOf(r)] || []); if (sg) prismW(g, sg.pts, y, y + 2, fm, fm.userData.tile); else holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, y, y + 2, holes[lvOf(r)], fm, fm.userData.tile); }
+    /* the foundation under a raised ground floor (Luis picks its height and kind), and the steps down from it */
+    if (B.base > 1) {
+      const fk = fndOf(B), tO = fndOut(M), fm = await matFor(fk === "crawl" ? "block" : "concrete", fndColor(B), { draft: true, rough: 0.92 }), ft = fm.userData && fm.userData.tile;
+      const BEAM = Math.min(25, B.base), dark = solid("#2c2b29", 0.95);
+      for (const r of fndRooms(M)) {
+        const x0 = r.x - tO, x1 = r.x + r.w + tO, y0 = r.y - tO, y1 = r.y + r.h + tO, sg = shapeGeo(r);
+        if (fk === "piers") {
+          if (sg) prismW(g, sg.pts, B.base - BEAM, B.base, fm, ft); else boxW(g, x0, x1, B.base - BEAM, B.base, -y1, -y0, fm, ft);
+          const nu = Math.max(1, Math.ceil((x1 - x0) / 244)), nv = Math.max(1, Math.ceil((y1 - y0) / 244));
+          for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const px = x0 + 15.2 + (x1 - x0 - 30.5) * i / nu, py = y0 + 15.2 + (y1 - y0 - 30.5) * j / nv; boxW(g, px - 15.2, px + 15.2, 0, B.base - BEAM + 0.5, -(py + 15.2), -(py - 15.2), fm, ft); }
+        } else if (sg) prismW(g, sg.pts, 0, B.base, fm, ft);
+        else boxW(g, x0, x1, 0, B.base, -y1, -y0, fm, ft);
+      }
+      /* crawlspace vents in the stem walls, about every 8 ft */
+      if (fk === "crawl" && B.base >= 35) M.segs.filter(s => s.ext && !s.lv).forEach(s => {
+        const n = Math.max(1, Math.round((s.b - s.a) / 244)), out = s.c + s.sign * tO, yv = B.base / 2;
+        for (let k = 0; k < n; k++) { const u = s.a + (s.b - s.a) * (k + 0.5) / n; if (s.b - s.a < 80) continue;
+          if (s.h) boxW(g, u - 20, u + 20, yv - 10, yv + 10, -Math.max(out, out + s.sign * 1.2), -Math.min(out, out + s.sign * 1.2), dark);
+          else boxW(g, Math.min(out, out + s.sign * 1.2), Math.max(out, out + s.sign * 1.2), yv - 10, yv + 10, -(u + 20), -(u - 20), dark); }
+      });
+      footSteps(M).forEach(S0 => stepBoxes(S0, B.base).forEach(q => boxW(g, q.x0, q.x1, 0, q.top, -q.y1, -q.y0, fm, ft)));
+    }
     for (let k = 1; k < M.levels; k++) rooms.filter(r => onLv(r, k)).forEach(r => { const sg = shapedFloor(r, holes[k]); if (sg) prismW(g, sg.pts, B.base + k * B.fh - 14, B.base + k * B.fh + 2, plaster); else holedBox(g, r.x, r.x + r.w, r.y, r.y + r.h, B.base + k * B.fh - 14, B.base + k * B.fh + 2, holes[k], plaster); });
     const tint = GLASS[Pl.glass][1], doorMat = {}, frameMat = solid(Pl.frame, 0.6), glassMat = new THREE.MeshStandardMaterial({ color: D.sky === "night" ? 0xf0c27a : tint ? new THREE.Color(mix("#b4c6d2", tint, 0.55)) : 0xb4c6d2, roughness: 0.08, metalness: 0.35, emissive: D.sky === "night" ? 0x6b4a1c : 0x000000 });
     glassMat.userData.glass = 1;
@@ -7999,7 +8136,9 @@ body.rec3 #rec3{color:#c0392b}
     /* Columns from the floor to the roof, and the beams they carry along the open sides of a carport, porch or terraza. */
     const colM = {}, colMat = async p => { const k = p.style + p.color; if (!colM[k]) colM[k] = p.style === "brick" ? await matFor("brick", p.color) : p.style === "steel" ? solid("#3a3d40", 0.45, 0.6) : solid(p.color, 0.7); return colM[k]; };
     for (const p of M.cols) {
-      const m = await colMat(p), y0 = B.base + lvOf(p) * B.fh, y1 = y0 + B.fh, w = Math.min(p.w, p.h), cx = p.x + p.w / 2, cz = -(p.y + p.h / 2), H = y1 - y0;
+      /* a column under a carport, or standing out in the yard, starts on the ground; on a raised porch, on its floor */
+      const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2, down = !lvOf(p) && !fndRooms(M).some(r => pcx > r.x && pcx < r.x + r.w && pcy > r.y && pcy < r.y + r.h) ? B.base : 0;
+      const m = await colMat(p), y0 = B.base + lvOf(p) * B.fh - down, y1 = B.base + lvOf(p) * B.fh + B.fh, w = Math.min(p.w, p.h), cx = p.x + p.w / 2, cz = -(p.y + p.h / 2), H = y1 - y0;
       const cyl = (r0, r1_, ya, yb, seg, rot) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1_, r0, yb - ya, seg), m); c.position.set(cx, (ya + yb) / 2, cz); if (rot) c.rotation.y = Math.PI / 4; c.castShadow = c.receiveShadow = true; g.add(c); };
       const sq = (hw, ya, yb) => boxW(g, cx - hw, cx + hw, ya, yb, cz - hw, cz + hw, m, m.userData && m.userData.tile);
       const bx2 = (gr, ya, yb) => boxW(g, cx - p.w / 2 - gr, cx + p.w / 2 + gr, ya, yb, cz - p.h / 2 - gr, cz + p.h / 2 + gr, m, m.userData && m.userData.tile);
@@ -9116,7 +9255,7 @@ body.rec3 #rec3{color:#c0392b}
       ["Closet", [["closet", "rod", 48, 24, "Hanging rod"], ["closet", "rod", 72, 24, "Long hanging rod"], ["closet", "dblrod", 48, 24, "Double rod"], ["closet", "cshelf", 36, 16, "Shelves"], ["closet", "shoes", 36, 14, "Shoe rack"], ["closet", "cdrawer", 30, 20, "Drawers"], ["closet", "cisland", 48, 30, "Closet island"], ["closet", "hamper", 18, 16, "Hamper"]]],
       ["Indoor plants", [["pplant", "pot", 24, 24, "Potted plant"], ["pplant", "monstera", 36, 36, "Monstera"], ["pplant", "fiddle", 30, 30, "Fiddle-leaf fig"], ["pplant", "snake", 16, 16, "Snake plant", { color: "#55704a" }], ["pplant", "fern", 30, 30, "Fern", { color: "#6f8f4f" }], ["pplant", "areca", 36, 36, "Areca palm", { color: "#7a9a5a" }], ["pplant", "orchid", 14, 14, "Orchid"], ["pplant", "succulent", 12, 12, "Succulent", { color: "#8aa38c" }], ["pplant", "cactus", 18, 18, "Cactus", { color: "#6f8a5a" }]]],
       ["Garden plants", [["pplant", "tree", 120, 120, "Tree"], ["pplant", "flamboyan", 240, 240, "Flamboyán"], ["pplant", "palm", 144, 144, "Palm", { color: "#6f8a4f" }], ["pplant", "banana", 84, 84, "Banana plant", { color: "#7f9a4c" }], ["pplant", "bamboo", 48, 48, "Bamboo", { color: "#7f9a5a" }], ["pplant", "shrub", 36, 36, "Shrub"], ["pplant", "hedge", 96, 30, "Hedge", { color: "#5f7a4e" }], ["pplant", "hibiscus", 48, 48, "Hibiscus", { color: "#5f7a4e" }], ["pplant", "bougain", 60, 60, "Bougainvillea", { color: "#6a7f52" }], ["pplant", "croton", 30, 30, "Croton", { color: "#6a7f52" }], ["pplant", "grass", 30, 30, "Ornamental grass", { color: "#9aa26a" }], ["pplant", "fbed", 72, 30, "Flower bed"], ["pplant", "planter", 48, 18, "Raised planter"]]],
-      ["Paths and paving", [["pave", "concrete", 48, 144, "Sidewalk", { color: "#cfcac0" }], ["pave", "concrete", 120, 240, "Driveway", { color: "#cfcac0" }], ["pave", "asphalt", 120, 240, "Asphalt driveway", { color: "#55575b" }], ["pave", "pavers", 96, 96, "Pavers", { color: "#bfb3a3" }], ["pave", "brick", 48, 144, "Brick path", { color: "#a0705a" }], ["pave", "flagstone", 96, 96, "Flagstone patio", { color: "#b5ab98" }], ["pave", "stepping", 24, 120, "Stepping stones", { color: "#b5b0a6" }], ["pave", "gravel", 120, 72, "Gravel", { color: "#cfc6b4" }], ["pave", "ptile", 120, 120, "Tile patio", { color: "#c49a74" }], ["pave", "deck", 144, 120, "Wood deck", { color: "#a77b55" }], ["pave", "lawn", 144, 144, "Lawn", { color: "#8fa66a" }], ["pave", "mulch", 96, 36, "Mulch bed", { color: "#6e5240" }]]],
+      ["Paths and paving", [["pave", "concrete", 48, 144, "Sidewalk", { color: "#cfcac0" }], ["pave", "concrete", 120, 240, "Driveway", { color: "#cfcac0" }], ["yard", "slab", 144, 120, "Concrete patio slab", { color: "#cfcac0" }], ["yard", "slab", 192, 144, "Raised patio, 2 ft", { color: "#cfcac0", ht: 61, sd: "front" }], ["pave", "asphalt", 120, 240, "Asphalt driveway", { color: "#55575b" }], ["pave", "pavers", 96, 96, "Pavers", { color: "#bfb3a3" }], ["pave", "brick", 48, 144, "Brick path", { color: "#a0705a" }], ["pave", "flagstone", 96, 96, "Flagstone patio", { color: "#b5ab98" }], ["pave", "stepping", 24, 120, "Stepping stones", { color: "#b5b0a6" }], ["pave", "gravel", 120, 72, "Gravel", { color: "#cfc6b4" }], ["pave", "ptile", 120, 120, "Tile patio", { color: "#c49a74" }], ["pave", "deck", 144, 120, "Wood deck", { color: "#a77b55" }], ["pave", "lawn", 144, 144, "Lawn", { color: "#8fa66a" }], ["pave", "mulch", 96, 36, "Mulch bed", { color: "#6e5240" }]]],
       ["Pool and backyard", [["pave", "pool", 384, 192, "Pool, rectangle", { color: "#e6e1d6" }], ["pave", "pool", 336, 168, "Pool, rounded ends", { color: "#e6e1d6", ps: "stadium" }], ["pave", "pool", 384, 216, "Kidney pool", { color: "#d9d2c4", ps: "kidney", pst: "corner" }], ["pave", "pool", 336, 192, "Oval pool", { color: "#e6e1d6", ps: "oval" }], ["pave", "pool", 480, 264, "L-shaped pool", { color: "#e6e1d6", ps: "lshape" }], ["pave", "pool", 408, 228, "Freeform pool", { color: "#cfc4ae", ps: "free", pst: "corner" }], ["pave", "pool", 192, 96, "Plunge pool", { color: "#e6e1d6", pst: "none" }], ["yard", "spa", 84, 84, "Hot tub", { color: "#6e5a4c" }], ["yard", "rdeck", 144, 120, "Raised deck", { color: "#a77b55" }], ["yard", "rdeck", 192, 144, "Low deck", { color: "#8a6a4e", ht: 30.5, sd: "none" }], ["yard", "gazebo", 144, 144, "Gazebo", { color: "#f1eee8" }], ["yard", "gazebo", 144, 144, "Eight-sided gazebo", { color: "#f1eee8", gr: "oct", rc: "#a65a3e" }], ["yard", "pergola", 144, 192, "Pergola", { color: "#8a6a4e" }], ["yard", "okitchen", 120, 30, "Outdoor kitchen", { color: "#d8cdbb" }], ["yard", "okitchen", 144, 44, "Outdoor kitchen with bar", { color: "#b39a7c", bar: true, ct: "tgranite" }], ["yard", "firepit", 48, 48, "Fire pit", { color: "#9c968a" }]]],
       ["Outdoor lights", [["ylight", "plight", 8, 8, "Path light"], ["ylight", "bollard", 8, 8, "Bollard"], ["ylight", "lamppost", 12, 12, "Lamp post"], ["ylight", "uplight", 8, 8, "Tree uplight"], ["ylight", "slights", 240, 6, "String lights", { color: "#3a3d40" }]]],
       ["Facade", [["fitem", "scupper", 5, 18, "Water spout (gárgola)", { color: "#8e8a82" }], ["fitem", "downspout", 4, 4, "Downspout", { color: "#ece7dc" }], ["fitem", "sconce", 8, 7, "Wall light"], ["fitem", "lantern", 11, 11, "Lantern"], ["fitem", "flowerbox", 40, 10, "Flower box", { color: "#6e5a4c" }], ["fitem", "awning", 60, 30, "Awning", { color: "#2f5f8f" }], ["fitem", "mailbox", 14, 6, "Mailbox"], ["fitem", "band", 120, 2, "Trim band", { color: "#ece8df" }], ["fitem", "vent", 12, 2, "Vent", { color: "#ece8df" }]]],
@@ -9129,7 +9268,7 @@ body.rec3 #rec3{color:#c0392b}
     ]
   };
   let libThumbs = {};
-  function libPart(it) { const T = TYPES[it.t]; const p = { id: 1, t: it.t, layer: T.layer, color: (it.ex && it.ex.color) || T.color, x: 0, y: 0, w: it.w, h: it.h }; if (T.styles) p.style = it.s; if (T.texs) p.tex = (it.ex && it.ex.tex) || T.tex; if (it.ex && it.ex.text) p.text = it.ex.text; if (it.ex && it.ex.fs) p.fs = it.ex.fs; ["ic", "sg", "ct", "ps", "pst", "gr", "rc", "bar", "sd", "ht", "lc"].forEach(k => { if (it.ex && it.ex[k]) p[k] = it.ex[k]; }); return p; }
+  function libPart(it) { const T = TYPES[it.t]; const p = { id: 1, t: it.t, layer: T.layer, color: (it.ex && it.ex.color) || T.color, x: 0, y: 0, w: it.w, h: it.h }; if (T.styles) p.style = it.s; if (T.texs) p.tex = (it.ex && it.ex.tex) || T.tex; if (it.ex && it.ex.text) p.text = it.ex.text; if (it.ex && it.ex.fs) p.fs = it.ex.fs; ["ic", "sg", "ct", "ps", "pst", "gr", "rc", "bar", "sd", "ht", "th", "lc"].forEach(k => { if (it.ex && it.ex[k]) p[k] = it.ex[k]; }); return p; }
   function libThumb(it, mode, key) {
     if (libThumbs[key]) return libThumbs[key];
     const p = libPart(it), a = artSVG([p], "day", null, mode, true), pad = Math.max(it.w, it.h) * 0.12 + 4, side = Math.max(it.w, it.h) + pad * 2;
@@ -9242,6 +9381,10 @@ body.rec3 #rec3{color:#c0392b}
       h += `<p class="note">The roof covers every room and follows the plan. Its style, finish and pitch are set here for the whole house.</p><div class="links" style="grid-template-columns:1fr"><button data-a="house">Pitch, overhang or remove the roof</button></div>`;
       h += `<h3>Style</h3>` + chips("rstyle", TYPES.roof.styles, B.roof.style) + `<h3>Texture</h3>` + chips("tex", TYPES.roof.texs, p.tex) + `<h3>Color</h3>` + swatches(p.color);
       if (["flat", "parapet"].indexOf(B.roof.style) < 0) h += `<h3>Pitch</h3><div class="chips" data-k="pitch">${PITCHES.map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(+q[0] - B.roof.pitch) < 0.041}">${q[1]}</button>`).join("")}</div>`;
+    } else if (kind === "b" || kind === "s") {
+      h += `<p class="note">${kind === "b" ? "The foundation lifts the whole ground floor " + esc(fmtLen(B.base)) + " off the ground." : "Steps down from the raised floor to the ground. They follow the doors and porches in the plan."} Change the height, the kind of foundation or the steps in Walls and roof.</p><div class="links" style="grid-template-columns:1fr"><button data-a="house">Foundation: ${esc(fndLine(B))} · change</button></div><h3>Color</h3>` + swatches(fndColor(B));
+    } else if (kind === "y") {
+      h += `<p class="note">A concrete slab from the plan. Size it, raise it or give it steps in Plan; its color is set here too.</p><h3>Color</h3>` + swatches(p.color);
     } else h += `<h3>Color</h3>` + swatches(p.color);
     return h + `<button class="primary" data-close>Done</button>`;
   }
@@ -9383,9 +9526,23 @@ body.rec3 #rec3{color:#c0392b}
     if (fe && fe.b - fe.a > fs * 14) s += `<text x="${f((fe.a + fe.b) / 2)}" y="${f(-fe.c + fs * 1.15)}" font-size="${f(fs)}" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" fill="${ink}" stroke="rgba(247,244,234,.9)" stroke-width="${f(fs * 0.3)}" paint-order="stroke" pointer-events="none">${R.style === "parapet" ? "LEDGE" : "ROOF EDGE"} · ${esc(fmtLen(ov))} PAST WALLS</text>`;
     return s;
   }
+  /* The steps down from a raised floor, in the plan of the ground floor: treads with their edges, the way down marked. */
+  function footPlanArt(d) {
+    if (!d || !d.v2 || (d.lvl || 0) !== 0) return "";
+    const M = model(d), B = M.B; if (B.base < 9) return "";
+    let s = "";
+    footSteps(M).forEach(S0 => {
+      const bs = stepBoxes(S0, B.base).filter(q => q.x1 - q.x0 > 0.5 && q.y1 - q.y0 > 0.5);
+      bs.forEach((q, i) => { s += `<rect x="${f(q.x0)}" y="${f(-q.y1)}" width="${f(q.x1 - q.x0)}" height="${f(q.y1 - q.y0)}" fill="${i ? "#e7e3da" : "#efebe3"}" stroke="${INK}" stroke-width="1" pointer-events="none"/>`; });
+      if (bs.length > 1) { const a = bs[0], z = bs[bs.length - 1], cx = (Math.min(a.x0, z.x0) + Math.max(a.x1, z.x1)) / 2, cy = (Math.min(a.y0, z.y0) + Math.max(a.y1, z.y1)) / 2;
+        const ax = S0.h ? 0 : S0.sign, ay = S0.h ? S0.sign : 0, Lr = S0.run * 0.32;
+        s += `<path d="M${f(cx - ax * Lr)} ${f(-(cy - ay * Lr))}L${f(cx + ax * Lr)} ${f(-(cy + ay * Lr))}" stroke="${INK}" stroke-width="1.1" fill="none" marker-end="url(#dnArrow)" pointer-events="none" opacity=".7"/>`; }
+    });
+    return s ? `<defs><marker id="dnArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${INK}"/></marker></defs>` + s : "";
+  }
   function hzArt(d, mode, marks) {
     if (!d || !d.v2) return "";
-    let s = mode === "plan" ? roofPlanArt(d) : "";
+    let s = mode === "plan" ? footPlanArt(d) + roofPlanArt(d) : "";
     if (mode !== "plan") { const shut = !!(d.hz && d.hz.c); model(d).ops.forEach(o => { if (!o.p.hs || !o.seg || !o.seg.ext || !o.seg.h || o.seg.sign > 0 || isOpenLook(o.fs) || (d.layers[o.p.layer] && d.layers[o.p.layer].hide)) return; s += shutterSVG(o.p.hs, o.u0, o.y0, o.u1 - o.u0, o.y1 - o.y0, shut, d); }); }
     if (marks) s += hzMarks(mode);
     return s;
@@ -9602,6 +9759,13 @@ body.rec3 #rec3{color:#c0392b}
         h += `<h3>Steps</h3>` + chipsL("sd", DECK_SIDES, deckSide(p)) + `<h3>Railing</h3>` + chipsL("rl", [["auto", "Auto (30″ and up)"], ["on", "On"], ["off", "Off"]], ["on", "off"].indexOf(p.rl) >= 0 ? p.rl : "auto");
         h += `<p class="note">Things you place on the deck stand on it in 3D.</p>`;
       }
+      if (p.style === "slab") {
+        const ht = slabHt(p), th = slabTh(p);
+        h += `<h3>Height and thickness</h3><div class="chips" data-k="ht">${[[2.5, "1\""], [10.2, "4\""], [15.2, "6\""], [30.5, "1'"], [45.7, "18\""], [61, "2'"], [91.4, "3'"]].map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(q[0] - ht) < 0.6}">${q[1]}</button>`).join("")}</div>`;
+        h += `<div class="fields" style="margin-top:8px">${fld("Top above the ground", "ht", fmtIn(ht))}${fld("Slab thickness", "th", fmtIn(th))}</div>`;
+        h += `<p class="note">${ht > th + 2 ? "Raised past its thickness, it stands on a block wall filled in under it." : "It sits on the ground, its edge showing " + esc(fmtLen(ht)) + "."} Open to the sky: no roof or columns. Size it with Width and Depth, or drag its corners.</p>`;
+        h += `<h3>Steps</h3>` + chipsL("sd", DECK_SIDES, deckSide(p)) + `<h3>Railing</h3>` + chipsL("rl", [["auto", "Auto (30″ and up)"], ["on", "On"], ["off", "Off"]], ["on", "off"].indexOf(p.rl) >= 0 ? p.rl : "auto");
+      }
       if (p.style === "gazebo") h += `<h3>Roof</h3>` + chipsL("gr", GAZ_ROOFS, GAZ_ROOFS.some(v => v[0] === p.gr) ? p.gr : "hip") + `<h3>Roof color</h3>` + chipsL("rc", ROOF_COLS, hexOk(p.rc) ? p.rc : "#3a3b3d");
       if (p.style === "okitchen") h += `<h3>Countertop</h3>` + chipsL("ct", Object.keys(CTOPS).map(k => [k, CTOPS[k][0]]), CTOPS[p.ct] ? p.ct : "granite") + `<h3>Bar ledge</h3>` + chipsL("bar", [["no", "None"], ["yes", "Raised bar on the back"]], p.bar ? "yes" : "no") + `<p class="note">The grill sits on the left, the sink on the right. Color sets the base.</p>`;
       if (p.style === "spa") h += `<p class="note">A hot tub standing on the ground or a deck. Color sets the cabinet around it. It lights up at night.</p>`;
@@ -9639,7 +9803,7 @@ body.rec3 #rec3{color:#c0392b}
     const T = TYPES[p.t], k = T.kind, u = S().units === "ft" ? "ft-in, like 3' 6\"" : "metres, or add cm";
     if (fixedGen(p)) {
       const sh = $("propSheet"), top = sh.scrollTop;
-      sh.innerHTML = `<div class="grab"></div><h2>${p.src[0] === "r" ? "Roof" : p.src[0] === "c" ? "Column" : "House walls"}</h2>` + genProps(p); sh.scrollTop = top; return;
+      sh.innerHTML = `<div class="grab"></div><h2>${{ r: "Roof", c: "Column", b: "Foundation", s: "Steps", y: "Concrete slab" }[p.src[0]] || "House walls"}</h2>` + genProps(p); sh.scrollTop = top; return;
     }
     let h = `<div class="grab"></div><h2>${esc(partName(p))}</h2><p class="lede">${esc(sizeText(p))}</p>`;
     if (p.src) h += `<p class="note">This ${p.t} is part of the house: it is in the floor plan and the 3D view too.</p>`;
@@ -9713,7 +9877,7 @@ body.rec3 #rec3{color:#c0392b}
     }
     if (grp && b.dataset.v) {
       if (p.t === "stairs" && STAIR_KEYS[grp]) { withUndo(() => setStairOpt(p, grp, b.dataset.v)); remember(p); SFX.tap(); buildProps(selPart() || p); if (view3d) rebuild3D(); return; }
-      const v = ["st", "fl", "pitch"].indexOf(grp) >= 0 ? +b.dataset.v : b.dataset.v, o0 = isOpening(p) ? model(D).ops.find(o => o.p === p) : null;
+      const v = ["st", "fl", "pitch", "ht"].indexOf(grp) >= 0 ? +b.dataset.v : b.dataset.v, o0 = isOpening(p) ? model(D).ops.find(o => o.p === p) : null;
       withUndo(() => {
         if (grp === "bar") { if (v === "yes") p.bar = true; else delete p.bar; }
         else if ((grp === "st" && v === 1 && p.t === "room") || (grp === "fl" && v === 0)) delete p[grp]; else p[grp] = v;
@@ -9777,7 +9941,8 @@ body.rec3 #rec3{color:#c0392b}
       else if (key === "w" || key === "h") { p[key] = Math.max(1, Math.abs(val)); if (p.t === "label") p.w = labelW(p.text, p.h); }
       else if (key === "len") { const L = Math.hypot(p.x2 - p.x1, p.y2 - p.y1) || 1, nl = Math.max(1, Math.abs(val)); p.x2 = r1(p.x1 + (p.x2 - p.x1) / L * nl); p.y2 = r1(p.y1 + (p.y2 - p.y1) / L * nl); if (L === 1 && p.x2 === p.x1) p.x2 = r1(p.x1 + nl); }
       else if (key === "lw") p.lw = clamp(Math.abs(val), 0.2, 200);
-      else if (key === "ht") p.ht = clamp(Math.abs(val), p.t === "yard" ? 15 : 30, 400);
+      else if (key === "ht") p.ht = clamp(Math.abs(val), p.t === "yard" ? (p.style === "slab" ? 2.5 : 15) : 30, 400);
+      else if (key === "th" && p.t === "yard") p.th = clamp(Math.abs(val), 5, 61);
       else if (key === "dsh" || key === "ddp") { p[key] = clamp(Math.abs(val), 60, key === "dsh" ? 300 : 400); const P = poolSpec(p); if (key === "dsh" && P.ddp < p.dsh) p.ddp = p.dsh; if (key === "ddp" && p.ddp < P.dsh) p.dsh = p.ddp; }
       else if (key === "cutz" && p.cut) { Object.keys(p.cut).forEach(k => { p.cut[k] = Math.abs(val); }); fitShapeOps(p); }
       else if ((key === "bayw" || key === "bayd" || key === "baya") && p.bay) { p.bay[{ bayw: "w", bayd: "d", baya: "at" }[key]] = Math.abs(val); const sh = shapeOf(p); if (sh && sh.bay) Object.assign(p.bay, { w: r1(sh.bay.w), d: r1(sh.bay.d), at: r1(sh.bay.at) }); fitShapeOps(p); }
@@ -10376,13 +10541,19 @@ body.rec3 #rec3{color:#c0392b}
     /* a plan without a named kitchen or bath still gets one kitchen and a bath for about every 800 ft², so every design prices like a whole house */
     if (living > 0 && !kitchens) { kitchens = 1; guessK = true; }
     if (living > 0 && !baths && !halfs) { baths2 = Math.max(1, Math.round(living / SQFT / 800)); guessB = true; }
-    return { floors, living, open, ground, upper, wallExt: Math.max(0, wallExt - opExt), wallInt: Math.max(0, wallInt - opInt), lenExt, lenInt, winA, wins, extDoors, intDoors, garages, cased, roofA, flatRoof, roofOn: !!(R.on && M.roofs.length), roofStyle: R.style, baths: baths2, halfs, kitchens, laundry, guessK, guessB, lot: d.lot ? d.lot.w * d.lot.h : 0 };
+    /* a raised floor: foundation area times its height in feet; patio slabs by area, raised ones also by height */
+    const slabs = d.plan.filter(p => p.t === "yard" && p.style === "slab");
+    const raiseA = (B.base >= 15 ? fndRooms(M).reduce((t, r) => t + r.w * r.h, 0) * B.base / 30.48 : 0) + slabs.reduce((t, p) => t + p.w * p.h * Math.max(0, slabHt(p) - slabTh(p)) / 30.48, 0);
+    const patioA = slabs.reduce((t, p) => t + p.w * p.h, 0);
+    return { raiseA, patioA, floors, living, open, ground, upper, wallExt: Math.max(0, wallExt - opExt), wallInt: Math.max(0, wallInt - opInt), lenExt, lenInt, winA, wins, extDoors, intDoors, garages, cased, roofA, flatRoof, roofOn: !!(R.on && M.roofs.length), roofStyle: R.style, baths: baths2, halfs, kitchens, laundry, guessK, guessB, lot: d.lot ? d.lot.w * d.lot.h : 0 };
   }
   /* Rough installed prices, late 2026, standard finishes: a contractor-built concrete block house in Puerto Rico, or a
      wood-frame house on the US mainland (national average). Each design is priced for its region; everyone can change the
      prices, and the finish level (f) scales the windows, doors, kitchen, baths and floors. A 0 price leaves a line out. */
   const COSTS = [
     { k: "slab", n: ["Site work, footings and ground slab", "Site work, foundation and slab"], u: "a", v: [16, 18], q: N => N.ground },
+    { k: "raise", n: ["Raised foundation (block, per foot of height)", "Raised foundation (stem walls or piers, per foot)"], u: "a", v: [9, 8], q: N => N.raiseA || 0 },
+    { k: "patio", n: "Concrete patio slabs", u: "a", v: [9, 10], q: N => N.patioA || 0 },
     { k: "wext", n: ["Outside block walls (8″, rebar, stucco)", "Outside walls (2×6 frame, insulation, siding)"], u: "a", v: [30, 26], q: N => N.wallExt },
     { k: "wint", n: ["Inside block walls (6″, plastered)", "Inside walls (2×4 frame, drywall)"], u: "a", v: [24, 12], q: N => N.wallInt },
     { k: "upper", n: ["Upper floor slabs", "Upper floor framing"], u: "a", v: [34, 20], q: N => N.upper },
