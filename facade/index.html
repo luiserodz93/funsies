@@ -4168,12 +4168,12 @@ body.rec3 #rec3{color:#c0392b}
       const s = o.seg; if (!o.door || o.fl || !s || !s.ext || s.lv || o.y0 > B.base + 3 || isGarage(o.fs)) return;
       const off = Math.max(s.t / 2, tO), face = s.c + s.sign * off, m = (o.u0 + o.u1) / 2, pc = face + s.sign * 20;
       if (s.h ? raisedAt(m, pc) : raisedAt(pc, m)) return;
-      /* a door that swings out gets a landing at floor height deep enough for its leaf, and the steps start past it */
-      const p = o.p, reach = p.ang ? 0 : s.h ? (s.sign > 0 ? p.y + p.h - s.c : s.c - p.y) : (s.sign > 0 ? p.x + p.w - s.c : s.c - p.x);
+      /* compact steps start at the wall; a door that swings out swings over them (Luis, 2026-12-08) */
+      const p = o.p;
       /* onto a concrete patio slab the steps only go down to the slab */
       const g = s.h ? slabAt(m, pc) : slabAt(pc, m), drop = B.base - g; if (drop < 9) return;
       const n = Math.max(1, Math.ceil(drop / 19)), rise = drop / n, land = n >= 3 ? 91.4 : tr;
-      const ld = Math.max(land, reach - off > 2 ? reach - off + 15 : 0);
+      const ld = land;
       const S0 = { h: s.h, sign: s.sign, face, u0: o.u0 - 15, u1: o.u1 + 15, n, rise, tr, land: ld, run: ld + (n - 1) * tr, k: "d" + p.id };
       if (n > 1 && hits(stepBoxes(S0, B.base))) { S0.u0 = o.u0; S0.u1 = o.u1; }
       if (n > 1 && hits(stepBoxes(S0, B.base))) {
