@@ -28,9 +28,13 @@
     var before = part.lessons.filter(function (L) { return L.idx < idx; });
     if (!before.length) return null;
     var mine = S.parts[part.id];
-    var allDone = before.every(function (L) { return S.done[L.id]; });
+    /* For export, the optional extra lessons at the end don't count: the learner's finished app is
+       theirs whether or not they went on to customize it. */
+    var need = idx === Infinity ? before.filter(function (L) { return !L.extra; }) : before;
+    var allDone = need.every(function (L) { return S.done[L.id]; });
     if (allDone && typeof mine === "string" && mine.trim()) return { code: mine, sample: false };
-    return { code: before[before.length - 1].solution, sample: true };
+    var ref = idx === Infinity && need.length ? need[need.length - 1] : before[before.length - 1];
+    return { code: ref.solution, sample: true };
   };
 
   var IMPORT = /^(import\s+\S|from\s+\S+\s+import\s)/;

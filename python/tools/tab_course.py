@@ -1862,7 +1862,7 @@ expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
 )
 
 lesson(
-    id="T.22", title="Testing the bill, and shipping it", file="test_tab.py", part="tests", boss=True,
+    id="T.22", title="Testing the bill, and shipping it", file="test_tab.py", part="tests", boss=True, ship=True,
     stub=TESTS_BILL_STUB,
     stubIf="class TestBill",
     body='''The last tests cover the bill and settling up. The most valuable test in the whole project checks the rule from the start: **the shares add up to the total**. If that ever breaks, someone pays the wrong amount.
@@ -1874,7 +1874,9 @@ A helper method like `make_bill` builds the same bill for several tests. It does
 - On github.com, make a new repository, choose **Add file**, then **Upload files**, and add the files from the folder (unzip it first: on an iPhone, tap the zip in the Files app).
 - Or, on a computer with git: unzip it, open a terminal in the folder, and run `git init`, `git add .`, `git commit -m "Tab splitter"`, then follow the commands GitHub shows for pushing an existing repository.
 
-Anyone with Python 3 can then run it with `python app.py` and test it with `python -m unittest`.''',
+Anyone with Python 3 can then run it with `python app.py` and test it with `python -m unittest`.
+
+After this, **Make it yours** shows how to change the app by adding a new feature through every file.''',
     task='''Add a `TestCase` class `TestBill` (started for you, above the `unittest.main()` lines) with at least 3 tests. Test that the shares add up to the total, that tax follows what each person ordered, and that `settle` gives the right payments. The check runs your tests against a bill that splits tax evenly, a bill whose total forgets the tip, and a `settle` that loses track of payments.''',
     starter=TESTS_HEAD + TESTS_BILL_STUB + TESTS_MAIN,
     test=MUTANTS_SETUP + r'''expect("TestBill" in ns and isinstance(ns["TestBill"], type) and issubclass(ns["TestBill"], _u.TestCase), "Make a class TestBill(unittest.TestCase).")
@@ -1918,6 +1920,373 @@ expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
         "def test_settle(self): self.assertEqual(settle({\"Ana\": 3000, \"Ben\": 2000}, {\"Ana\": 5000}), [(\"Ben\", \"Ana\", 2000)])",
     ],
     solution=TESTS_2,
+)
+
+
+# ---------------------------------------------------------------- Make it yours (extra lessons)
+
+def _sub(text, old, new):
+    assert old in text, old
+    return text.replace(old, new, 1)
+
+BILL_6 = BILL_5
+BILL_6 = _sub(BILL_6, '''        self.tip_amount = None
+
+    def add(''', '''        self.tip_amount = None
+        self.service_rate = "0"
+
+    def add(''')
+BILL_6 = _sub(BILL_6, '''    def total(self):
+        return self.subtotal() + self.tax() + self.tip()
+''', '''    def total(self):
+        return self.subtotal() + self.tax() + self.tip() + self.service()
+''')
+BILL_6 = _sub(BILL_6, '''            tip = self.spread(self.tip(), food)
+        result = {}
+        for person, f, t, p in zip(self.people, food, tax, tip):
+            result[person] = {"items": f, "tax": t, "tip": p, "total": f + t + p}
+        return result
+''', '''            tip = self.spread(self.tip(), food)
+        service = self.spread(self.service(), food)
+        result = {}
+        for person, f, t, p, s in zip(self.people, food, tax, tip, service):
+            result[person] = {"items": f, "tax": t, "tip": p, "service": s, "total": f + t + p + s}
+        return result
+''')
+BILL_6 += r'''
+    def set_service(self, rate):
+        """Sets a service charge in percent of the subtotal, like "18"."""
+        percent_of(0, rate)
+        self.service_rate = str(rate).strip().rstrip("%").strip()
+
+    def service(self):
+        """The service charge in cents."""
+        return percent_of(self.subtotal(), self.service_rate)
+'''
+BILL_6_STUB = r'''
+    def set_service(self, rate):
+        """Sets a service charge in percent of the subtotal, like "18"."""
+
+    def service(self):
+        """The service charge in cents."""
+'''
+
+lesson(
+    id="T.23", title="Plan a change: a service charge", file="bill.py", part="bill", extra=True, section="Make it yours",
+    stub=BILL_6_STUB, stubIf="def set_service",
+    body='''The app works, and it's yours. These last lessons show how to **change** it, which is most of what programmers do. You'll add one real feature from start to finish, and see that a feature usually touches every layer of a program.
+
+Many restaurants add a **service charge** for big groups, often 18% of the food. To add one, ask where a service charge matters:
+
+- **The back end (bill.py):** store the rate, work out the amount, add it to the total, and split it fairly.
+- **The receipt (app.py):** show it as its own line.
+- **Saving (app.py):** keep it in saved tabs, and still load old tabs that don't have it.
+- **A command (app.py):** `service 18` to set it.
+- **The tests (test_tab.py):** pin it down so it can't break later.
+
+That's one lesson each, starting with the back end. Rules differ from place to place: some charge tax on a service charge, and some don't. This version doesn't, which is a choice you could change later. When you edit code that already works, change one thing, then run the checks. The old behavior should still work exactly as before when the service charge is 0.''',
+    task='''Add a service charge to `Bill`:
+
+- In `__init__`, start `self.service_rate = "0"`.
+- `set_service(rate)` checks the rate and stores it like `set_tax` does. `service()` is that percent of the subtotal, in cents. (Both are stubbed at the bottom.)
+- Change `total()` to include `service()`.
+- Change `shares()` to split the service charge by each person's items, give every person a `"service"` amount, and include it in their `"total"`.''',
+    starter=BILL_5 + BILL_6_STUB,
+    test=r'''B = need("Bill", "class")
+b = B(["Ana", "Ben", "Cleo"])
+expect(str(getattr(b, "service_rate", None)) == "0", "A new bill should start with self.service_rate = \"0\" (in __init__).")
+b.add("Pizza", "24.00")
+b.add("Wine", "30", ["Ana", "Cleo"])
+b.add("Fish tacos", "13.50", ["Ben"])
+b.add("Wings", "12", {"Ana": 2, "Ben": 1})
+b.set_tax("8.875")
+b.set_tip("20")
+expect(b.service() == 0 and b.total() == 10246, "With no service charge, service() should be 0 and the total still 10246.")
+s0 = b.shares()
+expect(all(v.get("service") == 0 for v in s0.values()), "With no service charge, everyone's 'service' should be 0.")
+expect([s0[p]["total"] for p in b.people] == [3995, 3287, 2964], "With no service charge, the shares shouldn't change.")
+b.set_service("18%")
+expect(str(b.service_rate) == "18", "set_service('18%') should store '18'.")
+expect(b.service() == 1431, "service() should be 18% of 7950 = 1431. Yours: " + show(b.service()))
+expect(b.total() == 10246 + 1431, "total() should include the service charge: 11677. Yours: " + show(b.total()))
+s = b.shares()
+want = allocate(1431, [3100, 2550, 2300])
+expect([s[p].get("service") for p in b.people] == want, "Split the service charge by items: " + show(want) + ". Yours: " + show([s[p].get("service") for p in b.people]))
+expect(sum(v["total"] for v in s.values()) == b.total(), "Everyone's totals should still add up to the bill's total.")
+expect(b.tax() == 706 and b.tip() == 1590, "The service charge shouldn't change the tax or the tip.")
+try:
+    b.set_service("-5")
+    raise CheckFail("set_service('-5') should raise ValueError.")
+except ValueError:
+    pass''',
+    hints=[
+        "In __init__, add self.service_rate = \"0\" next to the tip settings. set_service is like set_tax, and service() is percent_of(self.subtotal(), self.service_rate).",
+        "total(): return self.subtotal() + self.tax() + self.tip() + self.service()",
+        "In shares(): service = self.spread(self.service(), food), then zip it in with the others and add \"service\": s, and s to the total.",
+    ],
+    solution=BILL_6,
+)
+
+REPORT_2 = _sub(REPORT, '''    lines.append(row(f"Tax {bill.tax_rate}%", bill.tax()))
+''', '''    lines.append(row(f"Tax {bill.tax_rate}%", bill.tax()))
+    if bill.service():
+        lines.append(row(f"Service {bill.service_rate}%", bill.service()))
+''')
+REPORT_2 = _sub(REPORT_2, '''    lines = []
+    for person, share in bill.shares().items():
+        lines.append(f"{person}: {fmt(share['total'])} (items {fmt(share['items'])}, tax {fmt(share['tax'])}, tip {fmt(share['tip'])})")
+    return "\\n".join(lines)''', '''    lines = []
+    for person, share in bill.shares().items():
+        extra = f", service {fmt(share['service'])}" if bill.service() else ""
+        lines.append(f"{person}: {fmt(share['total'])} (items {fmt(share['items'])}, tax {fmt(share['tax'])}, tip {fmt(share['tip'])}{extra})")
+    return "\\n".join(lines)''')
+
+lesson(
+    id="T.24", title="Show it on the receipt", file="app.py", part="report", extra=True,
+    body='''The back end knows about the service charge, so now the person using the app should see it. Your `receipt` and `person_lines` from earlier get a small change each.
+
+Only show the line when there is a service charge. Most bills won't have one, and an empty "Service 0%" line is noise. A conditional expression keeps that short:
+
+~~~
+from money import fmt
+
+service = 0
+extra = f", service {fmt(service)}" if service else ""
+print("Ana: $39.95 (items $31.00" + extra + ")")
+service = 558
+extra = f", service {fmt(service)}" if service else ""
+print("Ana: $45.53 (items $31.00" + extra + ")")
+~~~
+
+0 counts as False in an `if`, so `if bill.service():` is true only when there's something to show.''',
+    task='''Change your report functions in **app.py**:
+
+- `receipt`: right after the tax line, add a `Service 18%` row (with the bill's rate) when `bill.service()` isn't 0.
+- `person_lines`: when there's a service charge, end each person's details with `, service $5.58`, like `Ana: $45.53 (items $31.00, tax $2.75, tip $6.20, service $5.58)`.
+
+Bills without a service charge should look exactly as before.''',
+    starter=REPORT,
+    test=r'''from bill import Bill as _B
+need("receipt", "function"); need("person_lines", "function")
+b = _B(["Ana", "Ben", "Cleo"])
+b.add("Pizza", "24.00")
+b.add("Wine", "30", ["Ana", "Cleo"])
+b.add("Fish tacos", "13.50", ["Ben"])
+b.add("Wings", "12", {"Ana": 2, "Ben": 1})
+b.set_tax("8.875")
+b.set_tip("20")
+plain = receipt(b).split("\n")
+expect(len(plain) == 8 and "Service" not in receipt(b), "Without a service charge, the receipt should look exactly as before, with no Service line.")
+expect("service" not in person_lines(b), "Without a service charge, person_lines should look exactly as before.")
+b.set_service("18")
+lines_ = receipt(b).split("\n")
+expect(len(lines_) == 9, "With a service charge, the receipt should have one more line.")
+expect(lines_[6].rstrip() == row("Service 18%", 1431), "Right after the tax line, the receipt should show:\n" + row("Service 18%", 1431) + "\nYours:\n" + lines_[6])
+expect(lines_[8].rstrip() == row("Total", 11677), "The Total line should include the service charge:\n" + row("Total", 11677))
+p = person_lines(b).split("\n")
+want = ["Ana: $45.53 (items $31.00, tax $2.75, tip $6.20, service $5.58)", "Ben: $37.46 (items $25.50, tax $2.27, tip $5.10, service $4.59)", "Cleo: $33.78 (items $23.00, tax $2.04, tip $4.60, service $4.14)"]
+expect(p == want, "person_lines should be:\n" + "\n".join(want) + "\nYours:\n" + "\n".join(p))''',
+    hints=[
+        "In receipt, after the Tax line: if bill.service(): lines.append(row(f\"Service {bill.service_rate}%\", bill.service()))",
+        "In person_lines, make extra = f\", service {fmt(share['service'])}\" if bill.service() else \"\" inside the loop.",
+        "Then put {extra} right before the closing bracket: ...tip {fmt(share['tip'])}{extra})",
+    ],
+    solution=REPORT_2,
+)
+
+SAVING_2 = _sub(SAVING, '''        "tip_amount": None if bill.tip_amount is None else fmt(bill.tip_amount),
+''', '''        "tip_amount": None if bill.tip_amount is None else fmt(bill.tip_amount),
+        "service": bill.service_rate,
+''')
+SAVING_2 = _sub(SAVING_2, '''        bill.set_tip_amount(data["tip_amount"])
+''', '''        bill.set_tip_amount(data["tip_amount"])
+    bill.set_service(data.get("service", "0"))
+''')
+
+lesson(
+    id="T.25", title="Old files, new features", file="app.py", part="saving", extra=True,
+    body='''Saved tabs need the service charge too, or it would vanish after `save` and `load`. But there's a catch every real app runs into: tabs saved **before** this feature existed don't have it. Loading them must still work.
+
+`dict.get(key, default)` gives the default when a key is missing, instead of raising `KeyError`:
+
+~~~
+old = {"tax": "8.875"}
+new = {"tax": "8.875", "service": "18"}
+print(old.get("service", "0"))
+print(new.get("service", "0"))
+~~~
+
+This is called staying **backward compatible**: new versions of a program can still read what old versions wrote. Here a missing service charge simply means there wasn't one.''',
+    task='''Change `to_dict` to save the bill's service rate under `"service"`, and `from_dict` to set it with `set_service`. A saved tab without a `"service"` key should load with no service charge.''',
+    starter=SAVING,
+    test=r'''import json as _j
+need("to_dict", "function"); need("from_dict", "function")
+b = Bill(["Ana", "Ben"])
+b.add("Pizza", "24.00")
+b.set_tax("8.875")
+b.set_service("18")
+d = to_dict({"bill": b, "paid": {}})
+expect(d.get("service") == "18", "to_dict should save the service rate: 'service': '18'. Yours: " + show(d.get("service")))
+s2 = from_dict(_j.loads(_j.dumps(d)))
+expect(str(s2["bill"].service_rate) == "18" and s2["bill"].total() == b.total(), "Loading should bring the service charge back.")
+del d["service"]
+try:
+    s3 = from_dict(d)
+except KeyError:
+    raise CheckFail("A tab saved before service charges existed has no 'service' key. Use data.get(\"service\", \"0\") so it still loads.")
+expect(s3["bill"].service() == 0, "An old tab without 'service' should load with no service charge.")
+expect(to_dict({"bill": Bill(["Ana"]), "paid": {}}).get("service") == "0", "A bill with no service charge should save 'service': '0'.")''',
+    hints=[
+        "In to_dict, add \"service\": bill.service_rate to the dictionary.",
+        "In from_dict, after the tip, call bill.set_service(...).",
+        "bill.set_service(data.get(\"service\", \"0\"))",
+    ],
+    solution=SAVING_2,
+)
+
+COMMANDS_3 = _sub(COMMANDS_2, '''  tip $10               a fixed tip
+''', '''  tip $10               a fixed tip
+  service 18            a service charge in percent
+''')
+COMMANDS_3 = _sub(COMMANDS_3, '''    if command == "show":''', '''    if command == "service":
+        if len(args) != 1:
+            raise ValueError("Service needs a rate, like: service 18")
+        bill.set_service(args[0])
+        return f"Service charge {bill.service_rate}%"
+    if command == "show":''')
+
+lesson(
+    id="T.26", title="A new command", file="app.py", part="commands", extra=True,
+    body='''Last piece of the app: a way to set it. Adding a command to `run_command` follows the same shape as `tax`: check the arguments, call the back end, and return a short confirmation.
+
+Don't forget the help text. A command nobody knows about might as well not exist. The help lines line up at the same column, so pad your new line the same way:
+
+~~~
+print("  tax 8.875             tax in percent")
+print("  service 18            a service charge in percent")
+~~~
+
+After this, every layer knows about service charges. To try the whole feature, open lesson T.20 again, add `service 18` to its Input above `show`, and tap Run.''',
+    task='''Add a `service 18` command to `run_command`: set the bill's service charge and return `Service charge 18%`. Raise `ValueError` when there isn't exactly one argument. Add a line for it to `HELP`, right after the `tip $10` line.''',
+    starter=COMMANDS_2,
+    test=r'''f = need("run_command", "function")
+expect("service" in HELP, "Add a line about the service command to HELP.")
+hl_ = HELP.split("\n")
+expect(any(l.strip().startswith("service") for l in hl_), "The HELP line should start with the command, like: service 18            a service charge in percent")
+st = {"bill": None, "paid": {}}
+for line in ["people Ana Ben Cleo", "add Pizza 24.00", "add Wine 30 Ana Cleo", "add Fish tacos 13.50 Ben", "add Wings 12 Ana:2 Ben", "tax 8.875", "tip 20"]:
+    f(st, line)
+r = f(st, "service 18")
+expect(r == "Service charge 18%", "service 18 should return 'Service charge 18%'. Yours: " + show(r))
+expect(st["bill"].service() == 1431, "The command should set the bill's service charge.")
+expect("Service 18%" in f(st, "show"), "show should now include the Service line.")
+expect(f(st, "service 18%") == "Service charge 18%", "service 18% should work too.")
+for bad in ["service", "service 18 20", "service lots"]:
+    try:
+        f(st, bad)
+        raise CheckFail(repr(bad) + " should raise ValueError.")
+    except ValueError:
+        pass
+expect(f(st, "tax 7") == "Tax 7%", "The other commands should still work.")''',
+    hints=[
+        "Copy the shape of the tax command: if command == \"service\":, then check len(args) != 1.",
+        "bill.set_service(args[0]), then return f\"Service charge {bill.service_rate}%\"",
+        "In HELP, add the line \"  service 18            a service charge in percent\" after the tip $10 line.",
+    ],
+    solution=COMMANDS_3,
+)
+
+TESTS_SERVICE_STUB = r'''
+
+class TestService(unittest.TestCase):
+    def test_service_charge(self):
+        bill = Bill(["Ana", "Ben"])
+        bill.add("Steak", "30")
+        bill.add("Salad", "10", ["Ben"])
+        bill.set_service("18")
+'''
+
+TESTS_SERVICE = r'''
+
+class TestService(unittest.TestCase):
+    def make_bill(self):
+        bill = Bill(["Ana", "Ben"])
+        bill.add("Steak", "30", ["Ana"])
+        bill.add("Salad", "10", ["Ben"])
+        bill.set_tax("10")
+        bill.set_service("18")
+        return bill
+
+    def test_service_charge(self):
+        bill = self.make_bill()
+        self.assertEqual(bill.service(), 720)
+        self.assertEqual(bill.total(), 4000 + 400 + 720)
+
+    def test_service_split_by_items(self):
+        shares = self.make_bill().shares()
+        self.assertEqual(shares["Ana"]["service"], 540)
+        self.assertEqual(shares["Ben"]["service"], 180)
+
+    def test_no_service_by_default(self):
+        bill = Bill(["Ana"])
+        bill.add("Tea", "4")
+        self.assertEqual(bill.total(), 400)
+'''
+
+TESTS_3 = TESTS_HEAD + TESTS_BILL + TESTS_SERVICE + TESTS_MAIN
+
+lesson(
+    id="T.27", title="Lock it in with tests", file="test_tab.py", part="tests", extra=True, ship=True, boss=True,
+    stub=TESTS_SERVICE_STUB, stubIf="class TestService",
+    body='''The feature is done, so finish the way a careful programmer does: with tests that would catch it breaking. Pick numbers you can check by hand. A $30 steak for Ana and a $10 salad for Ben with an 18% service charge is $7.20, split $5.40 and $1.80.
+
+Also test that the **old** behavior didn't change: a bill with no service charge should total exactly what it did before. Tests like that are called **regression tests**, and they're how you change code without fear.
+
+**Your own ideas.** You now know the pattern: back end, display, saving, command, tests. The exported README lists more ideas to try in your own copy, like a coupon, a different currency, removing an item, or names that ignore capital letters. Export the project again from **Files** to get your new version, and push it to your GitHub repository as a new commit.''',
+    task='''Add a `TestCase` class `TestService` (started for you, above the `unittest.main()` lines) with at least 2 tests. Check the service charge amount, that it's in the total, how it's split, and that a bill without one is unchanged. The check runs your tests against a total that forgets the service charge, a service charge on the total with tax instead of the subtotal, and a split that gives it all to the first person.''',
+    starter=TESTS_2.replace(TESTS_MAIN, "") + TESTS_SERVICE_STUB + TESTS_MAIN,
+    test=MUTANTS_SETUP + r'''expect("TestService" in ns and isinstance(ns["TestService"], type) and issubclass(ns["TestService"], _u.TestCase), "Make a class TestService(unittest.TestCase).")
+expect("unittest.main()" in src and "__main__" in src, "Keep the unittest.main() lines at the bottom of the file.")
+expect(src.index("class TestService") < src.index("__main__"), "Put class TestService above the if __name__ == \"__main__\": lines.")
+names = [n for n in dir(ns["TestService"]) if n.startswith("test")]
+expect(len(names) >= 2, "Write at least 2 test methods in TestService. You have " + str(len(names)) + ".")
+ok, n = _passes()
+expect(ok, "Your tests should all pass on your project. Tap Run to see which one fails.")
+_Bill = _sys.modules["bill"].Bill
+_pct = _sys.modules["money"].percent_of
+missed = []
+def _try_method(name, fake):
+    old = getattr(_Bill, name)
+    setattr(_Bill, name, fake)
+    try:
+        ok, _n = _passes()
+    except Exception:
+        ok = False
+    finally:
+        setattr(_Bill, name, old)
+    return not ok
+if not _try_method("total", lambda self: self.subtotal() + self.tax() + self.tip()):
+    missed.append("a total that forgets the service charge")
+if not _try_method("service", lambda self: _pct(self.subtotal() + self.tax(), self.service_rate)):
+    missed.append("a service charge on the total with tax instead of the subtotal (set a tax rate in your test bill)")
+_real = _Bill.shares
+def _first_pays(self):
+    s = _real(self)
+    total = sum(v.get("service", 0) for v in s.values())
+    for i, p in enumerate(self.people):
+        new = total if i == 0 else 0
+        s[p]["total"] += new - s[p].get("service", 0)
+        s[p]["service"] = new
+    return s
+if not _try_method("shares", _first_pays):
+    missed.append("a split that gives the whole service charge to the first person")
+expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
+    hints=[
+        "A helper make_bill with a tax rate helps: bill.set_tax(\"10\") and bill.set_service(\"18\") on a $30 + $10 bill.",
+        "self.assertEqual(bill.service(), 720) and self.assertEqual(bill.total(), 4000 + 400 + 720)",
+        "If Ana had the $30 steak and Ben the $10 salad: self.assertEqual(shares[\"Ana\"][\"service\"], 540) and the same for Ben with 180.",
+    ],
+    solution=TESTS_3,
 )
 
 
@@ -1966,6 +2335,20 @@ python -m unittest
 | `settle.py` | Who paid, and the payments that make everyone even |
 | `app.py` | The command line app |
 | `test_tab.py` | Tests |
+
+## Make it yours
+
+Every feature touches the same layers: the math in `money.py` or `bill.py`, the receipt and commands in `app.py`, saving in `to_dict` and `from_dict`, and a test in `test_tab.py`. Ideas to try:
+
+- **Another currency:** change the `$` in `fmt` (and the `$` that `to_cents` strips) to `€` or `£`.
+- **A coupon:** a fixed amount off the subtotal before tax, split by items like the tax.
+- **Tax on the service charge:** if you added the service charge in Make it yours, some places tax it too. Change `tax()` to use the subtotal plus the service charge.
+- **Remove an item:** a `remove Pizza` command that takes an item off the bill.
+- **Friendlier names:** let `paid ana 20` find Ana, by comparing names with `.lower()`.
+- **Round for cash:** show each share rounded up to the nearest dollar, and how much extra that leaves for the tip. Keep the exact shares too, so they still add up.
+- **A history:** save every tab to a folder and add a `list` command.
+
+After each change, run `python -m unittest`. If an old test fails, you changed something you didn't mean to.
 '''
 
 
@@ -1977,6 +2360,7 @@ def build():
     for raw in L:
         x = dict(raw)
         x.setdefault("inputs", [])
+        x.setdefault("extra", False)
         lessons.append(x)
     chapter = {
         "id": "p-tab", "title": "Tab splitter",

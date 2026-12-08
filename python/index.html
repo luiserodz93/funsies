@@ -262,6 +262,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 @keyframes drop{from{transform:translate(-50%, -12px); opacity:0}}
 /* Projects */
 .lrow small.file{display:block; font-family:var(--font-code); font-size:11.5px; font-weight:600; color:var(--ink2); margin-top:1px}
+.lsec{margin:10px 10px 4px; padding-top:10px; border-top:1px solid var(--panel-line); font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2)}
 .proj-foot{display:flex; justify-content:flex-end; padding:6px 4px 4px}
 .proj-foot .btn{gap:6px}
 .sample-note{margin:0 0 10px; padding:10px 12px; border-radius:12px; background:var(--warn-bg); border:1px solid var(--panel-line); font-size:14px; line-height:1.45}
@@ -575,6 +576,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   /* A project card: like a chapter, with its own next lesson and the export button. */
   function projectCard(ch) {
     var p = progress(ch.lessons), all = ch.lessons.length;
+    var core = ch.lessons.filter(function (L) { return !L.extra; }), coreDone = core.every(function (L) { return S.done[L.id]; });
     var last = S.last && BY_ID[S.last] && BY_ID[S.last].ch === ch && !S.done[S.last] ? BY_ID[S.last] : p.next;
     var open = S.open[ch.id] != null ? S.open[ch.id] : !!(S.last && BY_ID[S.last] && BY_ID[S.last].ch === ch);
     var h = '<div class="panel ch' + (p.n === all ? " done" : "") + '">';
@@ -583,9 +585,10 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       h += '<div class="ch-list">';
       ch.lessons.forEach(function (L) {
         var d = S.done[L.id];
+        if (L.section) h += '<div class="lsec">' + esc(L.section) + "</div>";
         h += '<button class="lrow' + (d ? " done" : "") + (last === L ? " next" : "") + '" data-go="' + L.id + '"><span class="dot">' + (d ? CHECK : "") + '</span><span class="id p">' + L.id + "</span><span>" + esc(L.title) + '<small class="file">' + esc(L.file) + "</small></span>" + (L.boss ? '<span class="tag">Challenge</span>' : "") + "</button>";
       });
-      h += '<div class="proj-foot"><button class="btn small" data-files="' + ch.id + '">' + FOLDER + (p.n === all ? "Export project" : "Project files") + "</button></div></div>";
+      h += '<div class="proj-foot"><button class="btn small" data-files="' + ch.id + '">' + FOLDER + (coreDone ? "Export project" : "Project files") + "</button></div></div>";
     }
     return h + "</div>";
   }
@@ -713,9 +716,9 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
         $("lsTaskTitle").textContent = "Your task · done";
         var nx = ALL[L.idx + 1], p = progress(L.ch.project ? L.ch.lessons : null);
         if (nx && nx.ch !== L.ch && (L.ch.project || nx.ch.project)) nx = null;
-        var lastOfProject = L.ch.project && L.li === L.ch.lessons.length - 1;
-        var msg = lastOfProject ? "Your app is finished." : L.boss && !L.ch.project ? "Chapter " + (L.ci + 1) + " complete." : PRAISE[Math.floor(Math.random() * PRAISE.length)];
-        $("verdict").innerHTML = '<div class="verdict pass"><b>' + esc(msg) + "</b>" + (lastOfProject ? "Export it and put it on GitHub. " : "") + (first ? p.n + " of " + p.total + (L.ch.project ? " project lessons done." : " lessons done.") : "Still correct.") +
+        var lastOfProject = !!(L.ch.project && L.ship);
+        var msg = lastOfProject ? (L.extra ? "Your version is finished." : "Your app is finished.") : L.boss && !L.ch.project ? "Chapter " + (L.ci + 1) + " complete." : PRAISE[Math.floor(Math.random() * PRAISE.length)];
+        $("verdict").innerHTML = '<div class="verdict pass"><b>' + esc(msg) + "</b>" + (lastOfProject ? (L.extra ? "Export it again and push the new version to GitHub. " : "Export it and put it on GitHub. ") : "") + (first ? p.n + " of " + p.total + (L.ch.project ? " project lessons done." : " lessons done.") : "Still correct.") +
           (lastOfProject ? '<button class="btn ok" id="goFiles">' + FOLDER + "Export project</button>" : "") +
           (nx ? '<button class="btn ok" id="goNext">Next: ' + esc(nx.id + " " + nx.title) + "</button>" : '<button class="btn' + (lastOfProject ? "" : " ok") + '" id="goHome">Back to chapters</button>') + "</div>";
         if ($("goFiles")) $("goFiles").onclick = function () { openFiles(L.ch); };
@@ -859,7 +862,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     var canShare = false;
     try { canShare = !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.zip", { type: "application/zip" })] })); } catch (e) {}
     var html = '<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-label="Project files"><div class="grab"></div><h2>' + esc(ch.title) + " files</h2>";
-    html += "<p>" + p.n + " of " + p.total + " lessons done. " + (filesOut.sample.length ? "Parts from lessons you haven't passed yet use the sample code, so the app always runs." : p.n === p.total ? "Every file is your own code." : "") + "</p>";
+    html += "<p>" + p.n + " of " + p.total + " lessons done. " + (filesOut.sample.length ? "Parts from lessons you haven't passed yet use the sample code, so the app always runs." : "Every file is your own code.") + "</p>";
     html += '<div class="files-actions">' + (canShare ? '<button class="btn primary" data-share>Share .zip</button>' : "") + '<button class="btn' + (canShare ? "" : " primary") + '" data-zip>Download .zip</button></div>';
     html += '<div class="file-list">' + filesOut.files.map(function (f, i) {
       var n = f.text.split("\n").length - 1;
