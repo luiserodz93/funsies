@@ -19,7 +19,9 @@ PROJECT = {
         {"name": "bill.py", "doc": "A bill: who is at the table, what was ordered, tax, tip and each person's share."},
         {"name": "settle.py", "doc": "Settling up: who paid, who owes, and the payments that make everyone even."},
         {"name": "app.py", "doc": "The tab splitter app: type commands, see the bill and who owes what.\n\nRun it with: python app.py"},
+        {"name": "web.py", "doc": "The tab splitter as a web page: render(state) draws the page, handle(state, form) reads the forms.\n\nindex.html loads Python in the browser and calls these two functions.", "optional": True},
         {"name": "test_tab.py", "doc": "Tests for the tab splitter. Run them with: python -m unittest"},
+        {"name": "test_web.py", "doc": "Tests for the web page. Run them with: python -m unittest", "optional": True},
     ],
 }
 
@@ -1876,7 +1878,7 @@ A helper method like `make_bill` builds the same bill for several tests. It does
 
 Anyone with Python 3 can then run it with `python app.py` and test it with `python -m unittest`.
 
-After this, **Make it yours** shows how to change the app by adding a new feature through every file.''',
+Next, **A web page** builds a second front end for the same back end: a page with buttons that runs on your phone and on GitHub Pages. After that, **Make it yours** shows how to change the app by adding a new feature through every file.''',
     task='''Add a `TestCase` class `TestBill` (started for you, above the `unittest.main()` lines) with at least 3 tests. Test that the shares add up to the total, that tax follows what each person ordered, and that `settle` gives the right payments. The check runs your tests against a bill that splits tax evenly, a bill whose total forgets the tip, and a `settle` that loses track of payments.''',
     starter=TESTS_HEAD + TESTS_BILL_STUB + TESTS_MAIN,
     test=MUTANTS_SETUP + r'''expect("TestBill" in ns and isinstance(ns["TestBill"], type) and issubclass(ns["TestBill"], _u.TestCase), "Make a class TestBill(unittest.TestCase).")
@@ -2058,7 +2060,9 @@ extra = f", service {fmt(service)}" if service else ""
 print("Ana: $45.53 (items $31.00" + extra + ")")
 ~~~
 
-0 counts as False in an `if`, so `if bill.service():` is true only when there's something to show.''',
+0 counts as False in an `if`, so `if bill.service():` is true only when there's something to show.
+
+The web page from **A web page** gets its total from the same `Bill`, so its total already includes the service charge. To show it as its own line there too, add a row to `rows` in `summary` in web.py, the same way. The check here only looks at app.py.''',
     task='''Change your report functions in **app.py**:
 
 - `receipt`: right after the tax line, add a `Service 18%` row (with the bill's rate) when `bill.service()` isn't 0.
@@ -2290,6 +2294,1550 @@ expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
 )
 
 
+# ---------------------------------------------------------------- Make it yours: a coupon
+
+BILL_7 = BILL_6
+BILL_7 = _sub(BILL_7, '''        self.service_rate = "0"
+''', '''        self.service_rate = "0"
+        self.coupon_amount = 0
+''')
+BILL_7 = _sub(BILL_7, '''    def tax(self):
+        return percent_of(self.subtotal(), self.tax_rate)
+''', '''    def tax(self):
+        return percent_of(self.subtotal() - self.coupon(), self.tax_rate)
+''')
+BILL_7 = _sub(BILL_7, '''        return self.subtotal() + self.tax() + self.tip() + self.service()
+''', '''        return self.subtotal() - self.coupon() + self.tax() + self.tip() + self.service()
+''')
+BILL_7 = _sub(BILL_7, '''        tax = self.spread(self.tax(), food)
+''', '''        coupon = self.spread(self.coupon(), food)
+        tax = self.spread(self.tax(), [f - c for f, c in zip(food, coupon)])
+''')
+BILL_7 = _sub(BILL_7, '''        for person, f, t, p, s in zip(self.people, food, tax, tip, service):
+            result[person] = {"items": f, "tax": t, "tip": p, "service": s, "total": f + t + p + s}
+''', '''        for person, f, c, t, p, s in zip(self.people, food, coupon, tax, tip, service):
+            result[person] = {"items": f, "coupon": c, "tax": t, "tip": p, "service": s, "total": f - c + t + p + s}
+''')
+BILL_7 += r'''
+    def set_coupon(self, amount):
+        """Sets a coupon: an amount off the food, before tax, like "$5"."""
+        self.coupon_amount = to_cents(amount)
+
+    def coupon(self):
+        """The coupon in cents. It can't take off more than the food costs."""
+        return min(self.coupon_amount, self.subtotal())
+'''
+BILL_7_STUB = r'''
+    def set_coupon(self, amount):
+        """Sets a coupon: an amount off the food, before tax, like "$5"."""
+
+    def coupon(self):
+        """The coupon in cents. It can't take off more than the food costs."""
+'''
+
+COUPON_BILL_TEST = r'''B = need("Bill", "class")
+def make():
+    b = B(["Ana", "Ben"])
+    b.add("Steak", "30", ["Ana"])
+    b.add("Salad", "10", ["Ben"])
+    b.set_tax("10")
+    b.set_tip("20")
+    return b
+b = make()
+expect(getattr(b, "coupon_amount", None) == 0, "A new bill should start with self.coupon_amount = 0 (in __init__).")
+expect(b.coupon() == 0 and b.tax() == 400 and b.total() == 5200, "With no coupon, nothing should change: tax 400, total 5200.")
+expect(all(v.get("coupon") == 0 for v in b.shares().values()), "With no coupon, everyone's 'coupon' should be 0.")
+b.set_coupon("$8")
+expect(b.coupon_amount == 800 and b.coupon() == 800, "set_coupon('$8') should store 800 cents, and coupon() should be 800.")
+expect(b.tax() == 320, "Tax comes after the coupon: 10% of $40.00 - $8.00 = 320. Yours: " + show(b.tax()))
+expect(b.tip() == 800, "The tip stays on the food before the coupon: 20% of $40.00 = 800. Yours: " + show(b.tip()))
+expect(b.total() == 4000 - 800 + 320 + 800, "total() should be 4000 - 800 + 320 + 800 = 4320. Yours: " + show(b.total()))
+s = b.shares()
+expect([s[p].get("coupon") for p in b.people] == [600, 200], "Split the coupon by items: Ana 600, Ben 200. Yours: " + show([s[p].get("coupon") for p in b.people]))
+expect([s[p]["tax"] for p in b.people] == [240, 80], "Split the tax by items after the coupon (2400 and 800): Ana 240, Ben 80. Yours: " + show([s[p]["tax"] for p in b.people]))
+expect([s[p]["total"] for p in b.people] == [3000 - 600 + 240 + 600, 1000 - 200 + 80 + 200], "Each total should be items - coupon + tax + tip + service: Ana 3240, Ben 1080. Yours: " + show([s[p]["total"] for p in b.people]))
+b.set_coupon("$50")
+expect(b.coupon() == 4000 and b.tax() == 0, "A $50 coupon on $40 of food should only take off 4000, leaving no tax.")
+expect(b.total() == 800 and sum(v["total"] for v in b.shares().values()) == 800, "With the food free, only the tip is left: 800, and the shares should still add up.")
+b.set_service("18")
+b.set_coupon("$5")
+expect(sum(v["total"] for v in b.shares().values()) == b.total(), "With a coupon and a service charge, the shares should still add up to the total.")
+try:
+    b.set_coupon("lots")
+    raise CheckFail("set_coupon('lots') should raise ValueError.")
+except ValueError:
+    pass'''
+
+lesson(
+    id="T.28", title="A coupon", file="bill.py", part="bill", extra=True, section="A coupon",
+    stub=BILL_7_STUB, stubIf="def set_coupon",
+    body='''Next feature: a coupon, like "$8 off". It touches the same layers as the service charge: the bill, the receipt, saving, a command and tests. This time you know the pattern, so the lessons are shorter.
+
+The interesting part is the rules, and they're worth deciding on purpose:
+
+- **Tax comes after the coupon.** In most places a store's own coupon lowers the price you pay tax on, so tax is worked out on the food minus the coupon.
+- **The tip stays on the full price.** The server did the same work, so the usual etiquette is to tip on what the food cost before the discount.
+- **A coupon can't go below zero.** A $50 coupon on $40 of food takes off $40, not $50. `min()` does that in one step.
+
+~~~
+food, coupon = 4000, 5000
+print(min(coupon, food))
+~~~
+
+The coupon is split among the people by what they ordered, like the tax. Each person's tax then follows what they ordered **after** their part of the coupon.''',
+    task='''Add a coupon to `Bill`:
+
+- In `__init__`, start `self.coupon_amount = 0`. `set_coupon(amount)` stores it in cents (use `to_cents`), and `coupon()` returns it, but never more than `subtotal()`. (Both are stubbed at the bottom.)
+- `tax()` is the tax rate of the subtotal minus the coupon. The tip doesn't change.
+- `total()` takes off the coupon.
+- In `shares()`, split the coupon by items, split the tax by items minus each person's coupon, give each person a `"coupon"` amount, and take it off their `"total"`.''',
+    starter=BILL_6 + BILL_7_STUB,
+    test=COUPON_BILL_TEST,
+    hints=[
+        "coupon(): return min(self.coupon_amount, self.subtotal()). tax(): percent_of(self.subtotal() - self.coupon(), self.tax_rate)",
+        "total(): self.subtotal() - self.coupon() + self.tax() + self.tip() + self.service()",
+        "In shares(): coupon = self.spread(self.coupon(), food), then tax = self.spread(self.tax(), [f - c for f, c in zip(food, coupon)]). Zip coupon in too, and use f - c + t + p + s for the total.",
+    ],
+    solution=BILL_7,
+)
+
+REPORT_3 = _sub(REPORT_2, '''    lines.append(row("Subtotal", bill.subtotal()))
+''', '''    lines.append(row("Subtotal", bill.subtotal()))
+    if bill.coupon():
+        lines.append(row("Coupon", -bill.coupon()))
+''')
+REPORT_3 = _sub(REPORT_3, '''        extra = f", service {fmt(share['service'])}" if bill.service() else ""
+''', '''        extra = ""
+        if bill.coupon():
+            extra += f", coupon {fmt(-share['coupon'])}"
+        if bill.service():
+            extra += f", service {fmt(share['service'])}"
+''')
+
+lesson(
+    id="T.29", title="The coupon on the receipt", file="app.py", part="report", extra=True,
+    body='''A discount reads best as a negative amount, and `fmt` already handles those:
+
+~~~
+from money import fmt
+
+print(fmt(-800))
+~~~
+
+The coupon line goes right under the subtotal, where people expect it on a receipt. Now a person's details can have two optional parts, the coupon and the service charge, so build the extra text up one piece at a time with `+=`.''',
+    task='''Change your report functions:
+
+- `receipt`: right after the `Subtotal` line, add a `Coupon` row with the coupon as a negative amount (like `-$8.00`) when `bill.coupon()` isn't 0.
+- `person_lines`: when there's a coupon, add `, coupon -$6.00` after the tip, before any service charge: `Ana: $32.40 (items $30.00, tax $2.40, tip $6.00, coupon -$6.00)`.
+
+Bills without a coupon should look exactly as before.''',
+    starter=REPORT_2,
+    test=r'''from bill import Bill as _B
+need("receipt", "function"); need("person_lines", "function")
+b = _B(["Ana", "Ben"])
+b.add("Steak", "30", ["Ana"])
+b.add("Salad", "10", ["Ben"])
+b.set_tax("10")
+b.set_tip("20")
+plain_r, plain_p = receipt(b), person_lines(b)
+expect("Coupon" not in plain_r and "coupon" not in plain_p, "Without a coupon, the receipt and person lines should look exactly as before.")
+b.set_coupon("$8")
+r = receipt(b).split("\n")
+expect(len(r) == 7, "With a coupon, the receipt should have one more line. Yours:\n" + "\n".join(r))
+expect(r[3].rstrip() == row("Coupon", -800), "Right after Subtotal, the receipt should show:\n" + row("Coupon", -800) + "\nYours:\n" + r[3])
+expect(r[-1].rstrip() == row("Total", 4320), "The Total should include the coupon:\n" + row("Total", 4320))
+p = person_lines(b).split("\n")
+want = ["Ana: $32.40 (items $30.00, tax $2.40, tip $6.00, coupon -$6.00)", "Ben: $10.80 (items $10.00, tax $0.80, tip $2.00, coupon -$2.00)"]
+expect(p == want, "person_lines should be:\n" + "\n".join(want) + "\nYours:\n" + "\n".join(p))
+b.set_service("10")
+p = person_lines(b).split("\n")
+expect(p[0] == "Ana: $35.40 (items $30.00, tax $2.40, tip $6.00, coupon -$6.00, service $3.00)", "With both, the coupon comes before the service charge:\nAna: $35.40 (items $30.00, tax $2.40, tip $6.00, coupon -$6.00, service $3.00)\nYours:\n" + p[0])''',
+    hints=[
+        "In receipt, after the Subtotal line: if bill.coupon(): lines.append(row(\"Coupon\", -bill.coupon()))",
+        "In person_lines, start with extra = \"\", then if bill.coupon(): extra += f\", coupon {fmt(-share['coupon'])}\"",
+        "Then if bill.service(): extra += f\", service {fmt(share['service'])}\", and keep {extra} at the end of the line.",
+    ],
+    solution=REPORT_3,
+)
+
+SAVING_3 = _sub(SAVING_2, '''        "service": bill.service_rate,
+''', '''        "service": bill.service_rate,
+        "coupon": fmt(bill.coupon_amount),
+''')
+SAVING_3 = _sub(SAVING_3, '''    bill.set_service(data.get("service", "0"))
+''', '''    bill.set_service(data.get("service", "0"))
+    bill.set_coupon(data.get("coupon", "0"))
+''')
+
+lesson(
+    id="T.30", title="Saving the coupon", file="app.py", part="saving", extra=True,
+    body='''Same as the service charge: save the coupon, and make sure older saved tabs without one still load. Save the amount the person typed (`coupon_amount`), not the capped `coupon()`. If they add more food after loading, a big coupon should still apply in full.
+
+~~~
+data = {"tax": "8.875"}
+print(data.get("coupon", "0"))
+~~~''',
+    task='''Change `to_dict` to save the coupon under `"coupon"` as `fmt` text of `bill.coupon_amount`, and `from_dict` to set it with `set_coupon`. A tab saved without a coupon should still load.''',
+    starter=SAVING_2,
+    test=r'''import json as _j
+need("to_dict", "function"); need("from_dict", "function")
+b = Bill(["Ana", "Ben"])
+b.add("Tea", "4")
+b.set_coupon("$10")
+d = to_dict({"bill": b, "paid": {}})
+expect(d.get("coupon") == "$10.00", "to_dict should save the coupon the person typed: 'coupon': '$10.00'. Yours: " + show(d.get("coupon")))
+b2 = from_dict(_j.loads(_j.dumps(d)))["bill"]
+expect(b2.coupon_amount == 1000, "Loading should bring back the full coupon, 1000 cents.")
+b2.add("Cake", "20")
+expect(b2.coupon() == 1000, "After loading, adding more food should let the full coupon apply.")
+del d["coupon"]
+try:
+    b3 = from_dict(d)["bill"]
+except KeyError:
+    raise CheckFail("A tab saved before coupons existed has no 'coupon' key. Use data.get(\"coupon\", \"0\").")
+expect(b3.coupon() == 0, "An old tab should load with no coupon.")
+expect("service" in to_dict({"bill": b, "paid": {}}), "Keep saving the service charge too.")''',
+    hints=[
+        "In to_dict, add \"coupon\": fmt(bill.coupon_amount).",
+        "In from_dict, after the service charge, call bill.set_coupon(...).",
+        "bill.set_coupon(data.get(\"coupon\", \"0\"))",
+    ],
+    solution=SAVING_3,
+)
+
+COMMANDS_4 = _sub(COMMANDS_3, '''  service 18            a service charge in percent
+''', '''  service 18            a service charge in percent
+  coupon $8             an amount off before tax
+''')
+COMMANDS_4 = _sub(COMMANDS_4, '''    if command == "show":''', '''    if command == "coupon":
+        if len(args) != 1:
+            raise ValueError("Coupon needs an amount, like: coupon $8")
+        bill.set_coupon(args[0])
+        return f"Coupon {fmt(bill.coupon_amount)} off"
+    if command == "show":''')
+
+lesson(
+    id="T.31", title="A coupon command", file="app.py", part="commands", extra=True,
+    body='''The `coupon` command follows the same shape as `service`. `coupon 0` takes a coupon off again, with no extra code, because a coupon of 0 cents changes nothing.
+
+Add it to `HELP` as well, lined up with the other lines.''',
+    task='''Add a `coupon $8` command: set the bill's coupon and return `Coupon $8.00 off`. Raise `ValueError` when there isn't exactly one argument. Add `  coupon $8             an amount off before tax` to `HELP` after the service line.''',
+    starter=COMMANDS_3,
+    test=r'''f = need("run_command", "function")
+expect(any(l.strip().startswith("coupon") for l in HELP.split("\n")), "Add a HELP line that starts with coupon.")
+st = {"bill": None, "paid": {}}
+for line in ["people Ana Ben", "add Steak 30 Ana", "add Salad 10 Ben", "tax 10", "tip 20"]:
+    f(st, line)
+r = f(st, "coupon $8")
+expect(r == "Coupon $8.00 off", "coupon $8 should return 'Coupon $8.00 off'. Yours: " + show(r))
+expect(st["bill"].total() == 4320, "The coupon should change the total to 4320.")
+expect("Coupon" in f(st, "show"), "show should now include the Coupon line.")
+expect(f(st, "coupon 0") == "Coupon $0.00 off" and st["bill"].coupon() == 0, "coupon 0 should take the coupon off.")
+for bad in ["coupon", "coupon 5 6", "coupon free"]:
+    try:
+        f(st, bad)
+        raise CheckFail(repr(bad) + " should raise ValueError.")
+    except ValueError:
+        pass
+expect(f(st, "service 18") == "Service charge 18%", "The service command should still work.")''',
+    hints=[
+        "Copy the service command: if command == \"coupon\":, then check len(args) != 1.",
+        "bill.set_coupon(args[0]), then return f\"Coupon {fmt(bill.coupon_amount)} off\"",
+        "In HELP, add \"  coupon $8             an amount off before tax\" after the service line.",
+    ],
+    solution=COMMANDS_4,
+)
+
+TESTS_COUPON_STUB = r'''
+
+class TestCoupon(unittest.TestCase):
+    def make_bill(self):
+        bill = Bill(["Ana", "Ben"])
+        bill.add("Steak", "30", ["Ana"])
+        bill.add("Salad", "10", ["Ben"])
+        bill.set_tax("10")
+        bill.set_tip("20")
+        bill.set_coupon("$8")
+        return bill
+'''
+TESTS_COUPON = TESTS_COUPON_STUB + r'''
+    def test_tax_after_coupon(self):
+        self.assertEqual(self.make_bill().tax(), 320)
+
+    def test_tip_before_coupon(self):
+        self.assertEqual(self.make_bill().tip(), 800)
+
+    def test_total(self):
+        self.assertEqual(self.make_bill().total(), 4000 - 800 + 320 + 800)
+
+    def test_coupon_split_by_items(self):
+        shares = self.make_bill().shares()
+        self.assertEqual(shares["Ana"]["coupon"], 600)
+        self.assertEqual(shares["Ben"]["coupon"], 200)
+
+    def test_coupon_cannot_go_below_zero(self):
+        bill = self.make_bill()
+        bill.set_coupon("$50")
+        self.assertEqual(bill.coupon(), 4000)
+'''
+TESTS_4 = TESTS_3.replace(TESTS_MAIN, "") + TESTS_COUPON + TESTS_MAIN
+
+MUTANT_METHOD = r'''
+_Bill = _sys.modules["bill"].Bill
+_pct = _sys.modules["money"].percent_of
+missed = []
+def _try_method(name, fake):
+    old = getattr(_Bill, name)
+    setattr(_Bill, name, fake)
+    try:
+        ok, _n = _passes()
+    except Exception:
+        ok = False
+    finally:
+        setattr(_Bill, name, old)
+    return not ok
+'''
+
+lesson(
+    id="T.32", title="Testing the coupon", file="test_tab.py", part="tests", extra=True, boss=True, ship=True,
+    stub=TESTS_COUPON_STUB, stubIf="class TestCoupon",
+    body='''The coupon rules are exactly the kind of thing that breaks quietly. Someone "simplifies" the tax to use the full subtotal, and nobody notices for months. Tests that state the rules stop that.
+
+A $30 steak for Ana, a $10 salad for Ben, 10% tax, a 20% tip and an $8 coupon: the tax is 10% of $32.00 = $3.20, the tip is 20% of $40.00 = $8.00, and the total is $43.20. The starter's `make_bill` builds that bill for you.''',
+    task='''Add a `TestCase` class `TestCoupon` (started for you) with at least 3 tests. The check runs them against a tax on the full subtotal, a tip after the coupon, a coupon that can take off more than the food, and a coupon split evenly instead of by items.''',
+    starter=TESTS_3.replace(TESTS_MAIN, "") + TESTS_COUPON_STUB + TESTS_MAIN,
+    test=MUTANTS_SETUP + r'''expect("TestCoupon" in ns and isinstance(ns["TestCoupon"], type) and issubclass(ns["TestCoupon"], _u.TestCase), "Make a class TestCoupon(unittest.TestCase).")
+expect(src.index("class TestCoupon") < src.index("__main__"), "Put class TestCoupon above the if __name__ == \"__main__\": lines.")
+names = [n for n in dir(ns["TestCoupon"]) if n.startswith("test")]
+expect(len(names) >= 3, "Write at least 3 test methods in TestCoupon. You have " + str(len(names)) + ".")
+ok, n = _passes()
+expect(ok, "Your tests should all pass on your project. Tap Run to see which one fails.")
+''' + MUTANT_METHOD + r'''if not _try_method("tax", lambda self: _pct(self.subtotal(), self.tax_rate)):
+    missed.append("tax on the full subtotal, ignoring the coupon")
+_real_tip = _Bill.tip
+def _tip_after(self):
+    if self.tip_amount is not None:
+        return self.tip_amount
+    return _pct(self.subtotal() - self.coupon(), self.tip_rate)
+if not _try_method("tip", _tip_after):
+    missed.append("a tip worked out after the coupon")
+if not _try_method("coupon", lambda self: self.coupon_amount):
+    missed.append("a coupon that can take off more than the food costs")
+_real_shares = _Bill.shares
+def _even_coupon(self):
+    s = _real_shares(self)
+    parts = _sys.modules["money"].split_evenly(self.coupon(), len(self.people))
+    for p, c in zip(self.people, parts):
+        s[p]["total"] += s[p].get("coupon", 0) - c
+        s[p]["coupon"] = c
+    return s
+if not _try_method("shares", _even_coupon):
+    missed.append("a coupon split evenly instead of by what people ordered")
+expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
+    hints=[
+        "def test_tax_after_coupon(self): self.assertEqual(self.make_bill().tax(), 320). The tip should be 800.",
+        "For the cap: bill.set_coupon(\"$50\") on the same bill, then self.assertEqual(bill.coupon(), 4000).",
+        "For the split: shares = self.make_bill().shares(), then Ana's coupon is 600 and Ben's is 200.",
+    ],
+    solution=TESTS_4,
+)
+
+# ---------------------------------------------------------------- Make it yours: other currencies
+
+TO_CENTS_3 = r'''import re
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+CENT = Decimal("0.01")
+CURRENCIES = "$€£"
+
+
+def to_cents(text):
+    """Turns money text like "12.34", "$1,250", "€7" or "7" into whole cents: 1234."""
+    cleaned = str(text).strip()
+    for symbol in CURRENCIES:
+        cleaned = cleaned.replace(symbol, "")
+    cleaned = cleaned.strip()
+    if "," in cleaned and not re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d*)?", cleaned):
+        raise ValueError(f"Use commas only between thousands, and a dot for cents: {text!r}")
+    cleaned = cleaned.replace(",", "")
+    try:
+        amount = Decimal(cleaned)
+    except InvalidOperation:
+        raise ValueError(f"Not an amount of money: {text!r}")
+    if not amount.is_finite():
+        raise ValueError(f"Not an amount of money: {text!r}")
+    if amount < 0:
+        raise ValueError(f"Amounts can't be negative: {text!r}")
+    return int(amount.quantize(CENT, rounding=ROUND_HALF_UP) * 100)
+'''
+
+lesson(
+    id="T.33", title="Reading other currencies", file="money.py", part="to_cents", extra=True, section="Other currencies",
+    body=r'''Last feature: euros and pounds. Back to the very first file. The math doesn't change at all, because cents are cents. Only reading and showing money does.
+
+Reading first. `to_cents` should accept `€12.50` and `£12.50`. But there's a trap: in much of Europe people write twelve and a half euros as **12,50**, with a comma for the cents. Your `to_cents` removes commas, so it would read that as 1250 euros. A tab splitter that quietly charges 100 times too much is worse than one that refuses.
+
+The safe rule: a comma is only allowed between groups of three digits, like `1,250.00`. Anything else is a mistake to report. A **regular expression** describes that pattern, and `re.fullmatch` checks that the whole text fits it:
+
+~~~
+import re
+
+pattern = r"\d{1,3}(,\d{3})+(\.\d*)?"
+for text in ["1,250.00", "12,345,678", "12,50", "1,2345"]:
+    print(text, bool(re.fullmatch(pattern, text)))
+~~~
+
+`\d{1,3}` is one to three digits, `(,\d{3})+` is one or more groups of a comma and three digits, and `(\.\d*)?` is an optional dot and cents.''',
+    task='''Change `to_cents`:
+
+- Add `CURRENCIES = "$€£"` under `CENT`, and remove every one of those symbols, not just `$`. `to_cents("€12.50")` and `to_cents("£ 12.50")` are `1250`.
+- Text with a comma that isn't a thousands separator, like `"12,50"`, raises `ValueError` with a message saying to use a dot for cents. `"1,250.50"` still works. (Add `import re` at the top.)''',
+    starter=TO_CENTS_2,
+    test=r'''f = need("to_cents", "function")
+expect(ns.get("CURRENCIES") == "$€£", "Add CURRENCIES = \"$€£\" under CENT.")
+def good(text, want):
+    try:
+        got = f(text)
+    except Exception as e:
+        raise CheckFail("to_cents(" + repr(text) + ") raised " + type(e).__name__ + ": " + str(e))
+    expect(got == want, "to_cents(" + repr(text) + ") should be " + str(want) + ", not " + show(got) + ".")
+for text, want in [("€12.50", 1250), ("£ 12.50", 1250), ("$12.50", 1250), ("12.50", 1250), ("1,250.50", 125050), ("€1,234,567", 123456700), ("7", 700), (7, 700), ("2.675", 268)]:
+    good(text, want)
+for text in ["12,50", "1,2345", ",5", "12,", "abc", "-5", "NaN"]:
+    try:
+        f(text)
+        raise CheckFail("to_cents(" + repr(text) + ") should raise ValueError.")
+    except ValueError as e:
+        if text == "12,50":
+            expect("dot" in str(e), "For '12,50', say to use a dot for cents. Yours: " + str(e))''',
+    hints=[
+        "cleaned = str(text).strip(), then for symbol in CURRENCIES: cleaned = cleaned.replace(symbol, \"\"), then strip again.",
+        "if \",\" in cleaned and not re.fullmatch(r\"\\d{1,3}(,\\d{3})+(\\.\\d*)?\", cleaned): raise ValueError(...)",
+        "Only after that check, remove the commas with cleaned.replace(\",\", \"\") and carry on as before.",
+    ],
+    solution=TO_CENTS_3,
+)
+
+FMT_2 = r'''SYMBOL = "$"
+
+
+def set_currency(symbol):
+    """Chooses the symbol fmt shows: one of CURRENCIES."""
+    global SYMBOL
+    if symbol not in list(CURRENCIES):
+        raise ValueError(f"Pick one of {', '.join(CURRENCIES)}")
+    SYMBOL = symbol
+
+
+def currency():
+    """The symbol fmt shows now."""
+    return SYMBOL
+
+
+def fmt(cents):
+    """Shows cents as money: 123456 -> "$1,234.56"."""
+    sign = "-" if cents < 0 else ""
+    dollars, rest = divmod(abs(cents), 100)
+    return f"{sign}{SYMBOL}{dollars:,}.{rest:02d}"
+'''
+
+lesson(
+    id="T.34", title="Showing other currencies", file="money.py", part="fmt", extra=True,
+    body='''Now showing money. Every part of the app shows amounts through `fmt`, which is why this change is small: one setting in money.py, and the receipt, the shares, settling up and saving all follow.
+
+The setting is a **module-level variable**, `SYMBOL`. A function that changes it needs `global`, or Python makes a new local variable instead:
+
+~~~
+SYMBOL = "$"
+
+def set_currency(symbol):
+    global SYMBOL
+    SYMBOL = symbol
+
+set_currency("€")
+print(SYMBOL)
+~~~
+
+There's a catch for other files. `from money import SYMBOL` copies the value at import time, so it wouldn't see a later change. That's why money.py also gets a small function, `currency()`, that returns the current symbol whenever it's called.
+
+Different countries also write amounts differently, like `12,50 €` in Germany. This version keeps one style, `€12.50`, so what it shows is always something `to_cents` can read back.''',
+    task='''Above `fmt`, add `SYMBOL = "$"`, `set_currency(symbol)` (set `SYMBOL`, or raise `ValueError` if the symbol isn't one of `CURRENCIES`) and `currency()` (return `SYMBOL`). Change `fmt` to use `SYMBOL` instead of `$`. After `set_currency("€")`, `fmt(123456)` is `€1,234.56`.''',
+    starter=FMT,
+    test=r'''need("fmt", "function"); need("set_currency", "function"); need("currency", "function")
+expect(ns.get("SYMBOL") == "$", "Start with SYMBOL = \"$\".")
+expect(fmt(123456) == "$1,234.56" and fmt(-5) == "-$0.05", "With the default currency, fmt should work exactly as before.")
+set_currency("€")
+expect(ns["SYMBOL"] == "€", "set_currency('€') should change SYMBOL. Did you write global SYMBOL inside it?")
+expect(currency() == "€", "currency() should return the current symbol.")
+expect(fmt(123456) == "€1,234.56", "After set_currency('€'), fmt(123456) should be €1,234.56. Yours: " + show(fmt(123456)))
+expect(fmt(-320) == "-€3.20", "fmt(-320) should be -€3.20. Yours: " + show(fmt(-320)))
+expect(to_cents(fmt(123456)) == 123456, "What fmt shows should read back with to_cents.")
+set_currency("£")
+expect(fmt(5) == "£0.05", "set_currency('£') then fmt(5) should be £0.05.")
+for bad in ["X", "", "$€", "USD"]:
+    try:
+        set_currency(bad)
+        raise CheckFail("set_currency(" + repr(bad) + ") should raise ValueError.")
+    except ValueError:
+        pass
+set_currency("$")
+expect(fmt(100) == "$1.00", "set_currency('$') should switch back.")''',
+    hints=[
+        "SYMBOL = \"$\" goes above the functions. In set_currency, the first line is global SYMBOL.",
+        "if symbol not in list(CURRENCIES): raise ValueError(...). list() makes sure \"\" or \"$€\" don't count.",
+        "In fmt, replace the $ in the f-string with {SYMBOL}: f\"{sign}{SYMBOL}{dollars:,}.{rest:02d}\"",
+    ],
+    solution=FMT_2,
+)
+
+COMMANDS_5 = _sub(COMMANDS_4, '''import json
+from settle import settle
+''', '''import json
+from settle import settle
+from money import CURRENCIES, set_currency, currency
+''')
+COMMANDS_5 = _sub(COMMANDS_5, '''  coupon $8             an amount off before tax
+''', '''  coupon $8             an amount off before tax
+  currency €            show € or £ instead of $
+''')
+COMMANDS_5 = _sub(COMMANDS_5, '''        if args[0].startswith("$"):''', '''        if args[0].startswith(tuple(CURRENCIES)):''')
+COMMANDS_5 = _sub(COMMANDS_5, '''    if command == "load":''', '''    if command == "currency":
+        if len(args) != 1:
+            raise ValueError("Currency needs a symbol, like: currency €")
+        set_currency(args[0])
+        return f"Currency {currency()}"
+    if command == "load":''')
+
+lesson(
+    id="T.35", title="A currency command", file="app.py", part="commands", extra=True,
+    body='''The `currency` command doesn't need a tab, so like `load` it goes above the "Start a tab first" check.
+
+One more place assumes dollars: `tip $10` means a fixed tip because it starts with `$`. With euros, `tip €10` should mean the same. `str.startswith` accepts a tuple, and matches if the text starts with any of them:
+
+~~~
+CURRENCIES = "$€£"
+for text in ["$10", "€10", "20"]:
+    print(text, text.startswith(tuple(CURRENCIES)))
+~~~
+
+`CURRENCIES` never changes, so importing it with `from money import CURRENCIES` is fine. For the current symbol, use `currency()`.
+
+On a phone, type € by holding down the $ key on the keyboard.''',
+    task='''In **app.py**'s commands part:
+
+- Add `from money import CURRENCIES, set_currency, currency` at the top.
+- Add a `currency €` command above the "Start a tab first" check: call `set_currency` and return `Currency €`. Raise `ValueError` without exactly one argument.
+- Make `tip` treat an amount starting with any of `CURRENCIES` as a fixed tip.
+- Add `  currency €            show € or £ instead of $` to `HELP` after the coupon line.''',
+    starter=COMMANDS_4,
+    test=r'''f = need("run_command", "function")
+import sys as _sys
+_m = _sys.modules["money"]
+expect(any(l.strip().startswith("currency") for l in HELP.split("\n")), "Add a HELP line that starts with currency.")
+st = {"bill": None, "paid": {}}
+try:
+    r = f(st, "currency €")
+except ValueError as e:
+    raise CheckFail("currency € should work before there's a tab. It raised: " + str(e))
+expect(r == "Currency €", "currency € should return 'Currency €'. Yours: " + show(r))
+expect(_m.currency() == "€", "The command should call set_currency.")
+for line in ["people Ana Ben", "add Pizza €24", "tax 10"]:
+    f(st, line)
+expect(f(st, "tip €5") == "Tip €5.00", "tip €5 should be a fixed tip: 'Tip €5.00'. Yours: " + show(f(st, "tip €5")))
+expect(st["bill"].tip() == 500, "tip €5 should set a fixed tip of 500 cents.")
+expect("€31.40" in f(st, "show"), "show should use € now, with a total of €31.40.")
+expect(f(st, "tip £3") == "Tip €3.00", "tip £3 should also be a fixed tip (shown in the current currency).")
+expect(f(st, "tip 20") == "Tip 20% of the subtotal", "tip 20 should still be a percentage.")
+for bad in ["currency", "currency X", "currency $ €"]:
+    try:
+        f(st, bad)
+        raise CheckFail(repr(bad) + " should raise ValueError.")
+    except ValueError:
+        pass
+expect(f(st, "currency $") == "Currency $", "currency $ should switch back.")''',
+    hints=[
+        "Put if command == \"currency\": right after the people command, before load.",
+        "set_currency(args[0]), then return f\"Currency {currency()}\"",
+        "In tip, change args[0].startswith(\"$\") to args[0].startswith(tuple(CURRENCIES)).",
+    ],
+    solution=COMMANDS_5,
+)
+
+SAVING_4 = _sub(SAVING_3, '''from bill import Bill
+''', '''from bill import Bill
+from money import set_currency, currency
+''')
+SAVING_4 = _sub(SAVING_4, '''    return {
+        "people": bill.people,''', '''    return {
+        "currency": currency(),
+        "people": bill.people,''')
+SAVING_4 = _sub(SAVING_4, '''    bill = Bill(data["people"])
+''', '''    set_currency(data.get("currency", "$"))
+    bill = Bill(data["people"])
+''')
+
+lesson(
+    id="T.36", title="Saving the currency", file="app.py", part="saving", extra=True,
+    body='''A tab saved in euros should open in euros. Save `currency()` with the tab, and set it again first thing when loading, so the amounts saved as text like `€24.00` are read in the right currency.
+
+Older tabs have no `"currency"` key. They were all in dollars, so that's the default:
+
+~~~
+print({"tax": "10"}.get("currency", "$"))
+~~~''',
+    task='''Change `to_dict` to save `currency()` under `"currency"`, and `from_dict` to call `set_currency` with it before building the bill, using `"$"` when it's missing. Import `set_currency` and `currency` from money.''',
+    starter=SAVING_3,
+    test=r'''import json as _j, sys as _sys
+need("to_dict", "function"); need("from_dict", "function")
+_m = _sys.modules["money"]
+_m.set_currency("€")
+b = Bill(["Ana", "Ben"])
+b.add("Pizza", "€24")
+d = to_dict({"bill": b, "paid": {"Ana": 2400}})
+expect(d.get("currency") == "€", "to_dict should save the currency: 'currency': '€'. Yours: " + show(d.get("currency")))
+expect(d["items"][0]["price"] == "€24.00", "Prices are saved with fmt, so they should show €24.00 now.")
+text = _j.dumps(d)
+_m.set_currency("$")
+s2 = from_dict(_j.loads(text))
+expect(_m.currency() == "€", "Loading a euro tab should switch the currency to €.")
+expect(s2["bill"].total() == 2400 and s2["paid"] == {"Ana": 2400}, "The loaded tab should have the same amounts.")
+del d["currency"]
+_m.set_currency("€")
+d["items"][0]["price"] = "$24.00"
+d["paid"] = {"Ana": "$24.00"}
+from_dict(d)
+expect(_m.currency() == "$", "An old tab without 'currency' was in dollars, so loading it should switch to $.")
+expect("coupon" in to_dict({"bill": b, "paid": {}}), "Keep saving the coupon and service charge too.")''',
+    hints=[
+        "Add from money import set_currency, currency at the top, and \"currency\": currency() in to_dict.",
+        "In from_dict, the first line should set the currency, before Bill(...).",
+        "set_currency(data.get(\"currency\", \"$\"))",
+    ],
+    solution=SAVING_4,
+)
+
+TESTS_CURRENCY_STUB = r'''
+
+class TestCurrency(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(set_currency, "$")
+'''
+TESTS_CURRENCY = TESTS_CURRENCY_STUB + r'''
+    def test_euro(self):
+        set_currency("€")
+        self.assertEqual(fmt(123456), "€1,234.56")
+        self.assertEqual(to_cents("€12.50"), 1250)
+
+    def test_unknown_currency(self):
+        with self.assertRaises(ValueError):
+            set_currency("X")
+
+    def test_decimal_comma_is_refused(self):
+        with self.assertRaises(ValueError):
+            to_cents("12,50")
+        self.assertEqual(to_cents("1,250.50"), 125050)
+'''
+TESTS_5 = (TESTS_4.replace(TESTS_MAIN, "").replace("from money import to_cents, fmt, percent_of, allocate\n", "from money import to_cents, fmt, percent_of, allocate, set_currency\n")
+           + TESTS_CURRENCY + TESTS_MAIN)
+
+lesson(
+    id="T.37", title="Testing currencies", file="test_tab.py", part="tests", extra=True, boss=True, ship=True,
+    stub=TESTS_CURRENCY_STUB, stubIf="class TestCurrency",
+    body='''Tests that change a setting have to put it back. If a currency test leaves the symbol on €, the next test, like `fmt(5) == "$0.05"`, fails for no reason of its own, and only when the tests happen to run in that order. Those are some of the most confusing bugs there are.
+
+`unittest` has a tool for this. `setUp` runs before every test in the class, and `self.addCleanup(function, args)` runs that function after the test, even when the test fails:
+
+~~~
+import unittest
+from money import set_currency, fmt
+
+class TestEuro(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(set_currency, "$")
+
+    def test_euro(self):
+        set_currency("€")
+        self.assertEqual(fmt(100), "€1.00")
+
+unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(TestEuro))
+print("after the test:", fmt(100))
+~~~
+
+The starter has that `setUp` already, and `set_currency` is added to the import line at the top. Export the project once more from **Files**, and push it to your repository: your tab splitter now handles service charges, coupons and three currencies, all tested.''',
+    task='''Add `set_currency` to the `from money import ...` line at the top, then write at least 3 tests in `TestCurrency` (started for you): `fmt` and `to_cents` with `€`, an unknown symbol raising `ValueError`, and `"12,50"` being refused. The check runs them against a `fmt` that always shows `$`, a `to_cents` that only knows `$`, one that reads `"12,50"` as 1250 euros, and a `set_currency` that accepts anything. Your tests must also leave the currency on `$` when they finish.''',
+    starter=TESTS_4.replace(TESTS_MAIN, "").replace("from money import to_cents, fmt, percent_of, allocate\n", "from money import to_cents, fmt, percent_of, allocate, set_currency\n") + TESTS_CURRENCY_STUB + TESTS_MAIN,
+    test=MUTANTS_SETUP + r'''expect("TestCurrency" in ns and isinstance(ns["TestCurrency"], type) and issubclass(ns["TestCurrency"], _u.TestCase), "Make a class TestCurrency(unittest.TestCase).")
+expect("set_currency" in ns, "Import set_currency from money at the top of the file.")
+expect(src.index("class TestCurrency") < src.index("__main__"), "Put class TestCurrency above the if __name__ == \"__main__\": lines.")
+names = [n for n in dir(ns["TestCurrency"]) if n.startswith("test")]
+expect(len(names) >= 3, "Write at least 3 test methods in TestCurrency. You have " + str(len(names)) + ".")
+_m = _sys.modules["money"]
+ok, n = _passes()
+expect(ok, "Your tests should all pass on your project. Tap Run to see which one fails.")
+expect(_m.currency() == "$", "After your tests run, the currency should be back on $. Keep the setUp with self.addCleanup(set_currency, \"$\").")
+missed = []
+_real_to_cents = _m.to_cents
+def _dollar_only(text):
+    if any(s in str(text) for s in "€£"):
+        raise ValueError("unknown")
+    return _real_to_cents(text)
+def _comma_ok(text):
+    return _real_to_cents(str(text).replace(",", ""))
+def _fmt_dollar(cents):
+    sign = "-" if cents < 0 else ""
+    d, r = divmod(abs(cents), 100)
+    return f"{sign}${d:,}.{r:02d}"
+_real_set = _m.set_currency
+def _set_anything(symbol):
+    _m.SYMBOL = symbol
+for mod_name, fake, what in [("fmt", _fmt_dollar, "a fmt that always shows $"), ("to_cents", _dollar_only, "a to_cents that only knows $"), ("to_cents", _comma_ok, "a to_cents that reads '12,50' as 1250 euros"), ("set_currency", _set_anything, "a set_currency that accepts any symbol")]:
+    if not _caught("money", mod_name, fake):
+        missed.append(what)
+    _real_set("$")
+expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
+    hints=[
+        "def test_euro(self): set_currency(\"€\"), then self.assertEqual(fmt(123456), \"€1,234.56\") and self.assertEqual(to_cents(\"€12.50\"), 1250)",
+        "with self.assertRaises(ValueError): set_currency(\"X\")",
+        "with self.assertRaises(ValueError): to_cents(\"12,50\")",
+    ],
+    solution=TESTS_5,
+)
+
+
+# ---------------------------------------------------------------- A web page (W lessons, placed after T.22)
+
+WEB_START = r'''from html import escape
+from bill import Bill
+from money import fmt
+
+
+def new_state():
+    """Everything the web page remembers: the tab, the payments and a message to show."""
+    return {"bill": None, "paid": {}, "message": ""}
+
+
+def who_text(bill, shares):
+    """Who shared an item, in words."""
+    if shares == {p: 1 for p in bill.people}:
+        return "everyone"
+    return ", ".join(p if w == 1 else f"{p} x{w}" for p, w in shares.items())
+
+
+def item_rows(bill):
+    """One table row per item: its name, who shared it, and its price."""
+    rows = []
+    for item in bill.items:
+        name = escape(item.name)
+        who = escape(who_text(bill, item.shares))
+        rows.append(f'<tr><td>{name}<small>{who}</small></td><td class="num">{fmt(item.price)}</td></tr>')
+    return "\n".join(rows)
+'''
+
+lesson(
+    id="W.1", title="Same back end, new front end", file="web.py", part="start", section="A web page",
+    body='''Your text app is finished, and it has a clean shape: **money.py**, **bill.py** and **settle.py** do the math, and **app.py** only reads commands and shows results. That split is what lets you build a second front end now, a web page with buttons that anyone can open on their phone, without changing a single line of the back end.
+
+A web page is described in **HTML**: text with tags like `<table>`, `<tr>` (a table row) and `<td>` (a cell). Python can build HTML as strings, so the new file, **web.py**, works like `receipt` did: functions that take the bill and return text. A small page file, which the export adds for you, puts that text on the screen.
+
+One rule matters more than anything else on the web. Anything a person typed must be **escaped** before it goes into HTML. Otherwise an item named `<b>Pizza</b>` turns bold, and a nastier name could run code on the page. `html.escape` turns the special characters into safe codes:
+
+~~~
+from html import escape
+
+name = "<b>Fish & chips</b>"
+print(escape(name))
+print(f"<td>{escape(name)}</td>")
+~~~
+
+The browser shows `&lt;` as `<` and `&amp;` as `&`, so people still see exactly what they typed.''',
+    task='''In **web.py**, write two functions. (`who_text` is there for you.)
+
+- `new_state()` returns `{"bill": None, "paid": {}, "message": ""}`.
+- `item_rows(bill)` returns one row per item, joined with `"\\n"`, like `<tr><td>Pizza<small>everyone</small></td><td class="num">$24.00</td></tr>`. Escape the item's name and the `who_text`.''',
+    starter=r'''from html import escape
+from bill import Bill
+from money import fmt
+
+
+def new_state():
+    """Everything the web page remembers: the tab, the payments and a message to show."""
+
+
+def who_text(bill, shares):
+    """Who shared an item, in words."""
+    if shares == {p: 1 for p in bill.people}:
+        return "everyone"
+    return ", ".join(p if w == 1 else f"{p} x{w}" for p, w in shares.items())
+
+
+def item_rows(bill):
+    """One table row per item: its name, who shared it, and its price."""
+''',
+    test=r'''need("new_state", "function"); need("item_rows", "function")
+s = new_state()
+expect(s == {"bill": None, "paid": {}, "message": ""}, "new_state() should return {'bill': None, 'paid': {}, 'message': ''}. Yours: " + show(s))
+expect(new_state() is not s and new_state()["paid"] is not s["paid"], "Each call should make a new dictionary.")
+b = Bill(["Ana", "Ben"])
+expect(item_rows(b) == "", "With no items, item_rows should return ''.")
+b.add("Pizza", "24.00")
+b.add("Wings", "12", {"Ana": 2, "Ben": 1})
+r = item_rows(b)
+expect(isinstance(r, str), "item_rows should return a string.")
+want = '<tr><td>Pizza<small>everyone</small></td><td class="num">$24.00</td></tr>\n<tr><td>Wings<small>Ana x2, Ben</small></td><td class="num">$12.00</td></tr>'
+expect(r == want, "item_rows should return:\n" + want + "\nYours:\n" + r)
+b.add("<b>Fish & chips</b>", "9", ["Ben"])
+r = item_rows(b)
+expect("<b>Fish" not in r and "&lt;b&gt;Fish &amp; chips&lt;/b&gt;" in r, "Escape the item name with escape(item.name). Yours: " + r.split("\n")[-1])
+b2 = Bill(["<i>Zed</i>", "Ana"])
+b2.add("Tea", "4", ["<i>Zed</i>"])
+expect("<i>" not in item_rows(b2), "Escape who_text too: a person's name can have < and > in it.")''',
+    hints=[
+        "new_state is one line: return {\"bill\": None, \"paid\": {}, \"message\": \"\"}",
+        "In item_rows, loop over bill.items and make name = escape(item.name) and who = escape(who_text(bill, item.shares)).",
+        "rows.append(f'<tr><td>{name}<small>{who}</small></td><td class=\"num\">{fmt(item.price)}</td></tr>'), then return \"\\n\".join(rows)",
+    ],
+    solution=WEB_START,
+)
+
+WEB_SUMMARY = r'''def tip_label(bill):
+    """How the tip is described: "Tip 20%", "Tip 20% of total" or "Tip"."""
+    if bill.tip_amount is not None:
+        return "Tip"
+    if bill.tip_on == "total":
+        return f"Tip {bill.tip_rate}% of total"
+    return f"Tip {bill.tip_rate}%"
+
+
+def summary(bill):
+    """The bill's totals, then what each person owes."""
+    rows = [("Subtotal", bill.subtotal()), (f"Tax {bill.tax_rate}%", bill.tax()), (tip_label(bill), bill.tip()), ("Total", bill.total())]
+    table = "".join(f'<tr><th>{escape(label)}</th><td class="num">{fmt(cents)}</td></tr>' for label, cents in rows)
+    people = []
+    for person, share in bill.shares().items():
+        details = f"items {fmt(share['items'])}, tax {fmt(share['tax'])}, tip {fmt(share['tip'])}"
+        people.append(f'<li><b>{escape(person)}</b> <span class="num">{fmt(share["total"])}</span><small>{details}</small></li>')
+    people_html = "".join(people)
+    return f'<table class="totals">{table}</table>\n<ul class="people">{people_html}</ul>'
+'''
+
+lesson(
+    id="W.2", title="Who owes what, as a page", file="web.py", part="summary",
+    body='''Next, the part everyone at the table wants: the totals and each person's share. The numbers all come from the back end you already tested, `bill.shares()` and friends. web.py only decides how they look.
+
+That's the payoff of keeping the math out of the front end. The text app and the web page can never disagree about who owes what, because neither one does any math of its own.
+
+HTML lists use `<ul>` around `<li>` items. Building a list from a loop and joining it once is quicker and tidier than adding strings one by one:
+
+~~~
+from html import escape
+
+people = {"Ana": 3995, "Ben": 3287}
+items = "".join(f"<li><b>{escape(p)}</b> {cents}</li>" for p, cents in people.items())
+print(f"<ul>{items}</ul>")
+~~~''',
+    task='''Write two functions:
+
+- `tip_label(bill)`: `"Tip"` for a fixed tip, `"Tip 20% of total"` for a rate on the total, otherwise `"Tip 20%"`.
+- `summary(bill)`: a `<table class="totals">` with a row `<tr><th>Subtotal</th><td class="num">$79.50</td></tr>` for each of Subtotal, Tax 8.875%, the tip label and Total, then a newline, then `<ul class="people">` with one `<li><b>Ana</b> <span class="num">$39.95</span><small>items $31.00, tax $2.75, tip $6.20</small></li>` per person. Escape the names.''',
+    starter=r'''def tip_label(bill):
+    """How the tip is described: "Tip 20%", "Tip 20% of total" or "Tip"."""
+
+
+def summary(bill):
+    """The bill's totals, then what each person owes."""
+''',
+    test=r'''need("tip_label", "function"); need("summary", "function")
+b = Bill(["Ana", "Ben", "Cleo"])
+b.add("Pizza", "24.00")
+b.add("Wine", "30", ["Ana", "Cleo"])
+b.add("Fish tacos", "13.50", ["Ben"])
+b.add("Wings", "12", {"Ana": 2, "Ben": 1})
+b.set_tax("8.875")
+b.set_tip("20")
+expect(tip_label(b) == "Tip 20%", "tip_label should be 'Tip 20%'. Yours: " + show(tip_label(b)))
+b.set_tip("18", "total")
+expect(tip_label(b) == "Tip 18% of total", "With the tip on the total: 'Tip 18% of total'. Yours: " + show(tip_label(b)))
+b.set_tip_amount("$10")
+expect(tip_label(b) == "Tip", "With a fixed tip: 'Tip'. Yours: " + show(tip_label(b)))
+b.set_tip("20")
+s = summary(b)
+expect(isinstance(s, str) and "\n" in s, "summary should return the table, a newline, then the list.")
+table, people = s.split("\n", 1)
+wt = '<table class="totals"><tr><th>Subtotal</th><td class="num">$79.50</td></tr><tr><th>Tax 8.875%</th><td class="num">$7.06</td></tr><tr><th>Tip 20%</th><td class="num">$15.90</td></tr><tr><th>Total</th><td class="num">$102.46</td></tr></table>'
+expect(table == wt, "The totals table should be:\n" + wt + "\nYours:\n" + table)
+wp = '<ul class="people"><li><b>Ana</b> <span class="num">$39.95</span><small>items $31.00, tax $2.75, tip $6.20</small></li><li><b>Ben</b> <span class="num">$32.87</span><small>items $25.50, tax $2.27, tip $5.10</small></li><li><b>Cleo</b> <span class="num">$29.64</span><small>items $23.00, tax $2.04, tip $4.60</small></li></ul>'
+expect(people == wp, "The people list should be:\n" + wp + "\nYours:\n" + people)
+z = Bill(["<Zed>"])
+z.add("Tea", "4")
+expect("<Zed>" not in summary(z), "Escape each person's name in the list.")''',
+    hints=[
+        "tip_label is the same if / elif / else as the tip label in receipt, but it returns the text.",
+        "rows = [(\"Subtotal\", bill.subtotal()), (f\"Tax {bill.tax_rate}%\", bill.tax()), (tip_label(bill), bill.tip()), (\"Total\", bill.total())], then join one <tr> per pair.",
+        "For each person, share in bill.shares().items(), build the <li>. Join them into people_html first, then return f'<table class=\"totals\">{table}</table>\\n<ul class=\"people\">{people_html}</ul>'",
+    ],
+    solution=WEB_SUMMARY,
+)
+
+WEB_FORMS = r'''def start_form():
+    """The first thing on the page: who is at the table."""
+    return ('<form><input type="hidden" name="action" value="people">'
+            '<label>Who is at the table?<input name="names" placeholder="Ana, Ben, Cleo" required></label>'
+            '<button>Start a tab</button></form>')
+
+
+def add_form(bill):
+    """A form to add an item, with how many parts each person had."""
+    shares = "".join(
+        f'<label class="share">{escape(p)}<input type="number" name="share:{escape(p)}" value="1" min="0" step="1" inputmode="numeric"></label>'
+        for p in bill.people
+    )
+    return ('<form><input type="hidden" name="action" value="add">'
+            '<label>Item<input name="name" placeholder="Pizza" required></label>'
+            '<label>Price<input name="price" placeholder="24.00" inputmode="decimal" required></label>'
+            f'<fieldset><legend>Parts each (0 if they had none)</legend>{shares}</fieldset>'
+            '<button>Add item</button></form>')
+
+
+def rates_form(bill):
+    """A form for tax and tip, filled in with the bill's settings."""
+    tip = fmt(bill.tip_amount) if bill.tip_amount is not None else bill.tip_rate
+    on_total = " selected" if bill.tip_on == "total" else ""
+    return ('<form><input type="hidden" name="action" value="rates">'
+            f'<label>Tax %<input name="tax" value="{escape(bill.tax_rate)}" inputmode="decimal"></label>'
+            f'<label>Tip % (or $ for an amount)<input name="tip" value="{escape(tip)}" inputmode="decimal"></label>'
+            '<label>Tip on<select name="tip_on"><option value="subtotal">the subtotal</option>'
+            f'<option value="total"{on_total}>the total with tax</option></select></label>'
+            '<button>Save tax and tip</button></form>')
+
+
+def reset_form():
+    """A button to start over."""
+    return '<form><input type="hidden" name="action" value="reset"><button class="quiet">New tab</button></form>'
+
+
+def clear_form():
+    """A button to clear the payments, for when one was typed wrong."""
+    return '<form><input type="hidden" name="action" value="clear_paid"><button class="quiet">Clear payments</button></form>'
+'''
+
+lesson(
+    id="W.3", title="Forms", file="web.py", part="forms",
+    body='''A page needs a way to take input. In the text app that was `input()`. On a web page it's a **form**: boxes (`<input>`), menus (`<select>`) and a button. When the button is tapped, the page sends the form's values to your Python as a dictionary, one entry per `name`:
+
+~~~
+form = '<form><input name="price" value="24.00"><button>Add</button></form>'
+print(form)
+print({"price": "24.00"})
+~~~
+
+Every form here gets a hidden field called `action`, which says what the form is for, the way the first word of a text command does. A form for adding an item sends `{"action": "add", "name": "Pizza", "price": "24.00", ...}`.
+
+Instead of typing `Ana:2 Ben`, the web page can do better: a number box for each person with their parts, which starts at 1. That box's name is `share:Ana`, so the value comes back with the person's name in it.
+
+Values that go **inside** an HTML attribute, like `value="..."`, need escaping too. `escape` also turns `"` into `&quot;`, so a quote in a name can't end the attribute early.
+
+`inputmode="decimal"` tells a phone to show the number keyboard. Small touches like that are a big part of making a page pleasant to use.''',
+    task='''Write `add_form(bill)` and `rates_form(bill)`. (`start_form`, `reset_form` and `clear_form` are done.)
+
+- `add_form`: copy the shape of `start_form`, with `action` `add`, an input `name`, an input `price` (with `inputmode="decimal"`), and a `<fieldset>` with one `<input type="number" name="share:Ana" value="1" min="0">` per person, each inside a `<label>` with the person's name. Escape the names. End with a button.
+- `rates_form`: `action` `rates`, an input `tax` with `value` set to the bill's tax rate, an input `tip` with the tip rate (or the fixed tip as `fmt` text), a `<select name="tip_on">` with options `subtotal` and `total` (mark the bill's choice with `selected`), and a button.''',
+    starter=r'''def start_form():
+    """The first thing on the page: who is at the table."""
+    return ('<form><input type="hidden" name="action" value="people">'
+            '<label>Who is at the table?<input name="names" placeholder="Ana, Ben, Cleo" required></label>'
+            '<button>Start a tab</button></form>')
+
+
+def add_form(bill):
+    """A form to add an item, with how many parts each person had."""
+
+
+def rates_form(bill):
+    """A form for tax and tip, filled in with the bill's settings."""
+
+
+def reset_form():
+    """A button to start over."""
+    return '<form><input type="hidden" name="action" value="reset"><button class="quiet">New tab</button></form>'
+
+
+def clear_form():
+    """A button to clear the payments, for when one was typed wrong."""
+    return '<form><input type="hidden" name="action" value="clear_paid"><button class="quiet">Clear payments</button></form>'
+''',
+    test=r'''import re as _re
+from html.parser import HTMLParser as _HP
+need("add_form", "function"); need("rates_form", "function")
+class _Fields(_HP):
+    def __init__(self):
+        super().__init__(); self.inputs = {}; self.selects = {}; self.options = []; self.sel = None; self.buttons = 0; self.forms = 0
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "form": self.forms += 1
+        if tag == "input" and "name" in a: self.inputs[a["name"]] = a
+        if tag == "select": self.sel = a.get("name"); self.selects[self.sel] = []
+        if tag == "option" and self.sel: self.selects[self.sel].append(a)
+        if tag == "button": self.buttons += 1
+def fields(html):
+    p = _Fields(); p.feed(html); return p
+b = Bill(["Ana", "Ben", 'Q"ue'])
+f = add_form(b)
+expect(isinstance(f, str) and f.startswith("<form") and f.rstrip().endswith("</form>"), "add_form should return one <form>...</form>.")
+p = fields(f)
+expect(p.inputs.get("action", {}).get("value") == "add", "add_form needs <input type=\"hidden\" name=\"action\" value=\"add\">.")
+expect("name" in p.inputs and "price" in p.inputs, "add_form needs inputs named name and price.")
+expect(p.inputs["price"].get("inputmode") == "decimal", "Give the price input inputmode=\"decimal\", so phones show numbers.")
+for person in b.people:
+    box = p.inputs.get("share:" + person)
+    expect(box is not None, "add_form needs a number box named share:" + person + " (escape the name in the attribute).")
+    expect(box.get("type") == "number" and box.get("value") == "1" and box.get("min") == "0", "Each share box should be <input type=\"number\" name=\"share:...\" value=\"1\" min=\"0\">.")
+expect("<fieldset" in f and 'Q&quot;ue' in f, "Put the share boxes in a <fieldset>, and escape each name (Q\"ue should appear as Q&quot;ue).")
+expect(p.buttons >= 1, "End add_form with a button.")
+b.set_tax("8.875")
+b.set_tip("18", "total")
+r = rates_form(b)
+p = fields(r)
+expect(p.inputs.get("action", {}).get("value") == "rates", "rates_form needs a hidden action input with value rates.")
+expect(p.inputs.get("tax", {}).get("value") == "8.875", "The tax input should have value=\"8.875\", the bill's rate.")
+expect(p.inputs.get("tip", {}).get("value") == "18", "The tip input should have value=\"18\", the bill's tip rate.")
+opts = p.selects.get("tip_on")
+expect(opts is not None and [o.get("value") for o in opts] == ["subtotal", "total"], "Add <select name=\"tip_on\"> with options subtotal and total.")
+expect("selected" in opts[1] and "selected" not in opts[0], "With the tip on the total, the total option should have selected.")
+b.set_tip("20")
+opts = fields(rates_form(b)).selects["tip_on"]
+expect("selected" not in opts[1], "With the tip on the subtotal, the total option shouldn't be selected.")
+b.set_tip_amount("$10")
+expect(fields(rates_form(b)).inputs["tip"].get("value") == "$10.00", "With a fixed tip, the tip input should show it: value=\"$10.00\".")
+expect(fields(rates_form(b)).buttons >= 1, "End rates_form with a button.")''',
+    hints=[
+        "Build the share boxes first: shares = \"\".join(f'<label class=\"share\">{escape(p)}<input type=\"number\" name=\"share:{escape(p)}\" value=\"1\" min=\"0\"></label>' for p in bill.people)",
+        "Then return the form in pieces, like start_form: '<form><input type=\"hidden\" name=\"action\" value=\"add\">' + inputs for name and price + f'<fieldset>{shares}</fieldset>' + '<button>Add item</button></form>'",
+        "In rates_form: tip = fmt(bill.tip_amount) if bill.tip_amount is not None else bill.tip_rate, and on_total = \" selected\" if bill.tip_on == \"total\" else \"\", then put f'<option value=\"total\"{on_total}>' in the select.",
+    ],
+    solution=WEB_FORMS,
+)
+
+WEB_SETTLING = r'''from settle import settle
+
+
+def paid_form(bill):
+    """A form to say who paid the restaurant how much."""
+    options = "".join(f'<option value="{escape(p)}">{escape(p)}</option>' for p in bill.people)
+    return ('<form><input type="hidden" name="action" value="paid">'
+            f'<label>Who paid<select name="person">{options}</select></label>'
+            '<label>Amount<input name="amount" placeholder="50.00" inputmode="decimal" required></label>'
+            '<button>Add payment</button></form>')
+
+
+def settle_view(state):
+    """Who has paid, and who pays whom to make everyone even."""
+    bill, paid = state["bill"], state["paid"]
+    if not paid:
+        return '<p class="hint">Add who paid the restaurant to see who pays whom.</p>'
+    paid_list = "".join(f"<li>{escape(p)} paid {fmt(c)}</li>" for p, c in paid.items())
+    owed = {person: share["total"] for person, share in bill.shares().items()}
+    try:
+        payments = settle(owed, paid)
+    except ValueError as e:
+        return f'<ul class="paid">{paid_list}</ul><p class="hint">{escape(str(e))}</p>'
+    if not payments:
+        return f'<ul class="paid">{paid_list}</ul><p class="even">Everyone is even.</p>'
+    moves = "".join(f"<li><b>{escape(a)}</b> pays <b>{escape(b)}</b> {fmt(c)}</li>" for a, b, c in payments)
+    return f'<ul class="paid">{paid_list}</ul><ul class="moves">{moves}</ul>'
+'''
+
+lesson(
+    id="W.4", title="Settling up on the page", file="web.py", part="settling",
+    body='''Settling up, on the page. The math is `settle` from settle.py, unchanged. The page shows who has paid so far, then who pays whom.
+
+While payments are still being entered, they won't add up to the bill yet, and `settle` raises `ValueError` with a message like "Payments add up to $50.00, but the bill is $102.46". In the text app that message was an error. On the page it's useful information, so show it as a hint instead:
+
+~~~
+def check(paid, total):
+    try:
+        if paid != total:
+            raise ValueError(f"Payments add up to {paid}, but the bill is {total}")
+        return "even"
+    except ValueError as e:
+        return "hint: " + str(e)
+
+print(check(50, 100))
+print(check(100, 100))
+~~~''',
+    task='''Write two functions:
+
+- `paid_form(bill)`: `action` `paid`, a `<select name="person">` with an `<option>` per person (escaped), an input `amount`, and a button.
+- `settle_view(state)`: with no payments, `<p class="hint">Add who paid the restaurant to see who pays whom.</p>`. Otherwise `<ul class="paid">` with `<li>Ana paid $50.00</li>` per payment, then either `<ul class="moves">` with `<li><b>Ben</b> pays <b>Ana</b> $32.87</li>` per payment from `settle`, `<p class="even">Everyone is even.</p>`, or, when `settle` raises `ValueError`, `<p class="hint">` with its message.''',
+    starter=r'''from settle import settle
+
+
+def paid_form(bill):
+    """A form to say who paid the restaurant how much."""
+
+
+def settle_view(state):
+    """Who has paid, and who pays whom to make everyone even."""
+''',
+    test=r'''need("paid_form", "function"); need("settle_view", "function")
+b = Bill(["Ana", "Ben", "Cleo"])
+b.add("Pizza", "24.00")
+b.add("Wine", "30", ["Ana", "Cleo"])
+b.add("Fish tacos", "13.50", ["Ben"])
+b.add("Wings", "12", {"Ana": 2, "Ben": 1})
+b.set_tax("8.875")
+b.set_tip("20")
+f = paid_form(b)
+expect(isinstance(f, str) and 'name="action" value="paid"' in f, "paid_form needs a hidden action input with value paid.")
+expect('<select name="person">' in f and f.count("<option") == 3 and '<option value="Ben">Ben</option>' in f, "paid_form needs <select name=\"person\"> with an <option value=\"Ana\">Ana</option> for each person.")
+expect('name="amount"' in f and "<button" in f, "paid_form needs an input named amount and a button.")
+st = {"bill": b, "paid": {}, "message": ""}
+expect(settle_view(st) == '<p class="hint">Add who paid the restaurant to see who pays whom.</p>', "With no payments, settle_view should return the hint.")
+st["paid"] = {"Ana": 5000}
+v = settle_view(st)
+expect(v == '<ul class="paid"><li>Ana paid $50.00</li></ul><p class="hint">Payments add up to $50.00, but the bill is $102.46</p>', "When payments don't add up yet, show the paid list and settle's message as a hint. Yours:\n" + v)
+st["paid"] = {"Ana": 10246}
+v = settle_view(st)
+want = '<ul class="paid"><li>Ana paid $102.46</li></ul><ul class="moves"><li><b>Ben</b> pays <b>Ana</b> $32.87</li><li><b>Cleo</b> pays <b>Ana</b> $29.64</li></ul>'
+expect(v == want, "settle_view should be:\n" + want + "\nYours:\n" + v)
+st["paid"] = {"Ana": 3995, "Ben": 3287, "Cleo": 2964}
+expect(settle_view(st).endswith('<p class="even">Everyone is even.</p>'), "When nobody owes anyone, end with <p class=\"even\">Everyone is even.</p>")
+z = Bill(["<Zed>"])
+z.add("Tea", "4")
+expect("<Zed>" not in paid_form(z) and "<Zed>" not in settle_view({"bill": z, "paid": {"<Zed>": 100}, "message": ""}), "Escape the names in both functions.")''',
+    hints=[
+        "options = \"\".join(f'<option value=\"{escape(p)}\">{escape(p)}</option>' for p in bill.people)",
+        "In settle_view, make paid_list first. Then owed = {person: share[\"total\"] for person, share in bill.shares().items()} and payments = settle(owed, paid) inside a try.",
+        "except ValueError as e: return the paid list plus f'<p class=\"hint\">{escape(str(e))}</p>'. Then handle no payments (even) and the moves list.",
+    ],
+    solution=WEB_SETTLING,
+)
+
+WEB_RENDER = r'''def render(state):
+    """The whole page as HTML, from the state."""
+    parts = []
+    if state["message"]:
+        parts.append(f'<p class="msg">{escape(state["message"])}</p>')
+    bill = state["bill"]
+    if bill is None:
+        parts.append(start_form())
+        return "\n".join(parts)
+    parts.append("<h2>Items</h2>")
+    if bill.items:
+        parts.append(f'<table class="items">{item_rows(bill)}</table>')
+    parts.append(add_form(bill))
+    parts.append("<h2>Tax and tip</h2>")
+    parts.append(rates_form(bill))
+    parts.append("<h2>Who owes what</h2>")
+    parts.append(summary(bill))
+    parts.append("<h2>Settle up</h2>")
+    parts.append(settle_view(state))
+    parts.append(paid_form(bill))
+    if state["paid"]:
+        parts.append(clear_form())
+    parts.append(reset_form())
+    return "\n".join(parts)
+'''
+
+lesson(
+    id="W.5", title="The whole page", file="web.py", part="render", preview=True,
+    body='''Now one function puts it all together. `render(state)` builds the **whole page** from the state, every time. That's a simple and very common way to make a front end: the state is the single source of truth, and the page is just a picture of it. After anything changes, draw the page again from scratch.
+
+It's the same idea as the text app's `show`, which built the receipt fresh each time instead of editing old text.
+
+When there's no tab yet, the page only needs the start form. Once there is one, it shows every section in order, with a heading each:
+
+~~~
+parts = ["<h2>Items</h2>", "<table>...</table>"]
+print("\\n".join(parts))
+~~~
+
+**Preview** under the editor shows the page your code makes, right here. The buttons won't do anything until the next lesson, which reads the forms.''',
+    task='''Write `render(state)`. Start with `<p class="msg">` and the escaped message, if there is one. With no bill, add `start_form()` and stop. Otherwise add, in this order: `<h2>Items</h2>`, the items in `<table class="items">` (only if there are any), `add_form`, `<h2>Tax and tip</h2>`, `rates_form`, `<h2>Who owes what</h2>`, `summary`, `<h2>Settle up</h2>`, `settle_view`, `paid_form`, `clear_form` (only if there are payments) and `reset_form`. Join the parts with `"\\n"`.''',
+    starter=r'''def render(state):
+    """The whole page as HTML, from the state."""
+''',
+    test=r'''need("render", "function")
+s = new_state()
+r = render(s)
+expect(r == start_form(), "With no tab and no message, render should return just start_form(). Yours:\n" + show(r))
+s["message"] = "<hi>"
+expect(render(s) == '<p class="msg">&lt;hi&gt;</p>\n' + start_form(), "Show the message first, escaped, in <p class=\"msg\">.")
+b = Bill(["Ana", "Ben"])
+s = {"bill": b, "paid": {}, "message": ""}
+want = "\n".join(["<h2>Items</h2>", add_form(b), "<h2>Tax and tip</h2>", rates_form(b), "<h2>Who owes what</h2>", summary(b), "<h2>Settle up</h2>", settle_view(s), paid_form(b), reset_form()])
+expect(render(s) == want, "With a tab and no items, render should have every section except the items table, in order.")
+b.add("Pizza", "24")
+s["message"] = "Added Pizza"
+want = "\n".join(['<p class="msg">Added Pizza</p>', "<h2>Items</h2>", '<table class="items">' + item_rows(b) + "</table>", add_form(b), "<h2>Tax and tip</h2>", rates_form(b), "<h2>Who owes what</h2>", summary(b), "<h2>Settle up</h2>", settle_view(s), paid_form(b), reset_form()])
+got = render(s)
+if got != want:
+    gl, wl = got.split("\n"), want.split("\n")
+    for i, w in enumerate(wl):
+        expect(i < len(gl) and gl[i] == w, "Part " + str(i + 1) + " of the page should be:\n" + w[:160] + "\nYours:\n" + (gl[i][:160] if i < len(gl) else "(missing)"))
+    expect(False, "The page has extra parts at the end.")
+s["paid"] = {"Ana": 1000}
+got = render(s).split("\n")
+expect(clear_form() in got and got.index(clear_form()) == got.index(paid_form(b)) + 1, "Once there are payments, put clear_form() right after paid_form(bill).")''',
+    hints=[
+        "parts = [], then if state[\"message\"]: parts.append(f'<p class=\"msg\">{escape(state[\"message\"])}</p>')",
+        "bill = state[\"bill\"]. If it's None: parts.append(start_form()) and return \"\\n\".join(parts).",
+        "Otherwise append each section in order, with if bill.items: around the items table, and return \"\\n\".join(parts).",
+    ],
+    solution=WEB_RENDER,
+)
+
+WEB_HANDLE_1 = r'''def handle(state, form):
+    """Runs one form the person sent. A mistake becomes a message on the page, never a crash."""
+    action = form.get("action", "")
+    try:
+        if action == "people":
+            names = form.get("names", "").replace(",", " ").split()
+            state["bill"] = Bill(names)
+            state["paid"] = {}
+            state["message"] = "New tab for " + ", ".join(names)
+        elif action == "reset":
+            state.update(new_state())
+        elif state["bill"] is None:
+            raise ValueError("Start a tab first")
+        elif action == "add":
+            bill = state["bill"]
+            who = {}
+            for person in bill.people:
+                text = form.get("share:" + person, "0").strip() or "0"
+                if not text.isdigit():
+                    raise ValueError(f"{person}'s parts should be a whole number")
+                if int(text) > 0:
+                    who[person] = int(text)
+            if not who:
+                raise ValueError("Give at least one person a part of the item")
+            item = bill.add(form.get("name", ""), form.get("price", ""), who)
+            state["message"] = f"Added {item.name} {fmt(item.price)}"
+        elif action == "rates":
+            bill = state["bill"]
+            bill.set_tax(form.get("tax", "").strip() or "0")
+            tip = form.get("tip", "").strip() or "0"
+            if tip.startswith("$"):
+                bill.set_tip_amount(tip)
+            else:
+                bill.set_tip(tip, form.get("tip_on", "subtotal"))
+            state["message"] = "Saved tax and tip"
+        else:
+            raise ValueError(f"Unknown action: {action}")
+    except ValueError as e:
+        state["message"] = f"Error: {e}"
+'''
+
+lesson(
+    id="W.6", title="Reading the forms", file="web.py", part="handle", preview=True,
+    body='''The last piece makes the page work. `handle(state, form)` gets the dictionary a form sent, does what it asks **by calling the back end**, and leaves a message for the next `render`. It's the web page's version of `run_command`, and it uses the very same `Bill` methods.
+
+Form values always arrive as **text**, even from number boxes, and a box left empty arrives as `""`. So check and convert:
+
+~~~
+form = {"share:Ana": "2", "share:Ben": "", "share:Cleo": "0"}
+who = {}
+for person in ["Ana", "Ben", "Cleo"]:
+    text = form.get("share:" + person, "0").strip() or "0"
+    if int(text) > 0:
+        who[person] = int(text)
+print(who)
+~~~
+
+`text or "0"` gives `"0"` when `text` is empty, because an empty string counts as False.
+
+A page should never crash. In the text app, `main` caught `ValueError` and printed it. Here, `handle` catches it and puts `Error: ...` in `state["message"]`, so the person sees what went wrong right on the page and can fix it.
+
+Tap **Preview** and use your page: start a tab, add items, set tax and tip.''',
+    task='''Write `handle(state, form)`. Read `form["action"]` (use `.get` in case it's missing), and inside a `try`:
+
+- `people`: split `names` on commas and spaces, make a new `Bill`, clear the payments, and set the message `New tab for Ana, Ben, Cleo`.
+- `reset`: put the state back to `new_state()` (`state.update` does that).
+- Anything else with no bill raises `ValueError("Start a tab first")`.
+- `add`: build `who` from the `share:<name>` fields (whole numbers, skipping 0; empty means 0). Raise `ValueError` if a value isn't a whole number or nobody has a part. Call `bill.add` and set the message `Added Pizza $24.00`.
+- `rates`: `set_tax` (empty means `"0"`), then the tip: `set_tip_amount` if it starts with `$`, otherwise `set_tip` with `tip_on`. Set the message `Saved tax and tip`.
+- Any other action raises `ValueError`.
+
+Catch `ValueError` and set the message to `Error: ` and the error.''',
+    starter=r'''def handle(state, form):
+    """Runs one form the person sent. A mistake becomes a message on the page, never a crash."""
+''',
+    test=r'''need("handle", "function")
+s = new_state()
+def go(form):
+    try:
+        handle(s, form)
+    except Exception as e:
+        raise CheckFail("handle(state, " + show(form) + ") raised " + type(e).__name__ + ": " + str(e) + ". Catch ValueError inside handle and put it in the message.")
+    return s["message"]
+expect(go({"action": "add", "name": "Pizza", "price": "24"}) == "Error: Start a tab first", "Before a tab exists, handle should set the message 'Error: Start a tab first'. Yours: " + show(s["message"]))
+expect(go({"action": "people", "names": "Ana, Ben  Cleo"}) == "New tab for Ana, Ben, Cleo", "people should make a tab and set 'New tab for Ana, Ben, Cleo'. Yours: " + show(s["message"]))
+expect(s["bill"] is not None and s["bill"].people == ["Ana", "Ben", "Cleo"], "people should split the names on commas and spaces.")
+expect(go({"action": "add", "name": "Pizza", "price": "24.00", "share:Ana": "1", "share:Ben": "1", "share:Cleo": "1"}) == "Added Pizza $24.00", "add should set 'Added Pizza $24.00'. Yours: " + show(s["message"]))
+go({"action": "add", "name": "Wings", "price": "12", "share:Ana": "2", "share:Ben": "1", "share:Cleo": "0"})
+expect(s["bill"].items[-1].shares == {"Ana": 2, "Ben": 1}, "add should use the share: boxes and skip 0: {'Ana': 2, 'Ben': 1}. Yours: " + show(s["bill"].items[-1].shares))
+go({"action": "add", "name": "Soup", "price": "6", "share:Ana": "", "share:Ben": "1", "share:Cleo": ""})
+expect(s["bill"].items[-1].shares == {"Ben": 1}, "An empty box means 0 parts.")
+n = len(s["bill"].items)
+for form, part in [({"action": "add", "name": "Tea", "price": "4", "share:Ana": "0", "share:Ben": "0", "share:Cleo": "0"}, "Error: "), ({"action": "add", "name": "Tea", "price": "4", "share:Ana": "1.5"}, "Error: "), ({"action": "add", "name": "Tea", "price": "free", "share:Ana": "1"}, "Error: "), ({"action": "add", "name": "", "price": "4", "share:Ana": "1"}, "Error: ")]:
+    expect(go(form).startswith(part), "handle(state, " + show(form) + ") should set an Error: message. Yours: " + show(s["message"]))
+expect(len(s["bill"].items) == n, "A form with a mistake shouldn't add anything.")
+expect(go({"action": "rates", "tax": "8.875", "tip": "20", "tip_on": "subtotal"}) == "Saved tax and tip", "rates should set 'Saved tax and tip'. Yours: " + show(s["message"]))
+expect(s["bill"].tax_rate == "8.875" and s["bill"].tip_rate == "20" and s["bill"].tip_on == "subtotal", "rates should set the tax and tip.")
+go({"action": "rates", "tax": "", "tip": "18", "tip_on": "total"})
+expect(s["bill"].tax_rate == "0" and s["bill"].tip_on == "total", "An empty tax means 0, and tip_on should be used.")
+go({"action": "rates", "tax": "7", "tip": "$10", "tip_on": "subtotal"})
+expect(s["bill"].tip_amount == 1000, "A tip starting with $ should be a fixed tip.")
+expect(go({"action": "rates", "tax": "lots", "tip": "20"}).startswith("Error: "), "A bad tax should become an Error: message.")
+expect(go({"action": "dance"}).startswith("Error: "), "An unknown action should become an Error: message.")
+expect(go({}).startswith("Error: "), "A form with no action should become an Error: message.")
+go({"action": "reset"})
+expect(s == new_state(), "reset should put the state back to new_state().")''',
+    hints=[
+        "action = form.get(\"action\", \"\"), then try: with if action == \"people\": / elif action == \"reset\": / elif state[\"bill\"] is None: raise ValueError(\"Start a tab first\") / elif action == \"add\": ... and except ValueError as e: state[\"message\"] = f\"Error: {e}\"",
+        "people: names = form.get(\"names\", \"\").replace(\",\", \" \").split(). add: for each person, text = form.get(\"share:\" + person, \"0\").strip() or \"0\", check text.isdigit(), and keep it when int(text) > 0.",
+        "rates: bill.set_tax(form.get(\"tax\", \"\").strip() or \"0\"), then tip = form.get(\"tip\", \"\").strip() or \"0\" and if tip.startswith(\"$\"): bill.set_tip_amount(tip) else: bill.set_tip(tip, form.get(\"tip_on\", \"subtotal\"))",
+    ],
+    solution=WEB_HANDLE_1,
+)
+
+WEB_HANDLE_2 = _sub(WEB_HANDLE_1, '''        else:
+            raise ValueError(f"Unknown action: {action}")''', '''        elif action == "paid":
+            bill = state["bill"]
+            person = form.get("person", "")
+            if person not in bill.people:
+                raise ValueError(f"{person} isn't on this tab")
+            state["paid"][person] = state["paid"].get(person, 0) + to_cents(form.get("amount", ""))
+            state["message"] = f"{person} paid {fmt(state['paid'][person])}"
+        elif action == "clear_paid":
+            state["paid"] = {}
+            state["message"] = "Cleared the payments"
+        else:
+            raise ValueError(f"Unknown action: {action}")''')
+WEB_HANDLE_2 = "from money import to_cents\n\n\n" + WEB_HANDLE_2
+
+lesson(
+    id="W.7", title="Paying on the page", file="web.py", part="handle", preview=True,
+    body='''One more action to handle: payments, from `paid_form`. It's the same as the text app's `paid` command: check the person is on the tab, read the amount with `to_cents`, and add it to what they've paid so far.
+
+Payments are easy to get wrong when you're typing on a phone, so also add a way to start the payments over, `clear_paid`. `render` already shows a **Clear payments** button once there are payments, from `clear_form`. It's a tiny form of its own:
+
+~~~
+print('<form><input type="hidden" name="action" value="clear_paid"><button class="quiet">Clear payments</button></form>')
+~~~
+
+Then try the whole page in **Preview**: start a tab, add a dinner, set tax and tip, and enter who paid. The settle-up section updates as you go, first with a hint, then with who pays whom.''',
+    task='''Add `from money import to_cents` at the top, then two actions to `handle`, before the final `else`:
+
+- `paid`: `person` must be on the tab (otherwise `ValueError`). Add `to_cents(amount)` to their entry in `state["paid"]`, and set the message `Ana paid $50.00` with their total so far.
+- `clear_paid`: empty `state["paid"]` and set the message `Cleared the payments`.''',
+    starter=WEB_HANDLE_1,
+    test=r'''need("handle", "function")
+s = new_state()
+handle(s, {"action": "people", "names": "Ana Ben Cleo"})
+for form in [{"action": "add", "name": "Pizza", "price": "24.00", "share:Ana": "1", "share:Ben": "1", "share:Cleo": "1"}, {"action": "add", "name": "Wine", "price": "30", "share:Ana": "1", "share:Ben": "0", "share:Cleo": "1"}, {"action": "add", "name": "Fish tacos", "price": "13.50", "share:Ben": "1"}, {"action": "add", "name": "Wings", "price": "12", "share:Ana": "2", "share:Ben": "1"}, {"action": "rates", "tax": "8.875", "tip": "20", "tip_on": "subtotal"}]:
+    handle(s, form)
+expect(s["bill"].total() == 10246, "The earlier actions should still work (the bill should total $102.46).")
+handle(s, {"action": "paid", "person": "Ana", "amount": "60"})
+expect(s["message"] == "Ana paid $60.00" and s["paid"] == {"Ana": 6000}, "paid should add the payment and set 'Ana paid $60.00'. Yours: " + show(s["message"]) + ", " + show(s["paid"]))
+handle(s, {"action": "paid", "person": "Ana", "amount": "$42.46"})
+expect(s["message"] == "Ana paid $102.46" and s["paid"] == {"Ana": 10246}, "Paying again should add up: 'Ana paid $102.46'. Yours: " + show(s["message"]))
+expect("<b>Ben</b> pays <b>Ana</b> $32.87" in render(s), "The page should now show who pays whom.")
+handle(s, {"action": "paid", "person": "Zed", "amount": "5"})
+expect(s["message"].startswith("Error: ") and "Zed" not in s["paid"], "Someone not on the tab should become an Error: message.")
+handle(s, {"action": "paid", "person": "Ben", "amount": "lots"})
+expect(s["message"].startswith("Error: ") and "Ben" not in s["paid"], "A bad amount should become an Error: message.")
+handle(s, {"action": "clear_paid"})
+expect(s["paid"] == {} and s["message"] == "Cleared the payments", "clear_paid should empty the payments and set 'Cleared the payments'.")''',
+    hints=[
+        "elif action == \"paid\": bill = state[\"bill\"]; person = form.get(\"person\", \"\"), and raise ValueError if person not in bill.people.",
+        "state[\"paid\"][person] = state[\"paid\"].get(person, 0) + to_cents(form.get(\"amount\", \"\"))",
+        "elif action == \"clear_paid\": state[\"paid\"] = {} and state[\"message\"] = \"Cleared the payments\". Both go before the final else.",
+    ],
+    solution=WEB_HANDLE_2,
+)
+
+TEST_WEB = r'''import unittest
+from web import new_state, handle, render
+
+
+class TestWeb(unittest.TestCase):
+    def setUp(self):
+        self.state = new_state()
+        handle(self.state, {"action": "people", "names": "Ana, Ben"})
+
+    def test_add_item(self):
+        handle(self.state, {"action": "add", "name": "Wings", "price": "12", "share:Ana": "2", "share:Ben": "1"})
+        item = self.state["bill"].items[0]
+        self.assertEqual(item.price, 1200)
+        self.assertEqual(item.shares, {"Ana": 2, "Ben": 1})
+        self.assertIn("Wings", render(self.state))
+
+    def test_names_are_escaped(self):
+        handle(self.state, {"action": "add", "name": "<b>Pie</b>", "price": "5", "share:Ana": "1"})
+        page = render(self.state)
+        self.assertNotIn("<b>Pie</b>", page)
+        self.assertIn("&lt;b&gt;Pie&lt;/b&gt;", page)
+
+    def test_mistakes_become_messages(self):
+        handle(self.state, {"action": "add", "name": "Tea", "price": "free", "share:Ana": "1"})
+        self.assertTrue(self.state["message"].startswith("Error:"))
+        self.assertEqual(self.state["bill"].items, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
+'''
+
+lesson(
+    id="W.8", title="Test it and put it online", file="test_web.py", part="web_tests", boss=True, ship=True, shipMsg="Your web page is finished.",
+    body='''The web page gets its own test file, **test_web.py**. Because `render` and `handle` are plain Python functions that take a state and a dictionary, you can test the whole page without a browser: send a form to `handle`, then look at what `render` returns.
+
+The most important web test checks that names are **escaped**. If that ever breaks, anyone who can type an item name can change the page.
+
+**Putting it online.** When this check passes, tap **Files** at the top of the editor and export the project again. The zip now also has **index.html** and **style.css**. index.html loads Python into the browser with Pyodide, the same tool this game uses, then imports your web.py. Each time a form is sent, it calls your `handle` and puts your `render` on the screen. It's about 30 lines, and worth a read.
+
+To make it a website anyone can open:
+
+- Put all the files in a GitHub repository, as before.
+- On github.com, open the repository's **Settings**, then **Pages**. Under **Build and deployment**, set the source to **Deploy from a branch**, pick the **main** branch and the **/ (root)** folder, and save.
+- After a minute or two, the page is at `https://your-name.github.io/your-repository/`. Open it on your phone and add it to your Home Screen.
+
+The first visit downloads Python, so it takes a few seconds. To try it on a computer first, run `python -m http.server` in the folder and open `http://localhost:8000`.''',
+    task='''In **test_web.py**, write a `TestCase` class `TestWeb` with at least 3 tests: adding an item through `handle` (check its price and shares), names being escaped in `render`, and a mistake becoming an `Error:` message instead of a crash. The check runs your tests against a page that doesn't escape names, a `handle` that ignores the share boxes, and a `handle` that hides its errors.''',
+    starter=r'''import unittest
+from web import new_state, handle, render
+
+
+class TestWeb(unittest.TestCase):
+    def setUp(self):
+        self.state = new_state()
+        handle(self.state, {"action": "people", "names": "Ana, Ben"})
+
+
+if __name__ == "__main__":
+    unittest.main()
+''',
+    test=MUTANTS_SETUP + r'''expect("TestWeb" in ns and isinstance(ns["TestWeb"], type) and issubclass(ns["TestWeb"], _u.TestCase), "Make a class TestWeb(unittest.TestCase).")
+expect("unittest.main()" in src and "__main__" in src, "End the file with the unittest.main() lines.")
+names = [n for n in dir(ns["TestWeb"]) if n.startswith("test")]
+expect(len(names) >= 3, "Write at least 3 test methods in TestWeb. You have " + str(len(names)) + ".")
+ok, n = _passes()
+expect(ok, "Your tests should all pass on your web.py. Tap Run to see which one fails.")
+_w = _sys.modules["web"]
+missed = []
+if not _caught("web", "escape", lambda s, quote=True: s):
+    missed.append("a page that doesn't escape names")
+_real = _w.handle
+def _no_shares(state, form):
+    f = dict(form)
+    if f.get("action") == "add" and state.get("bill") is not None:
+        for p in state["bill"].people:
+            f["share:" + p] = "1"
+    return _real(state, f)
+if not _caught("web", "handle", _no_shares):
+    missed.append("a handle that ignores the share boxes (gives everyone 1 part)")
+def _quiet(state, form):
+    _real(state, form)
+    if state["message"].startswith("Error"):
+        state["message"] = ""
+if not _caught("web", "handle", _quiet):
+    missed.append("a handle that hides its errors instead of showing Error: messages")
+expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
+    hints=[
+        "def test_add_item(self): handle(self.state, {\"action\": \"add\", \"name\": \"Wings\", \"price\": \"12\", \"share:Ana\": \"2\", \"share:Ben\": \"1\"}), then check self.state[\"bill\"].items[0].shares is {\"Ana\": 2, \"Ben\": 1}.",
+        "For escaping: add an item named \"<b>Pie</b>\", then self.assertNotIn(\"<b>Pie</b>\", render(self.state)).",
+        "For mistakes: send a price of \"free\", then self.assertTrue(self.state[\"message\"].startswith(\"Error:\")).",
+    ],
+    solution=TEST_WEB,
+)
+
+INDEX_HTML = r'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tab splitter">
+<title>Tab splitter</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Tab splitter</h1>
+  <div id="app"><p class="hint">Loading Python...</p></div>
+</main>
+<script type="module">
+// Loads Python in the browser (Pyodide), then runs the Python files next to this page.
+// Your web.py does the rest: render(state) draws the page, handle(state, form) reads the forms.
+import { loadPyodide } from "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.mjs";
+
+const FILES = ["money.py", "bill.py", "settle.py", "web.py"];
+const app = document.getElementById("app");
+
+try {
+  const py = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/" });
+  for (const name of FILES) {
+    const response = await fetch(name, { cache: "no-store" });
+    if (!response.ok) throw new Error("Couldn't load " + name);
+    py.FS.writeFile(name, await response.text());
+  }
+  py.runPython("import sys; sys.path.insert(0, '.')");
+  const web = py.pyimport("web");
+  const state = web.new_state();
+  const draw = () => { app.innerHTML = web.render(state); };
+
+  // Every form on the page is sent to handle() as a dictionary of its fields.
+  app.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = {};
+    new FormData(event.target).forEach((value, key) => { form[key] = String(value); });
+    const pyForm = py.toPy(form);
+    web.handle(state, pyForm);
+    pyForm.destroy();
+    draw();
+  });
+  draw();
+} catch (error) {
+  app.textContent = "Something went wrong: " + error.message;
+}
+</script>
+</body>
+</html>
+'''
+
+STYLE_CSS = r'''/* Tab splitter: a simple page that fits any phone, including the notch and home bar. */
+:root { color-scheme: light dark; --ink: #1f2a1c; --soft: #5f6b59; --line: #d9dfd2; --bg: #f6f7f2; --card: #ffffff; --accent: #2f6f4f; --bad: #a33a2a; }
+@media (prefers-color-scheme: dark) { :root { --ink: #eef2ea; --soft: #a9b5a4; --line: #34403a; --bg: #121815; --card: #1b2420; --accent: #7cc49a; --bad: #ff9a85; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+main { max-width: 560px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+h1 { font-size: 26px; margin: 4px 0 12px; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 22px 0 8px; }
+form { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 8px 0; display: grid; gap: 10px; }
+label { display: grid; gap: 4px; font-size: 14px; color: var(--soft); }
+input, select, button { font: inherit; font-size: 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); padding: 8px 10px; background: var(--bg); color: var(--ink); width: 100%; }
+button { background: var(--accent); color: #fff; border: 0; font-weight: 700; cursor: pointer; }
+button.quiet { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 0; padding: 8px 10px 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+legend { font-size: 13px; color: var(--soft); padding: 0 4px; }
+label.share { color: var(--ink); }
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+td, th { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: normal; }
+tr:last-child td, tr:last-child th { border-bottom: 0; }
+.totals tr:last-child { font-weight: 700; }
+td small, li small { display: block; color: var(--soft); font-size: 13px; }
+.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+ul { list-style: none; margin: 8px 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+li { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+li:last-child { border-bottom: 0; }
+.people li { display: grid; grid-template-columns: 1fr auto; }
+.people li small { grid-column: 1 / -1; }
+.msg { background: var(--card); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.hint, .even { color: var(--soft); margin: 8px 2px; }
+'''
+
+
+
 README = '''# Tab splitter
 
 A small command line app that splits a restaurant bill: even splits, per-item splits, shared and uneven items, tax, and tips on the subtotal, on the total or as a fixed amount. Every amount is worked out in whole cents, and everyone's shares add up to the bill exactly.
@@ -2338,26 +3886,54 @@ python -m unittest
 
 ## Make it yours
 
-Every feature touches the same layers: the math in `money.py` or `bill.py`, the receipt and commands in `app.py`, saving in `to_dict` and `from_dict`, and a test in `test_tab.py`. Ideas to try:
+Every feature touches the same layers: the math in `money.py` or `bill.py`, the receipt and commands in `app.py`, saving in `to_dict` and `from_dict`, and a test in `test_tab.py`. If you did Make it yours, you've added a service charge, a coupon and other currencies that way. Ideas to try next:
 
-- **Another currency:** change the `$` in `fmt` (and the `$` that `to_cents` strips) to `€` or `£`.
-- **A coupon:** a fixed amount off the subtotal before tax, split by items like the tax.
-- **Tax on the service charge:** if you added the service charge in Make it yours, some places tax it too. Change `tax()` to use the subtotal plus the service charge.
+- **Tax on the service charge:** if you added the service charge in Make it yours, some places tax it too. Change `tax()` to include it.
 - **Remove an item:** a `remove Pizza` command that takes an item off the bill.
 - **Friendlier names:** let `paid ana 20` find Ana, by comparing names with `.lower()`.
 - **Round for cash:** show each share rounded up to the nearest dollar, and how much extra that leaves for the tip. Keep the exact shares too, so they still add up.
+- **Local number style:** show amounts the way your country writes them, like `12,50 €`, in `fmt` only, and keep reading them with a dot.
 - **A history:** save every tab to a folder and add a `list` command.
 
 After each change, run `python -m unittest`. If an old test fails, you changed something you didn't mean to.
 '''
 
 
+README_WEB = '''## The web page
+
+`web.py` is a second front end for the same back end, and `index.html` and `style.css` put it in a browser. index.html loads Python with [Pyodide](https://pyodide.org), then calls `render(state)` to draw the page and `handle(state, form)` each time a form is sent.
+
+To try it on your computer, run this in the folder and open http://localhost:8000:
+
+```
+python -m http.server
+```
+
+To put it online with GitHub Pages: in the repository's **Settings**, open **Pages**, set the source to **Deploy from a branch**, pick **main** and **/ (root)**, and save. After a minute or two it's at `https://your-name.github.io/your-repository/`. The first visit downloads Python, so it takes a few seconds.
+
+| File | What it does |
+| ---- | ------------ |
+| `web.py` | The page, as HTML built from the bill, and the forms |
+| `index.html` | Loads Python in the browser and runs `web.py` |
+| `style.css` | How the page looks, on phones and computers |
+| `test_web.py` | Tests for the page |
+
+'''
+
+
 def build():
     out = dict(PROJECT)
     out["readme"] = README
+    out["readmeWeb"] = README_WEB
+    out["static"] = [{"name": "index.html", "text": INDEX_HTML}, {"name": "style.css", "text": STYLE_CSS}]
     out["gitignore"] = "__pycache__/\n*.pyc\n"
+    # The web page lessons come right after the text app (T.22), before Make it yours.
+    order = [x for x in L if x["id"].startswith("T.") and not x.get("extra")]
+    order += [x for x in L if x["id"].startswith("W.")]
+    order += [x for x in L if x["id"].startswith("T.") and x.get("extra")]
+    assert len(order) == len(L)
     lessons = []
-    for raw in L:
+    for raw in order:
         x = dict(raw)
         x.setdefault("inputs", [])
         x.setdefault("extra", False)

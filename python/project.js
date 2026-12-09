@@ -1,5 +1,6 @@
 /* Learn Python: project courses, where lessons build real files.
-   A project chapter has ch.project = {name, folder, files: [{name, doc}], readme, gitignore}.
+   A project chapter has ch.project = {name, folder, files: [{name, doc, optional}], readme, readmeWeb,
+   static: [{name, text}], gitignore}.
    Each of its lessons edits one part (L.part) of one file (L.file). A file is its parts in order of
    first appearance, with top-level imports gathered at the top under the file's docstring.
    Runs and exports use the learner's code for a part once every earlier lesson on that part is
@@ -91,8 +92,10 @@
     var ch = L.ch, files = {}, sample = [];
     var own = P.buildFile(ch, L.file, L.idx, S, L.part);
     sample = sample.concat(own.sample);
+    var inOptional = ch.project.files.some(function (f) { return f.optional && f.name === L.file; });
     ch.project.files.forEach(function (f) {
       if (f.name === L.file) return;
+      if (f.optional && !inOptional && !P.started(ch, f.name, S)) return;
       var b = P.buildFile(ch, f.name, L.idx, S);
       if (b.text) { files[f.name] = b.text; sample = sample.concat(b.sample); }
     });
@@ -122,14 +125,24 @@
   };
 
   /* Every file of the finished project, for export. */
+  /* A file marked optional (the web page) is only part of the project once the learner has
+     done a lesson in it, so finishing the text app exports just the text app. */
+  P.started = function (ch, name, S) {
+    return ch.lessons.some(function (L) { return L.file === name && S.done[L.id]; });
+  };
   P.exportFiles = function (ch, S) {
-    var out = [], sample = [];
+    var out = [], sample = [], web = false;
     ch.project.files.forEach(function (f) {
+      if (f.optional && !P.started(ch, f.name, S)) return;
+      if (f.optional) web = true;
       var b = P.buildFile(ch, f.name, Infinity, S);
       out.push({ name: f.name, text: b.text });
       sample = sample.concat(b.sample);
     });
-    out.unshift({ name: "README.md", text: ch.project.readme });
+    var readme = ch.project.readme;
+    if (web && ch.project.readmeWeb) readme = readme.replace("## Make it yours", ch.project.readmeWeb + "## Make it yours");
+    out.unshift({ name: "README.md", text: readme });
+    if (web) (ch.project.static || []).forEach(function (f) { out.push({ name: f.name, text: f.text }); });
     out.push({ name: ".gitignore", text: ch.project.gitignore });
     return { files: out, sample: sample };
   };

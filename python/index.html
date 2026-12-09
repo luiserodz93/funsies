@@ -199,6 +199,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 .inputs textarea{width:100%; min-height:44px; resize:vertical; border:1px solid var(--code-line); border-radius:10px; background:var(--code-bg); padding:8px 10px; font-family:var(--font-code); font-size:16px; line-height:1.4}
 .actions{display:flex; gap:8px; margin-top:10px}
 .actions .btn{flex:1}
+.preview iframe{display:block; width:100%; height:360px; border:0; background:transparent}
+.pv-note{margin:0; padding:8px 14px; font-size:13px; color:var(--ink2); border-bottom:1px solid var(--code-line)}
 .out{margin-top:10px; border-radius:14px; border:1px solid var(--code-line); background:var(--code-bg); overflow:hidden}
 .out .ed-head{border-bottom:1px solid var(--code-line)}
 .out pre{margin:0; padding:10px 14px; font-family:var(--font-code); font-size:14px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; max-height:40vh; overflow:auto}
@@ -348,9 +350,15 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     </div>
     <div class="actions">
       <button class="btn" id="runBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>Run</button>
+      <button class="btn" id="previewBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>Preview</button>
       <button class="btn primary" id="checkBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Check</button>
     </div>
     <div id="verdict"></div>
+    <div class="out preview" id="previewBox" hidden>
+      <div class="ed-head"><span>Preview</span><button class="mini" id="pvReset">New tab</button></div>
+      <p class="pv-note" id="pvNote" hidden></p>
+      <iframe id="pvFrame" title="Preview of your web page" sandbox="allow-same-origin allow-forms"></iframe>
+    </div>
     <div class="out" id="outBox">
       <div class="ed-head"><span>Output</span><button class="mini" id="clearBtn">Clear</button></div>
       <pre id="outText"><span class="empty">Tap Run to see what your code prints.</span></pre>
@@ -576,7 +584,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   /* A project card: like a chapter, with its own next lesson and the export button. */
   function projectCard(ch) {
     var p = progress(ch.lessons), all = ch.lessons.length;
-    var core = ch.lessons.filter(function (L) { return !L.extra; }), coreDone = core.every(function (L) { return S.done[L.id]; });
+    var optional = {}; ch.project.files.forEach(function (f) { if (f.optional) optional[f.name] = 1; });
+    var core = ch.lessons.filter(function (L) { return !L.extra && !optional[L.file]; }), coreDone = core.every(function (L) { return S.done[L.id]; });
     var last = S.last && BY_ID[S.last] && BY_ID[S.last].ch === ch && !S.done[S.last] ? BY_ID[S.last] : p.next;
     var open = S.open[ch.id] != null ? S.open[ch.id] : !!(S.last && BY_ID[S.last] && BY_ID[S.last].ch === ch);
     var h = '<div class="panel ch' + (p.n === all ? " done" : "") + '">';
@@ -644,6 +653,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       $("helpRow").hidden = false;
       $("edLabel").textContent = L.part ? L.file : "Your code";
       $("filesBtn").hidden = !L.part;
+      $("previewBtn").hidden = !L.preview;
+      $("previewBox").hidden = true; pvActions = [];
       var ctxNow = L.part ? Project.context(L, S) : null;
       $("sampleNote").hidden = !(ctxNow && ctxNow.sample.length);
       var shown = S.hints[L.id] || 0;
@@ -663,6 +674,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       $("helpRow").hidden = true;
       $("edLabel").textContent = "Playground";
       $("filesBtn").hidden = true;
+      $("previewBtn").hidden = true;
+      $("previewBox").hidden = true;
       $("sampleNote").hidden = true;
       $("nextBtn").hidden = true;
     }
@@ -717,7 +730,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
         var nx = ALL[L.idx + 1], p = progress(L.ch.project ? L.ch.lessons : null);
         if (nx && nx.ch !== L.ch && (L.ch.project || nx.ch.project)) nx = null;
         var lastOfProject = !!(L.ch.project && L.ship);
-        var msg = lastOfProject ? (L.extra ? "Your version is finished." : "Your app is finished.") : L.boss && !L.ch.project ? "Chapter " + (L.ci + 1) + " complete." : PRAISE[Math.floor(Math.random() * PRAISE.length)];
+        var msg = lastOfProject ? (L.shipMsg || (L.extra ? "Your version is finished." : "Your app is finished.")) : L.boss && !L.ch.project ? "Chapter " + (L.ci + 1) + " complete." : PRAISE[Math.floor(Math.random() * PRAISE.length)];
         $("verdict").innerHTML = '<div class="verdict pass"><b>' + esc(msg) + "</b>" + (lastOfProject ? (L.extra ? "Export it again and push the new version to GitHub. " : "Export it and put it on GitHub. ") : "") + (first ? p.n + " of " + p.total + (L.ch.project ? " project lessons done." : " lessons done.") : "Still correct.") +
           (lastOfProject ? '<button class="btn ok" id="goFiles">' + FOLDER + "Export project</button>" : "") +
           (nx ? '<button class="btn ok" id="goNext">Next: ' + esc(nx.id + " " + nx.title) + "</button>" : '<button class="btn' + (lastOfProject ? "" : " ok") + '" id="goHome">Back to chapters</button>') + "</div>";
@@ -734,6 +747,73 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       scrollToOut(true);
     });
   });
+  /* ---------- web page preview (project lessons with L.preview) ----------
+     The learner's web.py runs in the worker with a few lines added that replay the forms sent so
+     far through handle() and print render(state) after a marker. The page is shown in a sandboxed
+     frame: no scripts run in it, and this page reads its forms and sends them back here. */
+  var pvActions = [], pvPending = false, PV_MARK = "\n<<<PAGE>>>\n";
+  function pvDriver() {
+    return "\n\n\nimport json as _pv_json\n" +
+      "_pv_state = new_state()\n" +
+      "if \"handle\" in globals():\n" +
+      "    for _pv_form in _pv_json.loads(" + JSON.stringify(JSON.stringify(pvActions)) + "):\n" +
+      "        handle(_pv_state, _pv_form)\n" +
+      "    _pv_live = \"live\"\n" +
+      "else:\n" +
+      "    _pv_state[\"bill\"] = Bill([\"Ana\", \"Ben\", \"Cleo\"])\n" +
+      "    _pv_state[\"bill\"].add(\"Pizza\", \"24.00\")\n" +
+      "    _pv_state[\"bill\"].add(\"Wine\", \"30\", [\"Ana\", \"Cleo\"])\n" +
+      "    _pv_state[\"bill\"].add(\"Wings\", \"12\", {\"Ana\": 2, \"Ben\": 1})\n" +
+      "    _pv_state[\"bill\"].set_tax(\"8.875\")\n" +
+      "    _pv_state[\"bill\"].set_tip(\"20\")\n" +
+      "    _pv_live = \"sample\"\n" +
+      "print(" + JSON.stringify(PV_MARK) + " + _pv_live + \"\\n\" + render(_pv_state), end=\"\")\n";
+  }
+  function pvCss() {
+    var st = cur && cur.ch.project && cur.ch.project.static || [];
+    for (var i = 0; i < st.length; i++) if (st[i].name === "style.css") return st[i].text;
+    return "";
+  }
+  function preview(btn) {
+    if (!cur || !cur.preview) return;
+    if (running) { if (!btn) pvPending = true; return; }
+    running = true;
+    var L = cur; if (btn) busy(btn, true);
+    py("run", ed.get() + pvDriver(), "", [], ctxFor(L)).then(function (r) {
+      if (btn) busy(btn, false); running = false;
+      if (cur !== L) return;
+      if (pvPending) { pvPending = false; return preview(null); }
+      var out = r.out || "", at = out.indexOf(PV_MARK), note = $("pvNote");
+      $("previewBox").hidden = false;
+      showResult({ out: at >= 0 ? out.slice(0, at) : out, error: r.error });
+      if (at < 0) {
+        note.hidden = false;
+        note.textContent = r.timeout ? "Your code took too long, so there's nothing to show." : "Your code stopped with an error before the page was drawn. See Output below.";
+        if (r.error) pvActions.pop();
+        return;
+      }
+      var rest = out.slice(at + PV_MARK.length), nl = rest.indexOf("\n"), kind = rest.slice(0, nl), page = rest.slice(nl + 1);
+      note.hidden = kind === "live";
+      note.textContent = "This is a sample tab. The buttons start working when handle() is written, in the next lesson.";
+      var f = $("pvFrame");
+      f.onload = function () {
+        var d = f.contentDocument; if (!d) return;
+        f.style.height = Math.min(Math.max(d.documentElement.scrollHeight, 200), 2400) + "px";
+        d.addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (kind !== "live") { toast("Write handle() in the next lesson to make the buttons work."); return; }
+          var form = {};
+          new FormData(e.target).forEach(function (v, k) { form[k] = String(v); });
+          pvActions.push(form);
+          preview(null);
+        });
+      };
+      f.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>' + pvCss() + "</style></head><body><main>" + page + "</main></body></html>";
+    });
+  }
+  $("previewBtn").addEventListener("click", function () { preview(this); setTimeout(function () { $("previewBox").scrollIntoView({ behavior: "smooth", block: "start" }); }, 400); });
+  $("pvReset").addEventListener("click", function () { pvActions = []; preview(null); });
+
   function scrollToOut(toVerdict) {
     var el = toVerdict ? $("verdict") : $("outBox");
     ed.blur();
@@ -868,7 +948,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       var n = f.text.split("\n").length - 1;
       return '<details><summary><span>' + esc(f.name) + '</span><span class="sz">' + n + " lines</span><button class=\"btn small\" data-copy=\"" + i + '">Copy</button></summary><pre>' + (/\.py$/.test(f.name) ? hl(f.text) : esc(f.text)) + "</pre></details>";
     }).join("") + "</div>";
-    html += "<h4>Put it on GitHub</h4><ol><li>Download or share the .zip, then unzip it (on an iPhone, tap it in the Files app).</li><li>On github.com, make a new repository, then choose Add file, then Upload files, and add the files from the folder.</li><li>Or with git on a computer, in the folder: <code>git init</code>, <code>git add .</code>, <code>git commit -m \"Tab splitter\"</code>, then the push commands GitHub shows.</li></ol><p>Run it with <code>python app.py</code> and test it with <code>python -m unittest</code>.</p></div>";
+    html += "<h4>Put it on GitHub</h4><ol><li>Download or share the .zip, then unzip it (on an iPhone, tap it in the Files app).</li><li>On github.com, make a new repository, then choose Add file, then Upload files, and add the files from the folder.</li><li>Or with git on a computer, in the folder: <code>git init</code>, <code>git add .</code>, <code>git commit -m \"Tab splitter\"</code>, then the push commands GitHub shows.</li></ol><p>Run it with <code>python app.py</code> and test it with <code>python -m unittest</code>.</p>" +
+      (filesOut.files.some(function (f) { return f.name === "index.html"; }) ? "<h4>Put the web page online</h4><ol><li>In the repository on github.com, open Settings, then Pages.</li><li>Set the source to Deploy from a branch, pick main and / (root), and save.</li><li>After a minute or two, open <code>https://your-name.github.io/your-repository/</code> and add it to your Home Screen.</li></ol>" : "") + "</div>";
     $("sheetHost").innerHTML = html;
   }
   function projectZip() {
