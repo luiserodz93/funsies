@@ -8,7 +8,7 @@
   /* Public client values (safe to ship: security comes from the database rules). */
   var DB = "https://halloween-party-85bff-default-rtdb.firebaseio.com";
   var API_KEY = "AIzaSyB7TSxl8j75TcEVOdn6xSfThGdqxt9zmSs";      /* Firebase project settings > General > Web API key */
-  var CLIENT_ID = "324012197834-mdingtasgfq79fp28808h76bgbbg1ubh.apps.googleusercontent.com";    /* Authentication > Sign-in method > Google > Web SDK configuration > Web client ID */
+  var CLIENT_ID = "591794869126-nciecs5an2j71e078fq8hs6ib9sc2a7a.apps.googleusercontent.com";    /* Authentication > Sign-in method > Google > Web SDK configuration > Web client ID */
 
   var AUTH_KEY = "learn-python-cloud";
   var FLOW_KEY = "learn-python-signin";
