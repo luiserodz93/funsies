@@ -157,6 +157,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 .play-card{display:flex; align-items:center; gap:12px; padding:14px; margin-top:12px; width:100%; text-align:left; border:1px solid var(--panel-line)}
 .play-card b{display:block; font-size:17px}
 .play-card span{font-size:13px; color:var(--ink2)}
+.proj-go{padding:0 14px 14px}
 .section-title{font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); margin:20px 4px 10px}
 
 /* ---------- lesson ---------- */
@@ -307,8 +308,11 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       </div>
       <div class="section-title">Chapters</div>
       <div class="chapters" id="chapters"></div>
-      <div class="section-title">Projects</div>
-      <div class="chapters" id="projects"></div>
+      <div class="section-title">On your own</div>
+      <button class="panel play-card" id="projectsBtn">
+        <span class="ch-num" aria-hidden="true">$</span>
+        <span><b>Projects</b><span id="projectsBlurb">Build a real app on its own, from start to finish, and put it on GitHub.</span></span>
+      </button>
       <div class="section-title">Practice</div>
       <button class="panel play-card" id="playBtn">
         <span class="ch-num" aria-hidden="true">&gt;_</span>
@@ -319,6 +323,22 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 </section>
 
 <!-- Lesson (also used for the Playground) -->
+<!-- Projects: their own screen, progress and resume, apart from the chapters -->
+<section class="screen" id="projectsScreen" hidden>
+  <header class="top">
+    <button class="icon" id="projBackBtn" aria-label="Back to Learn Python"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1>Projects</h1>
+  </header>
+  <div class="scroll" id="projScroll">
+    <div class="wrap">
+      <div class="panel hero">
+        <p>Each project builds one real app across several files, step by step, and exports it for GitHub. Do one after the chapters, or start one on its own: a project doesn't need any chapter lessons done first.</p>
+      </div>
+      <div class="chapters" id="projects"></div>
+    </div>
+  </div>
+</section>
+
 <section class="screen" id="lesson" hidden>
   <header class="top">
     <button class="icon" id="backBtn" aria-label="Back to chapters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -544,7 +564,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 
   /* ---------- screens ---------- */
   function show(id) {
-    ["home", "lesson"].forEach(function (s) { $(s).hidden = s !== id; });
+    ["home", "projectsScreen", "lesson"].forEach(function (s) { $(s).hidden = s !== id; });
     hideKeys();
   }
   function progress(list) {
@@ -580,6 +600,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     });
     $("chapters").innerHTML = html;
     $("projects").innerHTML = phtml;
+    var pl = COURSE.filter(function (c) { return c.project; }).map(function (c) { var q = progress(c.lessons); return c.title + ": " + (q.n ? q.n + " of " + q.total + " lessons done" : q.total + " lessons"); });
+    $("projectsBlurb").textContent = "Build a real app on its own, from start to finish, and put it on GitHub. " + pl.join(" · ");
   }
   /* A project card: like a chapter, with its own next lesson and the export button. */
   function projectCard(ch) {
@@ -587,9 +609,10 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     var optional = {}; ch.project.files.forEach(function (f) { if (f.optional) optional[f.name] = 1; });
     var core = ch.lessons.filter(function (L) { return !L.extra && !optional[L.file]; }), coreDone = core.every(function (L) { return S.done[L.id]; });
     var last = S.last && BY_ID[S.last] && BY_ID[S.last].ch === ch && !S.done[S.last] ? BY_ID[S.last] : p.next;
-    var open = S.open[ch.id] != null ? S.open[ch.id] : !!(S.last && BY_ID[S.last] && BY_ID[S.last].ch === ch);
+    var open = S.open[ch.id] != null ? S.open[ch.id] : true;
     var h = '<div class="panel ch' + (p.n === all ? " done" : "") + '">';
     h += '<button class="ch-head" data-ch="' + ch.id + '" aria-expanded="' + !!open + '"><span class="ch-num" aria-hidden="true">' + (p.n === all ? CHECK : "$") + '</span><span class="ch-txt"><b>' + esc(ch.title) + "</b><span>" + esc(ch.blurb) + '</span></span><span class="ch-count">' + p.n + "/" + all + "</span></button>";
+    h += '<div class="proj-go"><button class="btn primary wide" data-go="' + (last || ch.lessons[0]).id + '">' + (!p.n ? "Start with " + ch.lessons[0].id + " " + esc(ch.lessons[0].title) : last ? "Continue: " + last.id + " " + esc(last.title) : "Review any lesson") + "</button></div>";
     if (open) {
       h += '<div class="ch-list">';
       ch.lessons.forEach(function (L) {
@@ -637,6 +660,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     $("hintList").innerHTML = "";
     if (L) {
       S.last = L.id; save();
+      $("backBtn").setAttribute("aria-label", L.ch.project ? "Back to projects" : "Back to chapters");
       $("lsChapter").textContent = L.ch.project ? "Project · " + L.ch.title : "Chapter " + (L.ci + 1) + " · " + L.ch.title;
       $("lsTitle").textContent = L.id + " " + L.title;
       $("lsBody").innerHTML = md(L.body, true);
@@ -660,9 +684,11 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       var shown = S.hints[L.id] || 0;
       for (var i = 0; i < shown; i++) addHint(i);
       updateHelp();
-      $("nextBtn").disabled = L.idx >= ALL.length - 1;
+      var nxt = ALL[L.idx + 1];
+      $("nextBtn").disabled = !nxt || nxt.ch !== L.ch && (!!nxt.ch.project || !!L.ch.project);
       $("nextBtn").hidden = false;
     } else {
+      $("backBtn").setAttribute("aria-label", "Back to Learn Python");
       $("lsChapter").textContent = "Practice";
       $("lsTitle").textContent = "Playground";
       $("lsBody").innerHTML = md("Anything goes here. Try ideas from the lessons, or write your own programs. Your code is saved on this phone.\n\nIf your program uses `input()`, put the answers in the **Input** box, one per line.", false);
@@ -682,8 +708,12 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     show("lesson");
     $("lsScroll").scrollTop = 0; $("lsLeft").scrollTop = 0; $("lsRight").scrollTop = 0;
   }
-  $("backBtn").addEventListener("click", function () { ed.blur(); renderHome(); show("home"); });
-  $("nextBtn").addEventListener("click", function () { if (cur && ALL[cur.idx + 1]) openLesson(ALL[cur.idx + 1]); });
+  /* Back from a lesson goes to where it lives: the chapters, or the Projects screen. */
+  function goBack(L) { renderHome(); show(L && L.ch.project ? "projectsScreen" : "home"); }
+  $("backBtn").addEventListener("click", function () { ed.blur(); goBack(cur); });
+  $("projectsBtn").addEventListener("click", function () { renderHome(); show("projectsScreen"); $("projScroll").scrollTop = 0; });
+  $("projBackBtn").addEventListener("click", function () { renderHome(); show("home"); });
+  $("nextBtn").addEventListener("click", function () { if (cur && ALL[cur.idx + 1] && !this.disabled) openLesson(ALL[cur.idx + 1]); });
   $("resetBtn").addEventListener("click", function () {
     var keep = ed.get();
     ed.set(cur ? cur.starter : "");
@@ -733,10 +763,10 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
         var msg = lastOfProject ? (L.shipMsg || (L.extra ? "Your version is finished." : "Your app is finished.")) : L.boss && !L.ch.project ? "Chapter " + (L.ci + 1) + " complete." : PRAISE[Math.floor(Math.random() * PRAISE.length)];
         $("verdict").innerHTML = '<div class="verdict pass"><b>' + esc(msg) + "</b>" + (lastOfProject ? (L.extra ? "Export it again and push the new version to GitHub. " : "Export it and put it on GitHub. ") : "") + (first ? p.n + " of " + p.total + (L.ch.project ? " project lessons done." : " lessons done.") : "Still correct.") +
           (lastOfProject ? '<button class="btn ok" id="goFiles">' + FOLDER + "Export project</button>" : "") +
-          (nx ? '<button class="btn ok" id="goNext">Next: ' + esc(nx.id + " " + nx.title) + "</button>" : '<button class="btn' + (lastOfProject ? "" : " ok") + '" id="goHome">Back to chapters</button>') + "</div>";
+          (nx ? '<button class="btn ok" id="goNext">Next: ' + esc(nx.id + " " + nx.title) + "</button>" : '<button class="btn' + (lastOfProject ? "" : " ok") + '" id="goHome">' + (L.ch.project ? "Back to projects" : "Back to chapters") + "</button>") + "</div>";
         if ($("goFiles")) $("goFiles").onclick = function () { openFiles(L.ch); };
         if ($("goNext")) $("goNext").onclick = function () { openLesson(nx); };
-        if ($("goHome")) $("goHome").onclick = function () { renderHome(); show("home"); };
+        if ($("goHome")) $("goHome").onclick = function () { goBack(L); };
         sfx.pass();
       } else {
         fails++;
