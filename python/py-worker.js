@@ -1,10 +1,43 @@
 /* Runs the player's Python in a background worker, so a loop that never ends can be stopped
-   without freezing the page. Messages in: {id, kind:"run"|"check", code, test, inputs}.
+   without freezing the page. Messages in: {id, kind:"run"|"check", code, test, inputs}, plus for
+   project lessons: pre (earlier parts of the same file, run first), files ({"money.py": text, ...},
+   the project's other files, importable as modules) and file (the name of the file being edited).
    Messages out: {ready} once Python has loaded, then {id, out, error, pass, message} per job. */
 import { loadPyodide } from "./vendor/pyodide/pyodide.mjs";
 
 const HELPERS = String.raw`
-import sys, io, ast, traceback, builtins
+import sys, io, os, ast, types, traceback, builtins
+
+sys.dont_write_bytecode = True
+PROJ = "/home/pyodide/project"
+PROJ_MODS = set()
+PROJ_NAME = [None]
+
+def set_files(files, name=None):
+    """Writes the project's other files where import can find them, and forgets old ones."""
+    os.makedirs(PROJ, exist_ok=True)
+    for f in os.listdir(PROJ):
+        if f.endswith(".py"):
+            os.remove(os.path.join(PROJ, f))
+    forget_modules()
+    PROJ_MODS.clear()
+    for fname, text in (files or {}).items():
+        fname = os.path.basename(str(fname))
+        if not fname.endswith(".py"):
+            continue
+        with open(os.path.join(PROJ, fname), "w") as fh:
+            fh.write(str(text))
+        PROJ_MODS.add(fname[:-3])
+    if PROJ not in sys.path:
+        sys.path.insert(0, PROJ)
+    import importlib
+    importlib.invalidate_caches()
+    PROJ_NAME[0] = name
+    os.chdir(PROJ)
+
+def forget_modules():
+    for m in list(PROJ_MODS):
+        sys.modules.pop(m, None)
 
 class CheckFail(Exception):
     pass
@@ -39,11 +72,16 @@ def explain(e):
         if e.text:
             lines.append("    " + e.text.rstrip("\n").strip())
     else:
-        frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == "<your code>"]
+        frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename in ("<your code>", "<earlier parts>") or f.filename.startswith(PROJ + "/")]
         if frames:
             f = frames[-1]
-            line = f.lineno
-            lines.append("Line %d: %s: %s" % (f.lineno, name, e))
+            if f.filename == "<your code>":
+                line = f.lineno
+                lines.append("Line %d: %s: %s" % (f.lineno, name, e))
+            elif f.filename == "<earlier parts>":
+                lines.append("In code from an earlier lesson of %s: %s: %s" % (PROJ_NAME[0] or "this file", name, e))
+            else:
+                lines.append("%s, line %d: %s: %s" % (os.path.basename(f.filename), f.lineno, name, e))
             if f.line:
                 lines.append("    " + f.line.strip())
         else:
@@ -58,8 +96,10 @@ class Capped(io.StringIO):
             super().write(str(s)[:room])
         return len(s)
 
-def run_user(src, inputs=None, echo=False):
-    """Runs the code with the given input() answers. Returns (output, namespace, error)."""
+def run_user(src, inputs=None, echo=False, pre=""):
+    """Runs the code with the given input() answers. Returns (output, namespace, error).
+    In a project, pre (earlier parts of the file) runs first in the same namespace, and the code runs
+    as a real __main__ module, so tools like unittest.main() can find what it defines."""
     out = Capped()
     feed = [str(x) for x in (inputs or [])]
     def fake_input(prompt=""):
@@ -71,11 +111,24 @@ def run_user(src, inputs=None, echo=False):
         if echo:
             out.write(v + "\n")
         return v
-    ns = {"__name__": "__main__", "__builtins__": builtins, "input": fake_input}
-    old_out, old_err = sys.stdout, sys.stderr
+    project = PROJ_NAME[0] is not None
+    if project:
+        forget_modules()
+        mod = types.ModuleType("__main__")
+        ns = mod.__dict__
+        ns.update({"__builtins__": builtins, "input": fake_input, "__file__": PROJ_NAME[0]})
+    else:
+        ns = {"__name__": "__main__", "__builtins__": builtins, "input": fake_input}
+    old_out, old_err, old_main, old_argv = sys.stdout, sys.stderr, sys.modules.get("__main__"), sys.argv
     sys.stdout = sys.stderr = out
+    if project:
+        sys.modules["__main__"] = mod
+        sys.argv = [PROJ_NAME[0]]
+        builtins.input = fake_input
     err = None
     try:
+        if pre:
+            exec(compile(pre, "<earlier parts>", "exec"), ns)
         exec(compile(src, "<your code>", "exec"), ns)
     except SystemExit:
         pass
@@ -83,17 +136,25 @@ def run_user(src, inputs=None, echo=False):
         err = e
     finally:
         sys.stdout, sys.stderr = old_out, old_err
+        if project:
+            sys.modules["__main__"] = old_main
+            sys.argv = old_argv
+            builtins.input = REAL_INPUT
     text = out.getvalue()
     if len(text) >= OUT_CAP:
         text += "\n... (output cut short)"
     return text, ns, err
 
-def job_run(src, inputs):
-    out, ns, err = run_user(src, inputs, True)
+REAL_INPUT = builtins.input
+
+def job_run(src, inputs, pre="", files=None, name=None):
+    set_files(files, name)
+    out, ns, err = run_user(src, inputs, True, pre)
     return {"out": out, "error": explain(err) if err else None}
 
-def job_check(src, test, inputs):
-    out, ns, err = run_user(src, inputs)
+def job_check(src, test, inputs, pre="", files=None, name=None):
+    set_files(files, name)
+    out, ns, err = run_user(src, inputs, False, pre)
     if err:
         return {"out": out, "error": explain(err), "pass": False, "message": "Your code stopped with an error. Fix it, then check again."}
     try:
@@ -122,7 +183,7 @@ def job_check(src, test, inputs):
             raise CheckFail("%s should be a function (use def)." % name)
         return ns[name]
     def run(inputs=None):
-        o, n, e = run_user(src, inputs)
+        o, n, e = run_user(src, inputs, False, pre)
         if e:
             raise CheckFail("With input %r your code stopped with %s: %s" % (list(inputs or []), type(e).__name__, e))
         return o
@@ -187,8 +248,10 @@ onmessage = async (ev) => {
   if (!py) return postMessage({ id: m.id, out: "", error: { text: "Python failed to load.", tip: "" } });
   try {
     const inputs = py.toPy(m.inputs || []);
-    const res = m.kind === "check" ? jobCheck(m.code, m.test || "", inputs) : jobRun(m.code, inputs);
-    inputs.destroy();
+    const files = py.toPy(m.files || {});
+    const name = m.file || null;
+    const res = m.kind === "check" ? jobCheck(m.code, m.test || "", inputs, m.pre || "", files, name) : jobRun(m.code, inputs, m.pre || "", files, name);
+    inputs.destroy(); files.destroy();
     const r = plain(res);
     r.id = m.id;
     postMessage(r);
