@@ -2290,6 +2290,716 @@ expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
 )
 
 
+# ---------------------------------------------------------------- Make it yours: a coupon
+
+BILL_7 = BILL_6
+BILL_7 = _sub(BILL_7, '''        self.service_rate = "0"
+''', '''        self.service_rate = "0"
+        self.coupon_amount = 0
+''')
+BILL_7 = _sub(BILL_7, '''    def tax(self):
+        return percent_of(self.subtotal(), self.tax_rate)
+''', '''    def tax(self):
+        return percent_of(self.subtotal() - self.coupon(), self.tax_rate)
+''')
+BILL_7 = _sub(BILL_7, '''        return self.subtotal() + self.tax() + self.tip() + self.service()
+''', '''        return self.subtotal() - self.coupon() + self.tax() + self.tip() + self.service()
+''')
+BILL_7 = _sub(BILL_7, '''        tax = self.spread(self.tax(), food)
+''', '''        coupon = self.spread(self.coupon(), food)
+        tax = self.spread(self.tax(), [f - c for f, c in zip(food, coupon)])
+''')
+BILL_7 = _sub(BILL_7, '''        for person, f, t, p, s in zip(self.people, food, tax, tip, service):
+            result[person] = {"items": f, "tax": t, "tip": p, "service": s, "total": f + t + p + s}
+''', '''        for person, f, c, t, p, s in zip(self.people, food, coupon, tax, tip, service):
+            result[person] = {"items": f, "coupon": c, "tax": t, "tip": p, "service": s, "total": f - c + t + p + s}
+''')
+BILL_7 += r'''
+    def set_coupon(self, amount):
+        """Sets a coupon: an amount off the food, before tax, like "$5"."""
+        self.coupon_amount = to_cents(amount)
+
+    def coupon(self):
+        """The coupon in cents. It can't take off more than the food costs."""
+        return min(self.coupon_amount, self.subtotal())
+'''
+BILL_7_STUB = r'''
+    def set_coupon(self, amount):
+        """Sets a coupon: an amount off the food, before tax, like "$5"."""
+
+    def coupon(self):
+        """The coupon in cents. It can't take off more than the food costs."""
+'''
+
+COUPON_BILL_TEST = r'''B = need("Bill", "class")
+def make():
+    b = B(["Ana", "Ben"])
+    b.add("Steak", "30", ["Ana"])
+    b.add("Salad", "10", ["Ben"])
+    b.set_tax("10")
+    b.set_tip("20")
+    return b
+b = make()
+expect(getattr(b, "coupon_amount", None) == 0, "A new bill should start with self.coupon_amount = 0 (in __init__).")
+expect(b.coupon() == 0 and b.tax() == 400 and b.total() == 5200, "With no coupon, nothing should change: tax 400, total 5200.")
+expect(all(v.get("coupon") == 0 for v in b.shares().values()), "With no coupon, everyone's 'coupon' should be 0.")
+b.set_coupon("$8")
+expect(b.coupon_amount == 800 and b.coupon() == 800, "set_coupon('$8') should store 800 cents, and coupon() should be 800.")
+expect(b.tax() == 320, "Tax comes after the coupon: 10% of $40.00 - $8.00 = 320. Yours: " + show(b.tax()))
+expect(b.tip() == 800, "The tip stays on the food before the coupon: 20% of $40.00 = 800. Yours: " + show(b.tip()))
+expect(b.total() == 4000 - 800 + 320 + 800, "total() should be 4000 - 800 + 320 + 800 = 4320. Yours: " + show(b.total()))
+s = b.shares()
+expect([s[p].get("coupon") for p in b.people] == [600, 200], "Split the coupon by items: Ana 600, Ben 200. Yours: " + show([s[p].get("coupon") for p in b.people]))
+expect([s[p]["tax"] for p in b.people] == [240, 80], "Split the tax by items after the coupon (2400 and 800): Ana 240, Ben 80. Yours: " + show([s[p]["tax"] for p in b.people]))
+expect([s[p]["total"] for p in b.people] == [3000 - 600 + 240 + 600, 1000 - 200 + 80 + 200], "Each total should be items - coupon + tax + tip + service: Ana 3240, Ben 1080. Yours: " + show([s[p]["total"] for p in b.people]))
+b.set_coupon("$50")
+expect(b.coupon() == 4000 and b.tax() == 0, "A $50 coupon on $40 of food should only take off 4000, leaving no tax.")
+expect(b.total() == 800 and sum(v["total"] for v in b.shares().values()) == 800, "With the food free, only the tip is left: 800, and the shares should still add up.")
+b.set_service("18")
+b.set_coupon("$5")
+expect(sum(v["total"] for v in b.shares().values()) == b.total(), "With a coupon and a service charge, the shares should still add up to the total.")
+try:
+    b.set_coupon("lots")
+    raise CheckFail("set_coupon('lots') should raise ValueError.")
+except ValueError:
+    pass'''
+
+lesson(
+    id="T.28", title="A coupon", file="bill.py", part="bill", extra=True, section="A coupon",
+    stub=BILL_7_STUB, stubIf="def set_coupon",
+    body='''Next feature: a coupon, like "$8 off". It touches the same layers as the service charge: the bill, the receipt, saving, a command and tests. This time you know the pattern, so the lessons are shorter.
+
+The interesting part is the rules, and they're worth deciding on purpose:
+
+- **Tax comes after the coupon.** In most places a store's own coupon lowers the price you pay tax on, so tax is worked out on the food minus the coupon.
+- **The tip stays on the full price.** The server did the same work, so the usual etiquette is to tip on what the food cost before the discount.
+- **A coupon can't go below zero.** A $50 coupon on $40 of food takes off $40, not $50. `min()` does that in one step.
+
+~~~
+food, coupon = 4000, 5000
+print(min(coupon, food))
+~~~
+
+The coupon is split among the people by what they ordered, like the tax. Each person's tax then follows what they ordered **after** their part of the coupon.''',
+    task='''Add a coupon to `Bill`:
+
+- In `__init__`, start `self.coupon_amount = 0`. `set_coupon(amount)` stores it in cents (use `to_cents`), and `coupon()` returns it, but never more than `subtotal()`. (Both are stubbed at the bottom.)
+- `tax()` is the tax rate of the subtotal minus the coupon. The tip doesn't change.
+- `total()` takes off the coupon.
+- In `shares()`, split the coupon by items, split the tax by items minus each person's coupon, give each person a `"coupon"` amount, and take it off their `"total"`.''',
+    starter=BILL_6 + BILL_7_STUB,
+    test=COUPON_BILL_TEST,
+    hints=[
+        "coupon(): return min(self.coupon_amount, self.subtotal()). tax(): percent_of(self.subtotal() - self.coupon(), self.tax_rate)",
+        "total(): self.subtotal() - self.coupon() + self.tax() + self.tip() + self.service()",
+        "In shares(): coupon = self.spread(self.coupon(), food), then tax = self.spread(self.tax(), [f - c for f, c in zip(food, coupon)]). Zip coupon in too, and use f - c + t + p + s for the total.",
+    ],
+    solution=BILL_7,
+)
+
+REPORT_3 = _sub(REPORT_2, '''    lines.append(row("Subtotal", bill.subtotal()))
+''', '''    lines.append(row("Subtotal", bill.subtotal()))
+    if bill.coupon():
+        lines.append(row("Coupon", -bill.coupon()))
+''')
+REPORT_3 = _sub(REPORT_3, '''        extra = f", service {fmt(share['service'])}" if bill.service() else ""
+''', '''        extra = ""
+        if bill.coupon():
+            extra += f", coupon {fmt(-share['coupon'])}"
+        if bill.service():
+            extra += f", service {fmt(share['service'])}"
+''')
+
+lesson(
+    id="T.29", title="The coupon on the receipt", file="app.py", part="report", extra=True,
+    body='''A discount reads best as a negative amount, and `fmt` already handles those:
+
+~~~
+from money import fmt
+
+print(fmt(-800))
+~~~
+
+The coupon line goes right under the subtotal, where people expect it on a receipt. Now a person's details can have two optional parts, the coupon and the service charge, so build the extra text up one piece at a time with `+=`.''',
+    task='''Change your report functions:
+
+- `receipt`: right after the `Subtotal` line, add a `Coupon` row with the coupon as a negative amount (like `-$8.00`) when `bill.coupon()` isn't 0.
+- `person_lines`: when there's a coupon, add `, coupon -$6.00` after the tip, before any service charge: `Ana: $32.40 (items $30.00, tax $2.40, tip $6.00, coupon -$6.00)`.
+
+Bills without a coupon should look exactly as before.''',
+    starter=REPORT_2,
+    test=r'''from bill import Bill as _B
+need("receipt", "function"); need("person_lines", "function")
+b = _B(["Ana", "Ben"])
+b.add("Steak", "30", ["Ana"])
+b.add("Salad", "10", ["Ben"])
+b.set_tax("10")
+b.set_tip("20")
+plain_r, plain_p = receipt(b), person_lines(b)
+expect("Coupon" not in plain_r and "coupon" not in plain_p, "Without a coupon, the receipt and person lines should look exactly as before.")
+b.set_coupon("$8")
+r = receipt(b).split("\n")
+expect(len(r) == 7, "With a coupon, the receipt should have one more line. Yours:\n" + "\n".join(r))
+expect(r[3].rstrip() == row("Coupon", -800), "Right after Subtotal, the receipt should show:\n" + row("Coupon", -800) + "\nYours:\n" + r[3])
+expect(r[-1].rstrip() == row("Total", 4320), "The Total should include the coupon:\n" + row("Total", 4320))
+p = person_lines(b).split("\n")
+want = ["Ana: $32.40 (items $30.00, tax $2.40, tip $6.00, coupon -$6.00)", "Ben: $10.80 (items $10.00, tax $0.80, tip $2.00, coupon -$2.00)"]
+expect(p == want, "person_lines should be:\n" + "\n".join(want) + "\nYours:\n" + "\n".join(p))
+b.set_service("10")
+p = person_lines(b).split("\n")
+expect(p[0] == "Ana: $35.40 (items $30.00, tax $2.40, tip $6.00, coupon -$6.00, service $3.00)", "With both, the coupon comes before the service charge:\nAna: $35.40 (items $30.00, tax $2.40, tip $6.00, coupon -$6.00, service $3.00)\nYours:\n" + p[0])''',
+    hints=[
+        "In receipt, after the Subtotal line: if bill.coupon(): lines.append(row(\"Coupon\", -bill.coupon()))",
+        "In person_lines, start with extra = \"\", then if bill.coupon(): extra += f\", coupon {fmt(-share['coupon'])}\"",
+        "Then if bill.service(): extra += f\", service {fmt(share['service'])}\", and keep {extra} at the end of the line.",
+    ],
+    solution=REPORT_3,
+)
+
+SAVING_3 = _sub(SAVING_2, '''        "service": bill.service_rate,
+''', '''        "service": bill.service_rate,
+        "coupon": fmt(bill.coupon_amount),
+''')
+SAVING_3 = _sub(SAVING_3, '''    bill.set_service(data.get("service", "0"))
+''', '''    bill.set_service(data.get("service", "0"))
+    bill.set_coupon(data.get("coupon", "0"))
+''')
+
+lesson(
+    id="T.30", title="Saving the coupon", file="app.py", part="saving", extra=True,
+    body='''Same as the service charge: save the coupon, and make sure older saved tabs without one still load. Save the amount the person typed (`coupon_amount`), not the capped `coupon()`. If they add more food after loading, a big coupon should still apply in full.
+
+~~~
+data = {"tax": "8.875"}
+print(data.get("coupon", "0"))
+~~~''',
+    task='''Change `to_dict` to save the coupon under `"coupon"` as `fmt` text of `bill.coupon_amount`, and `from_dict` to set it with `set_coupon`. A tab saved without a coupon should still load.''',
+    starter=SAVING_2,
+    test=r'''import json as _j
+need("to_dict", "function"); need("from_dict", "function")
+b = Bill(["Ana", "Ben"])
+b.add("Tea", "4")
+b.set_coupon("$10")
+d = to_dict({"bill": b, "paid": {}})
+expect(d.get("coupon") == "$10.00", "to_dict should save the coupon the person typed: 'coupon': '$10.00'. Yours: " + show(d.get("coupon")))
+b2 = from_dict(_j.loads(_j.dumps(d)))["bill"]
+expect(b2.coupon_amount == 1000, "Loading should bring back the full coupon, 1000 cents.")
+b2.add("Cake", "20")
+expect(b2.coupon() == 1000, "After loading, adding more food should let the full coupon apply.")
+del d["coupon"]
+try:
+    b3 = from_dict(d)["bill"]
+except KeyError:
+    raise CheckFail("A tab saved before coupons existed has no 'coupon' key. Use data.get(\"coupon\", \"0\").")
+expect(b3.coupon() == 0, "An old tab should load with no coupon.")
+expect("service" in to_dict({"bill": b, "paid": {}}), "Keep saving the service charge too.")''',
+    hints=[
+        "In to_dict, add \"coupon\": fmt(bill.coupon_amount).",
+        "In from_dict, after the service charge, call bill.set_coupon(...).",
+        "bill.set_coupon(data.get(\"coupon\", \"0\"))",
+    ],
+    solution=SAVING_3,
+)
+
+COMMANDS_4 = _sub(COMMANDS_3, '''  service 18            a service charge in percent
+''', '''  service 18            a service charge in percent
+  coupon $8             an amount off before tax
+''')
+COMMANDS_4 = _sub(COMMANDS_4, '''    if command == "show":''', '''    if command == "coupon":
+        if len(args) != 1:
+            raise ValueError("Coupon needs an amount, like: coupon $8")
+        bill.set_coupon(args[0])
+        return f"Coupon {fmt(bill.coupon_amount)} off"
+    if command == "show":''')
+
+lesson(
+    id="T.31", title="A coupon command", file="app.py", part="commands", extra=True,
+    body='''The `coupon` command follows the same shape as `service`. `coupon 0` takes a coupon off again, with no extra code, because a coupon of 0 cents changes nothing.
+
+Add it to `HELP` as well, lined up with the other lines.''',
+    task='''Add a `coupon $8` command: set the bill's coupon and return `Coupon $8.00 off`. Raise `ValueError` when there isn't exactly one argument. Add `  coupon $8             an amount off before tax` to `HELP` after the service line.''',
+    starter=COMMANDS_3,
+    test=r'''f = need("run_command", "function")
+expect(any(l.strip().startswith("coupon") for l in HELP.split("\n")), "Add a HELP line that starts with coupon.")
+st = {"bill": None, "paid": {}}
+for line in ["people Ana Ben", "add Steak 30 Ana", "add Salad 10 Ben", "tax 10", "tip 20"]:
+    f(st, line)
+r = f(st, "coupon $8")
+expect(r == "Coupon $8.00 off", "coupon $8 should return 'Coupon $8.00 off'. Yours: " + show(r))
+expect(st["bill"].total() == 4320, "The coupon should change the total to 4320.")
+expect("Coupon" in f(st, "show"), "show should now include the Coupon line.")
+expect(f(st, "coupon 0") == "Coupon $0.00 off" and st["bill"].coupon() == 0, "coupon 0 should take the coupon off.")
+for bad in ["coupon", "coupon 5 6", "coupon free"]:
+    try:
+        f(st, bad)
+        raise CheckFail(repr(bad) + " should raise ValueError.")
+    except ValueError:
+        pass
+expect(f(st, "service 18") == "Service charge 18%", "The service command should still work.")''',
+    hints=[
+        "Copy the service command: if command == \"coupon\":, then check len(args) != 1.",
+        "bill.set_coupon(args[0]), then return f\"Coupon {fmt(bill.coupon_amount)} off\"",
+        "In HELP, add \"  coupon $8             an amount off before tax\" after the service line.",
+    ],
+    solution=COMMANDS_4,
+)
+
+TESTS_COUPON_STUB = r'''
+
+class TestCoupon(unittest.TestCase):
+    def make_bill(self):
+        bill = Bill(["Ana", "Ben"])
+        bill.add("Steak", "30", ["Ana"])
+        bill.add("Salad", "10", ["Ben"])
+        bill.set_tax("10")
+        bill.set_tip("20")
+        bill.set_coupon("$8")
+        return bill
+'''
+TESTS_COUPON = TESTS_COUPON_STUB + r'''
+    def test_tax_after_coupon(self):
+        self.assertEqual(self.make_bill().tax(), 320)
+
+    def test_tip_before_coupon(self):
+        self.assertEqual(self.make_bill().tip(), 800)
+
+    def test_total(self):
+        self.assertEqual(self.make_bill().total(), 4000 - 800 + 320 + 800)
+
+    def test_coupon_split_by_items(self):
+        shares = self.make_bill().shares()
+        self.assertEqual(shares["Ana"]["coupon"], 600)
+        self.assertEqual(shares["Ben"]["coupon"], 200)
+
+    def test_coupon_cannot_go_below_zero(self):
+        bill = self.make_bill()
+        bill.set_coupon("$50")
+        self.assertEqual(bill.coupon(), 4000)
+'''
+TESTS_4 = TESTS_3.replace(TESTS_MAIN, "") + TESTS_COUPON + TESTS_MAIN
+
+MUTANT_METHOD = r'''
+_Bill = _sys.modules["bill"].Bill
+_pct = _sys.modules["money"].percent_of
+missed = []
+def _try_method(name, fake):
+    old = getattr(_Bill, name)
+    setattr(_Bill, name, fake)
+    try:
+        ok, _n = _passes()
+    except Exception:
+        ok = False
+    finally:
+        setattr(_Bill, name, old)
+    return not ok
+'''
+
+lesson(
+    id="T.32", title="Testing the coupon", file="test_tab.py", part="tests", extra=True, boss=True, ship=True,
+    stub=TESTS_COUPON_STUB, stubIf="class TestCoupon",
+    body='''The coupon rules are exactly the kind of thing that breaks quietly. Someone "simplifies" the tax to use the full subtotal, and nobody notices for months. Tests that state the rules stop that.
+
+A $30 steak for Ana, a $10 salad for Ben, 10% tax, a 20% tip and an $8 coupon: the tax is 10% of $32.00 = $3.20, the tip is 20% of $40.00 = $8.00, and the total is $43.20. The starter's `make_bill` builds that bill for you.''',
+    task='''Add a `TestCase` class `TestCoupon` (started for you) with at least 3 tests. The check runs them against a tax on the full subtotal, a tip after the coupon, a coupon that can take off more than the food, and a coupon split evenly instead of by items.''',
+    starter=TESTS_3.replace(TESTS_MAIN, "") + TESTS_COUPON_STUB + TESTS_MAIN,
+    test=MUTANTS_SETUP + r'''expect("TestCoupon" in ns and isinstance(ns["TestCoupon"], type) and issubclass(ns["TestCoupon"], _u.TestCase), "Make a class TestCoupon(unittest.TestCase).")
+expect(src.index("class TestCoupon") < src.index("__main__"), "Put class TestCoupon above the if __name__ == \"__main__\": lines.")
+names = [n for n in dir(ns["TestCoupon"]) if n.startswith("test")]
+expect(len(names) >= 3, "Write at least 3 test methods in TestCoupon. You have " + str(len(names)) + ".")
+ok, n = _passes()
+expect(ok, "Your tests should all pass on your project. Tap Run to see which one fails.")
+''' + MUTANT_METHOD + r'''if not _try_method("tax", lambda self: _pct(self.subtotal(), self.tax_rate)):
+    missed.append("tax on the full subtotal, ignoring the coupon")
+_real_tip = _Bill.tip
+def _tip_after(self):
+    if self.tip_amount is not None:
+        return self.tip_amount
+    return _pct(self.subtotal() - self.coupon(), self.tip_rate)
+if not _try_method("tip", _tip_after):
+    missed.append("a tip worked out after the coupon")
+if not _try_method("coupon", lambda self: self.coupon_amount):
+    missed.append("a coupon that can take off more than the food costs")
+_real_shares = _Bill.shares
+def _even_coupon(self):
+    s = _real_shares(self)
+    parts = _sys.modules["money"].split_evenly(self.coupon(), len(self.people))
+    for p, c in zip(self.people, parts):
+        s[p]["total"] += s[p].get("coupon", 0) - c
+        s[p]["coupon"] = c
+    return s
+if not _try_method("shares", _even_coupon):
+    missed.append("a coupon split evenly instead of by what people ordered")
+expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
+    hints=[
+        "def test_tax_after_coupon(self): self.assertEqual(self.make_bill().tax(), 320). The tip should be 800.",
+        "For the cap: bill.set_coupon(\"$50\") on the same bill, then self.assertEqual(bill.coupon(), 4000).",
+        "For the split: shares = self.make_bill().shares(), then Ana's coupon is 600 and Ben's is 200.",
+    ],
+    solution=TESTS_4,
+)
+
+# ---------------------------------------------------------------- Make it yours: other currencies
+
+TO_CENTS_3 = r'''import re
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+CENT = Decimal("0.01")
+CURRENCIES = "$€£"
+
+
+def to_cents(text):
+    """Turns money text like "12.34", "$1,250", "€7" or "7" into whole cents: 1234."""
+    cleaned = str(text).strip()
+    for symbol in CURRENCIES:
+        cleaned = cleaned.replace(symbol, "")
+    cleaned = cleaned.strip()
+    if "," in cleaned and not re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d*)?", cleaned):
+        raise ValueError(f"Use commas only between thousands, and a dot for cents: {text!r}")
+    cleaned = cleaned.replace(",", "")
+    try:
+        amount = Decimal(cleaned)
+    except InvalidOperation:
+        raise ValueError(f"Not an amount of money: {text!r}")
+    if not amount.is_finite():
+        raise ValueError(f"Not an amount of money: {text!r}")
+    if amount < 0:
+        raise ValueError(f"Amounts can't be negative: {text!r}")
+    return int(amount.quantize(CENT, rounding=ROUND_HALF_UP) * 100)
+'''
+
+lesson(
+    id="T.33", title="Reading other currencies", file="money.py", part="to_cents", extra=True, section="Other currencies",
+    body=r'''Last feature: euros and pounds. Back to the very first file. The math doesn't change at all, because cents are cents. Only reading and showing money does.
+
+Reading first. `to_cents` should accept `€12.50` and `£12.50`. But there's a trap: in much of Europe people write twelve and a half euros as **12,50**, with a comma for the cents. Your `to_cents` removes commas, so it would read that as 1250 euros. A tab splitter that quietly charges 100 times too much is worse than one that refuses.
+
+The safe rule: a comma is only allowed between groups of three digits, like `1,250.00`. Anything else is a mistake to report. A **regular expression** describes that pattern, and `re.fullmatch` checks that the whole text fits it:
+
+~~~
+import re
+
+pattern = r"\d{1,3}(,\d{3})+(\.\d*)?"
+for text in ["1,250.00", "12,345,678", "12,50", "1,2345"]:
+    print(text, bool(re.fullmatch(pattern, text)))
+~~~
+
+`\d{1,3}` is one to three digits, `(,\d{3})+` is one or more groups of a comma and three digits, and `(\.\d*)?` is an optional dot and cents.''',
+    task='''Change `to_cents`:
+
+- Add `CURRENCIES = "$€£"` under `CENT`, and remove every one of those symbols, not just `$`. `to_cents("€12.50")` and `to_cents("£ 12.50")` are `1250`.
+- Text with a comma that isn't a thousands separator, like `"12,50"`, raises `ValueError` with a message saying to use a dot for cents. `"1,250.50"` still works. (Add `import re` at the top.)''',
+    starter=TO_CENTS_2,
+    test=r'''f = need("to_cents", "function")
+expect(ns.get("CURRENCIES") == "$€£", "Add CURRENCIES = \"$€£\" under CENT.")
+def good(text, want):
+    try:
+        got = f(text)
+    except Exception as e:
+        raise CheckFail("to_cents(" + repr(text) + ") raised " + type(e).__name__ + ": " + str(e))
+    expect(got == want, "to_cents(" + repr(text) + ") should be " + str(want) + ", not " + show(got) + ".")
+for text, want in [("€12.50", 1250), ("£ 12.50", 1250), ("$12.50", 1250), ("12.50", 1250), ("1,250.50", 125050), ("€1,234,567", 123456700), ("7", 700), (7, 700), ("2.675", 268)]:
+    good(text, want)
+for text in ["12,50", "1,2345", ",5", "12,", "abc", "-5", "NaN"]:
+    try:
+        f(text)
+        raise CheckFail("to_cents(" + repr(text) + ") should raise ValueError.")
+    except ValueError as e:
+        if text == "12,50":
+            expect("dot" in str(e), "For '12,50', say to use a dot for cents. Yours: " + str(e))''',
+    hints=[
+        "cleaned = str(text).strip(), then for symbol in CURRENCIES: cleaned = cleaned.replace(symbol, \"\"), then strip again.",
+        "if \",\" in cleaned and not re.fullmatch(r\"\\d{1,3}(,\\d{3})+(\\.\\d*)?\", cleaned): raise ValueError(...)",
+        "Only after that check, remove the commas with cleaned.replace(\",\", \"\") and carry on as before.",
+    ],
+    solution=TO_CENTS_3,
+)
+
+FMT_2 = r'''SYMBOL = "$"
+
+
+def set_currency(symbol):
+    """Chooses the symbol fmt shows: one of CURRENCIES."""
+    global SYMBOL
+    if symbol not in list(CURRENCIES):
+        raise ValueError(f"Pick one of {', '.join(CURRENCIES)}")
+    SYMBOL = symbol
+
+
+def currency():
+    """The symbol fmt shows now."""
+    return SYMBOL
+
+
+def fmt(cents):
+    """Shows cents as money: 123456 -> "$1,234.56"."""
+    sign = "-" if cents < 0 else ""
+    dollars, rest = divmod(abs(cents), 100)
+    return f"{sign}{SYMBOL}{dollars:,}.{rest:02d}"
+'''
+
+lesson(
+    id="T.34", title="Showing other currencies", file="money.py", part="fmt", extra=True,
+    body='''Now showing money. Every part of the app shows amounts through `fmt`, which is why this change is small: one setting in money.py, and the receipt, the shares, settling up and saving all follow.
+
+The setting is a **module-level variable**, `SYMBOL`. A function that changes it needs `global`, or Python makes a new local variable instead:
+
+~~~
+SYMBOL = "$"
+
+def set_currency(symbol):
+    global SYMBOL
+    SYMBOL = symbol
+
+set_currency("€")
+print(SYMBOL)
+~~~
+
+There's a catch for other files. `from money import SYMBOL` copies the value at import time, so it wouldn't see a later change. That's why money.py also gets a small function, `currency()`, that returns the current symbol whenever it's called.
+
+Different countries also write amounts differently, like `12,50 €` in Germany. This version keeps one style, `€12.50`, so what it shows is always something `to_cents` can read back.''',
+    task='''Above `fmt`, add `SYMBOL = "$"`, `set_currency(symbol)` (set `SYMBOL`, or raise `ValueError` if the symbol isn't one of `CURRENCIES`) and `currency()` (return `SYMBOL`). Change `fmt` to use `SYMBOL` instead of `$`. After `set_currency("€")`, `fmt(123456)` is `€1,234.56`.''',
+    starter=FMT,
+    test=r'''need("fmt", "function"); need("set_currency", "function"); need("currency", "function")
+expect(ns.get("SYMBOL") == "$", "Start with SYMBOL = \"$\".")
+expect(fmt(123456) == "$1,234.56" and fmt(-5) == "-$0.05", "With the default currency, fmt should work exactly as before.")
+set_currency("€")
+expect(ns["SYMBOL"] == "€", "set_currency('€') should change SYMBOL. Did you write global SYMBOL inside it?")
+expect(currency() == "€", "currency() should return the current symbol.")
+expect(fmt(123456) == "€1,234.56", "After set_currency('€'), fmt(123456) should be €1,234.56. Yours: " + show(fmt(123456)))
+expect(fmt(-320) == "-€3.20", "fmt(-320) should be -€3.20. Yours: " + show(fmt(-320)))
+expect(to_cents(fmt(123456)) == 123456, "What fmt shows should read back with to_cents.")
+set_currency("£")
+expect(fmt(5) == "£0.05", "set_currency('£') then fmt(5) should be £0.05.")
+for bad in ["X", "", "$€", "USD"]:
+    try:
+        set_currency(bad)
+        raise CheckFail("set_currency(" + repr(bad) + ") should raise ValueError.")
+    except ValueError:
+        pass
+set_currency("$")
+expect(fmt(100) == "$1.00", "set_currency('$') should switch back.")''',
+    hints=[
+        "SYMBOL = \"$\" goes above the functions. In set_currency, the first line is global SYMBOL.",
+        "if symbol not in list(CURRENCIES): raise ValueError(...). list() makes sure \"\" or \"$€\" don't count.",
+        "In fmt, replace the $ in the f-string with {SYMBOL}: f\"{sign}{SYMBOL}{dollars:,}.{rest:02d}\"",
+    ],
+    solution=FMT_2,
+)
+
+COMMANDS_5 = _sub(COMMANDS_4, '''import json
+from settle import settle
+''', '''import json
+from settle import settle
+from money import CURRENCIES, set_currency, currency
+''')
+COMMANDS_5 = _sub(COMMANDS_5, '''  coupon $8             an amount off before tax
+''', '''  coupon $8             an amount off before tax
+  currency €            show € or £ instead of $
+''')
+COMMANDS_5 = _sub(COMMANDS_5, '''        if args[0].startswith("$"):''', '''        if args[0].startswith(tuple(CURRENCIES)):''')
+COMMANDS_5 = _sub(COMMANDS_5, '''    if command == "load":''', '''    if command == "currency":
+        if len(args) != 1:
+            raise ValueError("Currency needs a symbol, like: currency €")
+        set_currency(args[0])
+        return f"Currency {currency()}"
+    if command == "load":''')
+
+lesson(
+    id="T.35", title="A currency command", file="app.py", part="commands", extra=True,
+    body='''The `currency` command doesn't need a tab, so like `load` it goes above the "Start a tab first" check.
+
+One more place assumes dollars: `tip $10` means a fixed tip because it starts with `$`. With euros, `tip €10` should mean the same. `str.startswith` accepts a tuple, and matches if the text starts with any of them:
+
+~~~
+CURRENCIES = "$€£"
+for text in ["$10", "€10", "20"]:
+    print(text, text.startswith(tuple(CURRENCIES)))
+~~~
+
+`CURRENCIES` never changes, so importing it with `from money import CURRENCIES` is fine. For the current symbol, use `currency()`.
+
+On a phone, type € by holding down the $ key on the keyboard.''',
+    task='''In **app.py**'s commands part:
+
+- Add `from money import CURRENCIES, set_currency, currency` at the top.
+- Add a `currency €` command above the "Start a tab first" check: call `set_currency` and return `Currency €`. Raise `ValueError` without exactly one argument.
+- Make `tip` treat an amount starting with any of `CURRENCIES` as a fixed tip.
+- Add `  currency €            show € or £ instead of $` to `HELP` after the coupon line.''',
+    starter=COMMANDS_4,
+    test=r'''f = need("run_command", "function")
+import sys as _sys
+_m = _sys.modules["money"]
+expect(any(l.strip().startswith("currency") for l in HELP.split("\n")), "Add a HELP line that starts with currency.")
+st = {"bill": None, "paid": {}}
+try:
+    r = f(st, "currency €")
+except ValueError as e:
+    raise CheckFail("currency € should work before there's a tab. It raised: " + str(e))
+expect(r == "Currency €", "currency € should return 'Currency €'. Yours: " + show(r))
+expect(_m.currency() == "€", "The command should call set_currency.")
+for line in ["people Ana Ben", "add Pizza €24", "tax 10"]:
+    f(st, line)
+expect(f(st, "tip €5") == "Tip €5.00", "tip €5 should be a fixed tip: 'Tip €5.00'. Yours: " + show(f(st, "tip €5")))
+expect(st["bill"].tip() == 500, "tip €5 should set a fixed tip of 500 cents.")
+expect("€31.40" in f(st, "show"), "show should use € now, with a total of €31.40.")
+expect(f(st, "tip £3") == "Tip €3.00", "tip £3 should also be a fixed tip (shown in the current currency).")
+expect(f(st, "tip 20") == "Tip 20% of the subtotal", "tip 20 should still be a percentage.")
+for bad in ["currency", "currency X", "currency $ €"]:
+    try:
+        f(st, bad)
+        raise CheckFail(repr(bad) + " should raise ValueError.")
+    except ValueError:
+        pass
+expect(f(st, "currency $") == "Currency $", "currency $ should switch back.")''',
+    hints=[
+        "Put if command == \"currency\": right after the people command, before load.",
+        "set_currency(args[0]), then return f\"Currency {currency()}\"",
+        "In tip, change args[0].startswith(\"$\") to args[0].startswith(tuple(CURRENCIES)).",
+    ],
+    solution=COMMANDS_5,
+)
+
+SAVING_4 = _sub(SAVING_3, '''from bill import Bill
+''', '''from bill import Bill
+from money import set_currency, currency
+''')
+SAVING_4 = _sub(SAVING_4, '''    return {
+        "people": bill.people,''', '''    return {
+        "currency": currency(),
+        "people": bill.people,''')
+SAVING_4 = _sub(SAVING_4, '''    bill = Bill(data["people"])
+''', '''    set_currency(data.get("currency", "$"))
+    bill = Bill(data["people"])
+''')
+
+lesson(
+    id="T.36", title="Saving the currency", file="app.py", part="saving", extra=True,
+    body='''A tab saved in euros should open in euros. Save `currency()` with the tab, and set it again first thing when loading, so the amounts saved as text like `€24.00` are read in the right currency.
+
+Older tabs have no `"currency"` key. They were all in dollars, so that's the default:
+
+~~~
+print({"tax": "10"}.get("currency", "$"))
+~~~''',
+    task='''Change `to_dict` to save `currency()` under `"currency"`, and `from_dict` to call `set_currency` with it before building the bill, using `"$"` when it's missing. Import `set_currency` and `currency` from money.''',
+    starter=SAVING_3,
+    test=r'''import json as _j, sys as _sys
+need("to_dict", "function"); need("from_dict", "function")
+_m = _sys.modules["money"]
+_m.set_currency("€")
+b = Bill(["Ana", "Ben"])
+b.add("Pizza", "€24")
+d = to_dict({"bill": b, "paid": {"Ana": 2400}})
+expect(d.get("currency") == "€", "to_dict should save the currency: 'currency': '€'. Yours: " + show(d.get("currency")))
+expect(d["items"][0]["price"] == "€24.00", "Prices are saved with fmt, so they should show €24.00 now.")
+text = _j.dumps(d)
+_m.set_currency("$")
+s2 = from_dict(_j.loads(text))
+expect(_m.currency() == "€", "Loading a euro tab should switch the currency to €.")
+expect(s2["bill"].total() == 2400 and s2["paid"] == {"Ana": 2400}, "The loaded tab should have the same amounts.")
+del d["currency"]
+_m.set_currency("€")
+d["items"][0]["price"] = "$24.00"
+d["paid"] = {"Ana": "$24.00"}
+from_dict(d)
+expect(_m.currency() == "$", "An old tab without 'currency' was in dollars, so loading it should switch to $.")
+expect("coupon" in to_dict({"bill": b, "paid": {}}), "Keep saving the coupon and service charge too.")''',
+    hints=[
+        "Add from money import set_currency, currency at the top, and \"currency\": currency() in to_dict.",
+        "In from_dict, the first line should set the currency, before Bill(...).",
+        "set_currency(data.get(\"currency\", \"$\"))",
+    ],
+    solution=SAVING_4,
+)
+
+TESTS_CURRENCY_STUB = r'''
+
+class TestCurrency(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(set_currency, "$")
+'''
+TESTS_CURRENCY = TESTS_CURRENCY_STUB + r'''
+    def test_euro(self):
+        set_currency("€")
+        self.assertEqual(fmt(123456), "€1,234.56")
+        self.assertEqual(to_cents("€12.50"), 1250)
+
+    def test_unknown_currency(self):
+        with self.assertRaises(ValueError):
+            set_currency("X")
+
+    def test_decimal_comma_is_refused(self):
+        with self.assertRaises(ValueError):
+            to_cents("12,50")
+        self.assertEqual(to_cents("1,250.50"), 125050)
+'''
+TESTS_5 = (TESTS_4.replace(TESTS_MAIN, "").replace("from money import to_cents, fmt, percent_of, allocate\n", "from money import to_cents, fmt, percent_of, allocate, set_currency\n")
+           + TESTS_CURRENCY + TESTS_MAIN)
+
+lesson(
+    id="T.37", title="Testing currencies", file="test_tab.py", part="tests", extra=True, boss=True, ship=True,
+    stub=TESTS_CURRENCY_STUB, stubIf="class TestCurrency",
+    body='''Tests that change a setting have to put it back. If a currency test leaves the symbol on €, the next test, like `fmt(5) == "$0.05"`, fails for no reason of its own, and only when the tests happen to run in that order. Those are some of the most confusing bugs there are.
+
+`unittest` has a tool for this. `setUp` runs before every test in the class, and `self.addCleanup(function, args)` runs that function after the test, even when the test fails:
+
+~~~
+import unittest
+from money import set_currency, fmt
+
+class TestEuro(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(set_currency, "$")
+
+    def test_euro(self):
+        set_currency("€")
+        self.assertEqual(fmt(100), "€1.00")
+
+unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(TestEuro))
+print("after the test:", fmt(100))
+~~~
+
+The starter has that `setUp` already, and `set_currency` is added to the import line at the top. Export the project once more from **Files**, and push it to your repository: your tab splitter now handles service charges, coupons and three currencies, all tested.''',
+    task='''Add `set_currency` to the `from money import ...` line at the top, then write at least 3 tests in `TestCurrency` (started for you): `fmt` and `to_cents` with `€`, an unknown symbol raising `ValueError`, and `"12,50"` being refused. The check runs them against a `fmt` that always shows `$`, a `to_cents` that only knows `$`, one that reads `"12,50"` as 1250 euros, and a `set_currency` that accepts anything. Your tests must also leave the currency on `$` when they finish.''',
+    starter=TESTS_4.replace(TESTS_MAIN, "").replace("from money import to_cents, fmt, percent_of, allocate\n", "from money import to_cents, fmt, percent_of, allocate, set_currency\n") + TESTS_CURRENCY_STUB + TESTS_MAIN,
+    test=MUTANTS_SETUP + r'''expect("TestCurrency" in ns and isinstance(ns["TestCurrency"], type) and issubclass(ns["TestCurrency"], _u.TestCase), "Make a class TestCurrency(unittest.TestCase).")
+expect("set_currency" in ns, "Import set_currency from money at the top of the file.")
+expect(src.index("class TestCurrency") < src.index("__main__"), "Put class TestCurrency above the if __name__ == \"__main__\": lines.")
+names = [n for n in dir(ns["TestCurrency"]) if n.startswith("test")]
+expect(len(names) >= 3, "Write at least 3 test methods in TestCurrency. You have " + str(len(names)) + ".")
+_m = _sys.modules["money"]
+ok, n = _passes()
+expect(ok, "Your tests should all pass on your project. Tap Run to see which one fails.")
+expect(_m.currency() == "$", "After your tests run, the currency should be back on $. Keep the setUp with self.addCleanup(set_currency, \"$\").")
+missed = []
+_real_to_cents = _m.to_cents
+def _dollar_only(text):
+    if any(s in str(text) for s in "€£"):
+        raise ValueError("unknown")
+    return _real_to_cents(text)
+def _comma_ok(text):
+    return _real_to_cents(str(text).replace(",", ""))
+def _fmt_dollar(cents):
+    sign = "-" if cents < 0 else ""
+    d, r = divmod(abs(cents), 100)
+    return f"{sign}${d:,}.{r:02d}"
+_real_set = _m.set_currency
+def _set_anything(symbol):
+    _m.SYMBOL = symbol
+for mod_name, fake, what in [("fmt", _fmt_dollar, "a fmt that always shows $"), ("to_cents", _dollar_only, "a to_cents that only knows $"), ("to_cents", _comma_ok, "a to_cents that reads '12,50' as 1250 euros"), ("set_currency", _set_anything, "a set_currency that accepts any symbol")]:
+    if not _caught("money", mod_name, fake):
+        missed.append(what)
+    _real_set("$")
+expect(not missed, "Your tests didn't catch: " + "; ".join(missed) + ".")''',
+    hints=[
+        "def test_euro(self): set_currency(\"€\"), then self.assertEqual(fmt(123456), \"€1,234.56\") and self.assertEqual(to_cents(\"€12.50\"), 1250)",
+        "with self.assertRaises(ValueError): set_currency(\"X\")",
+        "with self.assertRaises(ValueError): to_cents(\"12,50\")",
+    ],
+    solution=TESTS_5,
+)
+
+
 README = '''# Tab splitter
 
 A small command line app that splits a restaurant bill: even splits, per-item splits, shared and uneven items, tax, and tips on the subtotal, on the total or as a fixed amount. Every amount is worked out in whole cents, and everyone's shares add up to the bill exactly.
@@ -2338,14 +3048,13 @@ python -m unittest
 
 ## Make it yours
 
-Every feature touches the same layers: the math in `money.py` or `bill.py`, the receipt and commands in `app.py`, saving in `to_dict` and `from_dict`, and a test in `test_tab.py`. Ideas to try:
+Every feature touches the same layers: the math in `money.py` or `bill.py`, the receipt and commands in `app.py`, saving in `to_dict` and `from_dict`, and a test in `test_tab.py`. If you did Make it yours, you've added a service charge, a coupon and other currencies that way. Ideas to try next:
 
-- **Another currency:** change the `$` in `fmt` (and the `$` that `to_cents` strips) to `€` or `£`.
-- **A coupon:** a fixed amount off the subtotal before tax, split by items like the tax.
-- **Tax on the service charge:** if you added the service charge in Make it yours, some places tax it too. Change `tax()` to use the subtotal plus the service charge.
+- **Tax on the service charge:** if you added the service charge in Make it yours, some places tax it too. Change `tax()` to include it.
 - **Remove an item:** a `remove Pizza` command that takes an item off the bill.
 - **Friendlier names:** let `paid ana 20` find Ana, by comparing names with `.lower()`.
 - **Round for cash:** show each share rounded up to the nearest dollar, and how much extra that leaves for the tip. Keep the exact shares too, so they still add up.
+- **Local number style:** show amounts the way your country writes them, like `12,50 €`, in `fmt` only, and keep reading them with a dot.
 - **A history:** save every tab to a folder and add a `list` command.
 
 After each change, run `python -m unittest`. If an old test fails, you changed something you didn't mean to.
