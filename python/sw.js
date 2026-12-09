@@ -1,7 +1,7 @@
 /* Offline support: keep the game, its lessons and Python itself in the cache, refresh in the background. */
 const CACHE = "learn-python-v6";
 const FILES = [
-  "./", "./index.html", "./lessons.js", "./projects.js", "./project.js", "./py-worker.js", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png",
+  "./", "./index.html", "./lessons.js", "./projects.js", "./project.js", "./cloud.js", "./py-worker.js", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png",
   "./vendor/editor.js",
   "./vendor/pyodide/pyodide.mjs", "./vendor/pyodide/pyodide.asm.mjs", "./vendor/pyodide/pyodide.asm.wasm",
   "./vendor/pyodide/python_stdlib.zip", "./vendor/pyodide/pyodide-lock.json",
