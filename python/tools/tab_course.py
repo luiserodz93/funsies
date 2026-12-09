@@ -1804,7 +1804,7 @@ def _caught(module, name, value):
 
 lesson(
     id="T.21", title="Testing the money math", file="test_tab.py", part="tests",
-    body='''Money code deserves tests: small checks you can re-run after every change, so a fix in one place can't quietly break another. The last file, **test_tab.py**, uses `unittest` (from lesson 12.6) to test the back end.
+    body='''Money code deserves tests: small checks you can re-run after every change, so a fix in one place can't quietly break another. The last file, **test_tab.py**, uses `unittest` to test the back end. (If `unittest` is new to you, lesson 12.6 of the Learn Python chapters covers it.)
 
 A good test pins down the tricky cases, the ones a broken version would get wrong: a half cent that has to round up, cents that need a leading zero, a cent left over in a split.
 
