@@ -1,13 +1,13 @@
 /* Cloud save: each player signs in with their own Google account and their progress is kept in the
-   game's Firebase Realtime Database at /pysaves/<their uid>, which only they can read or write.
+   Firebase project halloween-party-85bff (its Realtime Database, /pysaves/<their uid>), which only they can read or write.
    No Firebase SDK is loaded. Sign-in is a full-page redirect to Google (works in Safari, Chrome and
    Home Screen mode, where popups don't), the Google ID token comes back in the URL fragment, and
    Firebase Auth's REST API turns it into a Firebase session. Everything else goes through REST. */
 (function () {
   "use strict";
   /* Public client values (safe to ship: security comes from the database rules). */
-  var DB = "https://arborandarchchessgame-default-rtdb.firebaseio.com";
-  var API_KEY = "";      /* Firebase project settings > General > Web API key */
+  var DB = "https://halloween-party-85bff-default-rtdb.firebaseio.com";
+  var API_KEY = "AIzaSyB7TSxl8j75TcEVOdn6xSfThGdqxt9zmSs";      /* Firebase project settings > General > Web API key */
   var CLIENT_ID = "324012197834-mdingtasgfq79fp28808h76bgbbg1ubh.apps.googleusercontent.com";    /* Authentication > Sign-in method > Google > Web SDK configuration > Web client ID */
 
   var AUTH_KEY = "learn-python-cloud";
