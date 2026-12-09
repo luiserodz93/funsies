@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Learn Python</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://arborandarchchessgame-default-rtdb.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#cfdcc4">
 <meta name="description" content="Learn Python from zero by writing and running real Python on your phone.">
@@ -259,6 +259,9 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 .seg button{flex:1 1 auto; min-height:42px; padding:0 12px; border-radius:12px; border:1px solid var(--panel-line); background:var(--code-bg); font-weight:700; font-size:14px}
 .seg button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:transparent}
 .sheet p{color:var(--ink2); line-height:1.5; font-size:14px}
+.sheet p.fine{font-size:12px; margin:6px 0 0}
+.seg button.gbtn{display:inline-flex; align-items:center; justify-content:center; gap:10px; background:#fff; color:#1f1f1f; border-color:#747775; font-family:Roboto, system-ui, sans-serif; font-weight:600}
+.seg button.gbtn svg{flex:none}
 .toast{position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top, 0px)); transform:translateX(-50%); z-index:60; background:var(--ink); color:var(--bg1); padding:10px 16px; border-radius:12px; font-weight:700; font-size:14px;
   box-shadow:0 8px 24px -8px var(--shadow); max-width:calc(100vw - 32px); text-align:center; animation:drop .25s ease-out}
 @keyframes drop{from{transform:translate(-50%, -12px); opacity:0}}
@@ -379,6 +382,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 <script src="lessons.js"></script>
 <script src="projects.js"></script>
 <script src="project.js"></script>
+<script src="cloud.js"></script>
 <script>
 (function () {
   "use strict";
@@ -395,29 +399,55 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 
   /* ---------- saved state ---------- */
   var KEY = "learn-python-v1";
-  var S = { done: {}, code: {}, parts: {}, inputs: {}, hints: {}, open: {}, last: null, play: "", playInputs: "", season: "auto", sound: true };
-  /* Saved data is checked field by field, so a damaged or edited save can't break the page. */
+  var S = { done: {}, code: {}, parts: {}, inputs: {}, hints: {}, open: {}, last: null, play: "", playInputs: "", season: "auto", sound: true, ts: {}, at: 0, wiped: 0 };
+  /* Saved data is checked field by field, so a damaged or edited save can't break the page.
+     ts holds when each piece of work last changed ("c:" code, "p:" project part, "i:" inputs, plus
+     "play", "pin", "last", "set"), so two devices' saves can be merged piece by piece. */
   function mapOf(v, ok) { var o = {}; if (v && typeof v === "object" && !Array.isArray(v)) Object.keys(v).forEach(function (k) { if (BY_ID[k] && ok(v[k])) o[k] = v[k]; }); return o; }
   function isStr(x) { return typeof x === "string" && x.length <= 200000; }
+  function isTime(x) { return typeof x === "number" && x >= 0 && x < 1e14; }
+  function clean(v) {
+    var o = { done: {}, code: {}, parts: {}, inputs: {}, hints: {}, open: {}, last: null, play: "", playInputs: "", season: "auto", sound: true, ts: {}, at: 0, wiped: 0 };
+    if (!v || typeof v !== "object" || Array.isArray(v)) return o;
+    o.done = mapOf(v.done, function (x) { return x === true; });
+    o.code = mapOf(v.code, isStr);
+    if (v.parts && typeof v.parts === "object" && !Array.isArray(v.parts)) Object.keys(v.parts).forEach(function (k) { if (PART_IDS[k] && isStr(v.parts[k])) o.parts[k] = v.parts[k]; });
+    o.inputs = mapOf(v.inputs, isStr);
+    o.hints = mapOf(v.hints, function (x) { return x === 1 || x === 2 || x === 3; });
+    if (v.open && typeof v.open === "object") COURSE.forEach(function (ch) { if (typeof v.open[ch.id] === "boolean") o.open[ch.id] = v.open[ch.id]; });
+    o.last = typeof v.last === "string" && BY_ID[v.last] ? v.last : null;
+    o.play = isStr(v.play) ? v.play : "";
+    o.playInputs = isStr(v.playInputs) ? v.playInputs : "";
+    o.season = ["auto", "spring", "autumn", "winter", "night"].indexOf(v.season) >= 0 ? v.season : "auto";
+    o.sound = v.sound !== false;
+    if (v.ts && typeof v.ts === "object" && !Array.isArray(v.ts)) Object.keys(v.ts).forEach(function (k) {
+      var m = /^([cpi]):(.+)$/.exec(k);
+      if (isTime(v.ts[k]) && (m ? (m[1] === "p" ? PART_IDS[m[2]] : BY_ID[m[2]]) : ["play", "pin", "last", "set"].indexOf(k) >= 0)) o.ts[k] = v.ts[k];
+    });
+    o.at = isTime(v.at) ? v.at : 0;
+    o.wiped = isTime(v.wiped) ? v.wiped : 0;
+    return o;
+  }
   function load() {
     var v = null;
     try { v = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
     if (!v || typeof v !== "object") return;
-    S.done = mapOf(v.done, function (x) { return x === true; });
-    S.code = mapOf(v.code, isStr);
-    S.parts = {};
-    if (v.parts && typeof v.parts === "object" && !Array.isArray(v.parts)) Object.keys(v.parts).forEach(function (k) { if (PART_IDS[k] && isStr(v.parts[k])) S.parts[k] = v.parts[k]; });
-    S.inputs = mapOf(v.inputs, isStr);
-    S.hints = mapOf(v.hints, function (x) { return x === 1 || x === 2 || x === 3; });
-    if (v.open && typeof v.open === "object") COURSE.forEach(function (ch) { if (typeof v.open[ch.id] === "boolean") S.open[ch.id] = v.open[ch.id]; });
-    S.last = typeof v.last === "string" && BY_ID[v.last] ? v.last : null;
-    S.play = isStr(v.play) ? v.play : "";
-    S.playInputs = isStr(v.playInputs) ? v.playInputs : "";
-    S.season = ["auto", "spring", "autumn", "winter", "night"].indexOf(v.season) >= 0 ? v.season : "auto";
-    S.sound = v.sound !== false;
+    var o = clean(v);
+    Object.keys(o).forEach(function (k) { S[k] = o[k]; });
   }
+  /* Notes when a piece of work changed. Writing the same value again (opening a lesson) isn't a change. */
+  function setEntry(map, pre, k, val) {
+    if (S[map][k] === val) return;
+    S[map][k] = val; S.ts[pre + ":" + k] = Date.now();
+  }
+  function stamp(k) { S.ts[k] = Date.now(); }
   var saveT = 0;
-  function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 250); }
+  function writeLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function save() {
+    S.at = Date.now();
+    clearTimeout(saveT); saveT = setTimeout(writeLocal, 250);
+    cloudChanged();
+  }
   load();
 
   /* ---------- seasons ---------- */
@@ -536,11 +566,11 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   /* ---------- editor ---------- */
   var cur = null;            // the open lesson, or null for the Playground
   var ed = PyEditor.create($("editor"), "", function (src) {
-    if (cur && cur.part) S.parts[cur.part] = src; else if (cur) S.code[cur.id] = src; else S.play = src;
+    if (cur && cur.part) setEntry("parts", "p", cur.part, src); else if (cur) setEntry("code", "c", cur.id, src); else if (S.play !== src) { S.play = src; stamp("play"); }
     save();
   });
   function getInputs() { return $("inputsText").value.replace(/\r/g, "").split("\n").filter(function (l, i, a) { return !(i === a.length - 1 && l === ""); }); }
-  $("inputsText").addEventListener("input", function () { if (cur) S.inputs[cur.id] = this.value; else S.playInputs = this.value; save(); });
+  $("inputsText").addEventListener("input", function () { if (cur) setEntry("inputs", "i", cur.id, this.value); else { S.playInputs = this.value; stamp("pin"); } save(); });
 
   /* ---------- screens ---------- */
   function show(id) {
@@ -607,7 +637,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     if (g) { openLesson(BY_ID[g.dataset.go]); return; }
     if (h && !h.disabled) {
       var ch = COURSE.filter(function (c) { return c.id === h.dataset.ch; })[0];
-      S.open[ch.id] = h.getAttribute("aria-expanded") !== "true"; save(); renderHome();
+      S.open[ch.id] = h.getAttribute("aria-expanded") !== "true"; stamp("set"); save(); renderHome();
     }
     var fb = e.target.closest("[data-files]");
     if (fb) openFiles(COURSE.filter(function (c) { return c.id === fb.dataset.files; })[0]);
@@ -636,7 +666,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     clearOutput();
     $("hintList").innerHTML = "";
     if (L) {
-      S.last = L.id; save();
+      if (S.last !== L.id) { S.last = L.id; stamp("last"); } save();
       $("lsChapter").textContent = L.ch.project ? "Project · " + L.ch.title : "Chapter " + (L.ci + 1) + " · " + L.ch.title;
       $("lsTitle").textContent = L.id + " " + L.title;
       $("lsBody").innerHTML = md(L.body, true);
@@ -645,7 +675,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       $("lsTaskTitle").textContent = S.done[L.id] ? "Your task · done" : L.boss ? "Chapter challenge" : "Your task";
       $("lsTaskText").innerHTML = md(L.task, false);
       ed.set(L.part ? Project.openCode(L, S) : S.code[L.id] != null ? S.code[L.id] : L.starter);
-      if (L.part) { S.parts[L.part] = ed.get(); save(); }
+      if (L.part) { setEntry("parts", "p", L.part, ed.get()); save(); }
       var usesInput = !!(L.inputs && L.inputs.length) || /input\(/.test(L.starter);
       $("inputsBox").hidden = !usesInput;
       $("inputsText").value = S.inputs[L.id] != null ? S.inputs[L.id] : (L.inputs || []).join("\n");
@@ -908,6 +938,127 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   ed.view.contentDOM.addEventListener("focus", padForKeys);
   ed.view.contentDOM.addEventListener("blur", function () { setTimeout(padForKeys, 150); });
 
+  /* ---------- cloud save ---------- */
+  /* Two saves (this device's and the cloud copy) merge piece by piece, so nothing done on either
+     device is lost: finished lessons and hints add up, and for each lesson's code the newest edit wins.
+     "Erase all progress" leaves a wiped time so older copies elsewhere can't bring it back. */
+  function mergeSaves(a, b) {
+    var w = Math.max(a.wiped, b.wiped);
+    var o = clean({}); o.wiped = w; o.at = Math.max(a.at, b.at);
+    var sides = [a, b];
+    function tsOf(x, k) { return x.ts[k] || 0; }
+    sides.forEach(function (x) {
+      if (w && x.at < w) return;
+      Object.keys(x.done).forEach(function (k) { o.done[k] = true; });
+      Object.keys(x.hints).forEach(function (k) { o.hints[k] = Math.max(o.hints[k] || 0, x.hints[k]); });
+    });
+    [["code", "c"], ["parts", "p"], ["inputs", "i"]].forEach(function (m) {
+      sides.forEach(function (x) {
+        Object.keys(x[m[0]]).forEach(function (k) {
+          var key = m[1] + ":" + k, t = tsOf(x, key);
+          if (w && t <= w) return;
+          if (!(k in o[m[0]]) || t > (o.ts[key] || 0)) { o[m[0]][k] = x[m[0]][k]; if (t) o.ts[key] = t; else delete o.ts[key]; }
+        });
+      });
+    });
+    function pick(key, fields) {
+      var x = tsOf(b, key) > tsOf(a, key) ? b : a;
+      fields.forEach(function (f) { o[f] = x[f]; });
+      if (x.ts[key]) o.ts[key] = x.ts[key];
+    }
+    pick("play", ["play"]); pick("pin", ["playInputs"]); pick("set", ["season", "sound", "open"]);
+    var lx = tsOf(b, "last") > tsOf(a, "last") ? b : a;
+    if (!(w && tsOf(lx, "last") <= w)) { o.last = lx.last; if (lx.ts.last) o.ts.last = lx.ts.last; }
+    return o;
+  }
+  function sameSave(a, b) { var x = clean(a), y = clean(b); x.at = y.at = 0; return JSON.stringify(x) === JSON.stringify(y); }
+
+  var cloud = { busy: false, again: false, pushT: 0, dirty: false, last: 0, err: "", pulledAt: 0 };
+  function cloudOn() { return !!(window.Cloud && Cloud.ready && Cloud.user()); }
+  function cloudChanged() {
+    if (!cloudOn()) return;
+    cloud.dirty = true;
+    clearTimeout(cloud.pushT); cloud.pushT = setTimeout(syncCloud, 4000);
+  }
+  /* Pull the cloud copy, merge it into this device's progress, then send the merged result back. */
+  function syncCloud(quiet) {
+    if (!cloudOn()) return Promise.resolve();
+    if (cloud.busy) { cloud.again = true; return Promise.resolve(); }
+    cloud.busy = true; clearTimeout(cloud.pushT);
+    return Cloud.pull().then(function (text) {
+      var theirs = null;
+      if (text) { try { theirs = clean(JSON.parse(text)); } catch (e) {} }
+      var mine = JSON.parse(JSON.stringify(S));
+      if (theirs) { var merged = mergeSaves(clean(mine), theirs); if (!sameSave(merged, mine)) applyMerged(merged, mine, quiet); }
+      cloud.dirty = false;
+      var out = JSON.stringify(S);
+      if (!theirs || !sameSave(theirs, S)) return Cloud.push(out);
+    }).then(function () {
+      cloud.last = Date.now(); cloud.err = "";
+    }, function (e) {
+      cloud.err = e && e.signedOut ? "signed-out" : e && e.message === "too big" ? "too-big" : "offline";
+      if (cloud.err === "signed-out") toast("Signed out of cloud save. Sign in again from the menu.");
+    }).then(function () {
+      cloud.busy = false;
+      if (document.querySelector('.sheet[aria-label="Menu"]')) openMenu();
+      if (cloud.again) { cloud.again = false; syncCloud(true); }
+    });
+  }
+  /* Bring merged progress onto the screen without disturbing what the player is typing. */
+  function applyMerged(m, before, quiet) {
+    var openCode = cur ? (cur.part ? S.parts[cur.part] : S.code[cur.id]) : S.play;
+    var edNow = ed.get();
+    var editorMatches = edNow === openCode;
+    Object.keys(m).forEach(function (k) { S[k] = m[k]; });
+    writeLocal();
+    applySeason();
+    if (cur) {
+      var nextCode = cur.part ? S.parts[cur.part] : S.code[cur.id];
+      if (nextCode != null && nextCode !== edNow) {
+        if (editorMatches) ed.set(nextCode);
+        else if (cur.part) setEntry("parts", "p", cur.part, edNow); else setEntry("code", "c", cur.id, edNow);
+      }
+      if (S.done[cur.id]) $("lsTaskTitle").textContent = "Your task · done";
+    } else if (S.play !== edNow && editorMatches) ed.set(S.play);
+    renderHome();
+    var gained = Object.keys(S.done).filter(function (k) { return !before.done[k]; }).length;
+    if (!quiet && gained) toast(gained === 1 ? "1 finished lesson came in from your other devices." : gained + " finished lessons came in from your other devices.");
+  }
+  function syncSoon() { if (cloudOn() && Date.now() - cloud.pulledAt > 15000) { cloud.pulledAt = Date.now(); syncCloud(); } }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") syncSoon();
+    else if (cloud.dirty && cloudOn() && !cloud.busy) { writeLocal(); Cloud.push(JSON.stringify(S), true).then(function () { cloud.dirty = false; }, noop); }
+  });
+  window.addEventListener("online", function () { if (cloud.err) syncCloud(true); });
+  var G_LOGO = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+  function cloudHtml() {
+    if (!window.Cloud || !Cloud.ready) return "";
+    var u = Cloud.user(), h = "<h4>Cloud save</h4>";
+    if (!u) {
+      return h + "<p>Sign in to keep your progress in the cloud and pick up where you left off on any phone or computer. What you've done on this device stays and is added to your account.</p>" +
+        '<div class="seg"><button class="gbtn" data-cloud="in">' + G_LOGO + "<span>Sign in with Google</span></button></div>";
+    }
+    var when = cloud.busy ? "Syncing…" : cloud.err === "offline" ? "Couldn't reach the cloud. Your progress is safe on this device and syncs when you're back online." :
+      cloud.err === "too-big" ? "Your saved code is too large to sync. It's still saved on this device." :
+      cloud.last ? "Synced at " + new Date(cloud.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "." : "";
+    return h + "<p>Signed in as <b>" + esc(u.name || u.email || "you") + "</b>" + (u.email && u.name ? " (" + esc(u.email) + ")" : "") + ". " + when + "</p>" +
+      '<div class="seg"><button data-cloud="sync">Sync now</button><button data-cloud="out">Sign out</button></div>' +
+      '<div class="seg" style="margin-top:6px"><button data-cloud="del">Delete my cloud copy</button></div>';
+  }
+  function cloudClick(t) {
+    var a = t.dataset.cloud;
+    if (a === "in") { writeLocal(); t.disabled = true; Cloud.signIn(); }
+    else if (a === "sync") { cloud.pulledAt = Date.now(); syncCloud(); openMenu(); }
+    else if (a === "out") {
+      if (cloud.dirty) Cloud.push(JSON.stringify(S), true).catch(noop);
+      Cloud.signOut(); cloud.last = 0; cloud.err = ""; openMenu(); toast("Signed out. Your progress stays on this device.");
+    } else if (a === "del") {
+      if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Tap again to delete the cloud copy"; t.setAttribute("aria-pressed", "true"); return; }
+      Cloud.remove().then(function () { Cloud.signOut(); cloud.last = 0; openMenu(); toast("Cloud copy deleted and signed out. This device keeps its progress."); },
+        function () { toast("Couldn't delete right now. Try again when you're online."); });
+    }
+  }
+
   /* ---------- menu ---------- */
   function closeSheets() { $("sheetHost").innerHTML = ""; }
   function openMenu() {
@@ -915,18 +1066,20 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     $("sheetHost").innerHTML = '<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-label="Menu"><div class="grab"></div><h2>Learn Python</h2>' +
       "<h4>Season</h4><div class=\"seg\">" + seasons.map(function (s) { return '<button data-season="' + s[0] + '" aria-pressed="' + (S.season === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div>" +
       '<h4>Sound</h4><div class="seg"><button data-sound="1" aria-pressed="' + !!S.sound + '">On</button><button data-sound="0" aria-pressed="' + !S.sound + '">Off</button></div>' +
-      "<h4>About</h4><p>Your code runs as real Python 3 inside this page, so it works offline once loaded. Progress is saved on this device. 12 chapters take you from your first print() to classes, generators, testing and a final project. Projects build a real app across several files that you can export and put on GitHub.</p>" +
-      '<h4>Progress</h4><div class="seg"><button data-reset>Erase all progress</button></div></div>';
+      "<h4>About</h4><p>Your code runs as real Python 3 inside this page, so it works offline once loaded. Progress is saved on this device, and in the cloud when you sign in. 12 chapters take you from your first print() to classes, generators, testing and a final project. Projects build a real app across several files that you can export and put on GitHub.</p>" + cloudHtml() +
+      '<h4>Progress</h4><div class="seg"><button data-reset>Erase all progress</button></div>' + (cloudOn() ? "<p class=\"fine\">Erasing also clears it from your cloud copy.</p>" : "") + "</div>";
   }
   $("menuBtn").addEventListener("click", openMenu);
   $("sheetHost").addEventListener("click", function (e) {
     var t = e.target.closest("button, [data-close]"); if (!t) return;
     if (t.hasAttribute("data-close")) return closeSheets();
-    if (t.dataset.season) { S.season = t.dataset.season; save(); applySeason(); openMenu(); }
-    else if (t.dataset.sound) { S.sound = t.dataset.sound === "1"; save(); openMenu(); sfx.tap(); }
+    if (t.dataset.cloud) return cloudClick(t);
+    if (t.dataset.season) { S.season = t.dataset.season; stamp("set"); save(); applySeason(); openMenu(); }
+    else if (t.dataset.sound) { S.sound = t.dataset.sound === "1"; stamp("set"); save(); openMenu(); sfx.tap(); }
     else if (t.hasAttribute("data-reset")) {
       if (t.dataset.sure) {
-        S.done = {}; S.code = {}; S.parts = {}; S.inputs = {}; S.hints = {}; S.open = {}; S.last = null; save(); closeSheets(); renderHome(); toast("Progress erased.");
+        S.done = {}; S.code = {}; S.parts = {}; S.inputs = {}; S.hints = {}; S.open = {}; S.last = null;
+        S.wiped = Date.now(); Object.keys(S.ts).forEach(function (k) { if (/^[cpi]:|^last$/.test(k)) delete S.ts[k]; }); save(); closeSheets(); renderHome(); toast("Progress erased.");
       } else { t.dataset.sure = "1"; t.textContent = "Tap again to erase everything"; t.setAttribute("aria-pressed", "true"); }
     }
   });
@@ -1019,6 +1172,12 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   screenFit();
   renderHome();
   startWorker();
+  if (window.Cloud && Cloud.ready) Cloud.finishRedirect().then(function (r) {
+    if (r === "signed-in") { toast("Signed in. Your progress now syncs to your account."); syncCloud(true).then(function () { renderHome(); }); }
+    else if (r === "cancelled") toast("Sign-in cancelled. Your progress is still saved on this device.");
+    else if (r === "error") toast("Sign-in didn't finish. Try again from the menu.");
+    else syncSoon();
+  });
   if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|claudeusercontent/.test(location.hostname)) {
     navigator.serviceWorker.register("sw.js").catch(noop);
   }
