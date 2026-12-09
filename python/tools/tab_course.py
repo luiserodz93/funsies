@@ -3834,6 +3834,17 @@ li:last-child { border-bottom: 0; }
 .people li small { grid-column: 1 / -1; }
 .msg { background: var(--card); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
 .hint, .even { color: var(--soft); margin: 8px 2px; }
+/* Computers and tablets: a wider page, with the sections in two columns once a tab is started. */
+@media (min-width: 960px) {
+  main { max-width: 1040px; }
+  h1 { font-size: 32px; }
+  #app:has(h2) { column-count: 2; column-gap: 28px; }
+  #app .msg { column-span: all; }
+  #app form, #app table, #app ul, #app .hint, #app .even { break-inside: avoid; }
+  #app h2 { break-after: avoid; }
+  #app h2:first-of-type { margin-top: 4px; }
+  #app > form:only-child { max-width: 480px; }
+}
 '''
 
 

@@ -109,7 +109,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 .icon:disabled{opacity:.35}
 .scroll{flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
   padding:4px max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px) + var(--gapB, 0px)) max(16px, env(safe-area-inset-left, 0px))}
-.wrap{max-width:720px; margin:0 auto}
+.wrap{margin:0 auto}
 .panel{background:var(--panel); border:1px solid var(--panel-line); border-radius:18px; box-shadow:0 10px 30px -18px var(--shadow);
   -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px)}
 
@@ -233,6 +233,30 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 }
 @media (max-width: 759.98px){
   #lesson .lesson-grid{display:contents}
+}
+/* Home and Projects: the top bar lines up with the content column, which widens on computers. */
+:root{--wrapW:720px}
+#home .top, #projectsScreen .top{padding-left:max(12px, env(safe-area-inset-left, 0px), calc((100% - var(--wrapW)) / 2));
+  padding-right:max(12px, env(safe-area-inset-right, 0px), calc((100% - var(--wrapW)) / 2))}
+.wrap{max-width:var(--wrapW)}
+@media (min-width: 1100px){
+  :root{--wrapW:1080px}
+  #chapters{display:grid; grid-template-columns:1fr 1fr; align-items:start}
+  #chapters .ch:has(.ch-list){grid-column:1 / -1}
+  #chapters .ch-list{column-count:2; column-gap:8px}
+  #chapters .ch-list .lrow{break-inside:avoid}
+  #home .hero, #projectsScreen .hero{display:grid; grid-template-columns:minmax(0, 1fr) 320px; gap:6px 24px; align-items:center}
+  #home .hero p, #home .hero .bar, #home .hero .meta{grid-column:1}
+  #home .hero .wide{grid-column:2; grid-row:1 / span 3; margin:0}
+  #projectsScreen .hero{display:block}
+  #projects .ch-list{column-count:2; column-gap:8px}
+  #projects .ch-list .lrow, #projects .ch-list .lsec{break-inside:avoid}
+  #projects .proj-foot{column-span:all}
+  .proj-go{max-width:420px}
+}
+/* Very wide monitors: keep the lesson from stretching edge to edge. */
+@media (min-width: 1700px){
+  #lesson .top, #lesson .lesson-grid{width:100%; max-width:1680px; margin-left:auto; margin-right:auto}
 }
 
 /* Key row: sits right above the phone keyboard while the editor has focus. */
@@ -828,7 +852,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       var f = $("pvFrame");
       f.onload = function () {
         var d = f.contentDocument; if (!d) return;
-        f.style.height = Math.min(Math.max(d.documentElement.scrollHeight, 200), 2400) + "px";
+        var m = d.querySelector("main"), h = m ? Math.ceil(m.getBoundingClientRect().bottom + 4) : 360;
+        f.style.height = Math.min(Math.max(h, 160), 4000) + "px";
         d.addEventListener("submit", function (e) {
           e.preventDefault();
           if (kind !== "live") { toast("Write handle() in the next lesson to make the buttons work."); return; }
