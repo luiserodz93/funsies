@@ -8712,9 +8712,9 @@ body.rec3 #rec3{color:#c0392b}
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   function setup3D() {
-    const cv = $("c3"), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+    const cv = $("c3"), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; // redrawn only when something that casts a shadow changes (render3)
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 5, 50000);
     const hemi = new THREE.HemisphereLight(0xdde8f0, 0x5f6a4c, 0.6), sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
@@ -9214,19 +9214,82 @@ body.rec3 #rec3{color:#c0392b}
     (v3.ylamps || []).forEach(L => { L.intensity = L.userData.yard * glow; });
     (v3.flames || []).forEach(o => { o.visible = glow > 0.12; });
   }
+  /* Speed: a house is hundreds of small boxes, and each one is a separate draw for the phone's GPU (twice, with the
+     sun's shadow). Boxes in the same group with the same material, the same tap target and on the same floor are fused
+     into one mesh, which cuts the draws by about two thirds. Doors, lamps, flames and ceilings keep their own meshes,
+     and floor3 still hides whole floors, because a fused mesh never spans two floors. */
+  function merge3(root) {
+    const B = bldOf(D), base = B.base || 0, band = y => { for (let k = 0; k < 4; k++) if (y < base + (k + 1) * B.fh - 15) return k; return 4; }, bb = new THREE.Box3(), jobs = [];
+    root.updateMatrixWorld(true);
+    root.traverse(par => {
+      if (!par.children.length) return;
+      const buckets = new Map();
+      for (const m of par.children) {
+        if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || m.children.length || Array.isArray(m.material) || !m.material || !m.visible) continue;
+        const ud = Object.keys(m.userData); if (ud.length > 1 || (ud.length === 1 && ud[0] !== "tag")) continue;
+        const g = m.geometry, at = g && g.attributes; if (!at || !at.position || Object.keys(g.morphAttributes).length || Object.values(at).some(a => a.isInterleavedBufferAttribute)) continue;
+        m.updateMatrix(); if (m.matrix.determinant() <= 0) continue;
+        if (!g.boundingBox) g.computeBoundingBox();
+        const y0 = bb.copy(g.boundingBox).applyMatrix4(m.matrixWorld).min.y;
+        const sig = Object.keys(at).sort().map(k => k + at[k].itemSize + at[k].array.constructor.name).join() + (g.index ? "i" : "n");
+        const key = [m.material.uuid, m.userData.tag ? JSON.stringify(m.userData.tag) : "", m.castShadow, m.receiveShadow, m.renderOrder, m.frustumCulled, band(y0), sig].join("|");
+        let L = buckets.get(key); if (!L) buckets.set(key, L = []); L.push(m);
+      }
+      buckets.forEach(L => { if (L.length > 1) jobs.push([par, L]); });
+    });
+    for (const [par, L] of jobs) {
+      const gs = L.map(m => m.geometry.clone().applyMatrix4(m.matrix)), g0 = gs[0], out = new THREE.BufferGeometry();
+      let nv = 0; gs.forEach(g => { nv += g.attributes.position.count; });
+      for (const k of Object.keys(g0.attributes)) {
+        const a0 = g0.attributes[k], arr = new a0.array.constructor(nv * a0.itemSize); let o = 0;
+        gs.forEach(g => { arr.set(g.attributes[k].array, o); o += g.attributes[k].array.length; });
+        out.setAttribute(k, new THREE.BufferAttribute(arr, a0.itemSize, a0.normalized));
+      }
+      if (g0.index) {
+        let ni = 0; gs.forEach(g => { ni += g.index.count; });
+        const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let o = 0, vo = 0;
+        gs.forEach(g => { const src = g.index.array; for (let i = 0; i < src.length; i++) idx[o + i] = src[i] + vo; o += src.length; vo += g.attributes.position.count; });
+        out.setIndex(new THREE.BufferAttribute(idx, 1));
+      }
+      const f = L[0], mm = new THREE.Mesh(out, f.material);
+      mm.castShadow = f.castShadow; mm.receiveShadow = f.receiveShadow; mm.renderOrder = f.renderOrder; mm.frustumCulled = f.frustumCulled;
+      if (f.userData.tag) mm.userData.tag = f.userData.tag;
+      L.forEach(m => { par.remove(m); m.geometry.dispose(); }); gs.forEach(g => g.dispose()); par.add(mm);
+    }
+    root.updateMatrixWorld(true);
+  }
   function attach3(res) {
     v3.model = res.group; v3.box = res.box; v3.scene.add(res.group); v3.roofs = [res.roofs]; v3.doors = res.doors || []; v3.ceils = res.ceils || null; v3.wr = null;
     yardLights3(res);
     res.group.traverse(m => { const mt = m.material; if (m.isMesh && mt && !Array.isArray(mt) && (mt.transparent || mt.userData.glass || mt.userData.frost)) m.castShadow = false; });
+    merge3(res.group);
     applySun(); if (v3.eye != null) { seeThru3(true); walkLoop(); }
   }
-  function size3D() { if (!v3) return; const r = stage.getBoundingClientRect(); v3.renderer.setSize(r.width, r.height, false); v3.camera.aspect = r.width / Math.max(1, r.height); v3.camera.updateProjectionMatrix(); draw3D(); }
+  /* Speed: sharp on phones (2x), but on big screens the canvas keeps to about 4.2 million pixels, so a desktop or iPad
+     doesn't draw four times what an iPhone does for the same picture. */
+  function pr3(w, h) { return Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4.2e6 / Math.max(1, w * h)))); }
+  function size3D() { if (!v3) return; const r = stage.getBoundingClientRect(); v3.renderer.setPixelRatio(pr3(r.width, r.height)); v3.renderer.setSize(r.width, r.height, false); v3.camera.aspect = r.width / Math.max(1, r.height); v3.camera.updateProjectionMatrix(); draw3D(); }
+  /* Speed: the sun's shadow map is a second drawing of the whole house. Turning or zooming the camera doesn't change it,
+     so it is redrawn only when something that casts a shadow moved, appeared or went away, or the sun moved. */
+  function shadowKey3() {
+    const s = v3.sun, t = s.target.position, sc = s.shadow.camera; let h = 0, n = 0;
+    v3.scene.traverseVisible(o => {
+      if (o.isMesh && o.castShadow) { const e = o.matrixWorld.elements; n++; h += (e[0] + e[1] * 2 + e[2] * 3 + e[4] * 5 + e[5] * 7 + e[6] * 11 + e[8] * 13 + e[9] * 17 + e[10] * 19 + e[12] * 0.23 + e[13] * 0.29 + e[14] * 0.31 + o.geometry.id * 0.7 + (o.material.id | 0) * 0.11) * (n % 89 + 1); }
+      else if (o.isLight && o.castShadow) { n++; h += (o.position.x * 0.37 + o.position.y * 0.41 + o.position.z * 0.43) * (n % 89 + 1); }
+    });
+    return [n, h, s.castShadow, s.position.x, s.position.y, s.position.z, t.x, t.y, t.z, sc.left, sc.far].join();
+  }
+  function render3(cam) {
+    v3.scene.updateMatrixWorld(); const k = shadowKey3();
+    if (k !== v3.shKey) { v3.shKey = k; v3.renderer.shadowMap.needsUpdate = true; }
+    v3.renderer.render(v3.scene, cam);
+  }
   function draw3D() {
     if (!v3 || v3.pend) return; v3.pend = true;
     requestAnimationFrame(() => {
       v3.pend = false; const o = v3.orb, c = v3.camera;
       c.position.set(o.tx + o.r * Math.sin(o.ph) * Math.sin(o.th), o.ty + o.r * Math.cos(o.ph), o.tz + o.r * Math.sin(o.ph) * Math.cos(o.th));
-      c.lookAt(o.tx, o.ty, o.tz); v3.renderer.render(v3.scene, c);
+      c.lookAt(o.tx, o.ty, o.tz); render3(c);
       if (v3.rec) recFrame();
     });
   }
@@ -9486,8 +9549,12 @@ body.rec3 #rec3{color:#c0392b}
     if (!v3 || !v3.model || !sel3 || sel3.op == null) return;
     v3.model.traverse(m => {
       const t = m.userData && m.userData.tag; if (!t || t.op !== sel3.op || !m.material || Array.isArray(m.material)) return;
-      m.material = m.material.clone(); if (m.material.emissive) { m.material.emissive.set(0xb8466a); m.material.emissiveIntensity = 0.35; }
+      if (!m.userData.m0) m.userData.m0 = m.material; m.material = m.userData.m0.clone(); if (m.material.emissive) { m.material.emissive.set(0xb8466a); m.material.emissiveIntensity = 0.35; }
     });
+  }
+  function unmark3D() {
+    if (!v3 || !v3.model) return;
+    v3.model.traverse(m => { if (m.userData && m.userData.m0) { m.material.dispose(); m.material = m.userData.m0; delete m.userData.m0; } });
   }
   function visChain(o) { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; }
   function pick3D(cx, cy) {
@@ -9506,7 +9573,7 @@ body.rec3 #rec3{color:#c0392b}
     } else if (t && t.op != null) { sel3 = { op: t.op }; SFX.tap(); }
     else if (t && t.roof) { sel3 = { roof: 1, sec: t.sec != null ? t.sec : null }; if (t.sec != null) HSEC = t.sec; SFX.tap(); }
     else sel3 = null;
-    rebuild3D();
+    unmark3D(); mark3D(); renderBar3(); draw3D(); // picking changes nothing in the house, so the model isn't rebuilt
   }
   function addOpening3D(kind, si, u) {
     const M = model(D), s = M.segs[si]; if (!s) return;
@@ -9610,7 +9677,7 @@ body.rec3 #rec3{color:#c0392b}
   $("fl3").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (!b) return; SFX.tap(); pickFloor3(b.dataset.f === "all" ? null : +b.dataset.f); });
   function close3D() { if (!view3d) return; if (v3 && v3.play) playSun(false); if (v3 && v3.rec) stopRec3(); if (v3 && v3.street) { v3.street = null; v3.lawnKey = null; document.body.classList.remove("street3"); renderStreetBar(); } view3d = false; sel3 = null; renderBar3(); document.body.classList.remove("is3d"); $("v3").hidden = true; renderDock(); }
   function save3DPNG() {
-    if (!v3) return; v3.renderer.render(v3.scene, v3.camera);
+    if (!v3) return; render3(v3.camera);
     v3.renderer.domElement.toBlob(b => { if (b) shareOrDownload(b, fileName("png").replace(/(-plan)?\.png$/, "-3d.png")); }, "image/png");
     track("export", { kind: "png3d" });
   }
@@ -10721,7 +10788,7 @@ body.rec3 #rec3{color:#c0392b}
       if (!res) return null;
       if (v3.model) v3.model.visible = false; v3.scene.add(res.group);
       const o = v3.orb, c = v3.camera; c.position.set(o.tx + o.r * Math.sin(o.ph) * Math.sin(o.th), o.ty + o.r * Math.cos(o.ph), o.tz + o.r * Math.sin(o.ph) * Math.cos(o.th)); c.lookAt(o.tx, o.ty, o.tz);
-      v3.renderer.render(v3.scene, c); const url = v3.renderer.domElement.toDataURL("image/jpeg", 0.9);
+      render3(c); const url = v3.renderer.domElement.toDataURL("image/jpeg", 0.9);
       v3.scene.remove(res.group); dispose3D(res.group); if (v3.model) v3.model.visible = true;
       return url;
     };

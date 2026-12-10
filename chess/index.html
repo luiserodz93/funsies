@@ -1265,7 +1265,10 @@ var Chess = (function () {
       drawP(c, p, Math.min(1, (p.max - p.life) / (p.max * 0.5)));
     }
     c.globalAlpha = 1;
-    if ((fx.amb.length || fx.burst.length) && !document.hidden) fx.raf = requestAnimationFrame(stepFx);
+    /* Speed: the slow drifting leaves, snow or fireflies alone are drawn about 30 times a second, not at the screen's
+       full 120 on a ProMotion iPhone, and the screen sleeps in between; bursts after a move run at full speed. */
+    if (fx.burst.length && !document.hidden) fx.raf = requestAnimationFrame(stepFx);
+    else if (fx.amb.length && !document.hidden) fx.raf = setTimeout(function () { fx.raf = requestAnimationFrame(stepFx); }, 28);
   }
   function kickFx() { if (!fx.raf) { fx.last = 0; fx.raf = requestAnimationFrame(stepFx); } }
 
