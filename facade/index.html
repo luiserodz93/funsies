@@ -143,6 +143,9 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 .sunp .sunhd b{flex:1; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums}
 .sunp .sunhd button{border:1px solid var(--panel-line); background:var(--panel-solid); color:var(--ink); border-radius:7px; padding:7px 10px; font:500 12px var(--font-ui); cursor:pointer}
 .sunp label{display:grid; grid-template-columns:76px 1fr; align-items:center; gap:8px; font-size:12px; color:var(--ink2)}
+.rparts{width:100%; display:block; background:var(--panel2, rgba(127,127,127,.06)); border:1px solid var(--panel-line); border-radius:12px; touch-action:manipulation; max-height:260px}
+.rparts [data-sec]{cursor:pointer}
+.sheet input[type=range].rng{width:100%; accent-color:var(--ink); margin:6px 0 0; height:28px}
 .sunp input[type=range]{width:100%; accent-color:var(--ink); margin:0; height:26px}
 .sunp .facerow{display:grid; grid-template-columns:76px 1fr; align-items:center; gap:8px; font-size:12px; color:var(--ink2)}
 .sunp .faces{display:flex; border:1px solid var(--panel-line); border-radius:7px; overflow:hidden}
@@ -1096,6 +1099,7 @@ body.rec3 #rec3{color:#c0392b}
       case "gambrel": pts = [[X, B], [X + W * 0.13, T + H * 0.45], [X + W * 0.5, T], [X + W * 0.87, T + H * 0.45], [X + W, B]]; break;
       default: pts = [[X, B], [X + W / 2, T], [X + W, B]];
     }
+    if (Array.isArray(p.pf) && p.pf.length > 2) { pts = p.pf.map(q => [X + W * q[0], B - H * q[1]]); extra = ""; }
     const fh = Math.min(H * 0.1, 14);
     return P(poly(pts), fill, st) + extra + R(X, B - fh, W, fh, fas, stk(edge, 1));
   }
@@ -2683,12 +2687,18 @@ body.rec3 #rec3{color:#c0392b}
       case "gambrel": pts = [[X, B], [X + W * 0.13, T + H * 0.45], [X + W * 0.5, T], [X + W * 0.87, T + H * 0.45], [X + W, B]]; break;
       default: pts = [[X, B], [X + W / 2, T], [X + W, B]];
     }
+    const pf = Array.isArray(p.pf) && p.pf.length > 2 ? p.pf.map(q => [X + W * q[0], B - H * q[1]]) : null;
+    if (pf) { pts = pf; extra = ""; }
     const d = poly(pts), fh = Math.min(H * 0.09, 16), id = "rc" + p.id;
     o.shad += R(X, B, W, Math.min(90, Math.max(30, H * 0.25)), "url(#gEave)");
     let s = `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${R(X, T, W, H, fill)}${grain(X, T, W, H)}${R(X, T, W, H, "url(#gRoofSh)")}`;
-    if (p.style === "gable" || !p.style) s += P(`M${f(X + W / 2)} ${f(T)}L${f(X + W)} ${f(B)}L${f(X + W / 2)} ${f(B)}Z`, "#000", 'opacity=".08"');
+    if (!pf && (p.style === "gable" || !p.style)) s += P(`M${f(X + W / 2)} ${f(T)}L${f(X + W)} ${f(B)}L${f(X + W / 2)} ${f(B)}Z`, "#000", 'opacity=".08"');
     const sheet = p.tex === "metal" || p.tex === "zinc";
-    if (p.style === "hip") {
+    if (pf) {
+      /* a part's outline: the slopes rising to the left of its peak catch the light, the ones to the right fall in shade */
+      const tp = Math.min(...pf.map(q => q[1])), pk = pf.filter(q => Math.abs(q[1] - tp) < 0.5), xl = Math.min(...pk.map(q => q[0])), xr = Math.max(...pk.map(q => q[0]));
+      s += R(xr, T, X + W - xr, H, "#000", 'opacity=".1"') + (xl > X + 1 ? R(X, T, xl - X, H, "#fff", 'opacity=".04"') : "");
+    } else if (p.style === "hip") {
       /* The hip ends slope away to the sides: they catch less light, and their ribs and seams run out of sight. */
       const L = `M${f(X)} ${f(B)}L${f(X + W * 0.28)} ${f(T)}L${f(X + W * 0.28)} ${f(B)}Z`, Rt = `M${f(X + W * 0.72)} ${f(T)}L${f(X + W)} ${f(B)}L${f(X + W * 0.72)} ${f(B)}Z`;
       s += sheet ? P(L, shade(c, -0.08)) + P(Rt, shade(c, -0.24)) + P(L, "url(#gRoofSh)") + P(Rt, "url(#gRoofSh)") : P(Rt, "#000", 'opacity=".14"') + P(L, "#fff", 'opacity=".05"');
@@ -2696,7 +2706,7 @@ body.rec3 #rec3{color:#c0392b}
     s += `</g>` + P(d, "none", `stroke="${edge}" stroke-width="1.2" stroke-linejoin="round"`) + extra;
     if (sheet || p.style === "hip") {
       /* hip and ridge caps */
-      const caps = p.style === "hip" ? `M${f(X + 3)} ${f(B - 2)}L${f(X + W * 0.28)} ${f(T)}H${f(X + W * 0.72)}L${f(X + W - 3)} ${f(B - 2)}` : (p.style === "gable" || !p.style) ? `M${f(X + 3)} ${f(B - 2)}L${f(X + W / 2)} ${f(T)}L${f(X + W - 3)} ${f(B - 2)}` : "";
+      const caps = pf ? "M" + pf.slice(1, -1).map(q => f(q[0]) + " " + f(q[1])).join("L") : p.style === "hip" ? `M${f(X + 3)} ${f(B - 2)}L${f(X + W * 0.28)} ${f(T)}H${f(X + W * 0.72)}L${f(X + W - 3)} ${f(B - 2)}` : (p.style === "gable" || !p.style) ? `M${f(X + 3)} ${f(B - 2)}L${f(X + W / 2)} ${f(T)}L${f(X + W - 3)} ${f(B - 2)}` : "";
       if (caps) s += `<path d="${caps}" fill="none" stroke="${shade(c, sheet ? 0.12 : 0.06)}" stroke-width="${sheet ? 5 : 4}" stroke-linejoin="round"/><path d="${caps}" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="1" transform="translate(0 2.6)"/>`;
     }
     const eh = sheet ? Math.min(H * 0.045, 8) : fh, ec = sheet ? shade(c, -0.3) : fas;
@@ -3676,6 +3686,17 @@ body.rec3 #rec3{color:#c0392b}
       if (num(r.ov) != null) b.roof.ov = clamp(num(r.ov), 0, OV_MAX);
       if (r.eo === true) b.roof.eo = true;
       if (num(r.ph) != null) b.roof.ph = clamp(num(r.ph), 15, 200);
+      /* Luis's choices for single parts of a pitched roof: ridge way (d), ridge place (f), end shapes (e0, e1), runs through (top) */
+      if (Array.isArray(r.secs)) {
+        const L = r.secs.slice(0, 40).map(o => {
+          if (!o || typeof o !== "object" || [o.x0, o.y0, o.x1, o.y1].some(v => num(v) == null) || o.x1 - o.x0 < 1 || o.y1 - o.y0 < 1) return null;
+          const q = { x0: r1(o.x0), y0: r1(o.y0), x1: r1(o.x1), y1: r1(o.y1), lv: clamp(Math.round(num(o.lv) || 1), 1, 3) };
+          if (o.d === "x" || o.d === "y") q.d = o.d; if (num(o.f) != null) q.f = clamp(Math.round(num(o.f) * 100) / 100, 0, 1);
+          if (SEC_ENDS.indexOf(o.e0) >= 0) q.e0 = o.e0; if (SEC_ENDS.indexOf(o.e1) >= 0) q.e1 = o.e1; if (o.top === true) q.top = true;
+          return Object.keys(q).length > 5 ? q : null;
+        }).filter(Boolean);
+        if (L.length) b.roof.secs = L;
+      }
     }
     if (num(o.head) != null) b.head = clamp(num(o.head), 182.9, 400);
     if (o.xs && typeof o.xs === "object" && !Array.isArray(o.xs)) { const xs = cleanFin(o.xs); if (xs) b.xs = xs; }
@@ -3880,7 +3901,7 @@ body.rec3 #rec3{color:#c0392b}
   /* The roof plan: a few overlapping rectangles, each as large as the footprint allows, that together cover it. Every one
      gets its own roof at the same pitch and eave height, so where they overlap the higher slope shows and the roofs meet
      in valleys and hips the way framed wings do. Jogs under a foot are ignored, since the overhang covers them. */
-  function roofRects(rs) {
+  function roofRects(rs, wide) {
     if (!rs.length) return [];
     const brk = vals => {
       const v = Array.from(new Set(vals.map(r1))).sort((a, b) => a - b), out = [v[0]];
@@ -3908,6 +3929,9 @@ body.rec3 #rec3{color:#c0392b}
       cand.forEach(c => {
         let gain = 0; for (let i = c[0]; i <= c[1]; i++) for (let j = c[2]; j <= c[3]; j++) if (!done[i][j]) gain += cellA(i, j);
         const a = (xs[c[1] + 1] - xs[c[0]]) * (ys[c[3] + 1] - ys[c[2]]);
+        /* a pitched roof is planned as wings: a thin strip running the length of the house through other wings would make a
+           part that cuts across them, so the parts are weighed by how wide they are as well */
+        if (wide) { const sp = Math.min(xs[c[1] + 1] - xs[c[0]], ys[c[3] + 1] - ys[c[2]]); gain *= sp * sp / 1e4; }
         if (gain > bg + 1 || (gain > 0 && Math.abs(gain - bg) <= 1 && a > ba)) { best = c; bg = gain; ba = a; }
       });
       if (!best) break;
@@ -3915,6 +3939,70 @@ body.rec3 #rec3{color:#c0392b}
       out.push({ x0: xs[best[0]], x1: xs[best[1] + 1], y0: ys[best[2]], y1: ys[best[3] + 1] });
     }
     return out;
+  }
+  /* ---------- pitched roof parts ----------
+     A pitched roof over a house that isn't one box is built from parts, one over each rectangle of the roof plan. Each part's
+     ridge runs one way. Where a part meets one that ranks above it (wider, or one Luis said runs through), it stops at that
+     part's ridge, so the slopes meet in valleys and the two read as one roof; its free ends are hips or gables. Every part on
+     a level climbs the same slope profile from the same eave height, so where parts overlap the higher slope is what shows.
+     Luis's choices per part live in roof.secs, each with the rectangle it was made for, and find their part again by overlap. */
+  const SEC_ENDS = ["hip", "gable"];
+  function secMatch(list, q) {
+    let best = null, bs = 0.45;
+    (list || []).forEach(o => {
+      if ((o.lv || 1) !== q.lv) return;
+      const ix = Math.min(o.x1, q.x1) - Math.max(o.x0, q.x0), iy = Math.min(o.y1, q.y1) - Math.max(o.y0, q.y0); if (ix <= 0 || iy <= 0) return;
+      const I = ix * iy, s = I / ((o.x1 - o.x0) * (o.y1 - o.y0) + (q.x1 - q.x0) * (q.y1 - q.y0) - I); if (s > bs) { bs = s; best = o; }
+    });
+    return best;
+  }
+  /* the slope profile: height over the eave at a distance e in from it (measured at the roof's pitch) */
+  function roofProfile(R, rs) {
+    const k = +R.pitch || 0.42, st = R.style, area = q => (q.x1 - q.x0) * (q.y1 - q.y0), main = rs.slice().sort((a, b) => area(b) - area(a))[0];
+    if (main && (st === "mansard" || st === "gambrel")) {
+      const W = main.x1 - main.x0 + 2 * main.ov, Dp = main.y1 - main.y0 + 2 * main.ov, HM = main.rise;
+      if (st === "mansard") { const h = Math.min(W, Dp) / 2; return { bp: [[0, 0], [h * 0.25, HM * 0.7], [h * 0.62, HM]], tail: 0, cap: h * 0.62 }; }
+      const D2 = (main.ridgeX ? Dp : W) / 2, e1 = D2 * 0.26;
+      return { bp: [[0, 0], [e1, HM * 0.55]], tail: (HM * 0.45) / Math.max(1, D2 - e1) };
+    }
+    return { bp: [[0, 0]], tail: k };
+  }
+  const profY = (P, e) => { const b = P.bp; for (let i = 0; i < b.length - 1; i++) if (e <= b[i + 1][0]) return b[i][1] + (b[i + 1][1] - b[i][1]) * (e - b[i][0]) / ((b[i + 1][0] - b[i][0]) || 1); const l = b[b.length - 1]; return l[1] + P.tail * (e - l[0]); };
+  function pitchParts(roofs, R, tMax) {
+    const st = R.style, endDef = st === "hip" || st === "mansard" ? "hip" : "gable", wt = Math.max(7.6, tMax / 2);
+    roofs.forEach((q, i) => { q.idx = i; const w = q.x1 - q.x0, dp = q.y1 - q.y0; q.span = q.ridgeX ? dp : w; q.rank = (q.so.top ? 1e7 : 0) + q.span * 1000 + w * dp / 1e5 - i * 1e-6; });
+    const A = q => q.ridgeX ? ["x0", "x1", "y0", "y1"] : ["y0", "y1", "x0", "x1"];
+    const fOf = q => st === "shed" ? (q.so.f != null ? (q.so.f >= 0.5 ? 1 : 0) : 1) : clamp(q.so.f != null ? q.so.f : 0.5, 0.15, 0.85);
+    /* where a part's ridge sits, across it */
+    const ridgeAt = q => { const a = A(q), v0 = q[a[2]] - q.ov, v1 = q[a[3]] + q.ov; return v0 + fOf(q) * (v1 - v0); };
+    Array.from(new Set(roofs.map(q => q.lv))).forEach(lv => {
+      const rs = roofs.filter(q => q.lv === lv), P = roofProfile(R, rs);
+      rs.forEach(S => {
+        const a = A(S), umin = S[a[0]], umax = S[a[1]], vmin = S[a[2]], vmax = S[a[3]], vc = (vmin + vmax) / 2, ov = S.ov, f = fOf(S);
+        const end = side => {
+          const u = side ? umax : umin, out = side ? 1 : -1;
+          /* a part ranking above this one holds this end: run on to its ridge and meet it there */
+          const O = rs.filter(o => o !== S && o.rank > S.rank && o[a[2]] < vc - 1 && o[a[3]] > vc + 1 && o[a[0]] <= u + 1 && o[a[1]] >= u - 1).sort((p, q) => q.rank - p.rank)[0];
+          if (O) {
+            const at = O.ridgeX === S.ridgeX ? (O[a[0]] + O[a[1]]) / 2 : ridgeAt(O);
+            /* a part wider than the one it meets stands taller: its end there is a gable wall over the lower roof */
+            return { t: S.span > O.span + 1 ? "gable" : "join", u: at, o: O.idx, cut: true };
+          }
+          /* a taller part of the house (an upper floor) right past this end: the roof runs up to its wall */
+          if (roofs.some(o => o.lv > lv && o[a[2]] < vc && o[a[3]] > vc && (side ? o[a[1]] > u + 1 && o[a[0]] <= u + 1 : o[a[0]] < u - 1 && o[a[1]] >= u - 1))) return { t: "abut", u };
+          const t = SEC_ENDS.indexOf(S.so["e" + side]) >= 0 ? S.so["e" + side] : endDef;
+          return { t, u: u + out * ov, own: true };
+        };
+        const e0 = end(0), e1 = end(1), s = { ax: S.ridgeX ? "x" : "y", umin, umax, vmin, vmax, u0: Math.min(e0.u, e1.u), u1: Math.max(e0.u, e1.u), v0: vmin - ov, v1: vmax + ov, e0, e1, f, wt, top: S.top };
+        if (e0.u > e1.u) { const t = s.e0; s.e0 = s.e1; s.e1 = t; }
+        const L = s.u1 - s.u0, V = s.v1 - s.v0, nh = (s.e0.t === "hip") + (s.e1.t === "hip");
+        let eTop = V / 2; if (nh) eTop = Math.min(eTop, L / nh); if (P.cap) eTop = Math.min(eTop, P.cap);
+        const es = [0].concat(P.bp.map(b => b[0]).filter(e => e > 0.5 && e < eTop - 0.5), [Math.max(0, eTop)]);
+        s.rings = es.map(e => ({ e, y: S.top + profY(P, e), iu0: s.e0.t === "hip" ? e : 0, iu1: s.e1.t === "hip" ? e : 0, iv0: 2 * f * e, iv1: 2 * (1 - f) * e }));
+        s.skip = L < 2 || V < 2;
+        S.sec = s; S.rise = r1(Math.max(12, s.rings[s.rings.length - 1].y - S.top));
+      });
+    });
   }
   /* Shortened walls. A room keeps the stretches of each side where its wall was cut back (wg: side -> [[from, to], ...],
      measured along that side from the room's own corner, so they move with the room). A wall two rooms share is cut
@@ -4113,7 +4201,7 @@ body.rec3 #rec3{color:#c0392b}
         if (t) (byTop[t] || (byTop[t] = [])).push({ x: xs[i], y: ys[j], w: xs[i + 1] - xs[i], h: ys[j + 1] - ys[j] });
       }
     }
-    for (let k = 1; k <= topLv; k++) roofRects(byTop[k] || []).forEach(q => roofs.push(Object.assign(q, { top: B.base + k * B.fh, lv: k })));
+    for (let k = 1; k <= topLv; k++) roofRects(byTop[k] || [], R.style !== "flat" && R.style !== "parapet").forEach(q => roofs.push(Object.assign(q, { top: B.base + k * B.fh, lv: k })));
     const tMax = segs.filter(s => s.ext).reduce((m, s) => Math.max(m, s.t), 0);
     const area = q => (q.x1 - q.x0) * (q.y1 - q.y0), main = roofs.slice().sort((a, b) => area(b) - area(a))[0];
     const mainX = main ? (R.style === "side" ? true : R.style === "gable" || R.style === "gambrel" ? false : main.x1 - main.x0 >= main.y1 - main.y0) : true;
@@ -4121,12 +4209,16 @@ body.rec3 #rec3{color:#c0392b}
       const w = q.x1 - q.x0, dp = q.y1 - q.y0;
       /* the main roof's ridge follows the chosen style; each wing's ridge runs along the wing, meeting the main roof in valleys */
       q.ridgeX = R.style === "hip" || R.style === "mansard" ? w >= dp : q === main ? mainX : w >= dp;
+      /* Luis can turn any part's ridge the other way */
+      q.so = (R.style !== "flat" && R.style !== "parapet" && secMatch(R.secs, q)) || {};
+      if (q.so.d === "x" || q.so.d === "y") q.ridgeX = q.so.d === "x";
       q.ov = R.style === "parapet" ? Math.max(8, tMax / 2 + 0.5) : eaveOf(R) + tMax / 2;
       if (R.style === "parapet") { q.wf = tMax / 2; q.lg = eaveOf(R); }
       const span = q.ridgeX ? dp : w;
       q.rise = r1(clamp(R.style === "parapet" ? R.ph : R.style === "flat" ? Math.min(R.ph, 30) : R.style === "shed" ? R.pitch * (span + 2 * q.ov) * 0.5 : R.pitch * (span / 2 + q.ov), 12, 700));
       q.es = R.style === "gable" || R.style === "side" ? (q.ridgeX ? "side" : "gable") : R.style === "gambrel" ? (q.ridgeX ? "side" : "gambrel") : R.style;
     });
+    if (R.style !== "flat" && R.style !== "parapet" && roofs.length) pitchParts(roofs, R, tMax);
     const cols = d.plan.filter(p => p.t === "column" && !hid(p)), fitems = d.plan.filter(p => p.t === "fitem" && !hid(p));
     return { d, B, rooms, encl, open, levels, segs, ops, roofs, cols, dsegs, kites, dops, fitems };
   }
@@ -4373,11 +4465,19 @@ body.rec3 #rec3{color:#c0392b}
     const fr = [];
     M.roofs.forEach((q, i) => {
       const reach = q.lg > 0 ? Math.max(q.ov, q.wf + q.lg) : q.ov, pr = { key: q.y0 - 0.2, i, x0: q.x0 - reach, x1: q.x1 + reach, top: q.top, rise: q.rise, es: q.es, lg: reach - q.ov };
+      /* a pitched part seen from the street: its outline ring by ring, from the left eave up and down to the right one */
+      if (q.sec) {
+        const s = q.sec; if (s.skip) return;
+        const xs = s.rings.map(r => s.ax === "x" ? [s.u0 + r.iu0, s.u1 - r.iu1, r.y] : [s.v0 + r.iv0, s.v1 - r.iv1, r.y]), X0 = xs[0][0], X1 = xs[0][1], Hh = Math.max(1, xs[xs.length - 1][2] - q.top);
+        const ch = xs.map(p => [p[0], p[2]]).concat(xs.slice().reverse().map(p => [p[1], p[2]])), pf = [];
+        ch.forEach(p => { const v = [r1((p[0] - X0) / (X1 - X0) * 1000) / 1000, r1((p[1] - q.top) / Hh * 1000) / 1000], l = pf[pf.length - 1]; if (!l || Math.abs(l[0] - v[0]) > 0.001 || Math.abs(l[1] - v[1]) > 0.001) pf.push(v); });
+        Object.assign(pr, { key: (s.ax === "x" ? s.v0 : s.u0) + 0.2 - 0.4, x0: X0, x1: X1, rise: r1(Hh), pf });
+      }
       if (q.es === "flat" || q.es === "parapet") { const m = fr.find(o => (o.es === "flat" || o.es === "parapet") && o.es === q.es && Math.abs(o.top - q.top) < 0.5 && Math.abs(o.rise - q.rise) < 0.5 && o.x0 < pr.x1 + 1 && o.x1 > pr.x0 - 1); if (m) { m.x0 = Math.min(m.x0, pr.x0); m.x1 = Math.max(m.x1, pr.x1); m.key = Math.min(m.key, pr.key); return; } }
       fr.push(pr);
     });
     for (let again = true; again;) { again = false; for (let i = 0; i < fr.length && !again; i++) for (let j = i + 1; j < fr.length; j++) { const a = fr[i], b = fr[j]; if ((a.es === "flat" || a.es === "parapet") && a.es === b.es && Math.abs(a.top - b.top) < 0.5 && Math.abs(a.rise - b.rise) < 0.5 && a.x0 < b.x1 + 1 && a.x1 > b.x0 - 1) { a.x0 = Math.min(a.x0, b.x0); a.x1 = Math.max(a.x1, b.x1); a.key = Math.min(a.key, b.key); fr.splice(j, 1); again = true; break; } } }
-    fr.forEach(q => add(q.key, GEN * 3 + q.i, "r:" + q.i, "roof", Object.assign({ x: r1(q.x0), y: r1(q.top), w: r1(q.x1 - q.x0), h: q.rise, color: B.roof.color, tex: B.roof.tex, style: q.es }, q.lg > 0.5 ? { lg: r1(q.lg) } : {})));
+    fr.forEach(q => add(q.key, GEN * 3 + q.i, "r:" + q.i, "roof", Object.assign({ x: r1(q.x0), y: r1(q.top), w: r1(q.x1 - q.x0), h: q.rise, color: B.roof.color, tex: B.roof.tex, style: q.es }, q.lg > 0.5 ? { lg: r1(q.lg) } : {}, q.pf ? { pf: q.pf } : {})));
     /* facade items on street-facing walls: lights, spouts, flower boxes, awnings... */
     M.fitems.forEach(p => {
       const s = (p.rot || 0) === 0 ? streetSegs(M).filter(q => Math.abs(p.y + p.h - (q.c - q.t / 2)) < 3 && p.x + p.w / 2 > q.a - 1 && p.x + p.w / 2 < q.b + 1)[0] : null;
@@ -5055,6 +5155,64 @@ body.rec3 #rec3{color:#c0392b}
   const fndLine = B => B.base < 1 ? "Slab on grade" : FND_KINDS.find(v => v[0] === fndOf(B))[1] + ", floor " + fmtLen(B.base) + " up";
   const BASES = [[0, "On the ground"], [15.2, "6\""], [30.5, "1'"], [45.7, "18\""], [61, "2'"], [91.4, "3'"], [121.9, "4'"], [243.8, "8'"]];
   const FND_MIN = { slab: 0, crawl: 45.7, piers: 61 };
+  /* ---------- roof parts in the Walls and roof sheet ----------
+     A small roof plan: every part with its ridge, hips and valleys, numbered; tap one to set its ridge way and place,
+     its end shapes and whether it runs on through where it meets the others. */
+  let HSEC = 0;
+  const SEC_F = [[0.25, "¼"], [0.33, "⅓"], [0.5, "Middle"], [0.67, "⅔"], [0.75, "¾"]];
+  function roofPartsUI(B) {
+    const M = model(D), R = B.roof, qs = M.roofs.filter(q => q.sec && !q.sec.skip);
+    if (!qs.length) return "";
+    if (!qs.some(q => q.idx === HSEC)) HSEC = qs.slice().sort((a, b) => b.rank - a.rank)[0].idx;
+    const all = qs.map(q => q.sec), x0 = Math.min(...all.map(s => s.ax === "x" ? s.u0 : s.v0)), x1 = Math.max(...all.map(s => s.ax === "x" ? s.u1 : s.v1)), y0 = Math.min(...all.map(s => s.ax === "x" ? s.v0 : s.u0)), y1 = Math.max(...all.map(s => s.ax === "x" ? s.v1 : s.u1));
+    const pad = Math.max(x1 - x0, y1 - y0) * 0.06 + 20, ts = Math.max(x1 - x0, y1 - y0) / 26, P = (u, v, s) => s.ax === "x" ? [u, -v] : [v, -u], pt = a => f(a[0]) + " " + f(a[1]);
+    let g = "", lines = "", top = "";
+    qs.forEach(q => g += `<rect x="${f(q.x0)}" y="${f(-q.y1)}" width="${f(q.x1 - q.x0)}" height="${f(q.y1 - q.y0)}" fill="var(--panel-line)" opacity=".55"/>`);
+    qs.forEach(q => {
+      const s = q.sec, rs = s.rings, c = r => [[s.u0 + r.iu0, s.v0 + r.iv0], [s.u1 - r.iu1, s.v0 + r.iv0], [s.u1 - r.iu1, s.v1 - r.iv1], [s.u0 + r.iu0, s.v1 - r.iv1]].map(a => P(a[0], a[1], s));
+      const C0 = c(rs[0]), CT = c(rs[rs.length - 1]), on = q.idx === HSEC, ink = on ? "var(--accent)" : "var(--ink2)";
+      const out = "M" + C0.map(pt).join("L") + "Z", ridge = "M" + CT.map(pt).join("L") + "Z", hips = C0.map((a, i) => `M${pt(a)}L${pt(CT[i])}`).join("");
+      g += `<g data-sec="${q.idx}"><path d="${out}" fill="${on ? "var(--accent)" : "transparent"}" fill-opacity="${on ? 0.16 : 0}" stroke="${on ? ink : "none"}" stroke-width="${f(ts * 0.22)}"/></g>`;
+      lines += `<path d="${hips}" stroke="${ink}" stroke-width="${f(ts * 0.1)}" opacity=".7" fill="none" pointer-events="none"/><path d="${ridge}" stroke="${ink}" stroke-width="${f(ts * (on ? 0.32 : 0.22))}" fill="none" stroke-linejoin="round" pointer-events="none"/>`;
+      const m = P((s.u0 + s.u1) / 2, s.v0 + s.f * (s.v1 - s.v0), s);
+      top += `<g data-sec="${q.idx}"><circle cx="${f(m[0])}" cy="${f(m[1])}" r="${f(ts * 1.05)}" fill="${on ? "var(--accent)" : "var(--panel)"}" stroke="${ink}" stroke-width="${f(ts * 0.12)}"/><text x="${f(m[0])}" y="${f(m[1] + ts * 0.42)}" font-size="${f(ts * 1.2)}" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" fill="${on ? "var(--accent-ink)" : "var(--ink)"}">${qs.indexOf(q) + 1}</text></g>`;
+    });
+    const vb = [x0 - pad, -y1 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad + ts * 2.4].map(f).join(" ");
+    const street = `<text x="${f((x0 + x1) / 2)}" y="${f(-y0 + pad + ts * 1.6)}" font-size="${f(ts * 0.95)}" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" fill="var(--ink2)" letter-spacing=".2em">STREET</text>`;
+    let h = `<h3>Roof parts</h3><p class="note">${qs.length > 1 ? "The roof is built in parts that join where the wings meet: a part stops at the ridge of the one it runs into, and the slopes meet in valleys. Tap a part to change it." : "Tap the roof to set where its ridge runs and how its ends finish."}</p>`;
+    h += `<svg class="rparts" viewBox="${vb}" role="img" aria-label="Roof plan">${g}${lines}${top}${street}</svg>`;
+    const q = qs.find(o => o.idx === HSEC), s = q.sec, n = qs.indexOf(q) + 1, shed = R.style === "shed", fr = q.so || {};
+    const along = s.ax === "x", wv = s.vmax - s.vmin, ridge = s.v0 + s.f * (s.v1 - s.v0) - s.vmin;
+    h += `<p class="note" style="margin-top:10px"><b>Part ${n}</b> · ${esc(fmtLen(q.x1 - q.x0))} wide, ${esc(fmtLen(q.y1 - q.y0))} deep${qs.length > 1 ? (q.rank === Math.max(...qs.map(o => o.rank)) ? " · the main roof" : "") : ""}</p>`;
+    h += `<h3>Ridge runs</h3><div class="chips" data-sk="d"><button data-v="x" aria-pressed="${along}">Side to side</button><button data-v="y" aria-pressed="${!along}">Front to back</button></div>`;
+    if (shed) h += `<h3>High side</h3><div class="chips" data-sk="f"><button data-v="0" aria-pressed="${s.f < 0.5}">${along ? "Front" : "Left"}</button><button data-v="1" aria-pressed="${s.f >= 0.5}">${along ? "Back" : "Right"}</button></div>`;
+    else {
+      h += `<h3>Ridge place</h3><div class="chips" data-sk="f">${SEC_F.map(v => `<button data-v="${v[0]}" aria-pressed="${Math.abs(s.f - v[0]) < 0.011}">${v[1]}</button>`).join("")}</div>`;
+      h += `<input class="rng" type="range" data-sf="f" min="15" max="85" step="1" value="${Math.round(s.f * 100)}" aria-label="Ridge place">`;
+      h += `<p class="note" data-sfl>${esc(fmtLen(Math.max(0, ridge)))} from the ${along ? "front" : "left"} wall, ${esc(fmtLen(Math.max(0, wv - ridge)))} from the ${along ? "back" : "right"}. Off the middle, the shorter side gets the steeper slope.</p>`;
+    }
+    const endName = i => along ? (i ? "Right end" : "Left end") : (i ? "Back end" : "Front end");
+    [0, 1].forEach(i => {
+      const e = i ? s.e1 : s.e0, nm = endName(i);
+      if (e.own) h += `<h3>${nm}</h3><div class="chips" data-sk="e${i}">${SEC_ENDS.map(v => `<button data-v="${v}" aria-pressed="${e.t === v}">${v === "hip" ? "Hip (slopes down)" : "Gable (wall to the peak)"}</button>`).join("")}</div>`;
+      else if (e.t === "abut") h += `<h3>${nm}</h3><p class="note">Runs up to the wall of the floor above.</p>`;
+      else { const o = qs.find(z => z.idx === e.o); h += `<h3>${nm}</h3><p class="note">${e.t === "gable" ? "Stands taller than part " + (qs.indexOf(o) + 1) + ", so it ends in a gable wall over it." : "Runs into part " + (qs.indexOf(o) + 1) + " and stops at its ridge, with valleys where the slopes meet."}</p>`; }
+    });
+    if (qs.length > 1) h += `<h3>Where it meets other parts</h3><div class="chips" data-sk="top"><button data-v="1" aria-pressed="${!!fr.top}">Runs on through</button><button data-v="0" aria-pressed="${!fr.top}">Widest runs through</button></div><p class="note">The part that runs through keeps its ridge going; the parts it meets end into it.</p>`;
+    if ((R.secs || []).length) h += `<div class="links" style="margin-top:12px">${secMatch(R.secs, q) ? `<button data-hr="sec1">Reset part ${n}</button>` : ""}<button data-hr="secall">Reset all parts</button></div>`;
+    return h;
+  }
+  /* changes one part's choice; a choice that matches what the roof does by itself is dropped */
+  function setSec(k, v) {
+    const M = model(D), R = bldOf(D).roof, q = M.roofs.find(o => o.idx === HSEC); if (!q) return;
+    let o = secMatch(R.secs, q);
+    if (!o) { o = {}; (R.secs || (R.secs = [])).push(o); }
+    Object.assign(o, { x0: r1(q.x0), y0: r1(q.y0), x1: r1(q.x1), y1: r1(q.y1), lv: q.lv });
+    if (v == null || (k === "f" && R.style !== "shed" && Math.abs(v - 0.5) < 0.005)) delete o[k]; else o[k] = v;
+    if (k === "d") { delete o.e0; delete o.e1; }
+    if (Object.keys(o).length <= 5) R.secs.splice(R.secs.indexOf(o), 1);
+    if (!R.secs.length) delete R.secs;
+  }
   function openHouse() { renderHouse(); openSheet("houseSheet"); }
   function renderHouse() {
     const B = bldOf(D), R = B.roof, cols = D.plan.filter(p => p.t === "column"), flat = R.style === "flat" || R.style === "parapet";
@@ -5073,6 +5231,7 @@ body.rec3 #rec3{color:#c0392b}
     h += `<h3>Roof</h3>` + (R.on ? `<p class="note">${esc(roofName(R))} over every room, carport and terraza.</p>` : `<p class="note">The house has no roof yet. Pick a style${flat ? "" : " and pitch"}, then add it when the plan is ready.</p>`);
     h += `<div class="chips" data-hk="style">${ROOF_ORDER.map(v => `<button data-v="${v}" aria-pressed="${v === R.style}">${esc(NAMES[v])}</button>`).join("")}</div>`;
     if (!flat) h += `<h3>Pitch</h3><div class="chips" data-hk="pitch">${PITCHES.map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(+q[0] - R.pitch) < 0.041}">${q[1]}</button>`).join("")}</div><p class="note">Inches of rise for every 12 inches across. 4/12 to 6/12 is usual; 8/12 and up is steep.</p>`;
+    if (!flat && R.on) h += roofPartsUI(B);
     const ov = eaveOf(R), par = R.style === "parapet";
     h += `<h3>${par ? "Ledge past the walls" : "Overhang past the walls"}</h3><div class="chips" data-hk="ov">${OVS.map(v => `<button data-v="${v}" aria-pressed="${Math.abs(v - ov) < 1}">${v ? esc(fmtLen(v)) : "None"}</button>`).join("")}</div>`;
     h += `<div class="fields" style="margin-top:8px"><label class="fld"><span>${par ? "Ledge" : "Overhang"}, any length</span><input data-hf="ov" value="${esc(fmtIn(ov))}" inputmode="${S().units === "ft" ? "text" : "decimal"}" autocomplete="off" enterkeyhint="done"></label></div>`;
@@ -5089,8 +5248,18 @@ body.rec3 #rec3{color:#c0392b}
   const COL_COLOR = { steel: "#3a3d40", brick: "#9b5a43" };
   function houseChanged() { if (view3d) rebuild3D(); renderHouse(); }
   $("houseSheet").addEventListener("click", e => {
+    const sg = e.target.closest("[data-sec]"); if (sg) { HSEC = +sg.dataset.sec; SFX.tap(); renderHouse(); return; }
     const b = e.target.closest("button"); if (!b) return;
     const B = bldOf(D), R = B.roof, grp = b.parentElement.dataset.hk || b.parentElement.dataset.k, v = b.dataset.v;
+    const sk = b.parentElement.dataset.sk;
+    if (sk && v != null) {
+      withUndo(() => setSec(sk, sk === "f" ? clamp(+v, 0, 1) : sk === "top" ? (v === "1" ? true : null) : v));
+      SFX.tap(); houseChanged(); return;
+    }
+    if (b.dataset.hr === "sec1" || b.dataset.hr === "secall") {
+      withUndo(() => { if (b.dataset.hr === "secall") delete R.secs; else { const q = model(D).roofs.find(o => o.idx === HSEC), o = q && secMatch(R.secs, q); if (o) R.secs.splice(R.secs.indexOf(o), 1); if (R.secs && !R.secs.length) delete R.secs; } });
+      SFX.tap(); houseChanged(); return;
+    }
     if (b.dataset.hr) {
       withUndo(() => { R.on = b.dataset.hr === "on"; });
       SFX.tap(); if (view3d && R.on) v3.roof = true; houseChanged();
@@ -5120,8 +5289,12 @@ body.rec3 #rec3{color:#c0392b}
     });
     SFX.tap(); houseChanged();
   });
+  $("houseSheet").addEventListener("input", e => {
+    if (e.target.dataset.sf === "f") { const l = $("houseSheet").querySelector("[data-sfl]"); if (l) l.textContent = "Ridge at " + e.target.value + "% of the way across. Let go to see it."; }
+  });
   $("houseSheet").addEventListener("input", e => { if (e.target.dataset.k === "color" && hexOk(e.target.value)) { withUndo(() => { bldOf(D).roof.color = e.target.value.toLowerCase(); }); if (view3d) rebuild3D(); } });
   $("houseSheet").addEventListener("change", e => {
+    if (e.target.dataset.sf === "f") { withUndo(() => setSec("f", clamp(+e.target.value / 100, 0.15, 0.85))); houseChanged(); return; }
     if (e.target.dataset.hf === "ov") {
       const v = parseLen(e.target.value);
       if (!isFinite(v) || v < 0 || v > OV_MAX + 0.5) { toast("The overhang can be 0 to " + fmtLen(OV_MAX) + "."); renderHouse(); return; }
@@ -6544,6 +6717,52 @@ body.rec3 #rec3{color:#c0392b}
     if (!pos.length) return null;
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; if (TAG3) m.userData.tag = TAG3; group.add(m); return m;
+  }
+  /* One part of a pitched roof (see pitchParts): its slopes ring by ring up from the eaves, fascia boards along the eaves,
+     and at each gable end a barge board and the wall under it. Ends that run into another part are left open inside it. */
+  function secRoof3(group, s, mat, tile, wallM, wtile) {
+    const rs = s.rings, tw = tile ? tile[0] : 100, th = tile ? tile[1] : 100, pos = [], uv = [];
+    const W3 = (u, v, y) => s.ax === "x" ? [u, y, -v] : [v, y, -u];
+    const cor = r => [[s.u0 + r.iu0, s.v0 + r.iv0], [s.u1 - r.iu1, s.v0 + r.iv0], [s.u1 - r.iu1, s.v1 - r.iv1], [s.u0 + r.iu0, s.v1 - r.iv1]];
+    /* sides: 0 the low-v eave, 1 the high-u end, 2 the high-v eave, 3 the low-u end; a side that doesn't step in stands upright */
+    const up = [s.f <= 0.001, s.e1.t !== "hip", s.f >= 0.999, s.e0.t !== "hip"];
+    const push = (p, along) => { pos.push(p[0], p[1], p[2]); uv.push(along / tw, p[1] * 1.35 / th); };
+    const quad = (a, b, c, d, k) => { const al = q => k % 2 ? q[1] : q[0]; [[a, b, c], [a, c, d]].forEach(t => t.forEach(q => push(W3(q[0], q[1], q[2]), al(q)))); };
+    for (let i = 0; i < rs.length - 1; i++) {
+      const A = cor(rs[i]), B = cor(rs[i + 1]), ya = rs[i].y, yb = rs[i + 1].y;
+      for (let k = 0; k < 4; k++) if (!up[k]) { const n = (k + 1) % 4; quad([A[k][0], A[k][1], ya], [A[n][0], A[n][1], ya], [B[n][0], B[n][1], yb], [B[k][0], B[k][1], yb], k); }
+    }
+    const T = cor(rs[rs.length - 1]), yt = rs[rs.length - 1].y;
+    if (T[1][0] - T[0][0] > 1 && T[3][1] - T[0][1] > 1) quad([T[0][0], T[0][1], yt], [T[1][0], T[1][1], yt], [T[2][0], T[2][1], yt], [T[3][0], T[3][1], yt], 0);
+    /* fascia: a board down from each eave */
+    const fb = 14, C0 = cor(rs[0]), y0 = rs[0].y;
+    for (let k = 0; k < 4; k++) if (!up[k]) { const n = (k + 1) % 4; quad([C0[k][0], C0[k][1], y0], [C0[n][0], C0[n][1], y0], [C0[n][0], C0[n][1], y0 - fb], [C0[k][0], C0[k][1], y0 - fb], k); }
+    /* the upright sides: a gable (or a shed's high side) gets its barge board and the wall under it; a join stays open */
+    for (let k = 0; k < 4; k++) {
+      if (!up[k]) continue;
+      const end = k === 1 ? s.e1 : k === 3 ? s.e0 : null;
+      if (end && end.t !== "gable") continue;
+      const n = (k + 1) % 4, ch = [];
+      rs.forEach(r => ch.push(cor(r)[k].concat(r.y)));
+      for (let i = rs.length - 1; i >= 0; i--) ch.push(cor(rs[i])[n].concat(rs[i].y));
+      const pts = ch.filter((p, i) => !i || Math.hypot(p[0] - ch[i - 1][0], p[1] - ch[i - 1][1], p[2] - ch[i - 1][2]) > 0.3);
+      for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1]; quad(p, q, [q[0], q[1], q[2] - fb], [p[0], p[1], p[2] - fb], k); }
+      /* the wall: on the house's wall line under this side, as wide as the walls below */
+      const al = k % 2 ? 1 : 0, c = k === 1 ? (end.cut ? s.u1 : s.umax) : k === 3 ? (end.cut ? s.u0 : s.umin) : k === 0 ? s.vmin : s.vmax;
+      const lo = k % 2 ? s.vmin - s.wt : Math.max(s.u0, s.umin - s.wt), hi = k % 2 ? s.vmax + s.wt : Math.min(s.u1, s.umax + s.wt);
+      const yAt = a => { for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1], pa = p[al], qa = q[al]; if ((a - pa) * (a - qa) <= 0 && Math.abs(qa - pa) > 0.01) return p[2] + (q[2] - p[2]) * (a - pa) / (qa - pa); } let b = pts[0]; pts.forEach(p => { if (Math.abs(p[al] - a) < Math.abs(b[al] - a)) b = p; }); return b[2]; };
+      const prof = [[lo, s.top], [lo, yAt(lo) - fb]];
+      pts.map(p => [p[al], p[2] - fb]).filter(p => p[0] > lo + 0.5 && p[0] < hi - 0.5).sort((p, q) => p[0] - q[0]).forEach(p => prof.push(p));
+      prof.push([hi, yAt(hi) - fb], [hi, s.top]);
+      if (Math.max(...prof.map(p => p[1])) - s.top < 2) continue;
+      /* which plan axis the wall faces along: across x (a wall standing on x = c) or across y */
+      const onX = (s.ax === "x") === (k % 2 === 1);
+      if (onX) extrudeX(group, prof.map(p => [-p[0], p[1]]), c - s.wt, c + s.wt, [wallM, wallM], wtile);
+      else extrudeW(group, prof, -(c + s.wt), -(c - s.wt), [wallM, wallM], wtile);
+    }
+    if (!pos.length) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; if (TAG3) m.userData.tag = TAG3; group.add(m);
   }
   function ringRoof(group, X0, X1, Z0, Z1, rings, mat, tile) {
     /* Hip and mansard roofs: rings of (inset across, inset deep, height); each ring joins the next with four sloped faces. */
@@ -8154,6 +8373,7 @@ body.rec3 #rec3{color:#c0392b}
     for (const q of M.roofs) {
       const yb = q.top, H = q.rise, yt = yb + H, ov = q.ov, X0 = q.x0, X1 = q.x1, Z0 = -q.y1, Z1 = -q.y0, X = X0 - ov, W = X1 - X0 + 2 * ov, st = RF.style;
       if (st === "flat" || st === "parapet") continue; // one slab over the whole level, with the overhang or parapet round its outline, below
+      if (q.sec) { if (!q.sec.skip) secRoof3(rg, q.sec, rm, rtile, facade, facade.userData.tile); continue; }
       if (st === "hip" || st === "mansard") {
         const D2 = (Z1 - Z0 + 2 * ov) / 2, half = Math.min(W / 2, D2) - 1;
         const rings = st === "hip" ? [[0, 0, yb], [Math.min(half, W / 2 - 1), Math.min(half, D2 - 1), yt]] : [[0, 0, yb], [half * 0.25, half * 0.25, yb + H * 0.7], [half * 0.62, half * 0.62, yt]];
@@ -9486,7 +9706,7 @@ body.rec3 #rec3{color:#c0392b}
       if (kind === "w") h += `<div class="links" style="grid-template-columns:1fr;margin-top:10px"><button data-a="ext">Paint the house: whole house, front only, or one wall</button></div><h3>Texture, whole house</h3>` + chips("tex", TYPES.wall.texs, p.tex) + `<h3>Color, whole house</h3>` + swatches(p.color);
       h += `<h3>Wall height and roof</h3><div class="links" style="grid-template-columns:1fr"><button data-a="house">${esc(houseLine())} · change</button></div>`;
     } else if (kind === "r") {
-      h += `<p class="note">The roof covers every room and follows the plan. Its style, finish and pitch are set here for the whole house.</p><div class="links" style="grid-template-columns:1fr"><button data-a="house">Pitch, overhang or remove the roof</button></div>`;
+      h += `<p class="note">The roof covers every room and follows the plan. Its style, finish and pitch are set here for the whole house.</p><div class="links" style="grid-template-columns:1fr"><button data-a="house">Pitch, ridges and roof parts, overhang, or remove the roof</button></div>`;
       h += `<h3>Style</h3>` + chips("rstyle", TYPES.roof.styles, B.roof.style) + `<h3>Texture</h3>` + chips("tex", TYPES.roof.texs, p.tex) + `<h3>Color</h3>` + swatches(p.color);
       if (["flat", "parapet"].indexOf(B.roof.style) < 0) h += `<h3>Pitch</h3><div class="chips" data-k="pitch">${PITCHES.map(q => `<button data-v="${q[0]}" aria-pressed="${Math.abs(+q[0] - B.roof.pitch) < 0.041}">${q[1]}</button>`).join("")}</div>`;
     } else if (kind === "b" || kind === "s") {
@@ -10003,7 +10223,7 @@ body.rec3 #rec3{color:#c0392b}
     if (b.dataset.sw === "baywin") { withUndo(() => { if (p.bay) p.bay.win = !(p.bay.win !== false); }); SFX.tap(); buildProps(p); render(); if (view3d) rebuild3D(); return; }
     if (b.dataset.sw === "op") { withUndo(() => { p.op = !isOpenRoom(p); }); SFX.tap(); buildProps(p); return; }
     const a = b.dataset.a;
-    if (a === "house") { openHouse(); return; }
+    if (a === "house") { const sp = selPart(); if (sp && sp.src && sp.src[0] === "r") HSEC = +sp.src.slice(2) || 0; openHouse(); return; }
     if (a === "ext") { openExt(p.src && p.src[0] === "w" ? "y0" : "all"); return; }
     if (a === "furnish" && p.t === "room") { if (furnUI.k) doFurnish(p, furnUI.k, furnUI.s, b.dataset.rep === "1"); buildProps(selPart() || p); return; }
     if (a === "unfurn" && p.t === "room") { unfurnish(p); buildProps(selPart() || p); return; }
@@ -11041,7 +11261,7 @@ body.rec3 #rec3{color:#c0392b}
   if (firstRun) { useStyle(D.style); save(); render(); requestAnimationFrame(() => fit()); }
   if (!store.helped && !location.hash) { store.helped = true; save(); setTimeout(() => toast("Welcome. This is a starter house to explore: drag around, try 3D, or tap a part to change it. The ? button explains everything."), 400); }
   else if (!location.hash && !D.front.length && !D.plan.length) setTimeout(() => toast("This design is empty. Tap here to start from a Puerto Rico or US house.", () => { renderNew(); openSheet("newSheet"); $("toast").hidden = true; }), 500);
-  window.__bb = { setMode, open3D, startTemplate, doFurnish, openHz, hzList, eye3, rebuild3D, selectPart, openProps, get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, setSun, applySun, showStreet, startRec3, stopRec3, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
+  window.__bb = { setMode, open3D, openHouse, startTemplate, doFurnish, openHz, hzList, eye3, rebuild3D, selectPart, openProps, get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, setSun, applySun, showStreet, startRec3, stopRec3, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
 
   if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|claudeusercontent/.test(location.hostname)) {
     navigator.serviceWorker.register("sw.js").catch(noop);
