@@ -3692,7 +3692,7 @@ body.rec3 #rec3{color:#c0392b}
           if (!o || typeof o !== "object" || [o.x0, o.y0, o.x1, o.y1].some(v => num(v) == null) || o.x1 - o.x0 < 1 || o.y1 - o.y0 < 1) return null;
           const q = { x0: r1(o.x0), y0: r1(o.y0), x1: r1(o.x1), y1: r1(o.y1), lv: clamp(Math.round(num(o.lv) || 1), 1, 3) };
           if (o.d === "x" || o.d === "y") q.d = o.d; if (num(o.f) != null) q.f = clamp(Math.round(num(o.f) * 100) / 100, 0, 1);
-          if (SEC_ENDS.indexOf(o.e0) >= 0) q.e0 = o.e0; if (SEC_ENDS.indexOf(o.e1) >= 0) q.e1 = o.e1; if (o.top === true) q.top = true;
+          if (SEC_ENDS.indexOf(o.e0) >= 0) q.e0 = o.e0; if (SEC_ENDS.indexOf(o.e1) >= 0) q.e1 = o.e1; if (o.top === true) q.top = true; if (SEC_STYLES.indexOf(o.st) >= 0) q.st = o.st;
           return Object.keys(q).length > 5 ? q : null;
         }).filter(Boolean);
         if (L.length) b.roof.secs = L;
@@ -3957,10 +3957,15 @@ body.rec3 #rec3{color:#c0392b}
     return best;
   }
   /* the slope profile: height over the eave at a distance e in from it (measured at the roof's pitch) */
-  function roofProfile(R, rs) {
-    const k = +R.pitch || 0.42, st = R.style, area = q => (q.x1 - q.x0) * (q.y1 - q.y0), main = rs.slice().sort((a, b) => area(b) - area(a))[0];
+  /* the styles a single part of a pitched roof can take; the house's own style is what a part has until Luis picks another */
+  const SEC_STYLES = ["gable", "hip", "mansard", "gambrel", "shed", "flat"];
+  const SEC_NAMES = { gable: "Gable", hip: "Hip", mansard: "Mansard", gambrel: "Gambrel", shed: "Shed", flat: "Flat" };
+  const secDef = R => R.style === "side" ? "gable" : SEC_STYLES.indexOf(R.style) >= 0 ? R.style : "gable";
+  /* the slope profile of a style: height over the eave at a distance e in from it (measured at the roof's pitch);
+     mansard and gambrel take their breaks from the biggest part of that style, so parts of one style line up */
+  function roofProfile(k, st, main) {
     if (main && (st === "mansard" || st === "gambrel")) {
-      const W = main.x1 - main.x0 + 2 * main.ov, Dp = main.y1 - main.y0 + 2 * main.ov, HM = main.rise;
+      const W = main.x1 - main.x0 + 2 * main.ov, Dp = main.y1 - main.y0 + 2 * main.ov, HM = k * (main.span / 2 + main.ov);
       if (st === "mansard") { const h = Math.min(W, Dp) / 2; return { bp: [[0, 0], [h * 0.25, HM * 0.7], [h * 0.62, HM]], tail: 0, cap: h * 0.62 }; }
       const D2 = (main.ridgeX ? Dp : W) / 2, e1 = D2 * 0.26;
       return { bp: [[0, 0], [e1, HM * 0.55]], tail: (HM * 0.45) / Math.max(1, D2 - e1) };
@@ -3969,37 +3974,48 @@ body.rec3 #rec3{color:#c0392b}
   }
   const profY = (P, e) => { const b = P.bp; for (let i = 0; i < b.length - 1; i++) if (e <= b[i + 1][0]) return b[i][1] + (b[i + 1][1] - b[i][1]) * (e - b[i][0]) / ((b[i + 1][0] - b[i][0]) || 1); const l = b[b.length - 1]; return l[1] + P.tail * (e - l[0]); };
   function pitchParts(roofs, R, tMax) {
-    const st = R.style, endDef = st === "hip" || st === "mansard" ? "hip" : "gable", wt = Math.max(7.6, tMax / 2);
-    roofs.forEach((q, i) => { q.idx = i; const w = q.x1 - q.x0, dp = q.y1 - q.y0; q.span = q.ridgeX ? dp : w; q.rank = (q.so.top ? 1e7 : 0) + q.span * 1000 + w * dp / 1e5 - i * 1e-6; });
+    const wt = Math.max(7.6, tMax / 2), k = +R.pitch || 0.42, def = secDef(R);
+    roofs.forEach((q, i) => {
+      q.idx = i; q.ps = SEC_STYLES.indexOf(q.so.st) >= 0 ? q.so.st : def;
+      const w = q.x1 - q.x0, dp = q.y1 - q.y0; q.span = q.ridgeX ? dp : w; q.rank = (q.so.top ? 1e7 : 0) + q.span * 1000 + w * dp / 1e5 - i * 1e-6;
+      q.es = q.ps === "flat" ? "flat" : q.ps === "gable" ? (q.ridgeX ? "side" : "gable") : q.ps === "gambrel" ? (q.ridgeX ? "side" : "gambrel") : q.ps;
+    });
     const A = q => q.ridgeX ? ["x0", "x1", "y0", "y1"] : ["y0", "y1", "x0", "x1"];
-    const fOf = q => st === "shed" ? (q.so.f != null ? (q.so.f >= 0.5 ? 1 : 0) : 1) : clamp(q.so.f != null ? q.so.f : 0.5, 0.15, 0.85);
+    const fOf = q => q.ps === "shed" ? (q.so.f != null ? (q.so.f >= 0.5 ? 1 : 0) : 1) : clamp(q.so.f != null ? q.so.f : 0.5, 0.15, 0.85);
     /* where a part's ridge sits, across it */
     const ridgeAt = q => { const a = A(q), v0 = q[a[2]] - q.ov, v1 = q[a[3]] + q.ov; return v0 + fOf(q) * (v1 - v0); };
     Array.from(new Set(roofs.map(q => q.lv))).forEach(lv => {
-      const rs = roofs.filter(q => q.lv === lv), P = roofProfile(R, rs);
+      const rs = roofs.filter(q => q.lv === lv), area = q => (q.x1 - q.x0) * (q.y1 - q.y0);
       rs.forEach(S => {
-        const a = A(S), umin = S[a[0]], umax = S[a[1]], vmin = S[a[2]], vmax = S[a[3]], vc = (vmin + vmax) / 2, ov = S.ov, f = fOf(S);
+        const flat = S.ps === "flat", a = A(S), umin = S[a[0]], umax = S[a[1]], vmin = S[a[2]], vmax = S[a[3]], vc = (vmin + vmax) / 2, ov = S.ov, f = flat ? 0.5 : fOf(S);
+        const inEnd = (o, u) => o[a[2]] < vc - 1 && o[a[3]] > vc + 1 && o[a[0]] <= u + 1 && o[a[1]] >= u - 1;
         const end = side => {
           const u = side ? umax : umin, out = side ? 1 : -1;
+          /* a flat part stops where it meets a pitched one, under that part's eave; pitched parts run on over flat ones */
+          const F = flat && rs.filter(o => o !== S && o.ps !== "flat" && inEnd(o, u)).sort((p, q) => q.rank - p.rank)[0];
+          if (F) return { t: "join", u: side ? Math.max(umin + 1, F[a[0]] - F.ov) : Math.min(umax - 1, F[a[1]] + F.ov), o: F.idx, cut: true };
           /* a part ranking above this one holds this end: run on to its ridge and meet it there */
-          const O = rs.filter(o => o !== S && o.rank > S.rank && o[a[2]] < vc - 1 && o[a[3]] > vc + 1 && o[a[0]] <= u + 1 && o[a[1]] >= u - 1).sort((p, q) => q.rank - p.rank)[0];
+          const O = rs.filter(o => o !== S && o.rank > S.rank && (o.ps === "flat") === flat && inEnd(o, u)).sort((p, q) => q.rank - p.rank)[0];
           if (O) {
+            if (flat) return { t: "join", u: side ? Math.max(umin + 1, O[a[0]]) : Math.min(umax - 1, O[a[1]]), o: O.idx, cut: true };
             const at = O.ridgeX === S.ridgeX ? (O[a[0]] + O[a[1]]) / 2 : ridgeAt(O);
             /* a part wider than the one it meets stands taller: its end there is a gable wall over the lower roof */
             return { t: S.span > O.span + 1 ? "gable" : "join", u: at, o: O.idx, cut: true };
           }
           /* a taller part of the house (an upper floor) right past this end: the roof runs up to its wall */
           if (roofs.some(o => o.lv > lv && o[a[2]] < vc && o[a[3]] > vc && (side ? o[a[1]] > u + 1 && o[a[0]] <= u + 1 : o[a[0]] < u - 1 && o[a[1]] >= u - 1))) return { t: "abut", u };
-          const t = SEC_ENDS.indexOf(S.so["e" + side]) >= 0 ? S.so["e" + side] : endDef;
-          return { t, u: u + out * ov, own: true };
+          const t = flat ? "flat" : SEC_ENDS.indexOf(S.so["e" + side]) >= 0 ? S.so["e" + side] : S.ps === "hip" || S.ps === "mansard" ? "hip" : "gable";
+          return { t, u: u + out * ov, own: !flat };
         };
-        const e0 = end(0), e1 = end(1), s = { ax: S.ridgeX ? "x" : "y", umin, umax, vmin, vmax, u0: Math.min(e0.u, e1.u), u1: Math.max(e0.u, e1.u), v0: vmin - ov, v1: vmax + ov, e0, e1, f, wt, top: S.top };
+        const e0 = end(0), e1 = end(1), s = { ax: S.ridgeX ? "x" : "y", ps: S.ps, umin, umax, vmin, vmax, u0: Math.min(e0.u, e1.u), u1: Math.max(e0.u, e1.u), v0: vmin - ov, v1: vmax + ov, e0, e1, f, wt, top: S.top };
         if (e0.u > e1.u) { const t = s.e0; s.e0 = s.e1; s.e1 = t; }
-        const L = s.u1 - s.u0, V = s.v1 - s.v0, nh = (s.e0.t === "hip") + (s.e1.t === "hip");
+        const L = s.u1 - s.u0, V = s.v1 - s.v0;
+        s.skip = L < 2 || V < 2;
+        if (flat) { s.flat = true; s.th = Math.min(R.ph || 30, 30); s.rings = [{ e: 0, y: S.top, iu0: 0, iu1: 0, iv0: 0, iv1: 0 }, { e: 0, y: S.top + s.th, iu0: 0, iu1: 0, iv0: 0, iv1: 0 }]; S.sec = s; S.rise = r1(s.th); return; }
+        const P = roofProfile(k, S.ps, rs.filter(o => o.ps === S.ps).sort((p, q) => area(q) - area(p))[0]), nh = (s.e0.t === "hip") + (s.e1.t === "hip");
         let eTop = V / 2; if (nh) eTop = Math.min(eTop, L / nh); if (P.cap) eTop = Math.min(eTop, P.cap);
         const es = [0].concat(P.bp.map(b => b[0]).filter(e => e > 0.5 && e < eTop - 0.5), [Math.max(0, eTop)]);
         s.rings = es.map(e => ({ e, y: S.top + profY(P, e), iu0: s.e0.t === "hip" ? e : 0, iu1: s.e1.t === "hip" ? e : 0, iv0: 2 * f * e, iv1: 2 * (1 - f) * e }));
-        s.skip = L < 2 || V < 2;
         S.sec = s; S.rise = r1(Math.max(12, s.rings[s.rings.length - 1].y - S.top));
       });
     });
@@ -4468,6 +4484,7 @@ body.rec3 #rec3{color:#c0392b}
       /* a pitched part seen from the street: its outline ring by ring, from the left eave up and down to the right one */
       if (q.sec) {
         const s = q.sec; if (s.skip) return;
+        if (s.flat) { const a = s.ax === "x" ? [s.u0, s.u1] : [s.v0, s.v1]; Object.assign(pr, { key: (s.ax === "x" ? s.v0 : s.u0) - 0.2, x0: a[0], x1: a[1], rise: s.th, es: "flat" }); fr.push(pr); return; }
         const xs = s.rings.map(r => s.ax === "x" ? [s.u0 + r.iu0, s.u1 - r.iu1, r.y] : [s.v0 + r.iv0, s.v1 - r.iv1, r.y]), X0 = xs[0][0], X1 = xs[0][1], Hh = Math.max(1, xs[xs.length - 1][2] - q.top);
         const ch = xs.map(p => [p[0], p[2]]).concat(xs.slice().reverse().map(p => [p[1], p[2]])), pf = [];
         ch.forEach(p => { const v = [r1((p[0] - X0) / (X1 - X0) * 1000) / 1000, r1((p[1] - q.top) / Hh * 1000) / 1000], l = pf[pf.length - 1]; if (!l || Math.abs(l[0] - v[0]) > 0.001 || Math.abs(l[1] - v[1]) > 0.001) pf.push(v); });
@@ -5175,17 +5192,19 @@ body.rec3 #rec3{color:#c0392b}
       g += `<g data-sec="${q.idx}"><path d="${out}" fill="${on ? "var(--accent)" : "transparent"}" fill-opacity="${on ? 0.16 : 0}" stroke="${on ? ink : "none"}" stroke-width="${f(ts * 0.22)}"/></g>`;
       lines += `<path d="${hips}" stroke="${ink}" stroke-width="${f(ts * 0.1)}" opacity=".7" fill="none" pointer-events="none"/><path d="${ridge}" stroke="${ink}" stroke-width="${f(ts * (on ? 0.32 : 0.22))}" fill="none" stroke-linejoin="round" pointer-events="none"/>`;
       const m = P((s.u0 + s.u1) / 2, s.v0 + s.f * (s.v1 - s.v0), s);
-      top += `<g data-sec="${q.idx}"><circle cx="${f(m[0])}" cy="${f(m[1])}" r="${f(ts * 1.05)}" fill="${on ? "var(--accent)" : "var(--panel)"}" stroke="${ink}" stroke-width="${f(ts * 0.12)}"/><text x="${f(m[0])}" y="${f(m[1] + ts * 0.42)}" font-size="${f(ts * 1.2)}" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" fill="${on ? "var(--accent-ink)" : "var(--ink)"}">${qs.indexOf(q) + 1}</text></g>`;
+      top += `<g data-sec="${q.idx}"><circle cx="${f(m[0])}" cy="${f(m[1])}" r="${f(ts * 1.05)}" fill="${on ? "var(--accent)" : "var(--panel)"}" stroke="${ink}" stroke-width="${f(ts * 0.12)}"/><text x="${f(m[0])}" y="${f(m[1] + ts * 0.42)}" font-size="${f(ts * 1.2)}" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" fill="${on ? "var(--accent-ink)" : "var(--ink)"}">${qs.indexOf(q) + 1}</text>${q.so.st ? `<text x="${f(m[0])}" y="${f(m[1] + ts * 2.3)}" font-size="${f(ts * 0.8)}" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" fill="var(--ink2)" stroke="var(--panel)" stroke-width="${f(ts * 0.25)}" paint-order="stroke">${esc(SEC_NAMES[q.ps].toUpperCase())}</text>` : ""}</g>`;
     });
     const vb = [x0 - pad, -y1 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad + ts * 2.4].map(f).join(" ");
     const street = `<text x="${f((x0 + x1) / 2)}" y="${f(-y0 + pad + ts * 1.6)}" font-size="${f(ts * 0.95)}" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" fill="var(--ink2)" letter-spacing=".2em">STREET</text>`;
     let h = `<h3>Roof parts</h3><p class="note">${qs.length > 1 ? "The roof is built in parts that join where the wings meet: a part stops at the ridge of the one it runs into, and the slopes meet in valleys. Tap a part to change it." : "Tap the roof to set where its ridge runs and how its ends finish."}</p>`;
     h += `<svg class="rparts" viewBox="${vb}" role="img" aria-label="Roof plan">${g}${lines}${top}${street}</svg>`;
-    const q = qs.find(o => o.idx === HSEC), s = q.sec, n = qs.indexOf(q) + 1, shed = R.style === "shed", fr = q.so || {};
+    const q = qs.find(o => o.idx === HSEC), s = q.sec, n = qs.indexOf(q) + 1, shed = q.ps === "shed", flat = !!s.flat, fr = q.so || {};
     const along = s.ax === "x", wv = s.vmax - s.vmin, ridge = s.v0 + s.f * (s.v1 - s.v0) - s.vmin;
     h += `<p class="note" style="margin-top:10px"><b>Part ${n}</b> · ${esc(fmtLen(q.x1 - q.x0))} wide, ${esc(fmtLen(q.y1 - q.y0))} deep${qs.length > 1 ? (q.rank === Math.max(...qs.map(o => o.rank)) ? " · the main roof" : "") : ""}</p>`;
-    h += `<h3>Ridge runs</h3><div class="chips" data-sk="d"><button data-v="x" aria-pressed="${along}">Side to side</button><button data-v="y" aria-pressed="${!along}">Front to back</button></div>`;
-    if (shed) h += `<h3>High side</h3><div class="chips" data-sk="f"><button data-v="0" aria-pressed="${s.f < 0.5}">${along ? "Front" : "Left"}</button><button data-v="1" aria-pressed="${s.f >= 0.5}">${along ? "Back" : "Right"}</button></div>`;
+    h += `<h3>Style of this part</h3><div class="chips" data-sk="st">${SEC_STYLES.map(v => `<button data-v="${v}" aria-pressed="${q.ps === v}">${esc(SEC_NAMES[v])}</button>`).join("")}</div><p class="note">${qs.length > 1 ? "Each part can have its own style; the rest keep the house's. Pitch and overhang stay the same for all of them." : "Pitch and overhang are set for the whole roof below."}</p>`;
+    if (!flat) h += `<h3>Ridge runs</h3><div class="chips" data-sk="d"><button data-v="x" aria-pressed="${along}">Side to side</button><button data-v="y" aria-pressed="${!along}">Front to back</button></div>`;
+    if (flat) h += "";
+    else if (shed) h += `<h3>High side</h3><div class="chips" data-sk="f"><button data-v="0" aria-pressed="${s.f < 0.5}">${along ? "Front" : "Left"}</button><button data-v="1" aria-pressed="${s.f >= 0.5}">${along ? "Back" : "Right"}</button></div>`;
     else {
       h += `<h3>Ridge place</h3><div class="chips" data-sk="f">${SEC_F.map(v => `<button data-v="${v[0]}" aria-pressed="${Math.abs(s.f - v[0]) < 0.011}">${v[1]}</button>`).join("")}</div>`;
       h += `<input class="rng" type="range" data-sf="f" min="15" max="85" step="1" value="${Math.round(s.f * 100)}" aria-label="Ridge place">`;
@@ -5194,6 +5213,7 @@ body.rec3 #rec3{color:#c0392b}
     const endName = i => along ? (i ? "Right end" : "Left end") : (i ? "Back end" : "Front end");
     [0, 1].forEach(i => {
       const e = i ? s.e1 : s.e0, nm = endName(i);
+      if (flat) { if (e.t === "join") { const o = qs.find(z => z.idx === e.o); h += `<h3>${nm}</h3><p class="note">Stops under the eave of part ${qs.indexOf(o) + 1}.</p>`; } return; }
       if (e.own) h += `<h3>${nm}</h3><div class="chips" data-sk="e${i}">${SEC_ENDS.map(v => `<button data-v="${v}" aria-pressed="${e.t === v}">${v === "hip" ? "Hip (slopes down)" : "Gable (wall to the peak)"}</button>`).join("")}</div>`;
       else if (e.t === "abut") h += `<h3>${nm}</h3><p class="note">Runs up to the wall of the floor above.</p>`;
       else { const o = qs.find(z => z.idx === e.o); h += `<h3>${nm}</h3><p class="note">${e.t === "gable" ? "Stands taller than part " + (qs.indexOf(o) + 1) + ", so it ends in a gable wall over it." : "Runs into part " + (qs.indexOf(o) + 1) + " and stops at its ridge, with valleys where the slopes meet."}</p>`; }
@@ -5208,12 +5228,17 @@ body.rec3 #rec3{color:#c0392b}
     let o = secMatch(R.secs, q);
     if (!o) { o = {}; (R.secs || (R.secs = [])).push(o); }
     Object.assign(o, { x0: r1(q.x0), y0: r1(q.y0), x1: r1(q.x1), y1: r1(q.y1), lv: q.lv });
-    if (v == null || (k === "f" && R.style !== "shed" && Math.abs(v - 0.5) < 0.005)) delete o[k]; else o[k] = v;
+    if (v == null || (k === "f" && q.ps !== "shed" && Math.abs(v - 0.5) < 0.005)) delete o[k]; else o[k] = v;
     if (k === "d") { delete o.e0; delete o.e1; }
+    if (k === "st") { delete o.e0; delete o.e1; delete o.f; if (v === secDef(R)) delete o.st; }
     if (Object.keys(o).length <= 5) R.secs.splice(R.secs.indexOf(o), 1);
     if (!R.secs.length) delete R.secs;
   }
-  function openHouse() { renderHouse(); openSheet("houseSheet"); }
+  function openHouse(parts) {
+    renderHouse(); openSheet("houseSheet");
+    /* opened for one roof part: go straight to the roof parts */
+    if (parts) requestAnimationFrame(() => { const h = [...$("houseSheet").querySelectorAll("h3")].find(x => /Roof parts/.test(x.textContent)); if (h) h.scrollIntoView({ block: "start" }); });
+  }
   function renderHouse() {
     const B = bldOf(D), R = B.roof, cols = D.plan.filter(p => p.t === "column"), flat = R.style === "flat" || R.style === "parapet";
     let h = `<div class="grab"></div><h2>Walls and roof</h2><p class="lede">For the whole house. The plan, front and 3D views follow.</p>`;
@@ -8373,7 +8398,14 @@ body.rec3 #rec3{color:#c0392b}
     for (const q of M.roofs) {
       const yb = q.top, H = q.rise, yt = yb + H, ov = q.ov, X0 = q.x0, X1 = q.x1, Z0 = -q.y1, Z1 = -q.y0, X = X0 - ov, W = X1 - X0 + 2 * ov, st = RF.style;
       if (st === "flat" || st === "parapet") continue; // one slab over the whole level, with the overhang or parapet round its outline, below
-      if (q.sec) { if (!q.sec.skip) secRoof3(rg, q.sec, rm, rtile, facade, facade.userData.tile); continue; }
+      if (q.sec) {
+        if (q.sec.skip) continue;
+        TAG3 = { roof: 1, sec: q.idx }; const s = q.sec;
+        /* a flat part: a slab over its stretch, its edge the fascia */
+        if (s.flat) { if (s.ax === "x") boxW(rg, s.u0, s.u1, s.top, s.top + s.th, -s.v1, -s.v0, rm, rtile); else boxW(rg, s.v0, s.v1, s.top, s.top + s.th, -s.u1, -s.u0, rm, rtile); }
+        else secRoof3(rg, s, rm, rtile, facade, facade.userData.tile);
+        TAG3 = { roof: 1 }; continue;
+      }
       if (st === "hip" || st === "mansard") {
         const D2 = (Z1 - Z0 + 2 * ov) / 2, half = Math.min(W / 2, D2) - 1;
         const rings = st === "hip" ? [[0, 0, yb], [Math.min(half, W / 2 - 1), Math.min(half, D2 - 1), yt]] : [[0, 0, yb], [half * 0.25, half * 0.25, yb + H * 0.7], [half * 0.62, half * 0.62, yt]];
@@ -9444,7 +9476,7 @@ body.rec3 #rec3{color:#c0392b}
       if (want) { addOpening3D(want, t.seg, u); return; }
       sel3 = { seg: t.seg, u, ext: s.ext }; SFX.tap();
     } else if (t && t.op != null) { sel3 = { op: t.op }; SFX.tap(); }
-    else if (t && t.roof) { sel3 = { roof: 1 }; SFX.tap(); }
+    else if (t && t.roof) { sel3 = { roof: 1, sec: t.sec != null ? t.sec : null }; if (t.sec != null) HSEC = t.sec; SFX.tap(); }
     else sel3 = null;
     rebuild3D();
   }
@@ -9473,6 +9505,8 @@ body.rec3 #rec3{color:#c0392b}
     if (sel3 && sel3.roof) {
       if (cmd === "roofoff") { setRoof3D(false); sel3 = null; renderBar3(); return; }
       if (cmd === "rsheet") { openHouse(); return; }
+      if (cmd === "rpart") { if (sel3.sec != null) HSEC = sel3.sec; openHouse(true); return; }
+      if (cmd === "rpstyle" && sel3.sec != null) { HSEC = sel3.sec; const q = M.roofs.find(o => o.idx === sel3.sec); if (!q) return; const v = SEC_STYLES[(SEC_STYLES.indexOf(q.ps) + 1) % SEC_STYLES.length]; withUndo(() => setSec("st", v)); SFX.tap(); rebuild3D(); return; }
       if (cmd === "rstyle") { const L = ["side", "gable", "hip", "flat", "parapet", "shed", "mansard", "gambrel"]; withUndo(() => { B.roof.style = L[(L.indexOf(B.roof.style) + 1) % L.length]; }); SFX.tap(); rebuild3D(); }
       return;
     }
@@ -9502,6 +9536,8 @@ body.rec3 #rec3{color:#c0392b}
       const q = D.plan.find(o => o.id === sel3.op);
       if (q) { const S0 = opSpec(q, bldOf(D)); h = `<b>${q.t === "pdoor" ? "Door" : "Window"} · ${esc(NAMES[S0.fs] || S0.fs)}</b><div class="b3row"><button data-b="left">← Slide</button><button data-b="right">Slide →</button><button data-b="narrow">Narrower</button><button data-b="wide">Wider</button><button data-b="style">Next style</button><button data-b="del" class="danger">Delete</button><button data-b="done">Done</button></div>`; }
     } else if (sel3 && sel3.seg != null) h = `<b>${sel3.ext ? "Outside wall" : "Inside wall"}</b><div class="b3row">${sel3.ext ? '<button data-b="addw">Add a window here</button>' : ""}<button data-b="addd">Add a door here</button><button data-b="done">Done</button></div>`;
+    else if (sel3 && sel3.roof && sel3.sec != null && model(D).roofs.length > 1) { const M0 = model(D), qs = M0.roofs.filter(q => q.sec && !q.sec.skip), q = qs.find(o => o.idx === sel3.sec);
+      h = q ? `<b>Roof part ${qs.indexOf(q) + 1} · ${esc(SEC_NAMES[q.ps])}</b><div class="b3row"><button data-b="rpart">Change this part</button><button data-b="rpstyle">Next style</button><button data-b="rsheet">Whole roof</button><button data-b="done">Done</button></div>` : ""; }
     else if (sel3 && sel3.roof) h = `<b>Roof · ${esc(roofName(bldOf(D).roof))}</b><div class="b3row"><button data-b="rsheet">Style and pitch</button><button data-b="rstyle">Next style</button><button data-b="roofoff">Hide the roof</button><button data-b="done">Done</button></div>`;
     b.hidden = !h; b.innerHTML = h; placeJoy();
   }
@@ -10223,7 +10259,7 @@ body.rec3 #rec3{color:#c0392b}
     if (b.dataset.sw === "baywin") { withUndo(() => { if (p.bay) p.bay.win = !(p.bay.win !== false); }); SFX.tap(); buildProps(p); render(); if (view3d) rebuild3D(); return; }
     if (b.dataset.sw === "op") { withUndo(() => { p.op = !isOpenRoom(p); }); SFX.tap(); buildProps(p); return; }
     const a = b.dataset.a;
-    if (a === "house") { const sp = selPart(); if (sp && sp.src && sp.src[0] === "r") HSEC = +sp.src.slice(2) || 0; openHouse(); return; }
+    if (a === "house") { const sp = selPart(); if (sp && sp.src && sp.src[0] === "r") HSEC = +sp.src.slice(2) || 0; openHouse(!!(sp && sp.src && sp.src[0] === "r")); return; }
     if (a === "ext") { openExt(p.src && p.src[0] === "w" ? "y0" : "all"); return; }
     if (a === "furnish" && p.t === "room") { if (furnUI.k) doFurnish(p, furnUI.k, furnUI.s, b.dataset.rep === "1"); buildProps(selPart() || p); return; }
     if (a === "unfurn" && p.t === "room") { unfurnish(p); buildProps(selPart() || p); return; }
@@ -11261,7 +11297,7 @@ body.rec3 #rec3{color:#c0392b}
   if (firstRun) { useStyle(D.style); save(); render(); requestAnimationFrame(() => fit()); }
   if (!store.helped && !location.hash) { store.helped = true; save(); setTimeout(() => toast("Welcome. This is a starter house to explore: drag around, try 3D, or tap a part to change it. The ? button explains everything."), 400); }
   else if (!location.hash && !D.front.length && !D.plan.length) setTimeout(() => toast("This design is empty. Tap here to start from a Puerto Rico or US house.", () => { renderNew(); openSheet("newSheet"); $("toast").hidden = true; }), 500);
-  window.__bb = { setMode, open3D, openHouse, startTemplate, doFurnish, openHz, hzList, eye3, rebuild3D, selectPart, openProps, get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, setSun, applySun, showStreet, startRec3, stopRec3, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
+  window.__bb = { setMode, open3D, openHouse, pick3D, startTemplate, doFurnish, openHz, hzList, eye3, rebuild3D, selectPart, openProps, get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, setSun, applySun, showStreet, startRec3, stopRec3, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
 
   if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|claudeusercontent/.test(location.hostname)) {
     navigator.serviceWorker.register("sw.js").catch(noop);
