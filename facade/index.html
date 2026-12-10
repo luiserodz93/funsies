@@ -1635,10 +1635,10 @@ body.rec3 #rec3{color:#c0392b}
   const straightWall = p => p.t === "pwall" && (Math.abs(p.x1 - p.x2) < 0.5 || Math.abs(p.y1 - p.y2) < 0.5);
   function planWallsSVG(parts, layers, ghost) {
     const vis = p => !!p._ghost === ghost && !(layers && layers[p.layer] && layers[p.layer].hide);
-    const rooms = parts.filter(p => p.t === "room" && vis(p)), on = rooms.filter(r => !isOpenRoom(r)), pw = parts.filter(p => straightWall(p) && vis(p));
-    if (!on.length && !pw.length) return "";
+    const rooms = parts.filter(p => p.t === "room" && vis(p)), on = rooms.filter(r => !isOpenRoom(r)), pw = parts.filter(p => straightWall(p) && vis(p)), ops = parts.filter(p => isOpening(p) && vis(p));
+    if (!on.length && !pw.length && !ops.some(p => isGarage(p.fs))) return "";
     let d = "";
-    const L0 = levelSegs(on, pw, rooms), poly = P => "M" + P.map(q => f(q[0]) + " " + f(-q[1])).join("L") + "Z";
+    const L0 = levelSegs(on, pw, rooms, null, ops), poly = P => "M" + P.map(q => f(q[0]) + " " + f(-q[1])).join("L") + "Z";
     L0.forEach(s => {
       const a = s.a - s.ea, b = s.b + s.eb, t2 = s.t / 2;
       d += s.h ? `M${f(a)} ${f(-(s.c + t2))}H${f(b)}V${f(-(s.c - t2))}H${f(a)}Z` : `M${f(s.c - t2)} ${f(-b)}H${f(s.c + t2)}V${f(-a)}H${f(s.c - t2)}Z`;
@@ -1681,7 +1681,7 @@ body.rec3 #rec3{color:#c0392b}
   function planDimsSVG(parts, o) {
     const rooms = parts.filter(p => p.t === "room" && !p._ghost), on = rooms.filter(r => !isOpenRoom(r)), pw = parts.filter(p => straightWall(p) && !p._ghost);
     if (!rooms.length && !pw.length) return "";
-    const segs = on.length || pw.length ? levelSegs(on, pw, rooms) : [], ext = segs.filter(s => s.ext);
+    const segs = levelSegs(on, pw, rooms, null, parts.filter(p => isOpening(p) && !p._ghost)), ext = segs.filter(s => s.ext);
     /* the outline: outside faces of the outside walls, the corners of angled ones, and open slabs (porches, carports) */
     let X0 = Infinity, X1 = -Infinity, Y0 = Infinity, Y1 = -Infinity;
     const grow = (x, y) => { X0 = Math.min(X0, x); X1 = Math.max(X1, x); Y0 = Math.min(Y0, y); Y1 = Math.max(Y1, y); };
@@ -2939,7 +2939,7 @@ body.rec3 #rec3{color:#c0392b}
     /* rugs lie on the floor, under the furniture standing on them, wall cabinets show over the base cabinets below them, and ceiling fans hang over everything, whatever order they were placed in */
     if (mode === "plan") parts = parts.filter(isUnder).concat(parts.filter(p => p.t === "room" && isOpenRoom(p)), parts.filter(p => p.t === "room" && !isOpenRoom(p)), parts.filter(isRug), parts.filter(p => !isUnder(p) && p.t !== "room" && !isRug(p) && !isFan(p) && !isHung(p)), parts.filter(isHung), parts.filter(isFan));
     o.all = parts;
-    const opSegs = mode === "plan" ? (() => { const vis = p => !p._ghost && !(layers && layers[p.layer] && layers[p.layer].hide), rs = parts.filter(p => p.t === "room" && vis(p)); return levelSegs(rs.filter(r => !isOpenRoom(r)), parts.filter(p => straightWall(p) && vis(p)), rs); })() : null;
+    const opSegs = mode === "plan" ? (() => { const vis = p => !p._ghost && !(layers && layers[p.layer] && layers[p.layer].hide), rs = parts.filter(p => p.t === "room" && vis(p)); return levelSegs(rs.filter(r => !isOpenRoom(r)), parts.filter(p => straightWall(p) && vis(p)), rs, null, parts.filter(p => isOpening(p) && vis(p))); })() : null;
     let gw = mode === "plan" ? planWallsSVG(parts, layers, true) : "", cw = mode === "plan" ? planWallsSVG(parts, layers, false) : "", foot = mode === "plan" ? PLAN_FOOT : "";
     parts.forEach(p => {
       /* the floor below's walls go under this floor's rooms, this floor's walls over them and under everything else */
@@ -4131,14 +4131,15 @@ body.rec3 #rec3{color:#c0392b}
   /* The walls standing on one floor: from its enclosed rooms (on) and the straight walls drawn on it (pw); rooms is every
      room on that floor, open ones too. An edge is an outside wall where nothing enclosed lies just beyond it; it is
      checked piece by piece between other rooms' corners and the ends of shortened stretches. */
-  function levelSegs(on, pw, rooms, grade) {
+  function levelSegs(on, pw, rooms, grade, ops) {
     const groups = new Map(), inside = (q, x, y) => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h;
-    const edge = (h, c, a, b, sign, me, lw) => {
+    const edge = (h, c, a, b, sign, me, lw, fill) => {
       const G = me ? gapsOf(me, sideKey(h, sign), rooms).concat(shapeGaps(me, sideKey(h, sign)).map(v => [gapBase(me, sideKey(h, sign)) + v[0], gapBase(me, sideKey(h, sign)) + v[1]])) : [];
       const cuts = [a, b].concat(on.flatMap(r => h ? [r.x, r.x + r.w] : [r.y, r.y + r.h]), G.flat()).filter((v, i) => i < 2 || (v > a + 0.5 && v < b - 0.5)).sort((p, q) => p - q);
       for (let i = 0; i < cuts.length - 1; i++) {
         const u = cuts[i], v = cuts[i + 1], m = (u + v) / 2; if (v - u < 0.5) continue;
         if (G.some(g => m > g[0] && m < g[1])) continue; // cut back
+        if (fill && Array.from(groups.values()).some(g => g.h === h && Math.abs(g.c - c) < 1 && g.iv.some(q => m > q[0] && m < q[1]))) continue; // already walled
         const mx = h ? m : c + sign * 12, my = h ? c + sign * 12 : m, ext = !on.some(r => inside(r, mx, my));
         if (me) { const bey = rooms.filter(r => r !== me && inside(r, mx, my)); if (bey.length && bey.every(r => noWall(me, r))) continue; } // a wall taken out
         const t = me ? wallTOf(me, h, sign, m, rooms) : (lw || WT0);
@@ -4153,6 +4154,19 @@ body.rec3 #rec3{color:#c0392b}
     pw.forEach(p => {
       if (Math.abs(p.y1 - p.y2) < 0.5) edge(true, p.y1, Math.min(p.x1, p.x2), Math.max(p.x1, p.x2), -1, null, p.lw);
       else if (Math.abs(p.x1 - p.x2) < 0.5) edge(false, p.x1, Math.min(p.y1, p.y2), Math.max(p.y1, p.y2), -1, null, p.lw);
+    });
+    /* A garage door put on the open side of a carport or garage with no wall there brings that side's wall with it, so the
+       door has a wall to sit in, corner to corner (Luis, 2026-12-10: the door showed in Plan but not in 3D). */
+    const done = new Set();
+    (ops || []).forEach(p => {
+      if (!(p.t === "pdoor" && isGarage(p.fs))) return;
+      const v = opVert(p), h = !v, line = opLine(p), mid = v ? p.y + p.h / 2 : p.x + p.w / 2;
+      if (Array.from(groups.values()).some(g => g.h === h && Math.abs(g.c - line) < Math.max(12, g.t / 2 + 8) && g.iv.some(q => mid > q[0] && mid < q[1]))) return;
+      const r = rooms.find(q => isOpenRoom(q) && (h ? mid > q.x && mid < q.x + q.w : mid > q.y && mid < q.y + q.h) && (h ? [q.y, q.y + q.h] : [q.x, q.x + q.w]).some(c => Math.abs(c - line) < 12));
+      if (!r) return;
+      const lo = h ? r.y : r.x, hi = h ? r.y + r.h : r.x + r.w, sign = Math.abs(lo - line) <= Math.abs(hi - line) ? -1 : 1, k = r.id + ":" + h + sign;
+      if (done.has(k)) return; done.add(k);
+      edge(h, sign < 0 ? lo : hi, h ? r.x : r.y, h ? r.x + r.w : r.y + r.h, sign, r, null, true);
     });
     const segs = [];
     groups.forEach(gr => {
@@ -4197,7 +4211,7 @@ body.rec3 #rec3{color:#c0392b}
     const levels = encl.reduce((m, r) => Math.max(m, lvOf(r) + stOf(r)), 0), segs = [], dsegs = [], kites = [], dops = [];
     for (let k = 0; k < levels; k++) {
       const on = encl.filter(r => onLv(r, k)), pw = d.plan.filter(p => p.t === "pwall" && !hid(p) && lvOf(p) === k), lvl = { lv: k, y0: B.base + k * B.fh, y1: B.base + (k + 1) * B.fh };
-      const L0 = levelSegs(on, pw, rooms.filter(r => isOpenRoom(r) ? lvOf(r) === k : onLv(r, k)), k || B.base < 1 ? null : rooms.filter(atGrade));
+      const L0 = levelSegs(on, pw, rooms.filter(r => isOpenRoom(r) ? lvOf(r) === k : onLv(r, k)), k || B.base < 1 ? null : rooms.filter(atGrade), d.plan.filter(p => isOpening(p) && !hid(p) && (p.fl || 0) === k));
       L0.forEach(s => segs.push(Object.assign(s, lvl, s.gr ? { y0: 0 } : {})));
       L0.diag.forEach(s => dsegs.push(Object.assign(s, lvl, { ext: true })));
       L0.kites.forEach(q => kites.push(Object.assign(q, lvl)));
