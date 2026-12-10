@@ -1744,7 +1744,7 @@ body.rec3 #rec3{color:#c0392b}
   function pwallSVG(p, o) { return o.sky === "plan" && straightWall(p) ? "" : lineSVG(p); }
   function pdoorSVG(p, o, L, Dp) {
     const c = p.color, arc = `fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"`;
-    const gh = (o.wt || WT0) + 2.8, g2 = gh / 2;
+    const gh = (o.wt || WT0) + 0.4, g2 = gh / 2;
     if (p.style === "sliding" && isGarage(p.fs)) return R(0, Dp / 2 - g2, L, gh, PAPER) + R(0, Dp / 2 - 2, L, 4, c) + `<path d="M0 ${f(Dp / 2 + 9)}H${f(L)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"/>` + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
     if (p.style === "open") {
       /* an opening: the wall stops at two jambs, dashed lines show the head above; a pass-through shows its half-wall and ledge */
@@ -2939,6 +2939,7 @@ body.rec3 #rec3{color:#c0392b}
     /* rugs lie on the floor, under the furniture standing on them, wall cabinets show over the base cabinets below them, and ceiling fans hang over everything, whatever order they were placed in */
     if (mode === "plan") parts = parts.filter(isUnder).concat(parts.filter(p => p.t === "room" && isOpenRoom(p)), parts.filter(p => p.t === "room" && !isOpenRoom(p)), parts.filter(isRug), parts.filter(p => !isUnder(p) && p.t !== "room" && !isRug(p) && !isFan(p) && !isHung(p)), parts.filter(isHung), parts.filter(isFan));
     o.all = parts;
+    const opSegs = mode === "plan" ? (() => { const vis = p => !p._ghost && !(layers && layers[p.layer] && layers[p.layer].hide), rs = parts.filter(p => p.t === "room" && vis(p)); return levelSegs(rs.filter(r => !isOpenRoom(r)), parts.filter(p => straightWall(p) && vis(p)), rs); })() : null;
     let gw = mode === "plan" ? planWallsSVG(parts, layers, true) : "", cw = mode === "plan" ? planWallsSVG(parts, layers, false) : "", foot = mode === "plan" ? PLAN_FOOT : "";
     parts.forEach(p => {
       /* the floor below's walls go under this floor's rooms, this floor's walls over them and under everything else */
@@ -2947,10 +2948,13 @@ body.rec3 #rec3{color:#c0392b}
       if (layers && layers[p.layer] && layers[p.layer].hide) return;
       if (p.t === "label" && S().labels === false) return;
       const T = TYPES[p.t], draw = real && REAL[p.t] ? REAL[p.t] : DRAW[p.t]; let s;
-      o.wt = mode === "plan" && (p.t === "pdoor" || p.t === "pwindow") ? opWallT(p, parts) : 0;
+      const W = opSegs && (p.t === "pdoor" || p.t === "pwindow") && !p.ang ? opWallSpan(p, opSegs) : null;
+      o.wt = mode === "plan" && (p.t === "pdoor" || p.t === "pwindow") ? (W ? W.t : opWallT(p, parts)) : 0;
       if (T.rot) {
         const r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h;
-        s = `<g transform="translate(${f(p.x + p.w / 2)} ${f(-(p.y + p.h / 2))}) rotate(${r * 90 + (p.ang || 0)})${p.fx ? " scale(-1 1)" : ""} translate(${f(-L / 2)} ${f(-Dp / 2)})">${draw(p, o, L, Dp)}</g>`;
+        /* an opening sits centered in the wall it cuts, whatever thickness that wall is and wherever its box was left */
+        const ly = W && Math.abs(W.o) > 0.05 ? (r === 0 || r === 1 ? -W.o : W.o) : 0;
+        s = `<g transform="translate(${f(p.x + p.w / 2)} ${f(-(p.y + p.h / 2))}) rotate(${r * 90 + (p.ang || 0)})${p.fx ? " scale(-1 1)" : ""}${ly ? ` translate(0 ${f(ly)})` : ""} translate(${f(-L / 2)} ${f(-Dp / 2)})">${draw(p, o, L, Dp)}</g>`;
       } else s = draw(p, o);
       if (p.fx && !T.rot && kindOf(p) === "rect") s = `<g transform="translate(${f(2 * p.x + p.w)} 0) scale(-1 1)">${s}</g>`;
       if (mode === "plan" && SHADOWED[p.t] && !NOSHADOW[p.style] && !p._ghost) s = (p.ang ? sh => `<g transform="rotate(${p.ang} ${f(p.x + p.w / 2 + 2.5)} ${f(-(p.y + p.h / 2) + 3.5)})">${sh}</g>` : sh => sh)(ROUNDISH[p.style] ? ell(p.x + p.w / 2 + 2.5, -(p.y + p.h / 2) + 3.5, p.w / 2, p.h / 2, "#2a2a28", 'opacity=".1"') : rr(p.x + 2.5, -(p.y + p.h) + 3.5, p.w, p.h, 4, "#2a2a28", 'opacity=".1"')) + s;
@@ -3658,7 +3662,7 @@ body.rec3 #rec3{color:#c0392b}
   const fndOf = B => FND_KINDS.some(v => v[0] === B.fk) ? B.fk : "slab";
   const fndColor = B => hexOk(B.fc) ? B.fc : "#bdb8ae";
   const GRADE_RX = /carport|marquesina|garaje|garage/i;
-  const atGrade = r => !lvOf(r) && isOpenRoom(r) && GRADE_RX.test(r.text || "");
+  const atGrade = r => !lvOf(r) && GRADE_RX.test(r.text || "");
   const DEF_BLD = { fh: 274.3, base: 0, wall: { tex: "stucco", color: "#ece2cc" }, roof: { on: false, style: "side", tex: "shingle", color: "#4a4b4d", pitch: 0.42, ov: 40, ph: 60 } };
   /* roof pitches as builders say them: inches of rise for every 12 inches across */
   const PITCHES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12].map(n => [String(Math.round(n / 12 * 1000) / 1000), n + "/12"]);
@@ -3848,6 +3852,14 @@ body.rec3 #rec3{color:#c0392b}
       if (Math.abs(hi - line) < 12) return wallTOf(r, !v, 1, mid, rooms);
     }
     return WT0;
+  }
+  /* The walls a plan opening cuts through, measured across: their full thickness and how far their middle is from the opening's line. */
+  function opWallSpan(p, segs) {
+    const v = opVert(p), line = opLine(p), mid = v ? p.y + p.h / 2 : p.x + p.w / 2;
+    const near = segs.filter(s => s.h === !v && mid > s.a - s.ea && mid < s.b + s.eb && Math.abs(s.c - line) < Math.max(12, s.t / 2 + 8));
+    if (!near.length) return null;
+    const lo = Math.min.apply(null, near.map(s => s.c - s.t / 2)), hi = Math.max.apply(null, near.map(s => s.c + s.t / 2));
+    return { t: hi - lo, o: (lo + hi) / 2 - line };
   }
   function opLine(p) { return opVert(p) ? (p.t === "pwindow" || pdThin(p.style) ? p.x + p.w / 2 : p.rot === 1 ? p.x : p.x + p.w) : wallLineY(p); }
   /* How a plan opening looks from outside: its facade style and color, which floor, and how high it sits. */
@@ -4119,7 +4131,7 @@ body.rec3 #rec3{color:#c0392b}
   /* The walls standing on one floor: from its enclosed rooms (on) and the straight walls drawn on it (pw); rooms is every
      room on that floor, open ones too. An edge is an outside wall where nothing enclosed lies just beyond it; it is
      checked piece by piece between other rooms' corners and the ends of shortened stretches. */
-  function levelSegs(on, pw, rooms) {
+  function levelSegs(on, pw, rooms, grade) {
     const groups = new Map(), inside = (q, x, y) => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h;
     const edge = (h, c, a, b, sign, me, lw) => {
       const G = me ? gapsOf(me, sideKey(h, sign), rooms).concat(shapeGaps(me, sideKey(h, sign)).map(v => [gapBase(me, sideKey(h, sign)) + v[0], gapBase(me, sideKey(h, sign)) + v[1]])) : [];
@@ -4130,8 +4142,10 @@ body.rec3 #rec3{color:#c0392b}
         const mx = h ? m : c + sign * 12, my = h ? c + sign * 12 : m, ext = !on.some(r => inside(r, mx, my));
         if (me) { const bey = rooms.filter(r => r !== me && inside(r, mx, my)); if (bey.length && bey.every(r => noWall(me, r))) continue; } // a wall taken out
         const t = me ? wallTOf(me, h, sign, m, rooms) : (lw || WT0);
-        const key = (h ? "h" : "v") + r1(c) + (ext ? "e" + sign : "i") + "t" + r1(t);
-        if (!groups.has(key)) groups.set(key, { h, c, ext, sign: ext ? sign : -1, t, iv: [] });
+        /* a wall of a garage or carport on the ground floor stands on its slab, not on the raised floor of the house */
+        const gr = !!(grade && grade.length) && [-1, 1].some(k => grade.some(r => inside(r, h ? m : c + k * 12, h ? c + k * 12 : m))) && ![-1, 1].some(k => on.some(r => !atGrade(r) && inside(r, h ? m : c + k * 12, h ? c + k * 12 : m)));
+        const key = (h ? "h" : "v") + r1(c) + (ext ? "e" + sign : "i") + "t" + r1(t) + (gr ? "g" : "");
+        if (!groups.has(key)) groups.set(key, { h, c, ext, sign: ext ? sign : -1, t, gr, iv: [] });
         groups.get(key).iv.push([u, v]);
       }
     };
@@ -4144,7 +4158,7 @@ body.rec3 #rec3{color:#c0392b}
     groups.forEach(gr => {
       gr.iv.sort((a, b) => a[0] - b[0]); const merged = [];
       gr.iv.forEach(v => { const l = merged[merged.length - 1]; if (l && v[0] <= l[1] + 0.5) l[1] = Math.max(l[1], v[1]); else merged.push(v.slice()); });
-      merged.forEach(v => segs.push({ h: gr.h, c: gr.c, a: v[0], b: v[1], ext: gr.ext, sign: gr.sign, t: gr.t }));
+      merged.forEach(v => segs.push(Object.assign({ h: gr.h, c: gr.c, a: v[0], b: v[1], ext: gr.ext, sign: gr.sign, t: gr.t }, gr.gr ? { gr: true } : {})));
     });
     /* a slanted wall drawn to the end of a straight one: the straight one runs on into the joint, as drawn walls always did */
     joinSegs(segs, pw.filter(p => !(Math.abs(p.y1 - p.y2) < 0.5 || Math.abs(p.x1 - p.x2) < 0.5)).flatMap(p => [[p.x1, p.y1], [p.x2, p.y2]]));
@@ -4183,8 +4197,8 @@ body.rec3 #rec3{color:#c0392b}
     const levels = encl.reduce((m, r) => Math.max(m, lvOf(r) + stOf(r)), 0), segs = [], dsegs = [], kites = [], dops = [];
     for (let k = 0; k < levels; k++) {
       const on = encl.filter(r => onLv(r, k)), pw = d.plan.filter(p => p.t === "pwall" && !hid(p) && lvOf(p) === k), lvl = { lv: k, y0: B.base + k * B.fh, y1: B.base + (k + 1) * B.fh };
-      const L0 = levelSegs(on, pw, rooms.filter(r => isOpenRoom(r) ? lvOf(r) === k : onLv(r, k)));
-      L0.forEach(s => segs.push(Object.assign(s, lvl)));
+      const L0 = levelSegs(on, pw, rooms.filter(r => isOpenRoom(r) ? lvOf(r) === k : onLv(r, k)), k || B.base < 1 ? null : rooms.filter(atGrade));
+      L0.forEach(s => segs.push(Object.assign(s, lvl, s.gr ? { y0: 0 } : {})));
       L0.diag.forEach(s => dsegs.push(Object.assign(s, lvl, { ext: true })));
       L0.kites.forEach(q => kites.push(Object.assign(q, lvl)));
     }
@@ -4201,7 +4215,7 @@ body.rec3 #rec3{color:#c0392b}
       /* the opening belongs to the nearest wall it sits on; when two rooms are a few inches apart there are two walls side by side, and it goes through both */
       const near = segs.filter(s => s.lv === S.fl && s.h === !vert && mid > s.a && mid < s.b && Math.abs(s.c - line) < Math.max(12, s.t / 2 + 8)).sort((a, b) => Math.abs(a.c - line) - Math.abs(b.c - line));
       const seg = near[0] || null, thru = near.slice(1);
-      const y0 = B.base + S.fl * B.fh + S.sill;
+      const y0 = (seg && seg.gr ? 0 : B.base + S.fl * B.fh) + S.sill;
       return { p, seg, thru, vert, line, u0, u1, y0, y1: Math.min(y0 + S.oh, B.base + (S.fl + 1) * B.fh - 8), fs: S.fs, fc: S.fc, fl: S.fl, door: p.t === "pdoor" };
     });
     /* Roofs: each part of the house is roofed at its own top, over a few rectangles that together cover its rooms. */
@@ -4275,7 +4289,7 @@ body.rec3 #rec3{color:#c0392b}
       .concat(M.segs.filter(s => !s.lv).map(s => s.h ? { x0: s.a, x1: s.b, y0: s.c - s.t / 2, y1: s.c + s.t / 2 } : { x0: s.c - s.t / 2, x1: s.c + s.t / 2, y0: s.a, y1: s.b }));
     const hits = bs => bs.some(q => solid.concat(placed).some(z => q.x0 < z.x1 - 1 && q.x1 > z.x0 + 1 && q.y0 < z.y1 - 1 && q.y1 > z.y0 + 1));
     M.ops.forEach(o => {
-      const s = o.seg; if (!o.door || o.fl || !s || !s.ext || s.lv || o.y0 > B.base + 3 || isGarage(o.fs)) return;
+      const s = o.seg; if (!o.door || o.fl || !s || !s.ext || s.lv || s.gr || o.y0 > B.base + 3 || isGarage(o.fs)) return;
       const off = Math.max(s.t / 2, tO), face = s.c + s.sign * off, m = (o.u0 + o.u1) / 2, pc = face + s.sign * 20;
       if (s.h ? raisedAt(m, pc) : raisedAt(pc, m)) return;
       /* compact steps start at the wall; a door that swings out swings over them (Luis, 2026-12-08) */
@@ -4532,7 +4546,7 @@ body.rec3 #rec3{color:#c0392b}
             const fl = flAt(p.y), cx = p.x + p.w / 2, s = streetSeg(M, fl, cx) || s0;
             if (s) placeOpeningOn(q, s, p.x, p.w);
             if (fl) q.fl = fl; else delete q.fl;
-            const sill = r1(p.y - B.base - fl * B.fh); q.sill = q.t === "pdoor" && sill < 8 ? 0 : clamp(sill, 0, B.fh - 20); q.oh = r1(p.h);
+            const sill = r1(p.y - (s && s.gr ? 0 : B.base + fl * B.fh)); q.sill = q.t === "pdoor" && sill < 8 ? 0 : clamp(sill, 0, B.fh - 20); q.oh = r1(p.h);
           } else if (styled && s0) placeOpeningOn(q, s0, s0.h ? q.x : q.y, s0.h ? q.w : q.h);
         } else if (kind === "w" || kind === "q") {
           if (kind === "w" && restyled) { B.wall.tex = p.tex; B.wall.color = p.color; }
@@ -4675,7 +4689,7 @@ body.rec3 #rec3{color:#c0392b}
       let q = d.plan.find(o => isOpening(o) && (o.t === "pdoor") === door && !opVert(o) && Math.abs(opLine(o) - s.c) < 12 && (o.fl || 0) === fl && Math.min(o.x + o.w, x + p.w) - Math.max(o.x, x) > 0.5 * Math.min(o.w, p.w));
       if (!q) q = newOpening(d, door, p.style);
       placeOpeningOn(q, s, x, p.w); if (fl) q.fl = fl;
-      const sill = r1(p.y - B.base - fl * B.fh); q.sill = door && sill < 8 ? 0 : clamp(sill, 0, B.fh - 20); q.oh = r1(p.h); q.fs = p.style; q.fc = p.color;
+      const sill = r1(p.y - (s && s.gr ? 0 : B.base + fl * B.fh)); q.sill = door && sill < 8 ? 0 : clamp(sill, 0, B.fh - 20); q.oh = r1(p.h); q.fs = p.style; q.fc = p.color;
       drop.add(p);
     });
     fw.forEach(w => { if (inFoot(w) > w.w * 0.8) drop.add(w); });
