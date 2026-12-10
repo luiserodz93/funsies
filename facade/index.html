@@ -4135,7 +4135,7 @@ body.rec3 #rec3{color:#c0392b}
     const groups = new Map(), inside = (q, x, y) => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h;
     const edge = (h, c, a, b, sign, me, lw, fill) => {
       const G = me ? gapsOf(me, sideKey(h, sign), rooms).concat(shapeGaps(me, sideKey(h, sign)).map(v => [gapBase(me, sideKey(h, sign)) + v[0], gapBase(me, sideKey(h, sign)) + v[1]])) : [];
-      const cuts = [a, b].concat(on.flatMap(r => h ? [r.x, r.x + r.w] : [r.y, r.y + r.h]), G.flat()).filter((v, i) => i < 2 || (v > a + 0.5 && v < b - 0.5)).sort((p, q) => p - q);
+      const cuts = [a, b].concat(on.flatMap(r => h ? [r.x, r.x + r.w] : [r.y, r.y + r.h]), G.flat(), fill ? Array.from(groups.values()).filter(g => g.h === h && Math.abs(g.c - c) < 1).flatMap(g => g.iv.flat()) : []).filter((v, i) => i < 2 || (v > a + 0.5 && v < b - 0.5)).sort((p, q) => p - q);
       for (let i = 0; i < cuts.length - 1; i++) {
         const u = cuts[i], v = cuts[i + 1], m = (u + v) / 2; if (v - u < 0.5) continue;
         if (G.some(g => m > g[0] && m < g[1])) continue; // cut back
