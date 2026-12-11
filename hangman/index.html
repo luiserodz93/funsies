@@ -292,7 +292,7 @@ header.top{display:flex; align-items:center; justify-content:space-between; gap:
 .toast.tap{cursor:pointer; text-decoration:underline; text-underline-offset:3px}
 @keyframes drop{from{transform:translate(-50%,-10px); opacity:0}}
 #fx{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:30}
-.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+.sr{position:absolute; top:0; left:0; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
 
 @media (max-height:640px){ .tool span{display:none} .tool{padding:6px 2px} .brand small{display:none} .kb button{height:40px} }
 @media (prefers-reduced-motion: reduce){
@@ -797,8 +797,10 @@ header.top{display:flex; align-items:center; justify-content:space-between; gap:
      It hides the word from a glance at the message; it is not encryption. */
   var IN = "abcdefghijklmnopqrstuvwxyz '-|.?";
   var OUT = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-  function cleanClue(s) { return String(s || "").toLowerCase().replace(/[^a-z '\-.?]/g, "").replace(/\s+/g, " ").trim().slice(0, 22); }
-  function normWord(w) { return String(w || "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim(); }
+  /* Accented letters lose their accent (canción, piña), so Spanish words and clues work with the A-Z keyboard. */
+  function plain(s) { s = String(s || ""); try { s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {} return s; }
+  function cleanClue(s) { return plain(s).toLowerCase().replace(/[^a-z '\-.?]/g, "").replace(/\s+/g, " ").trim().slice(0, 22); }
+  function normWord(w) { return plain(w).toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim(); }
   function validWord(w) { return typeof w === "string" && w.length <= 24 && /^[a-z]+([ '\-][a-z]+)*$/.test(w) && w.replace(/[^a-z]/g, "").length >= 2; }
   function makeCode(word, clue, level) {
     var s = "." + "abc"[level] + word + "|" + clue, out = "", sum = 0;

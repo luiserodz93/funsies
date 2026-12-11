@@ -467,8 +467,9 @@ header.top{grid-area:top; display:flex; align-items:center; gap:10px; min-width:
     if (kind === "domino") {
       r.win = team(by); r.seat = by;
       var t = info.t;
-      if (isDbl(t) && info.fitsBoth && info.e[0] === info.e[1]) r.style = "Dominau";
-      else if (t[0] === 0 && t[1] === 0) r.style = "Chuchazo";
+      /* La chucha wins its prize even when it also closes both blank ends. */
+      if (t[0] === 0 && t[1] === 0) r.style = "Chuchazo";
+      else if (isDbl(t) && info.fitsBoth && info.e[0] === info.e[1]) r.style = "Dominau";
       else if (!isDbl(t) && info.fitsBoth) r.style = "Capicú";
       if (big && r.style === "Capicú") r.bonus.push(["Capicú", 100]);
       if (big && r.style === "Chuchazo") r.bonus.push(["Chuchazo", 100]);
