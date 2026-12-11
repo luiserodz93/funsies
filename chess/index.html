@@ -288,7 +288,7 @@ header.top{display:flex; align-items:center; justify-content:space-between; gap:
 .toast{position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top, 0px)); transform:translateX(-50%); z-index:60; background:var(--ink); color:var(--bg1); padding:10px 16px; border-radius:12px; font-weight:700; font-size:14px; box-shadow:0 8px 24px -8px var(--shadow); max-width:calc(100vw - 32px); text-align:center; animation:drop .25s ease-out}
 @keyframes drop{from{transform:translate(-50%,-10px); opacity:0}}
 #fx{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:30}
-.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+.sr{position:absolute; top:0; left:0; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
 
 @media (max-height:640px){
   .app{padding-block:2px 6px; --board:min(calc(100vw - 2 * max(16px, env(safe-area-inset-left, 0px))), calc(100vh - 286px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 640px)}
@@ -718,8 +718,28 @@ var Chess = (function () {
     return res;
   };
 
+  /* The en passant square only makes a position different when a pawn can really take there
+     (the repetition rule), so it counts only then. */
+  Pos.prototype.epLive = function () {
+    var e = this.ep; if (e < 0) return -1;
+    var pw = P | (this.turn << 3), s = e + (this.turn ? -8 : 8), f = e & 7;
+    return (f > 0 && this.b[s - 1] === pw) || (f < 7 && this.b[s + 1] === pw) ? e : -1;
+  };
   Pos.prototype.key = function () {
-    return Array.prototype.join.call(this.b, ",") + "|" + this.turn + "|" + this.castle + "|" + this.ep;
+    return Array.prototype.join.call(this.b, ",") + "|" + this.turn + "|" + this.castle + "|" + this.epLive();
+  };
+  /* A 32-bit fingerprint of the same position, for the computer to spot repeats while it searches. */
+  var ZB = (function () {
+    var z = new Int32Array(16 * 64 + 16 + 65 + 1), x = 0x9e3779b9 | 0;
+    for (var i = 0; i < z.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; z[i] = x; }
+    return z;
+  })();
+  Pos.prototype.hash = function () {
+    var b = this.b, h = 0, s;
+    for (s = 0; s < 64; s++) if (b[s]) h ^= ZB[b[s] * 64 + s];
+    h ^= ZB[1024 + this.castle] ^ ZB[1040 + this.epLive() + 1];
+    if (this.turn) h ^= ZB[1105];
+    return h;
   };
 
   Pos.prototype.insufficient = function () {
@@ -809,6 +829,19 @@ var Chess = (function () {
     var maxD = opt.depth || 3, budget = opt.time || 1000, noise = opt.noise || 0;
     var t0 = Date.now(), deadline = t0 + budget, nodes = 0, stop = false, INF = 1e9;
     var b = pos.b, killers = [];
+    /* Positions already seen in the game (since the last capture or pawn move) and on the current
+       search line: going back to one is scored as a draw, so the computer doesn't wander into
+       a repetition when it is winning, and looks for one when it is lost. */
+    var seen = {}, path = [pos.hash()];
+    (opt.hist || []).forEach(function (h) { seen[h] = 1; });
+    function repeat(ply) {
+      var h = pos.hash();
+      path[ply] = h;
+      if (pos.half < 4) return false;
+      if (seen[h]) return true;
+      for (var k = ply - 4; k >= 0 && k >= ply - pos.half; k -= 2) if (path[k] === h) return true;
+      return false;
+    }
 
     function order(ms, ply) {
       var k = killers[ply] || [0, 0], sc = new Array(ms.length), idx = new Array(ms.length), i;
@@ -847,6 +880,7 @@ var Chess = (function () {
     }
 
     function nm(d, alpha, beta, ply) {
+      if (repeat(ply)) return 0;
       var chk = pos.inCheck();
       if (chk && ply < 20) d++;
       if (d <= 0) return qs(alpha, beta, ply);
@@ -1757,7 +1791,7 @@ var Chess = (function () {
     waiting = {};
   }
   /* Without a worker the search runs on the main thread, so keep it short to keep the screen responsive. */
-  function lite(opt) { return { depth: Math.min(opt.depth, 4), time: Math.min(opt.time, 600), noise: opt.noise }; }
+  function lite(opt) { return { depth: Math.min(opt.depth, 4), time: Math.min(opt.time, 600), noise: opt.noise, hist: opt.hist }; }
   function getWorker() {
     if (worker !== null) return worker;
     try {
@@ -1782,12 +1816,18 @@ var Chess = (function () {
       } else setTimeout(function () { res(C.think(new C.Pos(fen), lite(opt))); }, 40);
     });
   }
+  /* Fingerprints of the earlier positions the current one could still repeat (none past a capture or pawn move). */
+  function pastHashes() {
+    var p = new C.Pos(), out = [], n = hist.length;
+    hist.forEach(function (h, i) { if (i >= n - pos.half) out.push(p.hash()); p.make(h.m); });
+    return out;
+  }
   function maybeAI() {
     if (game.mode !== "ai" || game.result || pos.turn !== game.ai) return;
     thinking = true;
     var my = ++token, t0 = Date.now(), lv = LEVELS[game.level];
     renderPlayers(); renderTools();
-    search(pos.fen(), { depth: lv.depth, time: lv.time, noise: lv.noise }).then(function (m) {
+    search(pos.fen(), { depth: lv.depth, time: lv.time, noise: lv.noise, hist: pastHashes() }).then(function (m) {
       if (my !== token) return;
       setTimeout(function () {
         if (my !== token) return;
