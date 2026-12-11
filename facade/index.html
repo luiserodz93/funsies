@@ -3041,7 +3041,7 @@ body.rec3 #rec3{color:#c0392b}
   function unb64u(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/")); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
   const strip = list => list.map(p => { const q = Object.assign({}, p); delete q.id; return q; });
   /* plan parts keep their ids, so the links between them (columns to their room, walls taken out between rooms) survive the trip; a plan-first house keeps its walls, height and roof settings */
-  function compactDesign(d) { const o = { name: d.name, sky: d.sky, mode: d.mode, front: d.v2 ? [] : strip(d.front), plan: d.plan.map(p => Object.assign({}, p)) }; if (typeof d.lx === "number") o.lx = d.lx; if (d.lot) o.lot = d.lot; if (d.style) o.style = d.style; if (d.cr) o.cr = d.cr; if (d.hz) o.hz = d.hz; if (d.v2) { o.v2 = true; o.bld = d.bld; } return o; }
+  function compactDesign(d) { const o = { name: d.name, sky: d.sky, mode: d.mode, front: d.v2 ? [] : strip(d.front), plan: d.plan.map(p => Object.assign({}, p)) }; if (typeof d.lx === "number") o.lx = d.lx; if (d.lot) o.lot = d.lot; if (d.style) o.style = d.style; if (d.cr) o.cr = d.cr; if (d.hz) o.hz = d.hz; if (d.sun) o.sun = d.sun; if (d.v2) { o.v2 = true; o.bld = d.bld; } return o; }
   async function encodeDesign(d) {
     const bytes = new TextEncoder().encode(JSON.stringify(compactDesign(d)));
     if (window.CompressionStream) {
@@ -5366,8 +5366,8 @@ body.rec3 #rec3{color:#c0392b}
   $("houseSheet").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.blur(); });
 
   /* ---------- undo ---------- */
-  const snapshot = () => JSON.stringify({ f: D.front, p: D.plan, n: D.next, l: D.lot || null, b: D.bld || null });
-  function restore(s) { const o = JSON.parse(s); D.front = o.f; D.plan = o.p; D.next = o.n; if (o.l) D.lot = o.l; else delete D.lot; if (o.b) D.bld = o.b; }
+  const snapshot = () => JSON.stringify({ f: D.front, p: D.plan, n: D.next, l: D.lot || null, b: D.bld || null, hz: D.hz || null });
+  function restore(s) { const o = JSON.parse(s); D.front = o.f; D.plan = o.p; D.next = o.n; if (o.l) D.lot = o.l; else delete D.lot; if (o.b) D.bld = o.b; if ("hz" in o) { if (o.hz) D.hz = o.hz; else delete D.hz; } }
   function pushUndo(before) { undoStack.push(before); if (undoStack.length > 150) undoStack.shift(); redoStack = []; }
   function changed() {
     D.at = Date.now();
@@ -9268,7 +9268,14 @@ body.rec3 #rec3{color:#c0392b}
   /* Speed: sharp on phones (2x), but on big screens the canvas keeps to about 4.2 million pixels, so a desktop or iPad
      doesn't draw four times what an iPhone does for the same picture. */
   function pr3(w, h) { return Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4.2e6 / Math.max(1, w * h)))); }
-  function size3D() { if (!v3) return; const r = stage.getBoundingClientRect(); v3.renderer.setPixelRatio(pr3(r.width, r.height)); v3.renderer.setSize(r.width, r.height, false); v3.camera.aspect = r.width / Math.max(1, r.height); v3.camera.updateProjectionMatrix(); draw3D(); }
+  function size3D() {
+    if (!v3) return; const r = stage.getBoundingClientRect(), was = v3.camera.aspect, asp = r.width / Math.max(1, r.height);
+    v3.renderer.setPixelRatio(pr3(r.width, r.height)); v3.renderer.setSize(r.width, r.height, false);
+    /* turning the phone (or resizing the window) keeps the house framed as it was: the camera backs off or comes closer by
+       as much as the fit distance changes with the new shape, keeping its angle; walking keeps its spot */
+    if (v3.box && v3.eye == null && was > 0 && Math.abs(asp / was - 1) > 0.02) v3.orb.r = clamp(v3.orb.r * fitR3(asp) / fitR3(was), 120, 20000);
+    v3.camera.aspect = asp; v3.camera.updateProjectionMatrix(); draw3D();
+  }
   /* Speed: the sun's shadow map is a second drawing of the whole house. Turning or zooming the camera doesn't change it,
      so it is redrawn only when something that casts a shadow moved, appeared or went away, or the sun moved. */
   function shadowKey3() {
@@ -9293,9 +9300,14 @@ body.rec3 #rec3{color:#c0392b}
       if (v3.rec) recFrame();
     });
   }
+  /* how far the camera stands to fit the whole house on a screen of this shape */
+  function fitR3(aspect) {
+    const b = v3.box, c = v3.camera, w = Math.hypot(b.x1 - b.x0, b.z1 - b.z0) + 200, h = b.top + 100;
+    const vf = c.fov * Math.PI / 360, hf = Math.atan(Math.tan(vf) * aspect), R = Math.hypot(b.x1 - b.x0, b.z1 - b.z0, b.top) / 2;
+    return Math.max(Math.max(w / 2 / Math.tan(hf), h / 2 / Math.tan(vf)) * 1.15, R / Math.sin(Math.min(vf, hf)) * 1.08);
+  }
   function reset3D() {
-    const b = v3.box; if (!b) return; const o = v3.orb, c = v3.camera, w = Math.hypot(b.x1 - b.x0, b.z1 - b.z0) + 200, h = b.top + 100;
-    const vf = c.fov * Math.PI / 360, hf = Math.atan(Math.tan(vf) * c.aspect), R = Math.hypot(b.x1 - b.x0, b.z1 - b.z0, b.top) / 2, r = Math.max(Math.max(w / 2 / Math.tan(hf), h / 2 / Math.tan(vf)) * 1.15, R / Math.sin(Math.min(vf, hf)) * 1.08); // the sphere term keeps wide, short screens from cropping
+    const b = v3.box; if (!b) return; const o = v3.orb, r = fitR3(v3.camera.aspect);
     stopAnim3(); setEye3(null);
     Object.assign(o, { th: -0.55, ph: 1.32, r: clamp(r, 300, 20000), tx: (b.x0 + b.x1) / 2, ty: b.top * 0.38, tz: (b.z0 + b.z1) / 2 });
     draw3D();
@@ -10526,7 +10538,7 @@ body.rec3 #rec3{color:#c0392b}
       if (Date.now() - clearArmed > 3000) { clearArmed = Date.now(); b.textContent = "Tap again to clear"; return; }
       /* The plan is the house and the front is built from it, so clearing empties both (and every floor), leaving the lot. */
       clearArmed = 0; cancelAct(); outline = null; wallPick = null; wallSel = null;
-      withUndo(() => { D.front = []; D.plan = []; D.lvl = 0; selectPart(null); });
+      withUndo(() => { D.front = []; D.plan = []; D.lvl = 0; delete D.hz; if (D.bld && D.bld.roof) { D.bld.roof.on = false; delete D.bld.roof.secs; } selectPart(null); }); // a fresh start has no roof until one is added
       closeSheets(); renderDock(); if (view3d) rebuild3D(); toast("Cleared. Undo brings it back.");
     }
   });
@@ -11388,10 +11400,11 @@ body.rec3 #rec3{color:#c0392b}
   if (statsOn()) startStats();
   try { const c = JSON.parse(localStorage.getItem(STORE + "-clip") || "null"); if (c && Array.isArray(c.parts) && c.parts.length <= 2000) clip = { mode: c.mode === "plan" ? "plan" : "front", parts: c.parts }; } catch (e) {}
   renderDock();
+  const bootHash = location.hash; // readLink clears the link from the address bar, so remember whether one was opened
   readLink();
   if (firstRun) { useStyle(D.style); save(); render(); requestAnimationFrame(() => fit()); }
-  if (!store.helped && !location.hash) { store.helped = true; save(); setTimeout(() => toast("Welcome. This is a starter house to explore: drag around, try 3D, or tap a part to change it. The ? button explains everything."), 400); }
-  else if (!location.hash && !D.front.length && !D.plan.length) setTimeout(() => toast("This design is empty. Tap here to start from a Puerto Rico or US house.", () => { renderNew(); openSheet("newSheet"); $("toast").hidden = true; }), 500);
+  if (!store.helped && !bootHash) { store.helped = true; save(); setTimeout(() => toast("Welcome. This is a starter house to explore: drag around, try 3D, or tap a part to change it. The ? button explains everything."), 400); }
+  else if (!bootHash && !D.front.length && !D.plan.length) setTimeout(() => toast("This design is empty. Tap here to start from a Puerto Rico or US house.", () => { renderNew(); openSheet("newSheet"); $("toast").hidden = true; }), 500);
   window.__bb = { setMode, open3D, openHouse, pick3D, startTemplate, doFurnish, openHz, hzList, eye3, rebuild3D, selectPart, openProps, get D() { return D; }, get store() { return store; }, view, fit, toS, exportSVG, draw3D, changed, model, encodeDesign, decodeDesign, get v3() { return v3; }, setSun, applySun, showStreet, startRec3, stopRec3, props: id => { const p = D.parts.find(q => q.id === id); if (p) { selectPart(p); render(); openProps(); } } };
 
   if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|claudeusercontent/.test(location.hostname)) {
