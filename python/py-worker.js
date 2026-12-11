@@ -182,7 +182,9 @@ def job_check(src, test, inputs, pre="", files=None, name=None):
         if kind == "function" and not callable(ns[name]):
             raise CheckFail("%s should be a function (use def)." % name)
         return ns[name]
+    tried = []
     def run(inputs=None):
+        tried.append([str(x) for x in (inputs or [])])
         o, n, e = run_user(src, inputs, False, pre)
         if e:
             raise CheckFail("With input %r your code stopped with %s: %s" % (list(inputs or []), type(e).__name__, e))
@@ -211,7 +213,7 @@ def job_check(src, test, inputs, pre="", files=None, name=None):
         exec(compile(test, "<check>", "exec"), env)
         return {"out": out, "error": None, "pass": True, "message": ""}
     except CheckFail as e:
-        return {"out": out, "error": None, "pass": False, "message": str(e)}
+        return {"out": out, "error": None, "pass": False, "message": str(e), "tried": tried[-1] if tried else None}
     except Exception as e:
         frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == "<your code>"]
         where = (" (line %d of your code)" % frames[-1].lineno) if frames else ""

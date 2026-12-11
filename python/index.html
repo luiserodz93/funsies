@@ -213,6 +213,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 .verdict.fail{background:var(--warn-bg); border:1px solid var(--panel-line)}
 .verdict.pass{background:var(--ok-bg); border:1px solid var(--panel-line)}
 .verdict b{display:block; font-size:17px; margin-bottom:4px}
+.verdict .v-note{display:block; margin-top:8px; font-size:13.5px; opacity:.8}
 .verdict .btn{margin-top:12px; width:100%}
 @keyframes pop{from{transform:scale(.97); opacity:0}}
 .help{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap}
@@ -824,7 +825,9 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
         sfx.pass();
       } else {
         fails++;
-        $("verdict").innerHTML = '<div class="verdict fail"><b>Not yet</b>' + esc(r.message) + (fails >= 2 && (S.hints[L.id] || 0) < L.hints.length ? "<br><br>Stuck? Tap Show a hint." : "") + "</div>";
+        var mine = getInputs().map(function (x) { return x.trim(); }).join("\n");
+        var other = r.tried && r.tried.map(function (x) { return x.trim(); }).join("\n") !== mine;
+        $("verdict").innerHTML = '<div class="verdict fail"><b>Not yet</b>' + esc(r.message) + (other ? '<span class="v-note">Check also runs your program with its own test answers (' + esc(r.tried.join(", ") || "none") + '), not only the ones you typed, to make sure it works for any input. Try those in the Input box to see what happens.</span>' : "") + (fails >= 2 && (S.hints[L.id] || 0) < L.hints.length ? "<br><br>Stuck? Tap Show a hint." : "") + "</div>";
         sfx.fail();
       }
       updateHelp();
