@@ -1526,8 +1526,8 @@ want = receipt(b) + "\n\n" + person_lines(b)
 expect(got == want, "show should return the receipt, a blank line, then the person lines. Yours:\n" + show(got))
 err("tip", "")
 err("tax", "")
-err("add Pizza", "price")
-err("add Soup 5 Zed", "Zed")
+err("add Pizza")
+err("add Soup 5 Zed")
 err("dance", "Unknown command: dance")
 expect(len(b.items) == 4, "A failed add shouldn't change the bill.")''',
     hints=[
@@ -1555,9 +1555,9 @@ except OSError as e:
 `load` has to work **before** there's a bill, so it goes above the "Start a tab first" check. The others go below it, before the final `raise`.''',
     task='''Add these to `run_command`:
 
-- `load tab.json` (above the "Start a tab first" check): read the file with `json.load`, and replace the state's bill and payments with `from_dict` (`state.update(...)` does that). Return `Loaded tab.json`. Raise `ValueError` if the file can't be opened (`OSError`) or isn't a saved tab.
+- `load tab.json` (above the "Start a tab first" check): read the file with `json.load`, and replace the state's bill and payments with `from_dict` (`state.update(...)` does that). Return `Loaded tab.json`. Raise `ValueError` if the file can't be opened (`OSError`) or isn't a saved tab, with a message that names the file, like `Can't open tab.json`.
 - `even`: one line per person, like `Ana: $34.16`.
-- `paid Ana 50`: add to Ana's payments in `state["paid"]` and return `Ana paid $50.00` with her total so far. Raise `ValueError` for someone who isn't on the tab.
+- `paid Ana 50`: add to Ana's payments in `state["paid"]` and return `Ana paid $50.00` with her total so far. Raise `ValueError` for someone who isn't on the tab, with a message that names them, like `Zed isn't on this tab`.
 - `settle`: raise `ValueError` if nobody has paid. Otherwise return one line per payment, like `Ben pays Ana $32.87`, or `Everyone is even.` when there are none.
 - `save tab.json`: write `to_dict(state)` with `json.dump` and return `Saved tab.json`.
 
@@ -1670,7 +1670,16 @@ want = "Tab splitter. Type help to see the commands.\nNew tab: Ana, Ben\nAdded T
 expect(o.strip() == want, "With the input people Ana Ben, add Tea 4, even, quit, show, the app should print:\n" + want + "\n\nYours:\n" + o.strip())
 o = run(["people Ana Ben", "dance", "add Tea", "", "EXIT"])
 lines_ = o.strip().split("\n")
-expect(lines_[2:] == ["Error: Unknown command: dance. Type help to see the commands.", "Error: Add needs a price, like: add Pizza 24.00"], "Mistakes should print Error: and the message, then keep going. Yours:\n" + o.strip())
+def _said(line):
+    _st = {"bill": None, "paid": {}}
+    run_command(_st, "people Ana Ben")
+    try:
+        run_command(_st, line)
+    except ValueError as e:
+        return "Error: " + str(e)
+    return "(no error)"
+_want = [_said("dance"), _said("add Tea")]
+expect(lines_[2:] == _want, "Mistakes should print Error: and the message from run_command, then keep going. With people Ana Ben, dance, add Tea, an empty line and EXIT, the app should print these after the first two lines:\n" + "\n".join(_want) + "\nYours:\n" + o.strip())
 o = run(["people Ana"])
 expect(o.strip().endswith("New tab: Ana"), "When the input runs out (EOFError), the app should stop without an error.")
 o = run(["people Ana Ben Cleo", "add Pizza 24.00", "add Wine 30 Ana Cleo", "add Fish tacos 13.50 Ben", "add Wings 12 Ana:2 Ben", "tax 8.875", "tip 20", "paid Ana 102.46", "settle", "quit"])

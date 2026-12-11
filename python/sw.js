@@ -1,5 +1,5 @@
 /* Offline support: keep the game, its lessons and Python itself in the cache, refresh in the background. */
-const CACHE = "learn-python-v7";
+const CACHE = "learn-python-v8";
 const FILES = [
   "./", "./index.html", "./lessons.js", "./projects.js", "./project.js", "./cloud.js", "./py-worker.js", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png",
   "./vendor/editor.js",
