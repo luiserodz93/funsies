@@ -479,7 +479,7 @@ for i in range(1, 6):
 for i in range(10, 0, -2):
     print(i)        # 10, 8, 6, 4, 2
 ~~~`,
-    task: `Print the 7 times table from 1 to 10, like \`7 x 1 = 7\` up to \`7 x 10 = 70\`.`,
+    task: `Print the 7 times table from 1 to 10, like \`7 x 1 = 7\` up to \`7 x 10 = 70\`. Use a \`for\` loop.`,
     starter: ``,
     test: `expect(uses("For"), "Use a for loop.")
 want = ["7 x " + str(i) + " = " + str(7 * i) for i in range(1, 11)]
@@ -535,7 +535,7 @@ for ch in "banana":
         count += 1
 print(count)
 ~~~`,
-    task: `Read a word and print how many vowels it has (a, e, i, o, u, lowercase only).`,
+    task: `Read a word and print how many vowels it has (a, e, i, o, u, lowercase only). Loop over the word and count them.`,
     starter: `word = input("Word: ")\n`,
     inputs: ["education"],
     test: `expect(uses("For") or uses("While"), "Loop over the word.")
@@ -589,7 +589,7 @@ for row in range(1, 4):
     print(line)
 ~~~
 
-\`print\` normally ends with a new line. \`print("x", end="")\` stays on the same line.`,
+\`print\` normally ends with a new line. \`print("x", end="")\` stays on the same line. \`print\` can also take several values separated by commas, and puts a space between them: \`print("Row", 2)\` shows \`Row 2\`.`,
     task: `Read a number \`n\` and print a triangle of stars with \`n\` rows. For 3:
 
 ~~~
@@ -623,7 +623,9 @@ For the secret 42 and the guesses 50, 30, 42 it prints:
 Too high
 Too low
 Got it in 3 guesses
-~~~`,
+~~~
+
+If the first guess is right, \`Got it in 1 guess\` and \`Got it in 1 guesses\` both count.`,
     starter: `secret = int(input("Secret: "))\n`,
     inputs: ["42", "50", "30", "42"],
     test: `def play(secret, guesses):
@@ -636,7 +638,7 @@ Got it in 3 guesses
     return res
 for s, gs in [(42, [50, 30, 42]), (7, [7]), (10, [1, 2, 3, 20, 15, 10]), (100, [99, 101, 100])]:
     want = play(s, gs)
-    got = lines(run([str(s)] + [str(g) for g in gs]))
+    got = [g + "es" if g == "Got it in 1 guess" else g for g in lines(run([str(s)] + [str(g) for g in gs]))]
     expect(got == want, "Secret " + str(s) + " with guesses " + ", ".join(map(str, gs)) + " should print: " + " / ".join(want) + ". Yours: " + " / ".join(got))`,
     hints: [
       "Count guesses with a variable that starts at 0, and loop with while True:",
@@ -768,7 +770,7 @@ print(file.find("zip"))
 - \`find()\` gives the index where a piece first appears, or \`-1\` if it isn't there.
 
 There are also checks like \`"42".isdigit()\`, \`"abc".isalpha()\` and \`"ABC".isupper()\`.`,
-    task: `Read a file name. Print \`Python file\` if it ends with \`.py\`, \`Text file\` if it ends with \`.txt\`, and \`Other file\` for anything else.`,
+    task: `Read a file name. Print \`Python file\` if it ends with \`.py\`, \`Text file\` if it ends with \`.txt\`, and \`Other file\` for anything else. Use \`endswith()\`.`,
     starter: `name = input("File name: ")\n`,
     inputs: ["game.py"],
     test: `expect(calls("endswith"), "Use endswith().")
@@ -800,7 +802,7 @@ print(" ".join(words))
 ~~~
 
 You'll learn much more about lists in chapter 5. For now, \`len()\` gives how many items a list has.`,
-    task: `Read a sentence. Print how many words it has, then print the words joined with dashes. For \`learn python today\` that's \`3\` and then \`learn-python-today\`.`,
+    task: `Read a sentence. Print how many words it has, then print the words joined with dashes. For \`learn python today\` that's \`3\` and then \`learn-python-today\`. Use \`split()\` and \`join()\`.`,
     starter: `sentence = input("Sentence: ")\n`,
     inputs: ["learn python today"],
     test: `expect(calls("split") and calls("join"), "Use split() and join().")
@@ -912,6 +914,8 @@ new = (pos + 3) % 26
 print(chr(new + ord("a")))
 ~~~
 
+Because characters compare by these numbers, \`"a" <= c <= "z"\` is True exactly when \`c\` is a lowercase letter from a to z. Writing two comparisons in a row like that means both must be True: \`"a" <= c and c <= "z"\`.
+
 This is the Caesar cipher, a code said to have been used by Julius Caesar.`,
     task: `Read a message, then a shift number. Shift every lowercase letter forward by that amount, wrapping from \`z\` back to \`a\`. Leave everything else (spaces, capitals, punctuation) as it is. Print the result. With \`hello, world!\` and 3 the answer is \`khoor, zruog!\``,
     starter: `message = input("Message: ")\nshift = int(input("Shift: "))\n`,
@@ -962,7 +966,7 @@ print(fruits)
 ~~~
 
 A list can hold any mix of values, even other lists. An empty list is \`[]\`.`,
-    task: `Start with the given list. Add \`"tea"\` to the end, change the first item to \`"oat milk"\`, then print the list.`,
+    task: `Start with the given list. Add \`"tea"\` to the end with \`append()\`, change the first item to \`"oat milk"\`, then print the list.`,
     starter: `shopping = ["milk", "bread", "eggs"]\n`,
     test: `s = need("shopping")
 expect(calls("append"), "Add tea with append().")
@@ -998,7 +1002,7 @@ print(nums)
 nums.sort(reverse=True)
 print(nums)
 ~~~`,
-    task: `You're given a list of scores. Print the highest score, the lowest score, and the average rounded to 1 decimal place, each on its own line.`,
+    task: `You're given a list of scores. Print the highest score, the lowest score, and the average rounded to 1 decimal place, each on its own line. Use \`max()\` and \`min()\`, and let Python work out every answer from the list instead of typing it.`,
     starter: `scores = [72, 95, 88, 61, 79]\n`,
     test: `expect(calls("max") and calls("min"), "Use max() and min().")
 expect("95" not in src.split("\\n", 1)[1] if "\\n" in src else True, "Let Python work out the answers from the list.")
@@ -1023,7 +1027,7 @@ print(lengths)
 ~~~
 
 You can also loop with positions using \`range(len(...))\`, though looping over the items directly is usually cleaner.`,
-    task: `Convert each temperature in \`celsius\` to Fahrenheit (multiply by 9, divide by 5, add 32) and collect the results in a new list called \`fahrenheit\`. Print it.`,
+    task: `Convert each temperature in \`celsius\` to Fahrenheit (multiply by 9, divide by 5, add 32) and collect the results in a new list called \`fahrenheit\`, using a \`for\` loop. Print it.`,
     starter: `celsius = [0, 25, 100, -40]\n`,
     test: `f = need("fahrenheit")
 expect(uses("For"), "Use a for loop.")
@@ -1553,7 +1557,7 @@ print("The program carries on")
 Python runs the \`try\` block. If an error of the named type happens, it jumps straight to the \`except\` block. If no error happens, the \`except\` block is skipped.
 
 Name the specific error you expect. A bare \`except:\` catches everything, including mistakes you'd rather see.`,
-    task: `Read a value. If it's a whole number, print it doubled. If not, print \`That's not a number\`.`,
+    task: `Read a value. If it's a whole number, print it doubled. If not, print \`That's not a number\`. Use \`try\` and \`except\`.`,
     starter: `value = input("Number: ")\n`,
     inputs: ["21"],
     test: `expect(uses("Try"), "Use try and except.")
@@ -1619,7 +1623,7 @@ for text in ["12", "twelve"]:
 ~~~
 
 A common pattern is to keep asking until the answer is valid: a \`while True\` loop that \`break\`s in the \`else\`.`,
-    task: `Keep asking for a whole number until one is entered, then print \`Thanks, got 12\` (with the number). Ignore bad answers silently.`,
+    task: `Keep asking for a whole number until one is entered, then print \`Thanks, got 12\` (with the number). Ignore bad answers silently. Use \`try\` and \`except\` inside the loop.`,
     starter: `while True:\n    answer = input("Whole number: ")\n`,
     inputs: ["abc", "4.5", "12"],
     test: `expect(uses("Try"), "Use try and except inside the loop.")
@@ -1627,7 +1631,7 @@ for ins, n in [(["abc", "4.5", "12"], 12), (["7"], 7), (["", "x", "-2"], -2)]:
     expect(lines(run(ins)) == ["Thanks, got " + str(n)], "With " + ", ".join(repr(x) for x in ins) + " it should print only: Thanks, got " + str(n))`,
     hints: [
       "Inside the loop: try: n = int(answer)",
-      "except ValueError: continue (or pass), and else: break",
+      "except ValueError: continue, and else: break",
       "After the loop: print(f\"Thanks, got {n}\")",
     ],
     solution: `while True:\n    answer = input("Whole number: ")\n    try:\n        n = int(answer)\n    except ValueError:\n        continue\n    else:\n        break\nprint(f"Thanks, got {n}")\n`,
@@ -2514,7 +2518,9 @@ print((date(2026, 12, 25) - d).days)
 print(d.strftime("%A %d %B %Y"))
 ~~~
 
-\`date.fromisoformat("2026-01-15")\` reads a date written as year-month-day. \`strftime\` formats a date: \`%A\` is the weekday name, \`%d\` the day, \`%B\` the month name, \`%Y\` the year. \`date.today()\` gives today's date.`,
+\`date.fromisoformat("2026-01-15")\` reads a date written as year-month-day. \`strftime\` formats a date: \`%A\` is the weekday name, \`%d\` the day, \`%B\` the month name, \`%Y\` the year. \`date.today()\` gives today's date.
+
+Subtracting a later date from an earlier one gives a negative number of days. \`abs()\` turns a negative number positive: \`abs(-344)\` is \`344\`.`,
     task: `Read two dates written like \`2026-01-15\` and print how many days apart they are, as a positive number.`,
     starter: `from datetime import date\n\nfirst = input("First date: ")\nsecond = input("Second date: ")\n`,
     inputs: ["2026-01-15", "2026-12-25"],
@@ -2543,7 +2549,7 @@ print(json.dumps({"score": 10, "tags": ["a", "b"]}))
 ~~~
 
 JSON objects become dictionaries, arrays become lists, \`true\`/\`false\` become \`True\`/\`False\`, and \`null\` becomes \`None\`. \`json.dumps\` goes the other way; \`indent=2\` makes it easier to read.`,
-    task: `Read a line of JSON describing a person, like the one in the Input box. Print \`Ada knows 2 languages\`, using the \`name\` and the length of \`langs\`.`,
+    task: `Read a line of JSON describing a person, like the one in the Input box. Print \`Ada knows 2 languages\`, using the \`name\` and the length of \`langs\`. Use \`json.loads()\`.`,
     starter: `import json\n\ntext = input("JSON: ")\n`,
     inputs: ['{"name": "Ada", "langs": ["Python", "C"]}'],
     test: `expect(calls("loads"), "Use json.loads().")
@@ -2573,8 +2579,8 @@ with open("hello.txt") as f:
         print(line.strip().upper())
 ~~~
 
-\`write()\` doesn't add new lines for you, so include \`\\n\`. Looping over a file gives one line at a time, each still ending in \`\\n\`, which \`strip()\` removes. (Files here live in the page's memory and vanish when it reloads.)`,
-    task: `Write the three items in \`items\` to a file called \`list.txt\`, one per line. Then open it again, read it, and print how many lines it has.`,
+\`write()\` doesn't add new lines for you, so include \`\\n\`. Looping over a file gives one line at a time, each still ending in \`\\n\`, which \`strip()\` removes. \`f.readlines()\` gives all the lines at once, as a list. (Files here live in the page's memory and vanish when it reloads.)`,
+    task: `Write the three items in \`items\` to a file called \`list.txt\`, one per line. Then open it again, read it, and print how many lines it has. Use \`with open(...)\` both times.`,
     starter: `items = ["milk", "eggs", "bread"]\n`,
     test: `expect(calls("open"), "Use open().")
 expect(uses("With"), "Use with open(...) as f:")
@@ -2599,7 +2605,7 @@ day, level, message = line.split(" ", 2)
 print(day, level, message, sep=" | ")
 ~~~
 
-\`split(" ", 2)\` splits at most twice, so the message keeps its spaces.`,
+\`split(" ", 2)\` splits at most twice, so the message keeps its spaces. \`sep=" | "\` tells \`print\` what to put between the values instead of a space.`,
     task: `Read log lines until \`end\`. Each line is a date, a level and a message. Print a count for each level, most common first and ties in alphabetical order, like \`ERROR: 2\`. Then print \`Busiest day: \` and the date with the most lines (the earliest date if there's a tie). Use \`Counter\`.`,
     starter: `from collections import Counter\n\n`,
     inputs: ["2026-03-01 ERROR disk full", "2026-03-01 INFO started", "2026-03-02 ERROR timeout", "2026-03-02 WARNING slow", "2026-03-02 INFO started", "end"],
@@ -3027,7 +3033,7 @@ def factorial(n):
 print(factorial(5))
 ~~~
 
-Recursion shines for nested structures, like lists inside lists:
+Recursion shines for nested structures, like lists inside lists. \`isinstance(x, list)\` is True when \`x\` is a list:
 
 ~~~
 def total(items):
