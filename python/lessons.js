@@ -199,20 +199,26 @@ In this game, the answers come from the **Input** box under the editor, one answ
     id: "1.8", title: "Challenge: tip calculator", boss: true,
     body: `Time to put the chapter together. This program asks for two numbers, does some math and prints the results.
 
-\`float()\` turns text like \`"42.50"\` into a decimal number. \`round(x, 2)\` rounds to 2 decimal places.
+\`float()\` turns text like \`"42.50"\` into a decimal number.
+
+Python never rounds for you. It prints every digit it has, so \`23.40 * 18 / 100\` prints \`4.212\`. When you want cents, round it yourself with \`round(x, 2)\`, which keeps 2 decimal places. It drops zeros at the end, so \`round(7.50, 2)\` prints \`7.5\`.
 
 ~~~
-price = float("19.99")
-print(round(price * 3, 2))
+print(23.40 * 18 / 100)
+print(round(23.40 * 18 / 100, 2))
 ~~~`,
-    task: `Ask for the bill amount, then the tip percent. Print the tip and the total, both rounded to 2 places, like this for a bill of 50 and a 15 percent tip:
+    task: `Ask for the bill amount, then the tip percent. Print the tip and the total, each **rounded to 2 decimal places with round(x, 2)**.
+
+For a bill of 23.40 and an 18 percent tip, the tip is 4.212, so it should print:
 
 ~~~
-Tip: 7.5
-Total: 57.5
-~~~`,
+Tip: 4.21
+Total: 27.61
+~~~
+
+For a bill of 50 and a 15 percent tip it prints \`Tip: 7.5\` and \`Total: 57.5\`. Check tries a few bills like these, so make sure every answer is rounded.`,
     starter: `bill = float(input("Bill: "))\npercent = float(input("Tip percent: "))\n`,
-    inputs: ["50", "15"],
+    inputs: ["23.40", "18"],
     test: `for b, p in [("50", "15"), ("80", "20"), ("23.40", "18")]:
     tip = round(float(b) * float(p) / 100, 2)
     total = round(float(b) + float(b) * float(p) / 100, 2)
@@ -386,7 +392,7 @@ answer = ""
 if not answer:
     print("You didn't type anything")
 ~~~`,
-    task: `Read a word. If it's empty, print \`You typed nothing\`. If it contains the letter \`z\`, print \`Has a z\`. Otherwise print \`No z\`.`,
+    task: `Read a word. If it's empty, print \`You typed nothing\`. If it contains a lowercase \`z\`, print \`Has a z\`. Otherwise print \`No z\` (a capital \`Z\` doesn't count).`,
     starter: `word = input("Word: ")\n`,
     inputs: ["pizza"],
     test: `for w in ["pizza", "zebra", "apple", "", "Z"]:
@@ -557,7 +563,7 @@ for n in range(1, 10):
 ~~~
 
 \`while True:\` loops forever on purpose, and a \`break\` inside decides when to stop. It's great for reading input until the user says they're done.`,
-    task: `Keep reading numbers until the user types \`done\`. Then print the total of all the numbers.`,
+    task: `Keep reading whole numbers (like \`4\` or \`-5\`) until the user types \`done\`. Then print the total as a whole number, like \`14\`. If \`done\` comes first, the total is \`0\`.`,
     starter: `total = 0\nwhile True:\n    answer = input("Number or done: ")\n`,
     inputs: ["4", "10", "done"],
     test: `expect(uses("Break"), "Use break to leave the loop when the answer is done.")
@@ -1186,7 +1192,7 @@ print(book)
 ~~~
 
 \`sorted()\` on a dictionary gives its keys in order.`,
-    task: `Read lines like \`Ada 90\` (a name and a score) until the line \`done\`. A student can appear more than once. Then, for each student in alphabetical order, print their average with 1 decimal place, like \`Ada: 95.0\`.`,
+    task: `Read lines like \`Ada 90\` (a name and a score) until the line \`done\`. A student can appear more than once. Then, for each student in alphabetical order, print their average with 1 decimal place, like \`Ada: 95.0\`. Scores are whole numbers. If \`done\` is the first line, print nothing.`,
     starter: `book = {}\nwhile True:\n    line = input("Name and score, or done: ")\n    if line == "done":\n        break\n`,
     inputs: ["Ada 90", "Alan 80", "Ada 100", "done"],
     test: `cases = [["Ada 90", "Alan 80", "Ada 100", "done"], ["Zoe 70", "done"], ["Bo 1", "Al 2", "Bo 2", "Al 3", "done"], ["done"]]
@@ -2455,7 +2461,7 @@ for word in ["apple", "avocado", "banana"]:
     groups[word[0]].append(word)
 print(dict(groups))
 ~~~`,
-    task: `Read some text and print the 2 most common characters, ignoring spaces, as \`character: count\`. Use \`Counter\`.`,
+    task: `Read some text and print the 2 most common characters, ignoring spaces, as \`character: count\`, one per line. Use \`Counter\` and its \`most_common()\`. When two characters have the same count, the one that appears first in the text comes first (\`most_common()\` does this for you).`,
     starter: `from collections import Counter\n\ntext = input("Text: ")\n`,
     inputs: ["hello world"],
     test: `from collections import Counter as _C
@@ -3227,7 +3233,7 @@ Take your time. Use Run with your own Input lines to try it as you build.`,
     task: `Read commands until \`quit\`. Tasks get ids 1, 2, 3 and so on, in the order they're added.
 
 - \`add P text\`: add a task with priority P (a whole number) and print \`Added #1\` (with its id). If P isn't a whole number or the text is missing, print \`Unknown command\`.
-- \`done N\`: mark task N done and print \`Done #N\`. If there's no unfinished task N, print \`No task #N\`.
+- \`done N\`: mark task N done and print \`Done #N\`. If there's no unfinished task N, print \`No task #N\`. If N isn't a whole number, print \`Unknown command\`.
 - \`list\`: print each unfinished task as \`#1 [2] buy milk\`, lowest priority number first, then by id. If there are none, print \`Nothing to do\`.
 - Anything else: print \`Unknown command\`.`,
     starter: `from dataclasses import dataclass\n\n\ndef main():\n    while True:\n        command = input("> ")\n        if command == "quit":\n            break\n\n\nif __name__ == "__main__":\n    main()\n`,
