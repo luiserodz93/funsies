@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 1;
+var VERSION = 2;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -251,6 +251,18 @@ function withLock_(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 
+/** One email as text, for reading it inside the app. Only emails the helper already used (a flight's source or a review item). */
+function mailFor_(id) {
+  id = String(id || '');
+  var known = loadReview_().some(function (r) { return r.id === id; }) ||
+    loadFlights_().some(function (f) { return f.source && f.source.msgId === id; });
+  if (!known) return { ok: false, error: 'That email is not one the helper read.' };
+  var m = gmailMsg_(id), html = '';
+  try { html = m.getBody() || ''; } catch (e) {}
+  var text = emailText_(m, html);
+  return { ok: true, id: id, subject: m.getSubject(), from: String(m.getFrom() || '').replace(/<.*>/, '').replace(/"/g, '').trim(), date: m.getDate().toISOString(), thread: m.getThreadId(), text: text.slice(0, 40000) };
+}
+
 function loadReview_() {
   var sh = book_().getSheetByName('Review');
   var n = sh.getLastRow() - 1;
@@ -331,6 +343,7 @@ function handle_(p, body) {
       if (body.alerts) PROPS.setProperty('ALERTS', JSON.stringify(body.alerts));
       return out_({ ok: true, settings: settings_() });
     }
+    if (a === 'mail') return out_(mailFor_(p.id));
     return out_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return out_({ ok: false, error: String(err && err.message || err) });
