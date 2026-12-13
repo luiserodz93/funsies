@@ -75,9 +75,15 @@ Your site has no server, so alerts go through **ntfy**, a free notification app.
 2. Add the script property `NTFY_TOPIC` with that same name.
 3. In Flight Log, go to **Settings** → **Alerts** and pick the ones you want.
 
-### 8. Bring in older flights (optional)
+### 8. Only your own flights
 
-In the editor, pick **importOld** and click **Run**. It goes through the last 3 years of email in batches, a minute apart, until it's done. Older flights show on the map and in your year with distances and fun facts. Gates and live details only exist for recent flights.
+Add the script property `PASSENGER_NAME` with your name as airlines write it: first name, middle name if you use one, last name (for example `Luis Eduardo Rodriguez`). The helper then skips bookings where the passenger list doesn't include you, such as flights you booked for family. It still matches "Luis Rodriguez", "Luis E Rodriguez", "LUIS EDUARDO RODRIGUEZ RODRIGUEZ" and "RODRIGUEZ/LUIS", but not a different middle name.
+
+### 9. Bring in older flights (optional)
+
+In the editor, pick **importOld** and click **Run**. It goes through every year of email in batches, a minute apart, until the log says "Old emails done". It reads booking, receipt, check-in and boarding pass emails from any airline or travel site, and skips hotels, cars and restaurants. Older flights show on the map and in your year with distances and fun facts. Gates and live details only exist for recent flights.
+
+To start over after a helper update (for example to clear wrong flights from an older version), run **reimportAll** instead. It removes the flights the helper added from email, except ones with your notes, stars, tags or photos, and reads everything again.
 
 ## When the helper code changes
 

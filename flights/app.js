@@ -233,8 +233,10 @@
     var w = window.innerWidth, h = window.innerHeight, side = w >= 900;
     var panel = $('#panel'), top = 70;
     if (side) return { top: 150, bottom: 70, left: 90, right: 90 };
-    if (state.view === 'home') { var ph = panel.getBoundingClientRect().height; return { top: 170, bottom: Math.min(h * 0.6, ph) + 50, left: 70, right: 70 }; }
-    if (state.view === 'flight' || state.view === 'year') return { top: 110, bottom: h * 0.6 + 50, left: 70, right: 70 };
+    if (state.view === 'home' || state.view === 'flight' || state.view === 'year') {
+      var shown = Math.max(60, h - panel.getBoundingClientRect().top);
+      return { top: state.view === 'home' ? 170 : 110, bottom: Math.min(h * 0.75, shown) + 40, left: 70, right: 70 };
+    }
     return { top: top, bottom: 40, left: 40, right: 40 };
   }
   function fitTo(coords) {
@@ -322,6 +324,54 @@
     render();
     $('#panel').scrollTop = 0;
   }
+  /* ---- the bottom sheet on phones: drag the handle to see more map or more list */
+  var sheet = { home: null, half: null };   // chosen top edge, as a share of the screen height; null = default
+  function sheetLayout() { var c = $('#panel').className; return /\bhome\b/.test(c) ? 'home' : /\bhalf\b/.test(c) ? 'half' : 'full'; }
+  function sheetSnaps(layout) {
+    var h = window.innerHeight;
+    return [Math.max(h * 0.12, 120), layout === 'home' ? h - Math.min(h * 0.56, 520) : h * 0.4, h - 96];
+  }
+  function applySheet(p, layout) {
+    var t = sheet[layout];
+    if (window.innerWidth >= 900 || layout === 'full' || t == null) { p.style.top = ''; p.style.maxHeight = ''; return; }
+    p.style.top = Math.round(t * window.innerHeight) + 'px'; p.style.maxHeight = 'none';
+  }
+  function mapBottom() {
+    var p = $('#panel'), layout = sheetLayout();
+    var hidden = window.innerWidth >= 900 || layout !== 'home' ? 0 : Math.max(0, window.innerHeight - p.getBoundingClientRect().top);
+    document.documentElement.style.setProperty('--map-bottom', hidden + 'px');
+  }
+  function bindSheet(p) {
+    var z = $('.grab-zone', p);
+    if (!z) return;
+    var startY = 0, startTop = 0, moved = 0, dragging = false;
+    z.addEventListener('pointerdown', function (e) {
+      if (window.innerWidth >= 900) return;
+      dragging = true; moved = 0; startY = e.clientY; startTop = p.getBoundingClientRect().top;
+      p.classList.add('dragging');
+      try { z.setPointerCapture(e.pointerId); } catch (er) {}
+      e.preventDefault();
+    });
+    z.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dy = e.clientY - startY, h = window.innerHeight;
+      moved = Math.max(moved, Math.abs(dy));
+      p.style.top = Math.max(h * 0.06, Math.min(h - 72, startTop + dy)) + 'px'; p.style.maxHeight = 'none';
+    });
+    function end() {
+      if (!dragging) return;
+      dragging = false; p.classList.remove('dragging');
+      var layout = sheetLayout(), snaps = sheetSnaps(layout), h = window.innerHeight, top = p.getBoundingClientRect().top, pick;
+      if (moved < 6) pick = top > snaps[1] + 20 ? snaps[1] : snaps[2];   // a tap: peek, or back to normal
+      else pick = snaps.reduce(function (a, b) { return Math.abs(b - top) < Math.abs(a - top) ? b : a; });
+      sheet[layout] = pick === snaps[1] ? null : pick / h;
+      applySheet(p, layout);
+      setTimeout(function () { mapBottom(); drawMap(); }, 220);
+    }
+    z.addEventListener('pointerup', end);
+    z.addEventListener('pointercancel', end);
+  }
+
   function currentFlight() { var id = state.fid; return flights().filter(function (f) { return f.id === id; })[0]; }
 
   function render() {
@@ -329,6 +379,7 @@
     var layout = v === 'home' ? 'home' : (v === 'flight' || v === 'year') ? 'half' : 'full';
     p.className = 'panel ' + layout;
     document.body.className = 'v-' + layout;
+    applySheet(p, layout);
     $('#back').setAttribute('href', v === 'flight' ? (state.from || '#list') : '#list');
     var html = '';
     if (v === 'home') html = viewHome();
@@ -340,7 +391,7 @@
     p.innerHTML = html;
     renderChips();
     bindView();
-    requestAnimationFrame(function () { document.documentElement.style.setProperty('--map-bottom', window.innerWidth >= 900 || layout !== 'home' ? '0px' : p.getBoundingClientRect().height + 'px'); drawMap(); });
+    requestAnimationFrame(function () { mapBottom(); drawMap(); });
     if (v === 'flight') afterFlight();
   }
 
@@ -356,6 +407,22 @@
   }
 
   /* ------------------------------------------------------------ views */
+  /* Opens an email in the Gmail app on iPhone/iPad (falls back to Gmail on the web), or in Gmail on the web elsewhere. */
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function mailWeb(id) { return id ? 'https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(id) : 'https://mail.google.com/mail/u/0/'; }
+  function mailAttrs(id) { return 'href="' + esc(mailWeb(id)) + '" target="_blank" rel="noopener" data-mail="' + esc(id || '') + '"'; }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-mail]');
+    if (!a || !IOS) return;
+    e.preventDefault();
+    var id = a.getAttribute('data-mail'), web = mailWeb(id), left = false;
+    function gone() { left = true; }
+    document.addEventListener('visibilitychange', gone, { once: true });
+    window.addEventListener('pagehide', gone, { once: true });
+    location.href = id ? 'googlegmail:///cv=' + encodeURIComponent(id) + '/accountId=1&create-new-tab' : 'googlegmail://';
+    setTimeout(function () { if (!left && !document.hidden) window.open(web, '_blank'); }, 1400);
+  });
+
   var ICON_MAIL = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="5" width="18" height="13" rx="2"/><path d="M2.5 6l8.5 6 8.5-6"/></svg>';
   var ICON_INFO = '<svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8.5"/><path d="M11 10v5M11 7v.5"/></svg>';
 
@@ -373,13 +440,20 @@
   function viewHome() {
     var all = flights().filter(function (f) { return !isCancelled(f); });
     var up = sortUp(all.filter(isUpcoming)), live = all.filter(isLive)[0];
-    var h = '<div class="grab"></div><div class="stack">' + sampleBanner();
+    var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">' + sampleBanner();
     var rev = state.conn && !state.demo && state.data && state.data.review && state.data.review.length;
     if (rev) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>' + rev + ' email' + (rev > 1 ? 's need' : ' needs') + ' a look.</b> The helper couldn\'t read a flight fully.</div></a>';
     var fresh = sortDown(all.filter(function (f) { return f.source && f.source.type === 'gmail' && f.added && Date.now() - ms(f.added) < 3 * DAY && isUpcoming(f); }))[0];
     if (fresh && (!up[0] || fresh.id !== up[0].id)) h += '<a class="banner" href="#f=' + esc(fresh.id) + '">' + ICON_MAIL + '<div><b>Added from Gmail:</b> ' + esc(fresh.number) + ', ' + esc(cityName(fresh.from)) + ' to ' + esc(cityName(fresh.to)) + ', ' + esc(dayLabel(fresh)) + '</div></a>';
     var f = live || up[0];
     if (!state.conn || state.demo) { if (!all.length) return h + '</div>'; }
+    if (state.filter && state.filter !== 'upcoming') {
+      var isYear = /^\d{4}$/.test(state.filter), picked = sortDown(homeList());
+      h += '<div class="label" style="margin:0">' + (isYear ? esc(state.filter) + ' · ' + picked.length + ' flight' + (picked.length === 1 ? '' : 's') : 'Flown · ' + picked.length) + '</div>';
+      h += picked.length ? '<div class="rows">' + picked.map(rowHtml).join('') + '</div>' : '<div class="empty">No flights here yet.</div>';
+      h += '<div class="btns">' + (isYear ? '<a class="btn" href="#year=' + esc(state.filter) + '">Your ' + esc(state.filter) + ' in the air</a>' : '<a class="btn" href="#year">Your year</a>') + '<a class="btn" href="#list">All flights</a></div>';
+      return h + '</div>';
+    }
     if (f) {
       var lbl = live ? 'IN THE AIR NOW' : 'NEXT FLIGHT · ' + inDays(depT(f)).toUpperCase();
       h += '<a href="#f=' + esc(f.id) + '" class="stack" style="gap:8px;text-decoration:none;color:inherit">' +
@@ -466,7 +540,7 @@
     if (!f) return '<div class="stack"><div class="empty">That flight isn\'t here anymore.</div><a class="btn" href="#list">All flights</a></div>';
     var flown = isFlown(f), live = isLive(f);
     var sub = [airlineName(f) + ' ' + f.number, longDate(f), f.aircraft && f.aircraft.model].filter(Boolean).join(' · ');
-    var h = '<div class="grab"></div><div class="stack">';
+    var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">';
     h += '<div class="head"><div class="route big-route" style="flex:1">' + esc(f.from) + ' → ' + esc(f.to) + '</div>' + statusPill(f) + '</div>';
     h += '<div class="sub" style="margin-top:-8px">' + esc(sub) + (f.sample ? ' · <b>Sample</b>' : '') + '</div>';
     if (!flown) {
@@ -490,8 +564,7 @@
     }
     h += notesSection(f);
     if (f.source && f.source.type === 'gmail') {
-      var link = f.source.msgId ? 'https://mail.google.com/mail/u/0/#all/' + f.source.msgId : 'https://mail.google.com';
-      h += '<a class="banner info" href="' + esc(link) + '" target="_blank" rel="noopener">' + ICON_MAIL + '<div style="flex:1">Added from ' + esc(f.source.from || 'an email') + (f.source.at ? ', ' + esc(fmt(f.source.at, undefined, { month: 'short', day: 'numeric' })) : '') + '</div><b>Open</b></a>';
+      h += '<a class="banner info" ' + mailAttrs(f.source.thread || f.source.msgId) + '>' + ICON_MAIL + '<div style="flex:1">Added from ' + esc(f.source.from || 'an email') + (f.source.at ? ', ' + esc(fmt(f.source.at, undefined, { month: 'short', day: 'numeric' })) : '') + '</div><b>Open</b></a>';
     }
     h += '<button class="btn danger" data-act="delete">Remove this flight</button>';
     return h + '</div>';
@@ -627,7 +700,7 @@
     var years = Object.keys(flownYears).map(Number).sort(function (a, b) { return b - a; });
     if (!flownYears[state.year] && years.length) state.year = years[0];
     var y = state.year, s = yearStats(y);
-    var h = '<div class="grab"></div><div class="stack"><div class="head"><h2>Your ' + y + ' in the air</h2></div>';
+    var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack"><div class="head"><h2>Your ' + y + ' in the air</h2></div>';
     if (years.length > 1) h += '<div class="chips">' + years.map(function (x) { return '<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none" aria-selected="' + (x === y) + '" href="#year=' + x + '">' + x + '</a>'; }).join('') + '</div>';
     if (!s.list.length) return h + '<div class="empty">No flown flights in ' + y + ' yet.</div></div>';
     var pct = Math.round(s.miles / EARTH_MI * 100);
@@ -685,7 +758,7 @@
       if (rv.length) {
         h += '<div class="label">Emails that need a look</div>' + rv.map(function (r) {
           return '<div class="card stack" style="background:var(--amber-soft)"><div style="font-weight:600">' + esc(r.subject || 'Email') + '</div><div class="small">' + esc(r.when ? fmt(r.when, undefined, { month: 'short', day: 'numeric' }) : '') + ' · the helper couldn\'t read this flight fully.</div>' +
-            '<div class="btns"><button class="btn solid" data-fix="' + esc(r.id) + '">Fix and add</button><a class="btn" href="' + esc(r.link) + '" target="_blank" rel="noopener">Open email</a><button class="btn ghost" data-ignore="' + esc(r.id) + '">Ignore</button></div></div>';
+            '<div class="btns"><button class="btn solid" data-fix="' + esc(r.id) + '">Fix and add</button><a class="btn" ' + mailAttrs(r.thread || r.id) + '>Open email</a><button class="btn ghost" data-ignore="' + esc(r.id) + '">Ignore</button></div></div>';
         }).join('');
       }
       h += '<div class="label">Alerts</div><div class="card" style="padding:4px 16px">';
@@ -716,9 +789,14 @@
 
   /* ------------------------------------------------------------ actions */
   function bindView() {
+    bindSheet($('#panel'));
     var p = $('#panel');
     $$('#chips .chip').forEach(function (b) {
-      b.onclick = function () { state.filter = b.getAttribute('data-filter'); LS.set('filter', state.filter); renderChips(); drawMap(); };
+      b.onclick = function () {
+        state.filter = b.getAttribute('data-filter'); LS.set('filter', state.filter);
+        if (state.view !== 'home') { location.hash = ''; return; }
+        render(); $('#panel').scrollTop = 0;
+      };
     });
     $$('[data-act]', p).forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); act(b.getAttribute('data-act'), b); }); });
     $$('[data-star]', p).forEach(function (b) {

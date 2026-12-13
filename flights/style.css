@@ -151,3 +151,10 @@ label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12px; colo
 .plane-photo { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #E8EEF5; display: block; }
 .credit { margin-top: 4px; opacity: .8; }
 .credit a { color: inherit; }
+
+/* drag handle for the bottom sheet (phones) */
+.grab-zone { touch-action: none; cursor: grab; padding: 6px 0 10px; margin: -8px 0 2px; }
+.grab-zone .grab { margin-bottom: 0; width: 44px; }
+.panel { transition: top .22s ease; }
+.panel.dragging { transition: none; }
+@media (min-width: 900px) { .grab-zone { display: none; } }

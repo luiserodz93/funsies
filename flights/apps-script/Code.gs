@@ -73,16 +73,64 @@ function showLink() {
   return link;
 }
 
-/** Look through older emails (the last 3 years) for past flights. Runs in batches until done. */
+/** Run once to clear out non-flight emails (hotels, cars, promos) from the review list and the flights
+    they wrongly created. Flights with your notes, stars or photos are kept. */
+function cleanUp() {
+  var sh = book_().getSheetByName('Review'), n = sh.getLastRow() - 1, dismissed = 0, removed = [];
+  var bad = {};
+  if (n > 0) {
+    var rows = sh.getRange(2, 1, n, 6).getValues();
+    rows.forEach(function (r, i) {
+      if (r[5] !== 'open') return;
+      var m = gmailMsg_(String(r[0])), k = 'other';
+      try { k = emailKind_(m.getSubject(), m.getFrom(), emailText_(m, m.getBody()), m.getBody()); } catch (e) {}
+      if (k !== 'flight' || !BOOKING_SUBJECT_.test(String(r[2]))) { sh.getRange(i + 2, 6).setValue('ignored'); dismissed++; }
+    });
+  }
+  withLock_(function () {
+    var list = loadFlights_();
+    list = list.filter(function (f) {
+      if (!f.source || f.source.type !== 'gmail' || !f.source.msgId) return true;
+      var nt = f.notes || {};
+      if (nt.rating || (nt.tags && nt.tags.length) || nt.text || (nt.photos && nt.photos.length)) return true;
+      if (bad[f.source.msgId] === undefined) {
+        var m = gmailMsg_(f.source.msgId);
+        try { bad[f.source.msgId] = emailKind_(m.getSubject(), m.getFrom(), emailText_(m, m.getBody()), m.getBody()) !== 'flight'; } catch (e) { bad[f.source.msgId] = false; }
+      }
+      if (bad[f.source.msgId]) { removed.push(f.number + ' ' + f.date + ' (' + f.source.subject + ')'); return false; }
+      return true;
+    });
+    saveFlights_(list);
+  });
+  Logger.log('Dismissed ' + dismissed + ' non-flight emails from the review list. Removed ' + removed.length + ' flights:\n' + removed.join('\n'));
+}
+
+/** Look through all your older emails, every year, for past flights. Runs in batches until done. */
 function importOld() {
   PROPS.setProperty('IMPORT_START', 'start');
   importOldContinue();
 }
 
+/** Starts over with the new email reader: removes flights it added from email (keeping any with your notes,
+    stars, tags or photos), clears the review list, then reads every email again from the beginning. */
+function reimportAll() {
+  withLock_(function () {
+    var keep = loadFlights_().filter(function (f) {
+      var n = f.notes || {};
+      return !(f.source && f.source.type === 'gmail') || n.text || n.rating || (n.tags || []).length || (n.photos || []).length;
+    });
+    saveFlights_(keep);
+  });
+  var ss = book_();
+  ['Seen', 'Review'].forEach(function (name) { var sh = ss.getSheetByName(name); if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1); });
+  Logger.log('Cleared. Reading all your emails again; this keeps going in the background every minute until it logs "Old emails done."');
+  importOld();
+}
+
 function importOldContinue() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'importOldContinue') ScriptApp.deleteTrigger(t); });
   var page = prop_('IMPORT_START'), batch = 80;
-  var res = gmailList_(QUERY_ + ' newer_than:3y', batch, page && page !== 'start' ? page : '');
+  var res = gmailList_(QUERY_, batch, page && page !== 'start' ? page : '');
   var n = processMessages_(res.msgs, { old: true });
   Logger.log('Checked ' + res.msgs.length + ' emails, added ' + n + ' flights.');
   if (res.next) {
@@ -138,7 +186,7 @@ function gmailMsg_(id) {
       }
       (p.parts || []).forEach(walk);
     })(j.payload);
-    full = { subject: hd.subject || '', from: hd.from || '', date: new Date(Number(j.internalDate) || Date.parse(hd.date) || Date.now()), html: out.html, text: out.text };
+    full = { subject: hd.subject || '', from: hd.from || '', date: new Date(Number(j.internalDate) || Date.parse(hd.date) || Date.now()), html: out.html, text: out.text, thread: j.threadId || id };
     return full;
   }
   return {
@@ -147,7 +195,8 @@ function gmailMsg_(id) {
     getFrom: function () { return load().from; },
     getDate: function () { return load().date; },
     getBody: function () { return load().html; },
-    getPlainBody: function () { return load().text; }
+    getPlainBody: function () { return load().text; },
+    getThreadId: function () { return load().thread; }
   };
 }
 
@@ -208,13 +257,13 @@ function loadReview_() {
   if (n < 1) return [];
   return sh.getRange(2, 1, n, 6).getValues().map(function (r) {
     var g = {}; try { g = JSON.parse(r[4] || '{}'); } catch (e) {}
-    return { id: String(r[0]), when: r[1] ? new Date(r[1]).toISOString() : '', subject: r[2], link: r[3], guess: g, state: r[5] };
+    return { id: String(r[0]), when: r[1] ? new Date(r[1]).toISOString() : '', subject: r[2], thread: String(r[3] || '').replace(/^.*#all\//, '') || String(r[0]), guess: g, state: r[5] };
   }).filter(function (x) { return x.state === 'open'; });
 }
 
 function addReview_(msg, guess) {
   var sh = book_().getSheetByName('Review');
-  sh.appendRow([msg.getId(), msg.getDate(), msg.getSubject(), 'https://mail.google.com/mail/u/0/#all/' + msg.getId(), JSON.stringify(guess || {}), 'open']);
+  sh.appendRow([msg.getId(), msg.getDate(), msg.getSubject(), msg.getThreadId ? msg.getThreadId() : msg.getId(), JSON.stringify(guess || {}), 'open']);
 }
 
 function setReviewState_(id, state) {
@@ -308,10 +357,14 @@ function listPayload_() {
 
 /* ---------------------------------------------------------- Gmail scan */
 
-var QUERY_ = '{subject:confirmation subject:confirmed subject:itinerary subject:"e-ticket" subject:eticket subject:booking ' +
-  'subject:reservation subject:trip subject:flight subject:reserva subject:confirmación subject:itinerario subject:vuelo ' +
-  'subject:"schedule change" subject:"cambio" subject:cancel subject:cancelado subject:receipt subject:recibo} ' +
-  '{flight vuelo airline aerolínea airport aeropuerto} -in:spam -in:trash';
+/* Any airline or travel site: Gmail's own Reservations category, plus booking, check-in, boarding pass and
+   itinerary emails that mention a flight. Hotels, cars and promos are filtered out after reading. */
+var QUERY_ = '{category:reservations ' +
+  '({subject:confirmation subject:confirmed subject:itinerary subject:"e-ticket" subject:eticket subject:booking subject:receipt ' +
+  'subject:reservation subject:trip subject:flight subject:"boarding pass" subject:"check in" subject:"check-in" subject:reserva ' +
+  'subject:confirmación subject:itinerario subject:vuelo subject:viaje subject:"tarjeta de embarque" subject:"pase de abordar" ' +
+  'subject:"schedule change" subject:cambio subject:cancel subject:cancelado subject:recibo subject:purchase subject:compra} ' +
+  '{flight vuelo airline aerolínea "boarding pass" "flight number" "número de vuelo" departs departure salida})} -in:spam -in:trash -in:sent -in:drafts';
 
 /** Runs once a day, when the app asks (Check Gmail now, or on open after 12 hours). */
 function scanMail() {
@@ -335,15 +388,19 @@ function handleMessage_(msg, opt) {
   var subject = msg.getSubject() || '';
   var html = '';
   try { html = msg.getBody() || ''; } catch (e) {}
-  var text = '';
-  try { text = msg.getPlainBody() || ''; } catch (e) {}
-  if (!text) text = htmlToText_(html);
-  var found = parseEmail_(subject, html, text, msg.getDate(), String(msg.getFrom() || ''));
+  var text = emailText_(msg, html);
+  var sender = String(msg.getFrom() || '');
+  var kind = emailKind_(subject, sender, text, html);
+  if (kind !== 'flight') return 0; // hotels, cars, rides, promos and surveys are skipped
+  var found = parseEmail_(subject, html, text, msg.getDate(), sender);
+  if (notMine_(text, found.names)) return 0; // someone else's booking
+  /* delay, gate and boarding notices only update flights already found in the booking email */
+  var notice = !found.segments.some(function (s) { return s.structured; }) && /delay|retras|gate|puerta|boarding now|abordando|now boarding/i.test(subject);
   if (!found.segments.length) {
-    if (found.strong) addReview_(msg, { conf: found.conf });
+    if (found.strong && BOOKING_SUBJECT_.test(subject)) addReview_(msg, { conf: found.conf });
     return 0;
   }
-  var source = { type: 'gmail', subject: subject.slice(0, 140), msgId: msg.getId(), from: String(msg.getFrom()).replace(/<.*>/, '').trim().slice(0, 60), at: msg.getDate().toISOString() };
+  var source = { type: 'gmail', subject: subject.slice(0, 140), msgId: msg.getId(), thread: msg.getThreadId ? msg.getThreadId() : '', from: String(msg.getFrom()).replace(/<.*>/, '').trim().slice(0, 60), at: msg.getDate().toISOString() };
   var n = 0;
   withLock_(function () {
     var list = loadFlights_();
@@ -357,13 +414,15 @@ function handleMessage_(msg, opt) {
     var ids = {};
     found.segments.forEach(function (seg) {
       var f = buildFlight_(seg, opt);
-      if (!f) { addReview_(msg, seg); return; }
+      if (!f) { if (BOOKING_SUBJECT_.test(subject)) addReview_(msg, seg); return; }
       f.source = source;
       if (found.conf && !f.conf) f.conf = found.conf;
       ids[f.id] = 1;
       var old = list.filter(function (x) { return x.id === f.id; })[0];
       if (old) {
         merge_(old, f);
+      } else if (notice) {
+        return;
       } else {
         list.push(f); n++;
         if (!opt.old && isFuture_(f)) notify_('added', f, 'Added ' + f.number + ' ' + f.from + '→' + f.to + ', ' + niceDate_(f));
@@ -375,6 +434,13 @@ function handleMessage_(msg, opt) {
     saveFlights_(list);
   });
   return n;
+}
+
+/** The email as text. Built from the HTML when there is some, since many airlines' plain-text part is a stub. */
+function emailText_(msg, html) {
+  var t = html ? htmlToText_(html) : '';
+  if (t.length < 200) { try { t = msg.getPlainBody() || t; } catch (e) {} }
+  return t;
 }
 
 function merge_(old, f) {
@@ -398,13 +464,39 @@ function niceDate_(f) {
 
 /* -------------------------------------------------------- email parsing */
 
+var BOOKING_SUBJECT_ = /confirm|itinerar|e-?ticket|receipt|recibo|booking|reserva|reservation|trip to|viaje|change|cambio|cancel/i;
+
+/** Decides if an email is about a flight booking: 'flight', or why not ('other', 'promo'). */
+function emailKind_(subject, sender, text, html) {
+  if (/FlightReservation/.test(html || '')) return 'flight';
+  var head = subject + ' ' + sender;
+  if (/tell us about|survey|encuesta|chance to win|sweepstakes|newsletter|\bdeals?\b|\bsale\b|% off|from usd|desde usd|round trip from|book now|reserva ya|ofertas?\b|promo/i.test(subject)) return 'promo';
+  var airline = !!guessAirline_(head) || /airline|airways|aerol[ií]nea|\bfly[a-z]*\.com|expedia|priceline|kayak|orbitz|travelocity|cheapoair|kiwi\.com|google flights|hopper|booking\.com flights/i.test(head);
+  var other = /hotel|resort|\binn\b|suites?\b|hostel|airbnb|vrbo|vacation home|rental|car hire|alquiler de auto|uber|lyft|cruise|crucero|restaurant|opentable|ticketmaster|tour\b|excursion|parking|estacionamiento|insurance|seguro|\border\b|pedido|amazon|electric|wanderlog|tripit/i.test(head);
+  if (other && !airline) return 'other';
+  var flat = String(text || '').slice(0, 20000);
+  var words = (flat.match(/\b(flight|vuelo|boarding|abordaje|departs?|departure|salida|arrives?|arrival|llegada|seat|asiento|gate|puerta)\b/gi) || []).length;
+  if (airline && words >= 1) return 'flight';
+  if (!other && words >= 4 && /\b[A-Z0-9]{2}\s?\d{1,4}\b/.test(flat)) return 'flight';
+  return 'other';
+}
+
+var ENTITIES_ = { nbsp: ' ', amp: '&', apos: "'", quot: '"', lt: '<', gt: '>', mdash: '-', ndash: '-', rarr: '>', raquo: '>', laquo: '<', middot: '-', bull: '-', hellip: '...',
+  aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', uuml: 'ü', ccedil: 'ç', ordm: 'º', deg: '°', zwnj: '', zwj: '', shy: '' };
+
+/** Email HTML as plain text, one table cell or paragraph per line, without blank lines. */
 function htmlToText_(html) {
   return String(html || '')
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<\/t[dh]>/gi, ' | ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|head|title)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d|td|th|table|center)>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(Number(n)); });
+    .replace(/&([a-zA-Z]+);/g, function (m, n) { return n in ENTITIES_ ? ENTITIES_[n] : m; })
+    .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(Number(n)); })
+    .replace(/&#x([0-9a-f]+);/gi, function (m, n) { return String.fromCharCode(parseInt(n, 16)); })
+    .replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b-\u200d\u034f\u2060\ufeff\u00ad]/g, '')
+    .split('\n').map(function (l) { return l.replace(/\s+/g, ' ').replace(/^[\s|]+|[\s|]+$/g, ''); })
+    .filter(function (l) { return l; }).join('\n');
 }
 
 function decodeEntities_(s) {
@@ -441,17 +533,92 @@ function parseEmail_(subject, html, text, mailDate, sender) {
       if (o.reservationNumber) res.conf = o.reservationNumber;
     });
   }
-  /* 2. Plain text: flight numbers with dates and airport codes near them. */
+  /* 1b. The same data written as HTML microdata (itemprop tags), used by Amadeus-based airlines like Avianca. */
+  microdata_(html).forEach(function (s) { res.segments.push(s); if (s.conf) res.conf = s.conf; });
+  if (res.segments.length) res.names = res.segments.map(function (s) { return s.name || ''; }).join(' | ');
+  /* 2. Plain text: flight numbers with dates and airports (codes or city names) near them. */
   var flat = String(text || '').replace(/ /g, ' ').replace(/[ \t]+/g, ' ');
-  var cm = /(confirmation|confirmaci[oó]n|record locator|booking (reference|code)|reservation (code|number)|c[oó]digo de reserva|localizador|PNR)\s*(code|number|n[uú]mero|#|no\.?)?\s*(is)?\s*[:#]?\s*([A-Z0-9]{6})\b/i.exec(flat);
-  if (cm) { res.conf = res.conf || cm[6].toUpperCase(); res.strong = true; }
-  if (!res.segments.length) res.segments = textSegments_(flat, mailDate, guessAirline_(subject + ' ' + (sender || '') + ' ' + flat.slice(0, 1500)));
+  res.conf = res.conf || confCode_(subject, flat);
+  if (res.conf) res.strong = true;
+  if (!res.segments.length) res.segments = textSegments_(flat, mailDate, guessAirline_(subject + ' ' + (sender || '')));
   if (res.segments.length) res.strong = true;
   var seatM = flat.match(/\bseats?\s*(assignment|number|:)?\s*:?\s*(\d{1,2}[A-K])\b/gi);
   if (seatM && seatM.length === 1 && res.segments.length === 1 && !res.segments[0].seat) {
-    res.segments[0].seat = seatM[0].replace(/.*?(\d{1,2}[A-K])$/i, '$1').toUpperCase();
+    res.segments[0].seat = seatM[0].replace(/[\s\S]*?(\d{1,2}[A-K])$/i, '$1').toUpperCase();
   }
   return res;
+}
+
+var NOT_CODES_ = /^(NUMBER|STATUS|PLEASE|NUMERO|CODIGO|RECORD|TRAVEL|FLIGHT|DETAIL|BOOKED|ONLINE|CHANGE|MANAGE|REVIEW|SELECT|AIRPORT|AMOUNT|PAYMENT)$/;
+
+/** The booking code (6 letters/digits), from the subject when it has one, else after a "confirmation" label. */
+function confCode_(subject, flat) {
+  var s = /(?:confirm|booking|reserv|locator|c[oó]digo|localizador|PNR|#)[^A-Z0-9]{0,20}\b([A-Z0-9]{6})\b/i.exec(subject || '');
+  if (s && /[0-9]/.test(s[1]) && /[A-Z]/.test(s[1]) && s[1] === s[1].toUpperCase()) return s[1];
+  var r = /(confirmation|confirmaci[oó]n|record locator|booking (?:reference|code|number)|reservation (?:code|number)|c[oó]digo de reserva|localizador|\bPNR\b)/gi, m;
+  while ((m = r.exec(flat))) {
+    var after = flat.slice(m.index + m[0].length, m.index + m[0].length + 60), c, cr = /\b([A-Z0-9]{6})\b/g;
+    while ((c = cr.exec(after))) {
+      if (/[A-Z]/.test(c[1]) && !NOT_CODES_.test(c[1])) return c[1];
+    }
+  }
+  return '';
+}
+
+/** schema.org FlightReservation written as microdata (itemscope/itemprop) instead of JSON-LD. */
+function microdata_(html) {
+  var out = [], parts = String(html || '').split(/itemtype=["']https?:\/\/schema\.org\/FlightReservation["']/i);
+  parts.slice(1).forEach(function (p) {
+    function prop(name, from) {
+      var i = from ? p.indexOf(from) : 0;
+      if (i < 0) return '';
+      var m = new RegExp('itemprop=["\']' + name + '["\'][^>]*?(?:content|href)=["\']([^"\']*)["\']|(?:content|href)=["\']([^"\']*)["\'][^>]*?itemprop=["\']' + name + '["\']').exec(p.slice(i));
+      return m ? (m[1] || m[2] || '').trim() : '';
+    }
+    var code = prop('iataCode', 'itemprop="airline"'), num = prop('flightNumber').replace(/\s+/g, '');
+    if (code && num.indexOf(code) === 0) num = num.slice(code.length);
+    if (!code || !/^\d{1,4}$/.test(num)) return;
+    var depT = prop('departureTime'), arrT = prop('arrivalTime');
+    out.push({
+      number: code + ' ' + Number(num), airlineName: prop('name', 'itemprop="airline"'),
+      from: prop('iataCode', 'itemprop="departureAirport"'), to: prop('iataCode', 'itemprop="arrivalAirport"'),
+      date: depT.slice(0, 10), depLocal: depT, arrLocal: arrT, seat: prop('airplaneSeat'), conf: prop('reservationNumber'),
+      name: prop('name', 'itemprop="underName"'), cancelled: /Cancel/i.test(prop('reservationStatus')), structured: true
+    });
+  });
+  return out;
+}
+
+/* ------------------------------------------------- whose booking is it */
+
+/** True when the email names its passengers and none of them is you (script property PASSENGER_NAME,
+    for example "Luis Eduardo Rodriguez": first name, optional middle names, last name). */
+function notMine_(text, structuredNames) {
+  var want = prop_('PASSENGER_NAME').trim();
+  if (!want) return false;
+  var me = nameRegex_(want);
+  if (structuredNames) return !me.test(fold_(structuredNames));
+  var lines = fold_(text).split('\n'), mine = false, listed = false;
+  for (var i = 0; i < lines.length; i++) {
+    var l = lines[i];
+    var ctx = lines.slice(Math.max(0, i - 3), i).join(' ');
+    var aside = /contact|card ?holder|billing|bill to|purchaser|payment|comprador|titular|reserved by|booked by/.test(ctx);
+    if (l.length < 60 && /^(\d+ - )?(passengers?|passenger (list|details|names?)|travell?ers?( details| information| names?)?|guest information|guests?|pasajeros?|viajeros?|names?|nombre)\b/.test(l)) listed = true;
+    if (me.test(l) && !aside) mine = true;
+  }
+  return listed && !mine;
+}
+
+function fold_(s) {
+  return String(s || '').toLowerCase().replace(/[áàä]/g, 'a').replace(/[éèë]/g, 'e').replace(/[íìï]/g, 'i').replace(/[óòö]/g, 'o').replace(/[úùü]/g, 'u').replace(/ñ/g, 'n');
+}
+
+/** "Luis Eduardo Rodriguez" matches Luis Rodriguez, Luis E Rodriguez, Luis Eduardo Rodriguez Rodriguez and
+    RODRIGUEZ/LUIS, but not Luis Miguel Rodriguez. */
+function nameRegex_(name) {
+  var t = fold_(name).split(/\s+/).filter(String), first = t[0], last = t[t.length - 1], mid = t.slice(1, -1);
+  var midRe = mid.map(function (m) { return '(?:(?:' + m + '|' + m.charAt(0) + '\\.?)\\s+)?'; }).join('');
+  return new RegExp('\\b' + first + '\\s+' + midRe + last + '|\\b' + last + '\\w*\\s*\\/\\s*' + first + '\\b');
 }
 
 function walk_(o, fn) {
@@ -461,9 +628,9 @@ function walk_(o, fn) {
   Object.keys(o).forEach(function (k) { if (o[k] && typeof o[k] === 'object') walk_(o[k], fn); });
 }
 
-var AIRLINE_NAMES_ = [['jetblue', 'B6'], ['american airlines', 'AA'], ['aa.com', 'AA'], ['spirit', 'NK'], ['delta', 'DL'], ['united', 'UA'],
-  ['southwest', 'WN'], ['frontier', 'F9'], ['alaska', 'AS'], ['allegiant', 'G4'], ['hawaiian', 'HA'], ['sun country', 'SY'], ['breeze', 'MX'],
-  ['iberia', 'IB'], ['air europa', 'UX'], ['level', 'LV'], ['vueling', 'VY'], ['avianca', 'AV'], ['copa', 'CM'], ['aeromexico', 'AM'], ['volaris', 'Y4'],
+var AIRLINE_NAMES_ = [['jetblue', 'B6'], ['american airlines', 'AA'], ['aa.com', 'AA'], ['spirit airlines', 'NK'], ['spirit.com', 'NK'], ['delta air', 'DL'], ['delta.com', 'DL'], ['united airlines', 'UA'], ['united.com', 'UA'],
+  ['southwest', 'WN'], ['frontier airlines', 'F9'], ['flyfrontier', 'F9'], ['alaska air', 'AS'], ['allegiant', 'G4'], ['hawaiian air', 'HA'], ['sun country', 'SY'], ['breeze airways', 'MX'], ['flybreeze', 'MX'],
+  ['iberia', 'IB'], ['air europa', 'UX'], ['flylevel', 'LV'], ['vueling', 'VY'], ['avianca', 'AV'], ['copa air', 'CM'], ['copaair', 'CM'], ['aeromexico', 'AM'], ['volaris', 'Y4'],
   ['air canada', 'AC'], ['westjet', 'WS'], ['british airways', 'BA'], ['lufthansa', 'LH'], ['air france', 'AF'], ['klm', 'KL'], ['tap air', 'TP'],
   ['cape air', '9K'], ['seaborne', 'BB'], ['silver airways', '3M'], ['intercaribbean', 'JY'], ['latam', 'LA'], ['arajet', 'DM'], ['emirates', 'EK'], ['turkish', 'TK']];
 
@@ -474,8 +641,8 @@ function guessAirline_(s) {
 }
 
 var AIRLINES_ = ('AA AS B6 DL F9 G4 HA NK UA WN SY MX XP Y4 VB 4O AM AC WS PD TS F8 AV CM LA JJ H2 AR UX IB I2 VY V7 BA VS AF KL LH LX OS SN AZ TP EI FR U2 W6 DY D8 SK AY TK EK QR EY SV MS ET RJ ' +
-  'KE OZ NH JL CX SQ QF NZ VA CI BR CA MU CZ HU AI 6E BW UP 2K Q6 DM 7I LI WM S4 TX 3S PU BT LO OK RO A3 FI EW DE 4Y SR 9K C6 2W MY ZF').split(' ');
-var NOT_AIRPORTS_ = ('THE AND FOR YOU ARE ALL NEW ONE TWO OUR NOT WAS HAS ANY BUT CAN WHO MAY USD EUR PDF FAQ VIP TSA CBP ' +
+  'LS TO HV PC AD G3 JA P5 QK MQ OO YX 9E 4B KX KM OU JU W4 W9 XQ KE OZ NH JL CX SQ QF NZ VA CI BR CA MU CZ HU AI 6E BW UP 2K Q6 DM 7I LI WM S4 TX 3S PU BT LO OK RO A3 FI EW DE 4Y SR 9K C6 2W MY ZF').split(' ');
+var NOT_AIRPORTS_ = ('GMT EST EDT CST CDT PST PDT AST UTC MST MDT BST CET KTN FLY MIN MAX COM NET ORG WWW HTM PNG JPG GIF CSS FAQ HRS QTY REF NAM ADD THE AND FOR YOU ARE ALL NEW ONE TWO OUR NOT WAS HAS ANY BUT CAN WHO MAY USD EUR PDF FAQ VIP TSA CBP ' +
   'SAT SUN MON TUE WED THU FRI JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC DOM LUN MIE JUE VIE SAB ENE ABR AGO SEPT DIC ' +
   'AIR APP BAG GET USE SEE PER VIA TAX FEE NON YES MRS MSR MIS DES LAS LOS UNA CON POR SUS DEL').split(' ');
 
@@ -510,27 +677,40 @@ function findDates_(s, mailDate) {
   var out = [], m;
   var mon = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|ene(?:ro)?|abr(?:il)?|ago(?:sto)?|dic(?:iembre)?|febrero|marzo|mayo|junio|julio|septiembre|setiembre|octubre|noviembre)';
   var rs = [
-    [new RegExp('\\b' + mon + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s*(\\d{4})?', 'gi'), function (m) { return [m[2], mon_(m[1]), m[3]]; }],
-    [new RegExp('\\b(\\d{1,2})\\s+(?:de\\s+)?' + mon + '\\.?,?\\s*(?:de\\s+)?(\\d{4})?', 'gi'), function (m) { return [m[1], mon_(m[2]), m[3]]; }],
+    [new RegExp('\\b' + mon + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b,?\\s*(\\d{4})?', 'gi'), function (m) { return [m[2], mon_(m[1]), m[3]]; }],
+    [new RegExp('\\b(\\d{1,2})\\s*(?:de\\s+)?' + mon + '\\b\\.?,?\\s*(?:de\\s+)?(\\d{4})?', 'gi'), function (m) { return [m[1], mon_(m[2]), m[3]]; }],
     [/\b(\d{4})-(\d{2})-(\d{2})\b/g, function (m) { return [m[3], Number(m[2]), m[1]]; }],
-    [/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/g, function (m) { return [m[2], Number(m[1]), m[3]]; }]
+    [/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/g, function (m) { return Number(m[1]) > 12 || (DAY_FIRST_ && Number(m[2]) <= 12) ? [m[1], Number(m[2]), m[3]] : [m[2], Number(m[1]), m[3]]; }]
   ];
   rs.forEach(function (pair) {
     var r = pair[0];
     while ((m = r.exec(s))) {
       var p = pair[1](m), day = Number(p[0]), month = p[1], year = p[2] ? Number(p[2]) : 0;
       if (year && year < 100) year += 2000;
-      if (!month || day < 1 || day > 31) continue;
+      if (!month || month > 12 || day < 1 || day > 31) continue;
+      /* booking, payment and survey dates aren't travel dates */
+      if (/(booking date|date of purchase|purchase date|payment|issued|estimated|new departure|fecha de (compra|emisi)|survey|closes?|valid|expir)[^\n]{0,25}$/i.test(s.slice(Math.max(0, m.index - 40), m.index))) continue;
       if (!year) {
         var md = mailDate || new Date();
         year = md.getFullYear();
         var guess = new Date(year, month - 1, day);
         if (guess.getTime() < md.getTime() - 7 * 864e5) year++;
       }
-      out.push({ at: m.index, iso: year + '-' + pad_(month) + '-' + pad_(day) });
+      out.push({ at: m.index, iso: year + '-' + pad_(month) + '-' + pad_(day)});
     }
   });
   return out.sort(function (a, b) { return a.at - b.at; });
+}
+
+/* Whether 05/11/2026 means 5 November (most of the world) or May 11 (US). Set per email by dayFirst_. */
+var DAY_FIRST_ = false;
+function dayFirst_(flat, code) {
+  var m, r = /\b(\d{1,2})\/(\d{1,2})\/\d{2,4}\b/g;
+  while ((m = r.exec(flat))) {
+    if (Number(m[1]) > 12) return true;
+    if (Number(m[2]) > 12) return false;
+  }
+  return /^(UX|VY|IB|I2|FR|U2|BA|LH|AF|KL|TP|AZ|LX|OS|SN|EI|W6|DY|SK|AY|TK|LA|AV|CM|AM|Y4|JA|P5|DM|AR|G3|AD)$/.test(code || '');
 }
 
 function mon_(s) {
@@ -541,10 +721,16 @@ function mon_(s) {
 
 function pad_(n) { return (n < 10 ? '0' : '') + n; }
 
+/** Clock times: 21:35, 9:35 PM, 22:40h, and hour-only ones like "11 PM". */
 function findTimes_(s) {
-  var out = [], m, r = /\b([01]?\d|2[0-3])[:h]([0-5]\d)\s*([ap]\.?\s?m\.?)?/gi;
+  var out = [], m, r = /\b([01]?\d|2[0-3])(?:[:h.]([0-5]\d)h?\s*([ap]\.?\s?m\b\.?)?|\s?([ap])\.?\s?m\b\.?)/gi;
   while ((m = r.exec(s))) {
-    var h = Number(m[1]), mi = Number(m[2]), ap = (m[3] || '').toLowerCase().replace(/[^ap]/g, '');
+    if (m[2] === undefined && !m[4]) continue;
+    if (m[2] !== undefined && /\.\d/.test(m[0]) && !m[3]) continue; /* 12.50 is a price, not a time */
+    var before = s.slice(Math.max(0, m.index - 45), m.index);
+    if (/(boarding|board|gate|puerta|recommended|doors close|check-?in|counter|arrive at the airport|estimated|survey)[^\n]{0,40}$/i.test(before)) continue;
+    var h = Number(m[1]), mi = m[2] !== undefined ? Number(m[2]) : 0, ap = (m[3] || m[4] || '').toLowerCase().replace(/[^ap]/g, '');
+    if (ap && h > 12) continue;
     if (ap === 'p' && h < 12) h += 12;
     if (ap === 'a' && h === 12) h = 0;
     out.push({ at: m.index, hm: pad_(h) + ':' + pad_(mi) });
@@ -552,45 +738,156 @@ function findTimes_(s) {
   return out;
 }
 
-function textSegments_(flat, mailDate, defCode) {
-  var codes = ' ' + airportCodes_() + ' ';
-  var segs = [], seen = {}, m;
-  var r = /\b(?:(?:flight|vuelo|flt)\.?\s*(?:number|n[uú]mero|no\.?|#)?\s*:?\s*)?(?:([A-Z][A-Z0-9]|[0-9][A-Z])\s?)?(\d{1,4})\b/gi;
-  while ((m = r.exec(flat))) {
-    var code = (m[1] || '').toUpperCase(), num = Number(m[2]);
-    if (!m[1] || (m[1] !== code)) {
-      if (!/flight|vuelo|flt/i.test(m[0]) || !defCode) continue;
-      code = defCode;
-    }
-    var said = /flight|vuelo|flt/i.test(m[0]);
-    if (AIRLINES_.indexOf(code) < 0 && !said) continue;
-    if (num === 0) continue;
-    var a = Math.max(0, m.index - 260), b = Math.min(flat.length, m.index + 420);
-    var win = flat.slice(a, b), pos = m.index - a;
-    var dates = findDates_(win, mailDate);
-    if (!dates.length) continue;
-    var date = nearest_(dates, pos).iso;
-    var aps = [], am, ar = /\b([A-Z]{3})\b/g;
-    while ((am = ar.exec(win))) {
-      var c = am[1];
-      if (NOT_AIRPORTS_.indexOf(c) >= 0 || codes.indexOf(' ' + c + ' ') < 0) continue;
-      if (c === code + String(num).charAt(0)) continue;
-      aps.push({ at: am.index, c: c });
-    }
-    var after = aps.filter(function (x) { return x.at > pos; });
-    var pick = after.length >= 2 ? after : aps;
-    var from = '', to = '';
-    for (var i = 0; i < pick.length; i++) {
-      if (!from) from = pick[i].c; else if (pick[i].c !== from) { to = pick[i].c; break; }
-    }
-    var times = findTimes_(win).filter(function (t) { return t.at > pos; });
-    var key = code + num + date;
-    if (seen[key]) continue;
-    seen[key] = 1;
-    segs.push({ number: code + ' ' + num, from: from, to: to, date: date,
-      depLocal: times[0] ? date + 'T' + times[0].hm : '', arrLocal: times[1] ? date + 'T' + times[1].hm : '' });
+/** Airports named in a piece of text: IATA codes (SJU, "(SJU)") and, failing that, city names ("Miami, FL"). */
+function findAirports_(win, skip) {
+  var codes = ' ' + airportCodes_() + ' ', aps = [], am, ar = /\b([A-Z]{3})\b/g;
+  while ((am = ar.exec(win))) {
+    var c = am[1];
+    if (NOT_AIRPORTS_.indexOf(c) >= 0 || codes.indexOf(' ' + c + ' ') < 0 || c === skip) continue;
+    /* a capitalised word like "SEAT" or "FROM" isn't a code; codes stand alone */
+    if (/[A-Za-z]/.test(win.charAt(am.index - 1)) || /[A-Za-z]/.test(win.charAt(am.index + 3))) continue;
+    if (/^ (JUAN|JOSE|ANTONIO|DIEGO|FRANCISCO|LUIS|PEDRO|MIGUEL)\b/.test(win.slice(am.index + 3, am.index + 13)) && /^(SAN|LOS|LAS|DEL)$/.test(c)) continue;
+    aps.push({ at: am.index, c: c });
   }
-  return segs.slice(0, 12);
+  if (distinct_(aps) >= 2) return aps;
+  var cities = [], pos = 0;
+  win.split('\n').forEach(function (line) {
+    var l = line.replace(/^(from|to|departs?|arrives?|de|a|desde|hacia|origin|destination)\b[:\s-]*/i, '');
+    var name = l.split(/,|\(|\s-\s|\s+to\s+|\s+a\s+/i)[0].trim();
+    if (l.length < 60 && name.length >= 3 && name.length < 30 && !/\d/.test(name)) {
+      var c = cityCode_(name);
+      if (c) cities.push({ at: pos + Math.max(0, line.indexOf(name)), c: c });
+    }
+    var two = /^(.{3,30}?)\s+(?:to|a|-|>|→)\s+(.{3,30})$/i.exec(l);
+    if (two && !/\d/.test(two[0])) {
+      var c1 = cityCode_(two[1].split(/,|\(/)[0].trim()), c2 = cityCode_(two[2].split(/,|\(/)[0].trim());
+      if (c1 && c2) { cities.push({ at: pos, c: c1 }); cities.push({ at: pos + 1, c: c2 }); }
+    }
+    pos += line.length + 1;
+  });
+  return distinct_(cities) >= 2 ? cities : aps;
+}
+
+function distinct_(aps) { var o = {}; aps.forEach(function (x) { o[x.c] = 1; }); return Object.keys(o).length; }
+
+/* Main airport for a city name, when an email writes "Miami, FL" instead of MIA. */
+var BIG_AIRPORTS_ = ('ATL LAX ORD DFW DEN JFK SFO SEA LAS MCO EWR CLT PHX IAH MIA BOS MSP FLL DTW PHL LGA BWI SLC SAN IAD DCA MDW TPA PDX HNL ' +
+  'AUS BNA STL MCI RDU SJU SMF SNA SAT RSW CLE IND PIT CMH CVG MSY JAX OAK BDL ABQ BUF OMA PBI ONT ANC MKE RIC SDF ORF CHS SAV TUL OKC ELP BOI ' +
+  'LHR LGW STN CDG ORY AMS FRA MUC MAD BCN PMI AGP IBZ MAH LIS OPO FCO MXP VCE ZRH GVA VIE BRU DUB CPH ARN OSL HEL IST ATH DXB DOH ' +
+  'YYZ YUL YVR MEX CUN GDL MTY BOG MDE CTG CLO PTY SJO LIR SAL GUA SAP TGU MGA SDQ PUJ STI HAV KIN MBJ NAS AUA CUR BGI POS STT STX SXM ' +
+  'UIO GYE LIM SCL EZE GRU GIG CCS NRT HND ICN PEK PVG HKG SIN BKK SYD MEL AKL').split(' ');
+var CITY_INDEX_ = null;
+function cityCode_(name) {
+  var key = fold_(name).replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+  if (key.length < 3) return '';
+  if (!CITY_INDEX_) {
+    CITY_INDEX_ = {};
+    var all = allAirports_();
+    Object.keys(all).forEach(function (c) {
+      var k = fold_(all[c][0]).replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim(), cur = CITY_INDEX_[k];
+      var score = BIG_AIRPORTS_.indexOf(c) >= 0 ? 3 : /^[A-Z]{4}$/.test(all[c][6] || '') ? 1 : 0;
+      if (!cur || score > cur.s) CITY_INDEX_[k] = { c: c, s: score };
+    });
+    /* common names that differ from the airport's city */
+    var alias = { 'new york': 'JFK', 'washington': 'IAD', 'london': 'LHR', 'paris': 'CDG', 'tokyo': 'NRT', 'sao paulo': 'GRU', 'rio de janeiro': 'GIG',
+      'buenos aires': 'EZE', 'milan': 'MXP', 'rome': 'FCO', 'roma': 'FCO', 'bogota': 'BOG', 'menorca': 'MAH', 'mallorca': 'PMI', 'majorca': 'PMI',
+      'ibiza': 'IBZ', 'tenerife': 'TFS', 'gran canaria': 'LPA', 'lisboa': 'LIS', 'londres': 'LHR', 'nueva york': 'JFK', 'punta cana': 'PUJ',
+      'santo domingo': 'SDQ', 'panama city': 'PTY', 'ciudad de panama': 'PTY', 'mexico city': 'MEX', 'ciudad de mexico': 'MEX', 'kansas city': 'MCI', 'dallas': 'DFW', 'houston': 'IAH', 'chicago': 'ORD' };
+    Object.keys(alias).forEach(function (k) { CITY_INDEX_[k] = { c: alias[k], s: 9 }; });
+  }
+  var hit = CITY_INDEX_[key];
+  return hit && hit.s > 0 ? hit.c : '';
+}
+
+function allAirports_() {
+  if (!AIRPORT_CACHE_) AIRPORT_CACHE_ = JSON.parse(UrlFetchApp.fetch(SITE + 'airports.json').getContentText());
+  return AIRPORT_CACHE_;
+}
+
+/* Airline names written next to a bare flight number ("DELTA 1693", "AMERICAN AIRLINES / 5914"). */
+var NAMED_AIRLINES_ = [['american airlines', 'AA'], ['delta', 'DL'], ['united airlines', 'UA'], ['united(?! states| kingdom| arab)', 'UA'], ['jetblue', 'B6'], ['spirit', 'NK'],
+  ['frontier', 'F9'], ['southwest', 'WN'], ['alaska', 'AS'], ['allegiant', 'G4'], ['hawaiian', 'HA'], ['sun country', 'SY'], ['breeze', 'MX'], ['avianca', 'AV'],
+  ['copa', 'CM'], ['iberia express', 'I2'], ['iberia', 'IB'], ['air europa', 'UX'], ['vueling', 'VY'], ['british airways', 'BA'], ['ryanair', 'FR'], ['easyjet', 'U2'],
+  ['lufthansa', 'LH'], ['air france', 'AF'], ['klm', 'KL'], ['aeromexico', 'AM'], ['volaris', 'Y4'], ['air canada', 'AC'], ['westjet', 'WS'], ['latam', 'LA'],
+  ['arajet', 'DM'], ['jetsmart', 'JA'], ['wingo', 'P5'], ['tap', 'TP'], ['level', 'LV'], ['norse', 'N0'], ['silver airways', '3M'], ['cape air', '9K']];
+
+/** Finds flights in plain text, whatever the airline's layout: flight numbers ("DL 1470", "UA921", "Flight #2082",
+    "FLIGHT / TERMINAL / 2030", "WN / #244", "DELTA 1693") with the date, airports and times around each one. */
+function textSegments_(flat, mailDate, defCode) {
+  var anchors = [], m;
+  DAY_FIRST_ = dayFirst_(flat, defCode);
+  var codeRe = /(^|[^A-Za-z0-9])([A-Z][A-Z0-9]|[0-9][A-Z])(?:[ \t]?#?|\s*\n\s*#?)(\d{1,4})(?!\d|[:\/.,]\d|[A-Za-z]|\s?(?:min|kg|cm|h\b|hr|lb|%))/g;
+  while ((m = codeRe.exec(flat))) {
+    if (AIRLINES_.indexOf(m[2]) < 0 || Number(m[3]) === 0) continue;
+    if (/^A3$|^B7$/.test(m[2]) && m[0].indexOf(' ') < 0) continue; /* A321, B737 are planes */
+    anchors.push({ at: m.index + m[1].length, end: m.index + m[0].length, code: m[2], num: Number(m[3]) });
+  }
+  NAMED_AIRLINES_.forEach(function (n) {
+    var r = new RegExp('\\b' + n[0] + '\\b(?:[^\\S\\n]*#?|[^\\n]{0,40}\\n(?:[^\\n]{0,30}\\n)?#?)(\\d{1,4})(?=[^\\S\\n]*(?:\\n|$))', 'gi');
+    while ((m = r.exec(flat))) anchors.push({ at: m.index, end: m.index + m[0].length, code: n[1], num: Number(m[1]) });
+  });
+  if (defCode) {
+    var said = /\b(?:flight|vuelo|flt|vol)\b\.?(?:\s*(?:number|no\.?|n[uú]mero|num\.?|nr\.?|#|:))*\s*#?\s*(\d{1,4})\b(?!\s*of\b|\s*de\s+\d|[:\/.,]\d)/gi;
+    while ((m = said.exec(flat))) anchors.push({ at: m.index, end: m.index + m[0].length, code: defCode, num: Number(m[1]) });
+    var table = /\bflight\b(?:\n[A-Za-z ]{1,20}){1,3}\n#?(\d{1,4})(?=\n|$)/gi;
+    while ((m = table.exec(flat))) anchors.push({ at: m.index, end: m.index + m[0].length, code: defCode, num: Number(m[1]) });
+  }
+  anchors = anchors.filter(function (a) { return a.num > 0; }).sort(function (a, b) { return a.at - b.at || b.end - a.end; });
+  /* overlapping matches of the same number are one anchor */
+  anchors = anchors.filter(function (a, i) { return !anchors.slice(0, i).some(function (b) { return b.num === a.num && a.at < b.end; }); });
+  if (!anchors.length) return [];
+
+  /* Some emails put each flight's details before its number (JetBlue: cities, date, times, then "Flight 1233"). */
+  var first = anchors[0], last = anchors[anchors.length - 1];
+  var beforeFirst = flat.slice(Math.max(0, first.at - 450), first.at), afterLast = flat.slice(last.end, last.end + 450);
+  var detailsFirst = distinct_(findAirports_(beforeFirst, '')) >= 2 && findDates_(beforeFirst, mailDate).length && distinct_(findAirports_(afterLast, '')) < 2;
+
+  var best = {};
+  anchors.forEach(function (an, i) {
+    var prevEnd = i ? anchors[i - 1].end : 0, next = i < anchors.length - 1 ? anchors[i + 1].at : flat.length;
+    var a = Math.max(prevEnd, an.at - (detailsFirst ? 450 : 300)), b = detailsFirst ? an.end : Math.min(next, an.end + 450);
+    var win = flat.slice(a, b), pos = an.at - a;
+    var dates = findDates_(win, mailDate);
+    if (!dates.length) {
+      /* the date may be further back, above several flights ("Tuesday, 09/22/2026" over a connection) */
+      dates = findDates_(flat.slice(Math.max(0, an.at - 900), an.at), mailDate);
+      if (!dates.length) return;
+      dates = [dates[dates.length - 1]];
+      dates[0].at = -1;
+    }
+    var date = nearest_(dates, pos).iso;
+    var aps = findAirports_(win, an.code + String(an.num).charAt(0));
+    var after = aps.filter(function (x) { return x.at > pos; });
+    var justBefore = aps.filter(function (x) { return x.at < pos && pos - x.at < 45; }).pop();
+    var from = '', to = '', straddle = false, k;
+    if (justBefore && after.length && after[0].c !== justBefore.c) {
+      /* "San Juan (SJU) / UA2048 / Washington (IAD)": the number sits between the two airports */
+      from = justBefore.c; straddle = true;
+      for (k = 0; k < after.length; k++) if (after[k].c !== from) { to = after[k].c; break; }
+    } else {
+      var pick = !detailsFirst && distinct_(after) >= 2 ? after : aps;
+      for (k = 0; k < pick.length; k++) {
+        if (!from) from = pick[k].c; else if (pick[k].c !== from) { to = pick[k].c; break; }
+      }
+    }
+    var times = findTimes_(win), dep = null, arr = null;
+    if (straddle) {
+      dep = times.filter(function (t) { return t.at < pos; }).pop() || null;
+      arr = times.filter(function (t) { return t.at > pos; })[0] || null;
+    } else {
+      var ta = times.filter(function (t) { return t.at > pos; });
+      if (!detailsFirst && ta.length >= 2) times = ta;
+      dep = times[0] || null; arr = times[1] || null;
+    }
+    if (!from || !to) return;
+    var seg = { number: an.code + ' ' + an.num, from: from, to: to, date: date,
+      depLocal: dep ? date + 'T' + dep.hm : '', arrLocal: arr ? date + 'T' + arr.hm : '' };
+    seg.score = (dep ? 1 : 0) + (arr ? 1 : 0);
+    var key = seg.number + seg.date, old = best[key];
+    if (!old || seg.score > old.score) best[key] = seg;
+  });
+  return Object.keys(best).map(function (k) { var s = best[k]; delete s.score; return s; })
+    .sort(function (x, y) { return (x.date + x.depLocal) < (y.date + y.depLocal) ? -1 : 1; }).slice(0, 12);
 }
 
 function nearest_(list, pos) {
