@@ -60,8 +60,14 @@ function ensureWatch_() {
 
 /** After deploying, run this to get the link that connects your phone. */
 function showLink() {
-  var url = ScriptApp.getService().getUrl();
+  // Run from the editor, getUrl() often gives the /dev test address, which the app can't use.
+  var url = prop_('WEB_APP_URL') || ScriptApp.getService().getUrl() || '';
   if (!url) { Logger.log('Deploy as a web app first (Deploy > New deployment > Web app).'); return; }
+  if (/\/dev$/.test(url)) {
+    Logger.log('Google gave the /dev test address. Copy the Web app URL ending in /exec (Deploy > Manage deployments), ' +
+      'add it in Project Settings > Script properties as WEB_APP_URL, then run showLink again.');
+    return;
+  }
   var link = SITE + '#connect=' + encodeURIComponent(url) + '|' + prop_('TOKEN');
   Logger.log('Open this link on your iPhone (and computer) to connect Flight Log:\n' + link);
   return link;

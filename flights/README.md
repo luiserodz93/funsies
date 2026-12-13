@@ -40,10 +40,11 @@ Your flights live in a Google Sheet called **Flight Log data** in your Drive, an
 
 ### 4. Connect your phone and computer
 
-1. Back in the editor, pick **showLink** in the menu and click **Run**. The log shows a link starting with `https://luiserodz93.github.io/funsies/flights/#connect=`.
-2. Send that link to yourself (Notes, email to yourself, AirDrop) and open it in **Safari** on your iPhone. Then tap **Share** → **Add to Home Screen**.
-3. Open the same link on your computer too.
-4. Keep the link private, since it includes your token.
+1. Copy the **Web app URL** (ends in `/exec`) from the deploy screen. Click **Project Settings** → **Script properties** → **Add script property**, name `WEB_APP_URL`, paste the URL, save.
+2. Back in the editor, pick **showLink** in the menu and click **Run**. The log shows a link starting with `https://luiserodz93.github.io/funsies/flights/#connect=`.
+3. Send that link to yourself (Notes, email to yourself, AirDrop) and open it in **Safari** on your iPhone. Then tap **Share** → **Add to Home Screen**.
+4. Open the same link on your computer too.
+5. Keep the link private, since it includes your token.
 
 That's enough for flights to add themselves. The next steps are optional extras.
 
