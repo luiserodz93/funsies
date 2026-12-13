@@ -407,20 +407,21 @@
   }
 
   /* ------------------------------------------------------------ views */
-  /* Opens an email in the Gmail app on iPhone/iPad (falls back to Gmail on the web), or in Gmail on the web elsewhere. */
+  /* "Open email": Gmail on the web opens the exact message. The Gmail iPhone app has no link to a single message,
+     so on iPhone/iPad the subject is copied and the app opens, ready to paste into its search. */
   var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function mailWeb(id) { return id ? 'https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(id) : 'https://mail.google.com/mail/u/0/'; }
-  function mailAttrs(id) { return 'href="' + esc(mailWeb(id)) + '" target="_blank" rel="noopener" data-mail="' + esc(id || '') + '"'; }
+  function mailAttrs(id, subject) { return 'href="' + esc(mailWeb(id)) + '" target="_blank" rel="noopener" data-mail="' + esc(id || '') + '" data-subject="' + esc(subject || '') + '"'; }
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-mail]');
     if (!a || !IOS) return;
+    var subject = a.getAttribute('data-subject');
+    if (!subject) return;   // nothing to search for: let the web link open
     e.preventDefault();
-    var id = a.getAttribute('data-mail'), web = mailWeb(id), left = false;
-    function gone() { left = true; }
-    document.addEventListener('visibilitychange', gone, { once: true });
-    window.addEventListener('pagehide', gone, { once: true });
-    location.href = id ? 'googlegmail:///cv=' + encodeURIComponent(id) + '/accountId=1&create-new-tab' : 'googlegmail://';
-    setTimeout(function () { if (!left && !document.hidden) window.open(web, '_blank'); }, 1400);
+    var go = function () { location.href = 'googlegmail://'; };
+    var copied = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(subject) : Promise.reject();
+    copied.then(function () { toast('Subject copied. Paste it in Gmail\'s search.'); setTimeout(go, 900); },
+      function () { window.open(mailWeb(a.getAttribute('data-mail')), '_blank'); });
   });
 
   var ICON_MAIL = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="5" width="18" height="13" rx="2"/><path d="M2.5 6l8.5 6 8.5-6"/></svg>';
@@ -564,7 +565,7 @@
     }
     h += notesSection(f);
     if (f.source && f.source.type === 'gmail') {
-      h += '<a class="banner info" ' + mailAttrs(f.source.thread || f.source.msgId) + '>' + ICON_MAIL + '<div style="flex:1">Added from ' + esc(f.source.from || 'an email') + (f.source.at ? ', ' + esc(fmt(f.source.at, undefined, { month: 'short', day: 'numeric' })) : '') + '</div><b>Open</b></a>';
+      h += '<a class="banner info" ' + mailAttrs(f.source.thread || f.source.msgId, f.source.subject) + '>' + ICON_MAIL + '<div style="flex:1">Added from ' + esc(f.source.from || 'an email') + (f.source.at ? ', ' + esc(fmt(f.source.at, undefined, { month: 'short', day: 'numeric' })) : '') + '</div><b>Open</b></a>';
     }
     h += '<button class="btn danger" data-act="delete">Remove this flight</button>';
     return h + '</div>';
@@ -758,7 +759,7 @@
       if (rv.length) {
         h += '<div class="label">Emails that need a look</div>' + rv.map(function (r) {
           return '<div class="card stack" style="background:var(--amber-soft)"><div style="font-weight:600">' + esc(r.subject || 'Email') + '</div><div class="small">' + esc(r.when ? fmt(r.when, undefined, { month: 'short', day: 'numeric' }) : '') + ' · the helper couldn\'t read this flight fully.</div>' +
-            '<div class="btns"><button class="btn solid" data-fix="' + esc(r.id) + '">Fix and add</button><a class="btn" ' + mailAttrs(r.thread || r.id) + '>Open email</a><button class="btn ghost" data-ignore="' + esc(r.id) + '">Ignore</button></div></div>';
+            '<div class="btns"><button class="btn solid" data-fix="' + esc(r.id) + '">Fix and add</button><a class="btn" ' + mailAttrs(r.thread || r.id, r.subject) + '>Open email</a><button class="btn ghost" data-ignore="' + esc(r.id) + '">Ignore</button></div></div>';
         }).join('');
       }
       h += '<div class="label">Alerts</div><div class="card" style="padding:4px 16px">';
