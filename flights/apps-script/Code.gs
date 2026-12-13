@@ -673,7 +673,7 @@ function parseEmail_(subject, html, text, mailDate, sender) {
   microdata_(html).forEach(function (s) { res.segments.push(s); if (s.conf) res.conf = s.conf; });
   if (res.segments.length) res.names = res.segments.map(function (s) { return s.name || ''; }).join(' | ');
   /* 2. Plain text: flight numbers with dates and airports (codes or city names) near them. */
-  var flat = String(text || '').replace(/ /g, ' ').replace(/[ \t]+/g, ' ');
+  var flat = String(text || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ');
   res.conf = res.conf || confCode_(subject, flat);
   if (res.conf) res.strong = true;
   if (!res.segments.length) res.segments = textSegments_(flat, mailDate, guessAirline_(subject + ' ' + (sender || '')));
