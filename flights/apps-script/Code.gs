@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 10;
+var VERSION = 11;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -135,8 +135,8 @@ function noteDeviceTz_(tz) {
 /** Once after the update to version 7: read every email again so flights get their passenger names and bookings
     that were skipped for other people come in (they stay hidden until you tick those names in the app). */
 function namesUpgrade_() {
-  if (prop_('NAMES_V') === '3') return;   // 2: the reader learned more email layouts, so every email is read again once
-  PROPS.setProperty('NAMES_V', '3');
+  if (prop_('NAMES_V') === '4') return;   // 2: the reader learned more email layouts, so every email is read again once
+  PROPS.setProperty('NAMES_V', '4');
   var sh = book_().getSheetByName('Seen');
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   PROPS.deleteProperty('IMPORT_DONE');
@@ -845,7 +845,7 @@ function microdata_(html) {
 /* ------------------------------------------------- whose booking is it */
 
 /* The helper keeps every flight and notes who the email lists as passengers (f.names). The app shows the people you tick. */
-var NAME_STOP_ = /\b(economy|business|first class|premium|basic|main|cabin|class|seat|seats|assignment|adult|child|infant|ticket|number|frequent|flyer|flier|total|fare|price|taxes|fees|bags?|baggage|confirmation|record|locator|status|ticketed|meals?|dinner|lunch|breakfast|snack|none|n\/a|not assigned|known traveler|redress|date|birth|gender|male|female|loyalty|aadvantage|trueblue|skymiles|mileageplus|lifemiles|member|program|points|miles|passengers?|travell?ers?|guests?|names?|pasajeros?|viajeros?|nombres?|details|information|airlines?|flight|depart|arrive|from|to|terminal|gate|boarding|group|zone|operated|by|view|manage|trip|check|in|receipt|card|visa|mastercard|amex|paid|payment|purchase|email|phone|contact|address|add|edit|select|selected|included|with|and|the|for|your|our|you|of|on|at|via|total|subtotal|usd|eur|voucher|code|plan|type|change|cancel|benefits?|learn|more|charges?|interface|amount|applied|transportation|tax|government|cut|real id|active|duty|military|members|gold|silver|platinum|elite|insurance|protection|upgrade|priority|credit|refund|travel|carrier|international|domestic|security|fee|policy|rules|terms|conditions|summary|itinerary|reservation|booking|hotel|car|rental|support|help|customer|service|privacy|account|sign|login|download|app|more|offer|deal|save|book|now|today|online|mobile|wifi|entertainment|drinks?|food|beverage|purchase|included|bundle|extra|legroom|carry|personal|item|checked|standard|preferred|exit|row|window|aisle|middle|dr|st|ave|rd|blvd|street|drive|road|avenue|lane|ln|ct|court|apt|suite)\b/i;
+var NAME_STOP_ = /\b(economy|additional|products?|ordered|business|first class|premium|basic|main|cabin|class|seat|seats|assignment|adult|child|infant|ticket|number|frequent|flyer|flier|total|fare|price|taxes|fees|bags?|baggage|confirmation|record|locator|status|ticketed|meals?|dinner|lunch|breakfast|snack|none|n\/a|not assigned|known traveler|redress|date|birth|gender|male|female|loyalty|aadvantage|trueblue|skymiles|mileageplus|lifemiles|member|program|points|miles|passengers?|travell?ers?|guests?|names?|pasajeros?|viajeros?|nombres?|details|information|airlines?|flight|depart|arrive|from|to|terminal|gate|boarding|group|zone|operated|by|view|manage|trip|check|in|receipt|card|visa|mastercard|amex|paid|payment|purchase|email|phone|contact|address|add|edit|select|selected|included|with|and|the|for|your|our|you|of|on|at|via|total|subtotal|usd|eur|voucher|code|plan|type|change|cancel|benefits?|learn|more|charges?|interface|amount|applied|transportation|tax|government|cut|real id|active|duty|military|members|gold|silver|platinum|elite|insurance|protection|upgrade|priority|credit|refund|travel|carrier|international|domestic|security|fee|policy|rules|terms|conditions|summary|itinerary|reservation|booking|hotel|car|rental|support|help|customer|service|privacy|account|sign|login|download|app|more|offer|deal|save|book|now|today|online|mobile|wifi|entertainment|drinks?|food|beverage|purchase|included|bundle|extra|legroom|carry|personal|item|checked|standard|preferred|exit|row|window|aisle|middle|dr|st|ave|rd|blvd|street|drive|road|avenue|lane|ln|ct|court|apt|suite)\b/i;
 var TITLE_ = /^(mr|mrs|ms|miss|mstr|dr|sr|sra|srta)\.?\s+|\s+(mr|mrs|ms|miss|mstr|dr|jr|sr)\.?$/i;
 function cleanName_(s) {
   s = String(s || '').replace(/\u00a0/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/[\s\-\u2013,:;!*]+$/, '').replace(/\s+/g, ' ').trim();
@@ -917,7 +917,7 @@ function guessAirline_(s) {
   return '';
 }
 
-var AIRLINES_ = ('AA AS B6 DL F9 G4 HA NK UA WN SY MX XP Y4 VB 4O AM AC WS PD TS F8 AV CM LA JJ H2 AR UX IB I2 VY V7 BA VS AF KL LH LX OS SN AZ TP EI FR U2 W6 DY D8 SK AY TK EK QR EY SV MS ET RJ ' +
+var AIRLINES_ = ('AA AS B6 DL F9 G4 HA NK UA WN SY MX XP Y4 VB 4O AM AC WS PD TS F8 AV CM LA JJ H2 AR UX IB I2 VY V7 BA VS AF KL LH LX OS SN AZ TP EI FR U2 W6 DY D8 DI S4 SK AY TK EK QR EY SV MS ET RJ ' +
   'LS TO HV PC AD G3 JA P5 QK MQ OO YX 9E 4B KX KM OU JU W4 W9 XQ KE OZ NH JL CX SQ QF NZ VA CI BR CA MU CZ HU AI 6E BW UP 2K Q6 DM 7I LI WM S4 TX 3S PU BT LO OK RO A3 FI EW DE 4Y SR 9K C6 2W MY ZF').split(' ');
 var NOT_AIRPORTS_ = ('GMT EST EDT CST CDT PST PDT AST UTC MST MDT BST CET KTN FLY MIN MAX COM NET ORG WWW HTM PNG JPG GIF CSS FAQ HRS QTY REF NAM ADD THE AND FOR YOU ARE ALL NEW ONE TWO OUR NOT WAS HAS ANY BUT CAN WHO MAY USD EUR PDF FAQ VIP TSA CBP ' +
   'SAT SUN MON TUE WED THU FRI JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC DOM LUN MIE JUE VIE SAB ENE ABR AGO SEPT DIC ' +
@@ -1038,6 +1038,12 @@ function findAirports_(win, skip) {
       var c = cityCode_(name);
       if (c) cities.push({ at: pos + Math.max(0, line.indexOf(name)), c: c });
     }
+    /* "23:10 Boston 10:45 Paris-Charles De Gaulle": city names between the times */
+    var parts = l.split(/\b\d{1,2}[:.]\d{2}\s*(?:[ap]\.?m\.?)?/i).map(function (x) { return x.trim(); }).filter(function (x) { return x; });
+    if (parts.length >= 2 && l.length < 90 && /\d{1,2}[:.]\d{2}/.test(l) && parts.every(function (x) { return x.length < 35 && !/\d/.test(x); })) {
+      var pc = parts.map(cityCode_);
+      if (pc.every(function (x) { return x; })) pc.forEach(function (c, k) { cities.push({ at: pos + k, c: c }); });
+    }
     var two = /^(.{3,30}?)\s+(?:to|a|-|>|→)\s+(.{3,30})$/i.exec(l);
     if (two && !/\d/.test(two[0])) {
       var c1 = cityCode_(two[1].split(/,|\(/)[0].trim()), c2 = cityCode_(two[2].split(/,|\(/)[0].trim());
@@ -1057,14 +1063,21 @@ var BIG_AIRPORTS_ = ('ATL LAX ORD DFW DEN JFK SFO SEA LAS MCO EWR CLT PHX IAH MI
   'YYZ YUL YVR MEX CUN GDL MTY BOG MDE CTG CLO PTY SJO LIR SAL GUA SAP TGU MGA SDQ PUJ STI HAV KIN MBJ NAS AUA CUR BGI POS STT STX SXM ' +
   'UIO GYE LIM SCL EZE GRU GIG CCS NRT HND ICN PEK PVG HKG SIN BKK SYD MEL AKL').split(' ');
 var CITY_INDEX_ = null;
+var NAME_INDEX_ = null;
 function cityCode_(name) {
-  var key = fold_(name).replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+  var raw = fold_(name).replace(/[-\u2013\/]/g, ' - ');
+  var key = raw.replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
   if (key.length < 3) return '';
   if (!CITY_INDEX_) {
-    CITY_INDEX_ = {};
+    CITY_INDEX_ = {}; NAME_INDEX_ = {};
     var all = allAirports_();
     Object.keys(all).forEach(function (c) {
-      var k = fold_(all[c][0]).replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim(), cur = CITY_INDEX_[k];
+      /* airport names too, for "London-Gatwick" or "Oslo-Gardermoen" */
+      if (/^[A-Z]{4}$/.test(all[c][6] || '')) {
+        var nk = fold_(all[c][1] || '').replace(/[^a-z ]/g, ' ').replace(/\b(international|intl|airport|aeropuerto|aeroport|airfield|regional|municipal)\b/g, ' ').replace(/\s+/g, ' ').trim();
+        if (nk.length >= 4 && !NAME_INDEX_[nk]) NAME_INDEX_[nk] = c;
+      }
+      var k = fold_(all[c][0]).replace(/[-\u2013\/]/g, ' ').replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim(), cur = CITY_INDEX_[k];
       var score = BIG_AIRPORTS_.indexOf(c) >= 0 ? 3 : /^[A-Z]{4}$/.test(all[c][6] || '') ? 1 : 0;
       if (!cur || score > cur.s) CITY_INDEX_[k] = { c: c, s: score };
     });
@@ -1072,11 +1085,22 @@ function cityCode_(name) {
     var alias = { 'new york': 'JFK', 'washington': 'IAD', 'london': 'LHR', 'paris': 'CDG', 'tokyo': 'NRT', 'sao paulo': 'GRU', 'rio de janeiro': 'GIG',
       'buenos aires': 'EZE', 'milan': 'MXP', 'rome': 'FCO', 'roma': 'FCO', 'bogota': 'BOG', 'menorca': 'MAH', 'mallorca': 'PMI', 'majorca': 'PMI',
       'ibiza': 'IBZ', 'tenerife': 'TFS', 'gran canaria': 'LPA', 'lisboa': 'LIS', 'londres': 'LHR', 'nueva york': 'JFK', 'punta cana': 'PUJ',
-      'santo domingo': 'SDQ', 'panama city': 'PTY', 'ciudad de panama': 'PTY', 'mexico city': 'MEX', 'ciudad de mexico': 'MEX', 'kansas city': 'MCI', 'dallas': 'DFW', 'houston': 'IAH', 'chicago': 'ORD' };
+      'santo domingo': 'SDQ', 'panama city': 'PTY', 'ciudad de panama': 'PTY', 'mexico city': 'MEX', 'ciudad de mexico': 'MEX', 'kansas city': 'MCI', 'dallas': 'DFW', 'houston': 'IAH', 'chicago': 'ORD',
+      'houston hobby': 'HOU', 'chicago midway': 'MDW', 'london gatwick': 'LGW', 'london heathrow': 'LHR', 'paris orly': 'ORY' };
     Object.keys(alias).forEach(function (k) { CITY_INDEX_[k] = { c: alias[k], s: 9 }; });
   }
   var hit = CITY_INDEX_[key];
-  return hit && hit.s > 0 ? hit.c : '';
+  if (hit && hit.s > 0) return hit.c;
+  if (NAME_INDEX_[key]) return NAME_INDEX_[key];
+  var sides = raw.split(' - ').map(function (x) { return x.replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x.length >= 3; });
+  if (sides.length === 2) {
+    var both = sides[0] + ' ' + sides[1];
+    if (NAME_INDEX_[both]) return NAME_INDEX_[both];
+    if (NAME_INDEX_[sides[1]]) return NAME_INDEX_[sides[1]];
+    var city = CITY_INDEX_[sides[0]];
+    if (city && city.s > 0) return city.c;
+  }
+  return '';
 }
 
 function allAirports_() {
