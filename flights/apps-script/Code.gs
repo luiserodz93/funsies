@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 15;
+var VERSION = 16;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -538,7 +538,17 @@ function handle_(p, body) {
         PROPS.setProperty('PREFS', pj);   // app choices (whose flights to show...), kept here so every device agrees
       }
       if (body.alerts) PROPS.setProperty('ALERTS', JSON.stringify(body.alerts));
+      /* Phone alerts in one tap: the app asks for a private ntfy topic, or turns alerts off */
+      if (body.ntfy === 'new' && !prop_('NTFY_TOPIC')) PROPS.setProperty('NTFY_TOPIC', 'flightlog-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
+      if (body.ntfy === 'off') PROPS.deleteProperty('NTFY_TOPIC');
       return out_({ ok: true, settings: settings_() });
+    }
+    if (a === 'ntfytest') {
+      var tp = prop_('NTFY_TOPIC');
+      if (!tp) return out_({ ok: false, error: 'Turn on phone alerts first.' });
+      var tr = UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(tp), { method: 'post', muteHttpExceptions: true,
+        payload: 'Alerts are on. Gate changes, delays and landings will show up here.', headers: { 'Title': 'Flight Log', 'Tags': 'airplane', 'Click': SITE } });
+      return out_({ ok: tr.getResponseCode() < 300, error: tr.getResponseCode() < 300 ? '' : 'ntfy answered ' + tr.getResponseCode() });
     }
     if (a === 'mail') return out_(mailFor_(p.id));
     /* The app keeps a running import going while it is open, so it never waits on Google's timer. */
@@ -554,6 +564,7 @@ function settings_() {
     version: VERSION,
     alerts: JSON.parse(prop_('ALERTS') || '{}'),
     ntfy: !!prop_('NTFY_TOPIC'),
+    ntfyTopic: prop_('NTFY_TOPIC') || '',
     statusService: !!prop_('AERODATABOX_KEY'),
     statusUsed: Number(prop_('ADB_USED_' + monthKey_()) || 0),
     statusLimit: Number(prop_('ADB_LIMIT') || 250),

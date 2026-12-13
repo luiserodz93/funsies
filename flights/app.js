@@ -213,7 +213,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 15;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 16;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1249,7 +1249,14 @@
       [['added', 'New flight added'], ['gate', 'Gate change'], ['delay', 'Delay'], ['cancel', 'Cancellation'], ['dayBefore', 'Day-before reminder'], ['landed', 'Landed and bag belt']].forEach(function (x) {
         h += '<label class="switch"><span>' + x[1] + '</span><input type="checkbox" data-alert="' + x[0] + '"' + (al[x[0]] ? ' checked' : '') + '></label>';
       });
-      h += '</div><div class="small">' + (st.ntfy ? 'Alerts come to your phone through the ntfy app.' : 'Alerts need the free ntfy app. See step 6 in the setup guide.') + '</div>';
+      h += '</div>';
+      if (st.version >= 16) {
+        h += st.ntfyTopic ?
+          '<div class="card stack"><div class="sub">Alerts go to the free <b>ntfy</b> app. Once, on this phone: <a href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">get ntfy</a>, open it, tap <b>+</b>, paste this topic, and tap Subscribe. Allow notifications when it asks.</div>' +
+            '<div class="topic"><code>' + esc(st.ntfyTopic) + '</code><button class="btn" data-act="copyTopic">Copy</button></div>' +
+            '<div class="btns"><button class="btn solid" data-act="ntfyTest">Send a test</button><button class="btn ghost" data-act="ntfyOff">Turn off</button></div><div class="small">Keep the topic private: anyone who has it can see these alerts.</div></div>' :
+          '<div class="card stack"><div class="sub">Get gate changes, delays and landings on your Lock Screen, through the free ntfy app.</div><div class="btns"><button class="btn solid" data-act="ntfyOn">Turn on phone alerts</button></div></div>';
+      } else h += '<div class="small">' + (st.ntfy ? 'Alerts come to your phone through the ntfy app.' : 'Alerts need the free ntfy app. See step 6 in the setup guide.') + '</div>';
       h += '<div class="label">Services</div><div class="card" style="padding:4px 16px">' +
         '<div class="kv"><div class="k">Flight status (gates, delays)</div><div class="v">' + (st.statusService ? esc((st.statusUsed || 0) + ' of ' + (st.statusLimit || 250)) + '<small>lookups this month</small>' : 'Off<small>Setup step 5</small>') + '</div></div>' +
         '<div class="kv"><div class="k">Live position (OpenSky)</div><div class="v">' + (st.opensky ? 'On' : 'Basic') + '<small>' + (st.opensky ? 'Your OpenSky account' : 'Works, fewer lookups') + '</small></div></div></div>';
@@ -1341,6 +1348,22 @@
 
   function act(a, b) {
     if (a === 'yearcard') { shareYearCard(Number(b.getAttribute('data-year')), b); return; }
+    if (a === 'ntfyOn' || a === 'ntfyOff') {
+      b.disabled = true;
+      post({ a: 'settings', ntfy: a === 'ntfyOn' ? 'new' : 'off' }).then(function (j) { state.data.settings = j.settings; LS.set('data', state.data); render(); toast(a === 'ntfyOn' ? 'Phone alerts are ready. Add the topic in ntfy.' : 'Phone alerts are off'); })
+        .catch(function (e) { b.disabled = false; toast(e.message); });
+      return;
+    }
+    if (a === 'copyTopic') {
+      var tpc = ((state.data || {}).settings || {}).ntfyTopic || '';
+      (navigator.clipboard ? navigator.clipboard.writeText(tpc) : Promise.reject()).then(function () { toast('Topic copied'); }, function () { toast(tpc); });
+      return;
+    }
+    if (a === 'ntfyTest') {
+      b.disabled = true;
+      api('ntfytest').then(function () { toast('Test sent. It should show up in a few seconds.'); }).catch(function (e) { toast(e.message); }).then(function () { b.disabled = false; });
+      return;
+    }
     var f = currentFlight();
     if (a === 'save' && f) {
       var n = f.notes || {};
