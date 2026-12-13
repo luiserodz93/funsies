@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 3;
+var VERSION = 4;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -131,9 +131,22 @@ function importOld() {
 /** Marks the full import as started and books its 5-minute timer, without reading anything yet. */
 function startImport_() {
   if (!prop_('IMPORT_START')) PROPS.setProperty('IMPORT_START', 'start');
-  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'importOldContinue'; })) {
-    ScriptApp.newTrigger('importOldContinue').timeBased().everyMinutes(5).create();
-  }
+  importTimer_();
+}
+
+/* Google can switch a timer off (the Triggers page then says "Disabled") and the script can't tell, so the
+   import timer is always deleted and made again instead of being trusted because it exists. */
+function importTimer_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'importOldContinue') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('importOldContinue').timeBased().everyMinutes(5).create();
+}
+
+/* The same for the daily check, at most once a day, whenever the app talks to the helper. */
+function healDaily_() {
+  var today = new Date().toISOString().slice(0, 10);
+  if (prop_('DAILY_FIXED') === today) return;
+  dailyTrigger_();
+  PROPS.setProperty('DAILY_FIXED', today);
 }
 
 /** Starts over with the new email reader: removes flights it added from email (keeping any with your notes,
@@ -167,9 +180,7 @@ function importOldRun_() {
   var started = Date.now(), deadline = started + 4.5 * 60 * 1000, total = 0, checked = 0, oldest = '';
   /* A repeating 5-minute timer exists only while the import runs, so a run that stops early (time limit or error)
      is picked up again without anyone pressing Run. It is removed once every email is read. */
-  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'importOldContinue'; })) {
-    ScriptApp.newTrigger('importOldContinue').timeBased().everyMinutes(5).create();
-  }
+  importTimer_();
   while (Date.now() < deadline) {
     var page = prop_('IMPORT_START');
     if (!page) break;
@@ -379,11 +390,14 @@ function handle_(p, body) {
   var a = (body && body.a) || p.a || 'list';
   try {
     if (p.tz) noteDeviceTz_(p.tz);
-    if (a === 'list') return out_(listPayload_());
+    if (a === 'list') {
+      try { healDaily_(); if (prop_('IMPORT_START') && Date.now() - Number(prop_('TIMER_FIXED') || 0) > 15 * 60 * 1000) { importTimer_(); PROPS.setProperty('TIMER_FIXED', String(Date.now())); } } catch (e) {}
+      return out_(listPayload_());
+    }
     if (a === 'scan') {
       scanMail();
-      if (!prop_('IMPORT_DONE')) startImport_();   // older years not read yet: the timer (and the open app) fill them in
-      else if (prop_('IMPORT_START')) startImport_();   // an import is under way: make sure its timer exists
+      if (!prop_('IMPORT_DONE') || prop_('IMPORT_START')) startImport_();   // older years not read yet, or under way: a fresh timer fills them in
+      try { healDaily_(); } catch (e) {}
       try { ensureWatch_(); } catch (e) {}
       return out_(listPayload_());
     }
