@@ -142,7 +142,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 10;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 11;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
