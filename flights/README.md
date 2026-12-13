@@ -23,11 +23,13 @@ Your flights live in a Google Sheet called **Flight Log data** in your Drive, an
 
 1. Go to https://script.google.com and click **New project**. Name it **Flight Log helper** (click "Untitled project" at the top).
 2. Delete what's in `Code.gs`, then paste everything from [`apps-script/Code.gs`](apps-script/Code.gs) ([raw file](https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/Code.gs)). Click the save icon.
+3. Click **Project Settings** (gear on the left) and tick **Show "appsscript.json" manifest file in editor**. Go back to the editor (the `< >` icon), open `appsscript.json`, replace what's there with [`apps-script/appsscript.json`](apps-script/appsscript.json) ([raw file](https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/appsscript.json)), and save. This is what limits Gmail to read-only.
 
 ### 2. Run setup
 
 1. In the menu above the code, pick **setup** and click **Run**.
 2. Google asks for permission. Click **Review permissions**, pick your account, then **Advanced** → **Go to Flight Log helper (unsafe)** → **Allow**. It says "unsafe" only because you wrote the script yourself and Google hasn't reviewed it. It runs only in your account.
+   - For Gmail it asks only to **view your email messages and settings** (read-only). It can't send, change or delete email. The other permissions are for the data sheet, the photos folder, flight status lookups and the daily timer.
 3. Wait until the log says "Setup done". It also makes the Flight Log data sheet and checks the last few days of Gmail.
 
 ### 3. Deploy it as a web app
