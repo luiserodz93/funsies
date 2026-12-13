@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 8;
+var VERSION = 9;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -60,8 +60,8 @@ function noteDeviceTz_(tz) {
 /** Once after the update to version 7: read every email again so flights get their passenger names and bookings
     that were skipped for other people come in (they stay hidden until you tick those names in the app). */
 function namesUpgrade_() {
-  if (prop_('NAMES_V') === '2') return;   // 2: the reader learned more email layouts, so every email is read again once
-  PROPS.setProperty('NAMES_V', '2');
+  if (prop_('NAMES_V') === '3') return;   // 2: the reader learned more email layouts, so every email is read again once
+  PROPS.setProperty('NAMES_V', '3');
   var sh = book_().getSheetByName('Seen');
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   PROPS.deleteProperty('IMPORT_DONE');
@@ -881,6 +881,7 @@ function findDates_(s, mailDate) {
   var rs = [
     [new RegExp('\\b' + mon + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b,?\\s*(\\d{4})?', 'gi'), function (m) { return [m[2], mon_(m[1]), m[3]]; }],
     [new RegExp('\\b(\\d{1,2})\\s*(?:de\\s+)?' + mon + '\\b\\.?,?\\s*(?:de\\s+)?(\\d{4})?', 'gi'), function (m) { return [m[1], mon_(m[2]), m[3]]; }],
+    [/\b(\d{1,2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})?(?![A-Za-z\d])/g, function (m) { return [m[1], mon_(m[2]), m[3]]; }],   // 16MAY19, 26SEP
     [/\b(\d{4})-(\d{2})-(\d{2})\b/g, function (m) { return [m[3], Number(m[2]), m[1]]; }],
     [/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/g, function (m) { return Number(m[1]) > 12 || (DAY_FIRST_ && Number(m[2]) <= 12) ? [m[1], Number(m[2]), m[3]] : [m[2], Number(m[1]), m[3]]; }]
   ];
@@ -891,7 +892,7 @@ function findDates_(s, mailDate) {
       if (year && year < 100) year += 2000;
       if (!month || month > 12 || day < 1 || day > 31) continue;
       /* booking, payment and survey dates aren't travel dates */
-      if (/(booking date|date of purchase|purchase date|payment|issued|estimated|new departure|fecha de (compra|emisi)|survey|closes?|valid|expir)[^\n]{0,25}$/i.test(s.slice(Math.max(0, m.index - 40), m.index))) continue;
+      if (/(booking date|date of purchase|purchase date|payment|issued|issue date|estimated|new departure|fecha de (compra|emisi)|survey|closes?|valid|expir)[^\n]{0,25}$/i.test(s.slice(Math.max(0, m.index - 40), m.index))) continue;
       if (!year) {
         var md = mailDate || new Date();
         year = md.getFullYear();
@@ -1107,7 +1108,7 @@ function textSegments_(flat, mailDate, defCode) {
 }
 
 function routePairs_(flat) {
-  var found = [], m, re = [/\b([A-Z]{3})[ \t]?(?:-|\u2013|\u2014|>|\u2192|\/)[ \t]?([A-Z]{3})\b/g, /(?:^|\n)[ \t]*([A-Z]{3})[ \t]+([A-Z]{3})[ \t]*(?=\n|$)/g];
+  var found = [], m, re = [/\b([A-Z]{3})[ \t]?(?:-|\u2013|\u2014|>|\u2192|\/)[ \t]?([A-Z]{3})\b/g, /(?:^|\n)[ \t]*(?:[A-Za-z][A-Za-z ]{0,14}:[ \t]*)?([A-Z]{3})[ \t]+([A-Z]{3})[ \t]*(?=\n|$)/g];
   re.forEach(function (r) {
     while ((m = r.exec(flat))) {
       if (m[1] === m[2] || NOT_AIRPORTS_.indexOf(m[1]) >= 0 || NOT_AIRPORTS_.indexOf(m[2]) >= 0 || !airport_(m[1]) || !airport_(m[2])) continue;
