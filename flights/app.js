@@ -213,7 +213,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 17;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 18;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1284,16 +1284,8 @@
       h += '<div class="label">Time to leave</div><div class="card" style="padding:4px 16px">' +
         '<label class="switch"><span>Time at the airport</span><select data-leave="airport">' + opt(['', 60, 90, 120, 150, 180, 240], lp.airport || '', function (v) { return v ? durText(v) : 'Auto: 2 h, 3 h abroad'; }) + '</select></label>' +
         '<label class="switch"><span>Getting to the airport</span><select data-leave="travel">' + opt([10, 15, 20, 30, 45, 60, 90, 120], lp.travel != null ? lp.travel : 30, durText) + '</select></label></div>' +
-        '<div class="small">The next-flight card shows when to leave, and with phone alerts on you get a nudge then. It follows delays.</div>';
-      if (st.version >= 16) {
-        h += st.ntfyTopic ?
-          '<div class="card stack"><div class="sub">Alerts go to the free <b>ntfy</b> app. Once, on this phone: <a href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">get ntfy</a>, open it, tap <b>+</b>, paste this topic, and tap Subscribe. Allow notifications when it asks.</div>' +
-            '<div class="topic"><code>' + esc(st.ntfyTopic) + '</code><button class="btn" data-act="copyTopic">Copy</button></div>' +
-            '<div class="btns"><button class="btn solid" data-act="ntfyTest">Send a test</button><button class="btn ghost" data-act="ntfyOff">Turn off</button></div><div class="small">Keep the topic private: anyone who has it can see these alerts.</div>' +
-            '<div class="sub" style="margin-top:6px"><b>If the test says 429:</b> ntfy limits messages from Google\'s shared servers. Fix it with a free ntfy account: sign up at <a href="https://ntfy.sh/signup" target="_blank" rel="noopener">ntfy.sh</a>, open Account, Access tokens, Create access token, then paste it here.</div>' +
-            '<div class="topic"><input type="text" id="ntfyTok" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="' + (st.ntfyToken ? 'Token saved' : 'tk_…') + '"><button class="btn" data-act="ntfyTok">' + (st.ntfyToken ? 'Replace' : 'Save') + '</button></div></div>' :
-          '<div class="card stack"><div class="sub">Get gate changes, delays and landings on your Lock Screen, through the free ntfy app.</div><div class="btns"><button class="btn solid" data-act="ntfyOn">Turn on phone alerts</button></div></div>';
-      } else h += '<div class="small">' + (st.ntfy ? 'Alerts come to your phone through the ntfy app.' : 'Alerts need the free ntfy app. See step 6 in the setup guide.') + '</div>';
+        '<div class="small">The next-flight card shows when to leave, and with notifications on you get a nudge then. It follows delays.</div>';
+      h += '<div class="label">Notifications</div>' + pushCard(st);
       h += '<div class="label">Services</div><div class="card" style="padding:4px 16px">' +
         '<div class="kv"><div class="k">Flight status (gates, delays)</div><div class="v">' + (st.statusService ? esc((st.statusUsed || 0) + ' of ' + (st.statusLimit || 250)) + '<small>lookups this month</small>' : 'Off<small>Setup step 5</small>') + '</div></div>' +
         '<div class="kv"><div class="k">Live position (OpenSky)</div><div class="v">' + (st.opensky ? 'On' : 'Basic') + '<small>' + (st.opensky ? 'Your OpenSky account' : 'Works, fewer lookups') + '</small></div></div></div>';
@@ -1392,30 +1384,96 @@
     return false;
   }
 
+  /* ---------- notifications from Flight Log itself (Web Push) */
+  var push = { checked: false, endpoint: null };
+  function pushSupport() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || !window.isSecureContext) {
+      var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      return ios && !navigator.standalone ? 'home' : 'none';
+    }
+    return 'ok';
+  }
+  function pushCheck() {
+    if (push.checked || pushSupport() !== 'ok') return;
+    push.checked = true;
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      push.endpoint = sub ? sub.endpoint : null;
+      var st = ((state.data || {}).settings || {}), pi = st.push || {};
+      /* On here but the helper lost it (new helper, reconnect): hand it over again quietly. */
+      if (sub && pi.key && !(pi.devices || []).some(function (d) { return d.id === sub.endpoint.slice(-16); })) sendSub(sub).catch(function () {});
+      if (state.view === 'settings') render();
+    }).catch(function () {});
+  }
+  function deviceName() {
+    var u = navigator.userAgent;
+    var d = /iPad/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Computer';
+    var br = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? 'app' : /Edg\//.test(u) ? 'Edge' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'browser';
+    return d + ' (' + br + ')';
+  }
+  function keyBytes(b64) {
+    var s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4)), out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  function sendSub(sub) {
+    return post({ a: 'push', sub: sub.toJSON(), dev: deviceName() }).then(function (j) { state.data.settings = j.settings; LS.set('data', state.data); return j; });
+  }
+  function pushOn(b) {
+    var pi = (((state.data || {}).settings || {}).push) || {};
+    if (!pi.key) { toast(pi.error || 'The helper is still updating. Try again in a few minutes.'); return; }
+    b.disabled = true;
+    /* The permission prompt has to come straight from the tap. */
+    var ask = Notification.permission === 'granted' ? Promise.resolve('granted') : new Promise(function (res) { var r = Notification.requestPermission(res); if (r && r.then) r.then(res); });
+    ask.then(function (perm) {
+      if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Notifications are blocked. Allow them for Flight Log in Settings, Notifications.' : 'Notifications weren\'t allowed.');
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      var opts = { userVisibleOnly: true, applicationServerKey: keyBytes(pi.key) };
+      return reg.pushManager.getSubscription().then(function (old) {
+        if (!old) return reg.pushManager.subscribe(opts);
+        return old.unsubscribe().catch(function () {}).then(function () { return reg.pushManager.subscribe(opts); });
+      });
+    }).then(function (sub) { push.endpoint = sub.endpoint; return sendSub(sub); })
+      .then(function () { render(); toast('Notifications are on. Tap Send a test.'); })
+      .catch(function (e) { b.disabled = false; toast(e && e.message || 'Couldn\'t turn on notifications'); });
+  }
+  function pushOff(b) {
+    b.disabled = true;
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      var ep = sub ? sub.endpoint : push.endpoint;
+      return (sub ? sub.unsubscribe().catch(function () {}) : Promise.resolve()).then(function () { return ep ? post({ a: 'push', off: ep }) : null; });
+    }).then(function (j) {
+      push.endpoint = null;
+      if (j) { state.data.settings = j.settings; LS.set('data', state.data); }
+      render(); toast('Notifications are off on this device');
+    }).catch(function (e) { b.disabled = false; toast(e.message); });
+  }
+  function pushCard(st) {
+    if (!(st.version >= 18)) return '<div class="small">Notifications arrive with the next helper update. It loads by itself within the hour.</div>';
+    var pi = st.push || {}, devs = pi.devices || [], sup = pushSupport();
+    pushCheck();
+    var on = push.endpoint && devs.some(function (d) { return d.id === push.endpoint.slice(-16); });
+    var others = devs.filter(function (d) { return !push.endpoint || d.id !== push.endpoint.slice(-16); });
+    var h = '<div class="card stack">';
+    if (sup === 'home') h += '<div class="sub">On iPhone and iPad, notifications work in the Home Screen app. In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, open Flight Log from there, and come back to this page.</div>';
+    else if (sup === 'none') h += '<div class="sub">This browser can\'t show notifications from Flight Log.</div>';
+    else if (pi.error) h += '<div class="sub">' + esc(pi.error) + '</div>';
+    else if (on) h += '<div class="sub"><b>Notifications are on</b> for this device. They show on the Lock Screen even when Flight Log is closed, and tapping one opens the flight.</div>' +
+      '<div class="btns"><button class="btn solid" data-act="pushTest">Send a test</button><button class="btn ghost" data-act="pushOff">Turn off here</button></div>';
+    else h += '<div class="sub">Get gate changes, delays, time to leave and landings as notifications from Flight Log.</div>' +
+      '<div class="btns"><button class="btn solid" data-act="pushOn">Turn on notifications</button>' + (devs.length ? '<button class="btn ghost" data-act="pushTest">Send a test</button>' : '') + '</div>';
+    if (others.length) h += '<div class="small">Also getting them: ' + others.map(function (d) { return esc(d.dev || 'Device'); }).join(', ') + '.</div>';
+    return h + '</div>';
+  }
+
   function act(a, b) {
     if (a === 'yearcard') { shareYearCard(Number(b.getAttribute('data-year')), b); return; }
-    if (a === 'ntfyOn' || a === 'ntfyOff') {
+    if (a === 'pushOn') { pushOn(b); return; }
+    if (a === 'pushOff') { pushOff(b); return; }
+    if (a === 'pushTest') {
       b.disabled = true;
-      post({ a: 'settings', ntfy: a === 'ntfyOn' ? 'new' : 'off' }).then(function (j) { state.data.settings = j.settings; LS.set('data', state.data); render(); toast(a === 'ntfyOn' ? 'Phone alerts are ready. Add the topic in ntfy.' : 'Phone alerts are off'); })
-        .catch(function (e) { b.disabled = false; toast(e.message); });
-      return;
-    }
-    if (a === 'copyTopic') {
-      var tpc = ((state.data || {}).settings || {}).ntfyTopic || '';
-      (navigator.clipboard ? navigator.clipboard.writeText(tpc) : Promise.reject()).then(function () { toast('Topic copied'); }, function () { toast(tpc); });
-      return;
-    }
-    if (a === 'ntfyTok') {
-      var tv = ($('#ntfyTok') || {}).value || '';
-      if (!tv.trim()) { toast('Paste the token first'); return; }
-      b.disabled = true;
-      post({ a: 'settings', ntfyToken: tv.trim() }).then(function (j) { state.data.settings = j.settings; LS.set('data', state.data); render(); toast('Token saved. Tap Send a test.'); })
-        .catch(function (e) { b.disabled = false; toast(e.message); });
-      return;
-    }
-    if (a === 'ntfyTest') {
-      b.disabled = true;
-      api('ntfytest').then(function () { toast('Test sent. It should show up in a few seconds.'); }).catch(function (e) { toast(e.message); }).then(function () { b.disabled = false; });
+      post({ a: 'alerttest' }).then(function (j) { toast(j.sent > 1 ? 'Test sent to ' + j.sent + ' devices.' : 'Test sent. It should show up in a few seconds.'); })
+        .catch(function (e) { toast(e.message); }).then(function () { b.disabled = false; });
       return;
     }
     var f = currentFlight();
@@ -1578,6 +1636,9 @@
       if (state.conn) sync(true);
     }).catch(function () { $('#panel').innerHTML = '<div class="empty">Couldn\'t load. Check your connection and reopen.</div>'; });
     window.addEventListener('hashchange', route);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
+      var u = e.data && e.data.open; if (typeof u === 'string' && u.indexOf('#') >= 0) location.hash = u.slice(u.indexOf('#') + 1);
+    });
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (map) map.resize(); drawMap(); }, 150); });
     /* while the helper is reading older emails, refresh every minute so past years fill in */
     setInterval(function () {

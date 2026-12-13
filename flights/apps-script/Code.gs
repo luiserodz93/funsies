@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 17;
+var VERSION = 18;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -548,23 +548,23 @@ function handle_(p, body) {
         PROPS.setProperty('PREFS', pj);   // app choices (whose flights to show...), kept here so every device agrees
       }
       if (body.alerts) PROPS.setProperty('ALERTS', JSON.stringify(body.alerts));
-      /* Phone alerts in one tap: the app asks for a private ntfy topic, or turns alerts off */
-      if (body.ntfy === 'new' && !prop_('NTFY_TOPIC')) PROPS.setProperty('NTFY_TOPIC', 'flightlog-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
-      if (body.ntfy === 'off') PROPS.deleteProperty('NTFY_TOPIC');
-      /* An ntfy account token: ntfy then counts messages against your account instead of Google's shared servers */
-      if (typeof body.ntfyToken === 'string') {
-        var tk = body.ntfyToken.trim();
-        if (!tk) PROPS.deleteProperty('NTFY_TOKEN');
-        else if (/^tk_[A-Za-z0-9]{20,}$/.test(tk)) PROPS.setProperty('NTFY_TOKEN', tk);
-        else return out_({ ok: false, error: 'That doesn\'t look like an ntfy token. It starts with tk_.' });
-      }
       return out_({ ok: true, settings: settings_() });
     }
-    if (a === 'ntfytest') {
-      var tp = prop_('NTFY_TOPIC');
-      if (!tp) return out_({ ok: false, error: 'Turn on phone alerts first.' });
-      var code = ntfySend_('Alerts are on. Gate changes, delays and landings will show up here.', SITE);
-      return out_({ ok: code < 300, code: code, error: code < 300 ? '' : code === 429 ? 'ntfy is turning away messages from Google\'s shared servers (429). Add a free ntfy access token below and try again.' : 'ntfy answered ' + code });
+    /* Notifications: each device that turns them on hands over its push address; 'off' removes it. */
+    if (a === 'push') {
+      var subs = pushSubs_().filter(function (x) { return x.endpoint !== (body.off || (body.sub && body.sub.endpoint)); });
+      if (body.sub) {
+        var sb = body.sub, k = sb.keys || {};
+        if (!/^https:\/\/[^\s]+$/.test(sb.endpoint || '') || !k.p256dh || !k.auth) return out_({ ok: false, error: 'That device didn\'t give a usable push address.' });
+        subs.push({ endpoint: sb.endpoint, p256dh: k.p256dh, auth: k.auth, dev: String(body.dev || 'Device').slice(0, 40), at: new Date().toISOString() });
+      }
+      savePushSubs_(subs);
+      PROPS.deleteProperty('NTFY_TOPIC'); PROPS.deleteProperty('NTFY_TOKEN');   // alerts no longer go through ntfy
+      return out_({ ok: true, settings: settings_() });
+    }
+    if (a === 'alerttest') {
+      var tr = sendAlert_('Notifications are on. Gate changes, delays, time to leave and landings will show up here.', SITE, 'test');
+      return out_({ ok: tr.ok, sent: tr.sent || 0, results: tr.results, error: tr.error });
     }
     if (a === 'mail') return out_(mailFor_(p.id));
     /* The app keeps a running import going while it is open, so it never waits on Google's timer. */
@@ -579,9 +579,7 @@ function settings_() {
   return {
     version: VERSION,
     alerts: JSON.parse(prop_('ALERTS') || '{}'),
-    ntfy: !!prop_('NTFY_TOPIC'),
-    ntfyTopic: prop_('NTFY_TOPIC') || '',
-    ntfyToken: !!prop_('NTFY_TOKEN'),
+    push: pushInfo_(),
     statusService: !!prop_('AERODATABOX_KEY'),
     statusUsed: Number(prop_('ADB_USED_' + monthKey_()) || 0),
     statusLimit: Number(prop_('ADB_LIMIT') || 250),
@@ -1528,24 +1526,262 @@ function alertChanges_(prev, f) {
   if (/Arrived|Landed/i.test(f.status) && !/Arrived|Landed/i.test(prev.status || '')) notify_('landed', f, name + ' landed' + (f.arr.belt ? '. Bags: belt ' + f.arr.belt : '.'));
 }
 
-/** Sends a phone notification through ntfy (free app). Set NTFY_TOPIC in Script Properties to turn it on. */
+/** Sends a notification to every device that turned them on in the app, if that kind of alert is on. */
 function notify_(kind, f, text) {
-  var topic = prop_('NTFY_TOPIC');
   var alerts = JSON.parse(prop_('ALERTS') || '{}');
-  if (!topic || !(kind === 'leave' ? alerts.leave !== false : alerts[kind])) return;
-  try { ntfySend_(text, SITE + '#f=' + encodeURIComponent(f.id)); } catch (e) { Logger.log('ntfy: ' + e); }
+  if (!pushSubs_().length || !(kind === 'leave' ? alerts.leave !== false : alerts[kind])) return;
+  try { sendAlert_(text, SITE + '#f=' + encodeURIComponent(f.id), kind + ':' + f.id); } catch (e) { Logger.log('alert: ' + e); }
 }
 
-/* One message to your ntfy topic; with an access token ntfy counts it against your account. A brief busy answer is tried again once. */
-function ntfySend_(text, click) {
-  var topic = prop_('NTFY_TOPIC'), token = prop_('NTFY_TOKEN');
-  var headers = { 'Title': 'Flight Log', 'Tags': 'airplane', 'Click': click };
-  if (token) headers.Authorization = 'Bearer ' + token;
-  var o = { method: 'post', payload: text, muteHttpExceptions: true, headers: headers }, url = 'https://ntfy.sh/' + encodeURIComponent(topic);
-  var code = UrlFetchApp.fetch(url, o).getResponseCode();
-  if (code === 429) { Utilities.sleep(3000); code = UrlFetchApp.fetch(url, o).getResponseCode(); }
-  if (code >= 300) Logger.log('ntfy answered ' + code);
-  return code;
+/* What the app needs: the helper's public key (made on first use) and which devices get alerts. */
+function pushInfo_() {
+  try {
+    return { key: wpKeys_().pub, devices: pushSubs_().map(function (x) { return { id: x.endpoint.slice(-16), dev: x.dev, at: x.at }; }) };
+  } catch (e) { return { error: String(e && e.message || e), devices: [] }; }
+}
+
+/* ------------------------------------------------- notifications (Web Push) */
+/* Alerts come from Flight Log itself: the app on each phone or computer subscribes to push, and the helper sends
+   each alert straight to Apple's, Google's or Mozilla's push service. The rules are the Web Push standards
+   (RFC 8291 encryption, RFC 8292 VAPID signing). Apps Script has no P-256 or AES-GCM, so both are written out
+   below. The helper's own key pair is made once and stays in Script Properties (VAPID_PRIV, VAPID_PUB). */
+
+function wpBig_(hex) { return BigInt('0x' + hex); }
+var WP_ = null;
+function wpCurve_() {
+  if (WP_) return WP_;
+  if (typeof BigInt !== 'function') throw new Error('This Google account runs an old script engine. Turn on the V8 runtime in Project Settings.');
+  WP_ = {
+    p: wpBig_('ffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+    n: wpBig_('ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+    b: wpBig_('5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b'),
+    G: [wpBig_('6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+        wpBig_('4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')],
+    Z: BigInt(0), ONE: BigInt(1), TWO: BigInt(2), THREE: BigInt(3), B8: BigInt(8), FF: BigInt(255)
+  };
+  return WP_;
+}
+function wpMod_(a, m) { var r = a % m; return r < WP_.Z ? r + m : r; }
+function wpInv_(a, m) {
+  var lm = WP_.ONE, hm = WP_.Z, low = wpMod_(a, m), high = m;
+  while (low > WP_.ONE) { var r = high / low, nm = hm - lm * r, nw = high - low * r; hm = lm; high = low; lm = nm; low = nw; }
+  return wpMod_(lm, m);
+}
+/* Points in Jacobian form [X, Y, Z]; null is the point at infinity. */
+function wpDbl_(P) {
+  if (!P) return null;
+  var p = WP_.p, X = P[0], Y = P[1], Z = P[2];
+  if (Y === WP_.Z) return null;
+  var d = wpMod_(Z * Z, p), al = wpMod_(WP_.THREE * (X - d) * (X + d), p);
+  var be = wpMod_(X * Y * Y, p), x3 = wpMod_(al * al - WP_.B8 * be, p), z3 = wpMod_((Y + Z) * (Y + Z) - Y * Y - d, p);
+  var yy = wpMod_(Y * Y, p);
+  var y3 = wpMod_(al * (WP_.TWO * WP_.TWO * be - x3) - WP_.B8 * yy * yy, p);
+  return [x3, y3, z3];
+}
+function wpAdd_(P, Q) {
+  if (!P) return Q; if (!Q) return P;
+  var p = WP_.p;
+  var z1z1 = wpMod_(P[2] * P[2], p), z2z2 = wpMod_(Q[2] * Q[2], p);
+  var u1 = wpMod_(P[0] * z2z2, p), u2 = wpMod_(Q[0] * z1z1, p);
+  var s1 = wpMod_(P[1] * Q[2] * z2z2, p), s2 = wpMod_(Q[1] * P[2] * z1z1, p);
+  if (u1 === u2) return s1 === s2 ? wpDbl_(P) : null;
+  var h = wpMod_(u2 - u1, p), r = wpMod_(s2 - s1, p), hh = wpMod_(h * h, p), hhh = wpMod_(h * hh, p), v = wpMod_(u1 * hh, p);
+  var x3 = wpMod_(r * r - hhh - WP_.TWO * v, p);
+  return [x3, wpMod_(r * (v - x3) - s1 * hhh, p), wpMod_(P[2] * Q[2] * h, p)];
+}
+function wpMul_(k, A) {
+  var R = null, Q = [A[0], A[1], WP_.ONE];
+  while (k > WP_.Z) { if (k & WP_.ONE) R = wpAdd_(R, Q); Q = wpDbl_(Q); k = k >> WP_.ONE; }
+  if (!R) throw new Error('bad point');
+  var zi = wpInv_(R[2], WP_.p), zi2 = wpMod_(zi * zi, WP_.p);
+  return [wpMod_(R[0] * zi2, WP_.p), wpMod_(R[1] * zi2 * zi, WP_.p)];
+}
+function wpOnCurve_(A) {
+  var p = WP_.p, x = A[0], y = A[1];
+  return x < p && y < p && wpMod_(y * y - (x * x * x - WP_.THREE * x + WP_.b), p) === WP_.Z;
+}
+function wpToInt_(bytes) { var h = ''; bytes.forEach(function (b) { h += (b < 16 ? '0' : '') + b.toString(16); }); return h ? wpBig_(h) : WP_.Z; }
+function wpToBytes_(x, len) {
+  var h = x.toString(16); while (h.length < len * 2) h = '0' + h;
+  var out = []; for (var i = 0; i < len; i++) out.push(parseInt(h.substr(i * 2, 2), 16)); return out;
+}
+function wpPub_(d) { var P = wpMul_(d, WP_.G); return [4].concat(wpToBytes_(P[0], 32), wpToBytes_(P[1], 32)); }
+function wpPoint_(raw) {
+  if (raw.length !== 65 || raw[0] !== 4) throw new Error('bad public key');
+  var A = [wpToInt_(raw.slice(1, 33)), wpToInt_(raw.slice(33))];
+  if (!wpOnCurve_(A)) throw new Error('bad public key');
+  return A;
+}
+
+/* Bytes: plain arrays of 0..255. Apps Script hands out signed bytes, so convert at the edges. */
+function wpU_(signed) { return Array.prototype.map.call(signed, function (b) { return b & 255; }); }
+function wpS_(bytes) { return bytes.map(function (b) { return b > 127 ? b - 256 : b; }); }
+function wpUtf8_(s) { return wpU_(Utilities.newBlob(s).getBytes()); }
+function wpB64_(bytes) { return Utilities.base64EncodeWebSafe(wpS_(bytes)).replace(/=+$/, ''); }
+function wpUnB64_(s) { s = String(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); while (s.length % 4) s += '='; return wpU_(Utilities.base64DecodeWebSafe(s)); }
+function wpSha_(bytes) { return wpU_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, wpS_(bytes))); }
+function wpHmac_(key, data) { return wpU_(Utilities.computeHmacSha256Signature(wpS_(data), wpS_(key))); }
+function wpRandom_(n) {
+  var out = [], seed = 0;
+  while (out.length < n) out = out.concat(wpSha_(wpUtf8_(Utilities.getUuid() + Utilities.getUuid() + Math.random() + Date.now() + (seed++))));
+  return out.slice(0, n);
+}
+function wpSecret_() {
+  for (;;) { var d = wpToInt_(wpRandom_(32)); if (d > WP_.Z && d < WP_.n) return d; }
+}
+
+/* ES256 signature (raw r||s). The nonce is derived from the key, the message hash and fresh randomness. */
+function wpSign_(d, msg) {
+  var n = WP_.n, e = wpToInt_(wpSha_(msg)), db = wpToBytes_(d, 32);
+  for (var i = 0; i < 64; i++) {
+    var k = wpMod_(wpToInt_(wpHmac_(db, wpToBytes_(e, 32).concat(wpRandom_(16), [i]))), n);
+    if (k === WP_.Z) continue;
+    var r = wpMod_(wpMul_(k, WP_.G)[0], n);
+    if (r === WP_.Z) continue;
+    var s = wpMod_(wpInv_(k, n) * (e + r * d), n);
+    if (s === WP_.Z) continue;
+    return wpToBytes_(r, 32).concat(wpToBytes_(s, 32));
+  }
+  throw new Error('could not sign');
+}
+
+/* AES-128 (encrypt only) and GCM. */
+var WP_SBOX_ = null;
+function wpSbox_() {
+  if (WP_SBOX_) return WP_SBOX_;
+  var s = [], p = 1, q = 1;
+  s[0] = 0x63;
+  do {
+    p = p ^ ((p << 1) & 255) ^ (p & 0x80 ? 0x1b : 0);
+    q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 0x80) q ^= 0x09;
+    var x = q ^ ((q << 1) | (q >> 7)) ^ ((q << 2) | (q >> 6)) ^ ((q << 3) | (q >> 5)) ^ ((q << 4) | (q >> 4));
+    s[p] = (x ^ 0x63) & 255;
+  } while (p !== 1);
+  return (WP_SBOX_ = s);
+}
+function wpAesKey_(key) {
+  var S = wpSbox_(), w = key.slice(), rc = 1;
+  for (var i = 16; i < 176; i += 4) {
+    var t = w.slice(i - 4, i);
+    if (i % 16 === 0) { t = [S[t[1]] ^ rc, S[t[2]], S[t[3]], S[t[0]]]; rc = (rc << 1) ^ (rc & 0x80 ? 0x11b : 0); }
+    for (var j = 0; j < 4; j++) w[i + j] = w[i - 16 + j] ^ t[j];
+  }
+  return w;
+}
+function wpXt_(b) { return ((b << 1) ^ (b & 0x80 ? 0x1b : 0)) & 255; }
+function wpAesBlock_(w, inp) {
+  var S = wpSbox_(), s = inp.map(function (b, i) { return b ^ w[i]; });
+  for (var r = 1; r <= 10; r++) {
+    var t = [];
+    for (var c = 0; c < 4; c++) for (var row = 0; row < 4; row++) t[c * 4 + row] = S[s[((c + row) % 4) * 4 + row]];
+    if (r < 10) {
+      for (var c2 = 0; c2 < 4; c2++) {
+        var a = t.slice(c2 * 4, c2 * 4 + 4), x = a[0] ^ a[1] ^ a[2] ^ a[3];
+        for (var k = 0; k < 4; k++) t[c2 * 4 + k] = a[k] ^ x ^ wpXt_(a[k] ^ a[(k + 1) % 4]);
+      }
+    }
+    s = t.map(function (b, i) { return b ^ w[r * 16 + i]; });
+  }
+  return s;
+}
+function wpGmul_(X, Y) {
+  var Z = [], V = Y.slice(), i, j;
+  for (i = 0; i < 16; i++) Z[i] = 0;
+  for (i = 0; i < 128; i++) {
+    if ((X[i >> 3] >> (7 - (i & 7))) & 1) for (j = 0; j < 16; j++) Z[j] ^= V[j];
+    var lsb = V[15] & 1;
+    for (j = 15; j > 0; j--) V[j] = (V[j] >> 1) | ((V[j - 1] & 1) << 7);
+    V[0] >>= 1;
+    if (lsb) V[0] ^= 0xe1;
+  }
+  return Z;
+}
+function wpGcm_(key, iv, plain) {
+  var w = wpAesKey_(key), zero = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  var H = wpAesBlock_(w, zero), j0 = iv.concat([0, 0, 0, 1]), ct = [], ctr = j0.slice();
+  for (var i = 0; i < plain.length; i += 16) {
+    for (var c = 15; c >= 12; c--) { ctr[c] = (ctr[c] + 1) & 255; if (ctr[c]) break; }
+    var ks = wpAesBlock_(w, ctr);
+    for (var j = 0; j < 16 && i + j < plain.length; j++) ct.push(plain[i + j] ^ ks[j]);
+  }
+  var g = zero.slice();
+  for (var b = 0; b < ct.length; b += 16) {
+    var blk = ct.slice(b, b + 16); while (blk.length < 16) blk.push(0);
+    g = wpGmul_(g.map(function (x, k) { return x ^ blk[k]; }), H);
+  }
+  var len = zero.slice(0, 8).concat(wpToBytes_(BigInt(ct.length * 8), 8));
+  g = wpGmul_(g.map(function (x, k) { return x ^ len[k]; }), H);
+  var ek = wpAesBlock_(w, j0);
+  return ct.concat(g.map(function (x, k) { return x ^ ek[k]; }));
+}
+
+/* RFC 8291: one aes128gcm record for this subscription's keys. */
+function wpEncrypt_(sub, text) {
+  var ua = wpUnB64_(sub.p256dh), auth = wpUnB64_(sub.auth), U = wpPoint_(ua);
+  var as = wpSecret_(), asPub = wpPub_(as), ecdh = wpToBytes_(wpMul_(as, U)[0], 32);
+  var prkKey = wpHmac_(auth, ecdh);
+  var ikm = wpHmac_(prkKey, wpUtf8_('WebPush: info').concat([0], ua, asPub, [1]));
+  var salt = wpRandom_(16), prk = wpHmac_(salt, ikm);
+  var cek = wpHmac_(prk, wpUtf8_('Content-Encoding: aes128gcm').concat([0, 1])).slice(0, 16);
+  var nonce = wpHmac_(prk, wpUtf8_('Content-Encoding: nonce').concat([0, 1])).slice(0, 12);
+  var body = wpGcm_(cek, nonce, wpUtf8_(text).concat([2]));
+  return salt.concat([0, 0, 16, 0], [65], asPub, body);
+}
+
+function wpKeys_() {
+  wpCurve_();
+  var priv = prop_('VAPID_PRIV'), pub = prop_('VAPID_PUB');
+  if (!priv || !pub) {
+    var d = wpSecret_();
+    priv = wpB64_(wpToBytes_(d, 32)); pub = wpB64_(wpPub_(d));
+    PROPS.setProperties({ VAPID_PRIV: priv, VAPID_PUB: pub });
+  }
+  return { d: wpToInt_(wpUnB64_(priv)), pub: pub };
+}
+
+/* RFC 8292: a signed note that says which server sends, good for 12 hours, cached per push service. */
+function wpJwt_(aud, keys) {
+  var c = CacheService.getScriptCache(), ck = 'VJ_' + aud.replace(/[^a-z0-9]/gi, '').slice(-40), hit = c.get(ck);
+  if (hit) return hit;
+  var head = wpB64_(wpUtf8_(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  var claims = wpB64_(wpUtf8_(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SITE })));
+  var jwt = head + '.' + claims + '.' + wpB64_(wpSign_(keys.d, wpUtf8_(head + '.' + claims)));
+  c.put(ck, jwt, 6 * 3600);
+  return jwt;
+}
+
+function pushSubs_() { try { return JSON.parse(prop_('PUSH_SUBS') || '[]'); } catch (e) { return []; } }
+function savePushSubs_(list) { PROPS.setProperty('PUSH_SUBS', JSON.stringify(list.slice(-8))); }
+
+/* One notification to one device. Returns the push service's answer. */
+function pushOne_(s, msg, keys) {
+  var aud = s.endpoint.match(/^https:\/\/[^\/]+/)[0];
+  var r = UrlFetchApp.fetch(s.endpoint, {
+    method: 'post', muteHttpExceptions: true, contentType: 'application/octet-stream',
+    headers: { TTL: '43200', Urgency: 'high', 'Content-Encoding': 'aes128gcm', Authorization: 'vapid t=' + wpJwt_(aud, keys) + ', k=' + keys.pub },
+    payload: wpS_(wpEncrypt_(s, JSON.stringify(msg)))
+  });
+  var code = r.getResponseCode(), why = '';
+  if (code >= 300) { why = r.getContentText().slice(0, 200); Logger.log('push ' + code + ' ' + aud + ' ' + why); }
+  return { code: code, why: why };
+}
+
+/* Sends to every device that turned notifications on; devices the push service says are gone are dropped. */
+function sendAlert_(text, url, tag) {
+  var subs = pushSubs_();
+  if (!subs.length) return { ok: false, error: 'Turn on notifications on a device first.', results: [] };
+  var keys = wpKeys_(), keep = [], results = [];
+  subs.forEach(function (s) {
+    var res;
+    try { res = pushOne_(s, { title: 'Flight Log', body: text, url: url || SITE, tag: tag || '' }, keys); }
+    catch (e) { res = { code: 0, why: String(e && e.message || e) }; }
+    results.push({ dev: s.dev || 'Device', code: res.code, why: res.why });
+    if (res.code !== 404 && res.code !== 410) keep.push(s);
+  });
+  if (keep.length !== subs.length) savePushSubs_(keep);
+  var good = results.filter(function (r) { return r.code >= 200 && r.code < 300; }).length;
+  return { ok: good > 0, sent: good, results: results,
+    error: good ? '' : results.map(function (r) { return r.dev + ': ' + (r.code ? 'push service answered ' + r.code : '') + (r.why ? ' ' + r.why : ''); }).join('; ') };
 }
 
 /* ------------------------------------------------- live position (OpenSky) */
