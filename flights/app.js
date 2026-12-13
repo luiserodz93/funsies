@@ -532,6 +532,22 @@
     if (window.innerWidth >= 900 || layout === 'full' || t == null) { p.style.top = ''; p.style.maxHeight = ''; return; }
     p.style.top = Math.round(t * window.innerHeight) + 'px'; p.style.maxHeight = 'none';
   }
+  /* Home Screen app on iPhone: iOS can report a viewport shorter than the screen, which left a strip under the
+     sheet. --gapB is that difference; the sheet and map reach down over it. */
+  function screenFit() {
+    var de = document.documentElement, ih = window.innerHeight;
+    var standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    de.classList.toggle('standalone', !!standalone);
+    var gap = 0;
+    if (standalone && window.screen) {
+      var sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
+      var full = window.innerWidth > ih ? sw : sh;
+      if (full > ih && full - ih <= 160) gap = full - ih;
+    }
+    de.style.setProperty('--gapB', gap + 'px');
+  }
+  screenFit();
+  window.addEventListener('resize', screenFit);
   function mapBottom() {
     var p = $('#panel'), layout = sheetLayout();
     var hidden = window.innerWidth >= 900 || layout !== 'home' ? 0 : Math.max(0, window.innerHeight - p.getBoundingClientRect().top);
@@ -540,33 +556,60 @@
   function bindSheet(p) {
     var z = $('.grab-zone', p);
     if (!z) return;
-    var startY = 0, startTop = 0, moved = 0, dragging = false;
-    z.addEventListener('pointerdown', function (e) {
-      if (window.innerWidth >= 900) return;
-      dragging = true; moved = 0; startY = e.clientY; startTop = p.getBoundingClientRect().top;
-      p.classList.add('dragging');
-      try { z.setPointerCapture(e.pointerId); } catch (er) {}
-      e.preventDefault();
-    });
-    z.addEventListener('pointermove', function (e) {
-      if (!dragging) return;
-      var dy = e.clientY - startY, h = window.innerHeight;
+    var startY = 0, startTop = 0, moved = 0, dragging = false, lastY = 0, lastT = 0, vel = 0;
+    function begin(y) { dragging = true; moved = 0; startY = lastY = y; lastT = Date.now(); vel = 0; startTop = p.getBoundingClientRect().top; p.classList.add('dragging'); }
+    function move(y) {
+      var dy = y - startY, h = window.innerHeight, now = Date.now();
       moved = Math.max(moved, Math.abs(dy));
+      if (now > lastT) { vel = (y - lastY) / (now - lastT); lastY = y; lastT = now; }
       p.style.top = Math.max(h * 0.06, Math.min(h - 72, startTop + dy)) + 'px'; p.style.maxHeight = 'none';
-    });
+    }
     function end() {
       if (!dragging) return;
       dragging = false; p.classList.remove('dragging');
       var layout = sheetLayout(), snaps = sheetSnaps(layout), h = window.innerHeight, top = p.getBoundingClientRect().top, pick;
-      if (moved < 6) pick = top > snaps[1] + 20 ? snaps[1] : snaps[2];   // a tap: peek, or back to normal
-      else pick = snaps.reduce(function (a, b) { return Math.abs(b - top) < Math.abs(a - top) ? b : a; });
+      if (moved < 6) pick = top > snaps[1] + 20 ? snaps[1] : snaps[2];   // a tap on the handle: peek, or back to normal
+      else if (Math.abs(vel) > 0.4) {   // a flick goes to the next stop in that direction
+        var order = snaps.slice().sort(function (a, b) { return a - b; });
+        pick = vel > 0 ? (order.filter(function (s) { return s > top + 4; })[0] || order[order.length - 1])
+                       : (order.filter(function (s) { return s < top - 4; }).pop() || order[0]);
+      } else pick = snaps.reduce(function (a, b) { return Math.abs(b - top) < Math.abs(a - top) ? b : a; });
       sheet[layout] = pick === snaps[1] ? null : pick / h;
       applySheet(p, layout);
       setTimeout(function () { mapBottom(); drawMap(); }, 220);
     }
+    /* the handle: mouse and touch */
+    z.addEventListener('pointerdown', function (e) {
+      if (window.innerWidth >= 900) return;
+      begin(e.clientY);
+      try { z.setPointerCapture(e.pointerId); } catch (er) {}
+      e.preventDefault();
+    });
+    z.addEventListener('pointermove', function (e) { if (dragging) move(e.clientY); });
     z.addEventListener('pointerup', end);
     z.addEventListener('pointercancel', end);
+    /* the rest of the sheet, like a maps app: pull down when the list is at its top, push up until the sheet is
+       fully open; otherwise the list scrolls as usual */
+    var ty = 0, mode = '';
+    p.addEventListener('touchstart', function (e) {
+      if (window.innerWidth >= 900 || e.touches.length !== 1 || z.contains(e.target)) { mode = 'none'; return; }
+      ty = e.touches[0].clientY; mode = '';
+    }, { passive: true });
+    p.addEventListener('touchmove', function (e) {
+      if (mode === 'none' || window.innerWidth >= 900) return;
+      var y = e.touches[0].clientY, dy = y - ty;
+      if (!mode) {
+        if (Math.abs(dy) < 6) return;
+        var top = p.getBoundingClientRect().top, snaps = sheetSnaps(sheetLayout()), highest = Math.min.apply(null, snaps);
+        mode = (dy > 0 && p.scrollTop <= 0) || (dy < 0 && top > highest + 2) ? 'drag' : 'none';
+        if (mode === 'drag') begin(ty);
+      }
+      if (mode === 'drag') { e.preventDefault(); move(y); }
+    }, { passive: false });
+    p.addEventListener('touchend', function () { if (mode === 'drag') end(); mode = ''; });
+    p.addEventListener('touchcancel', function () { if (mode === 'drag') end(); mode = ''; });
   }
+
 
   function currentFlight() { var id = state.fid; return allFlights().filter(function (f) { return f.id === id; })[0]; }
 
