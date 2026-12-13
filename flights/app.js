@@ -73,6 +73,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
+  var HELPER_VERSION = 4;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -490,6 +491,7 @@
     var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">' + sampleBanner();
     var rev = state.conn && !state.demo && state.data && state.data.review && state.data.review.length;
     var st0 = (state.data && state.data.settings) || {};
+    if (state.conn && !state.demo && st0.version && st0.version < HELPER_VERSION) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Your Google helper is out of date.</b> Paste the new Code.gs, then Deploy, Manage deployments, edit, New version.</div></a>';
     if (state.conn && !state.demo && st0.importing) h += '<div class="banner info">' + ICON_MAIL + '<div><b>Reading your older emails.</b> Flights from past years appear here as it goes.</div></div>';
     if (rev) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>' + rev + ' email' + (rev > 1 ? 's need' : ' needs') + ' a look.</b> The helper couldn\'t read a flight fully.</div></a>';
     var fresh = sortDown(all.filter(function (f) { return f.source && f.source.type === 'gmail' && f.added && Date.now() - ms(f.added) < 3 * DAY && isUpcoming(f); }))[0];
