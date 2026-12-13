@@ -366,7 +366,7 @@
     if (state.conn && !state.demo) return '';
     return '<div class="card stack" style="gap:10px"><div><b>Connect your Gmail helper</b></div>' +
       '<div class="sub">Paste the link that showLink gave you. Your flights load from your Google account. A Home Screen app keeps its own storage, so paste it there too.</div>' +
-      '<label class="f">Connect link<input type="url" id="connIn" placeholder="https://luiserodz93.github.io/funsies/flights/#connect=…" autocomplete="off"></label>' +
+      '<label class="f">Connect link<input type="text" inputmode="url" autocapitalize="off" spellcheck="false" id="connIn" placeholder="https://luiserodz93.github.io/funsies/flights/#connect=…" autocomplete="off"></label>' +
       '<button class="btn solid" data-act="connect">Connect</button><div class="small" id="connMsg" role="alert"></div></div>';
   }
 
@@ -699,7 +699,7 @@
         '<div class="kv"><div class="k">Live position (OpenSky)</div><div class="v">' + (st.opensky ? 'On' : 'Basic') + '<small>' + (st.opensky ? 'Your OpenSky account' : 'Works, fewer lookups') + '</small></div></div></div>';
     } else {
       h += '<div class="card stack"><div class="sub">Flight Log reads your flights through a small helper that runs in your own Google account. Follow the <a href="https://github.com/luiserodz93/funsies/blob/main/flights/README.md" target="_blank" rel="noopener">setup guide</a>, then open the link it gives you on this device, or paste it here.</div>' +
-        '<label class="f">Connect link<input type="url" id="connIn" placeholder="https://luiserodz93.github.io/funsies/flights/#connect=…" autocomplete="off"></label>' +
+        '<label class="f">Connect link<input type="text" inputmode="url" autocapitalize="off" spellcheck="false" id="connIn" placeholder="https://luiserodz93.github.io/funsies/flights/#connect=…" autocomplete="off"></label>' +
         '<button class="btn solid" data-act="connect">Connect</button><div class="small" id="connMsg" role="alert"></div></div>';
     }
     h += '<div class="label">About</div><div class="card small" style="line-height:1.5">Maps © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Live positions from <a href="https://opensky-network.org" target="_blank" rel="noopener">The OpenSky Network</a>. Flight status from AeroDataBox. Weather from <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>. Your trips stay in your Google account.' +
@@ -799,16 +799,23 @@
       state.conn = null; LS.del('conn'); LS.del('data'); state.data = null; render();
     }
     if (a === 'connect') {
-      var v = $('#connIn').value.trim(), m = /#connect=(.+)$/.exec(v);
-      if (!connectFrom(m ? decodeURIComponent(m[1]) : v)) { $('#connMsg').textContent = 'That doesn\'t look like the link from the helper.'; return; }
+      var v = $('#connIn').value;
+      if (!connectFrom(v)) { $('#connMsg').textContent = 'That doesn\'t look like the link from the helper.'; return; }
       render();
     }
     if (a === 'add') addFlight(b);
   }
 
   function connectFrom(s) {
-    var parts = String(s || '').split('|');
-    if (parts.length !== 2 || !/^https:\/\/script\.google(usercontent)?\.com\//.test(parts[0]) || parts[1].length < 20) { toast('That connect link isn\'t right.'); return false; }
+    // Accept the link however it was copied: whole link or just the part after #connect=,
+    // encoded once or twice, with spaces, quotes or line breaks around it.
+    s = String(s || '').replace(/[\s"'<>]/g, '');
+    for (var i = 0; i < 3 && /%[0-9a-f]{2}/i.test(s); i++) { try { s = decodeURIComponent(s); } catch (e) { break; } }
+    var at = s.indexOf('connect='); if (at >= 0) s = s.slice(at + 8);
+    var m = /(https:\/\/script\.google(?:usercontent)?\.com\/[^|]+)\|([A-Za-z0-9]{20,})/.exec(s);
+    if (!m) { toast('That connect link isn\'t right.'); return false; }
+    if (/\/dev$/.test(m[1])) { toast('That link has the /dev address. Use the one ending in /exec.'); return false; }
+    var parts = [m[1], m[2]];
     state.conn = { url: parts[0], token: parts[1] }; LS.set('conn', state.conn); state.demo = false; LS.set('demo', false);
     toast('Connecting…');
     sync().then(function () { if (state.data) toast('Connected. ' + state.data.flights.length + ' flights.'); });
