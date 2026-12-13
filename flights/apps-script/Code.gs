@@ -761,7 +761,18 @@ function applyStatus_(f, st, first) {
     terminal: a.terminal || '', gate: a.gate || '', belt: a.baggageBelt || ''
   };
   if (st.airline) f.airline = { iata: st.airline.iata || f.airline.iata, icao: st.airline.icao || '', name: st.airline.name || f.airline.name };
-  if (st.aircraft) f.aircraft = { reg: st.aircraft.reg || '', model: st.aircraft.model || '', icao24: String(st.aircraft.modeS || '').toLowerCase() };
+  if (st.aircraft) {
+    var old = f.aircraft || {}, img = st.aircraft.image;
+    f.aircraft = { reg: st.aircraft.reg || old.reg || '', model: st.aircraft.model || old.model || '', icao24: String(st.aircraft.modeS || old.icao24 || '').toLowerCase() };
+    // Plane photo with its credit (AeroDataBox passes Creative Commons photos, mostly from Flickr).
+    if (img && img.url && /^https:/.test(img.url)) f.aircraft.photo = { url: img.url, web: img.webUrl || '', by: img.author || '', license: img.license || '', title: img.title || '' };
+    else if (old.photo && old.reg === f.aircraft.reg) f.aircraft.photo = old.photo;
+  }
+  var fp = st.flightPlan;
+  if (fp) {
+    var alt = fp.altitude && (fp.altitude.assigned || fp.altitude.requested), spd = fp.airspeed && (fp.airspeed.assigned || fp.airspeed.requested);
+    f.plan = { altFt: alt && alt.feet ? Math.round(alt.feet) : null, mph: spd && spd.miPerHour ? Math.round(spd.miPerHour) : null, route: String(fp.route || '').slice(0, 200) };
+  }
   if (st.callSign) f.callsign = String(st.callSign).replace(/\s+/g, '');
   if (st.status && f.status !== 'Cancelled') f.status = st.status;
   if (st.status === 'Canceled' || st.status === 'Cancelled' || st.status === 'CanceledUncertain') f.status = 'Cancelled';
