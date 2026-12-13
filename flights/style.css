@@ -9,7 +9,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: var(--ground); overflow: hidden; -webkit-text-size-adjust: 100%; }
+html, body { margin: 0; height: var(--appH, 100%); background: var(--ground); overflow: hidden; -webkit-text-size-adjust: 100%; }
 body { -webkit-tap-highlight-color: transparent; }
 button, input, textarea, select { font: inherit; color: inherit; }
 a { color: #0B5CAD; }
@@ -172,3 +172,6 @@ label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12px; colo
 html.standalone { --topPad: calc(var(--sat) + 40px); }
 .panel { bottom: calc(-1 * var(--gapB)); }
 #map { bottom: calc(-1 * var(--gapB)); }
+/* A calm, map-coloured fade behind the title, buttons and chips, so map labels and pins don't show through them.
+   It runs up under the clock and blends into the softening iOS draws there. */
+.top { padding-bottom: 26px; background: linear-gradient(to bottom, rgba(244,246,248,.97) 0, rgba(244,246,248,.93) calc(100% - 34px), rgba(244,246,248,0) 100%); }
