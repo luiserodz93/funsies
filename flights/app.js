@@ -299,7 +299,7 @@
     }).filter(Boolean) };
   }
   function setSrc(id, data) { var s = map.getSource(id); if (s) s.setData(data); }
-  function clearMarkers() { markers.forEach(function (m) { m.remove(); }); markers = []; if (planeMarker) { planeMarker.remove(); planeMarker = null; } }
+  function clearMarkers() { stopFly(); markers.forEach(function (m) { m.remove(); }); markers = []; if (planeMarker) { planeMarker.remove(); planeMarker = null; } }
   function pill(code, withCity) {
     var el = document.createElement('div'); el.className = 'ap';
     el.innerHTML = '<b>' + esc(code) + '</b>' + (withCity ? '<span>' + esc(cityName(code)) + '</span>' : '');
@@ -350,6 +350,8 @@
         var k = Math.round(progress(f) * (g.length - 1));
         setSrc('focus', { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: g.slice(0, Math.max(2, k + 1)) } }] });
         setSrc('focusRest', { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: g.slice(k) } }] });
+      } else if (!isCancelled(f) && !reduceMotion()) {
+        flyRoute(f, a, b);
       } else {
         setSrc('focus', { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: g } }] });
       }
@@ -361,6 +363,7 @@
       coords = g;
       if (isLive(f)) placePlane(f);
     } else {
+      fly = null;
       var list = v === 'year' ? flights().filter(function (x) { return isFlown(x) && yearOf(x) === state.year; }) : homeList();
       var up = list.filter(isUpcoming), fl = list.filter(isFlown);
       setSrc('upcoming', lines(up));
@@ -396,6 +399,41 @@
     if (hd != null) planeMarker.setRotation(hd);
   }
 
+  /* A little plane flies the route when a (not live) flight is opened.
+     The trip keeps its start time across redraws, so a resize or a data
+     refresh doesn't restart it. Tap the plane to fly it again. */
+  var fly = null, flyRaf = null;
+  function reduceMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function stopFly() { if (flyRaf) cancelAnimationFrame(flyRaf); flyRaf = null; }
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function flyRoute(f, a, b) {
+    if (!fly || fly.id !== f.id) {
+      var mi = miles(a, b) || 0;
+      fly = { id: f.id, start: performance.now() + 750, dur: Math.max(2600, Math.min(6000, 2200 + mi * 0.8)) };
+    }
+    var g = geodesic(a, b, 300), n = g.length - 1;
+    var el = document.createElement('div'); el.className = 'plane flying'; el.innerHTML = planeSvg;
+    el.title = 'Fly it again';
+    el.addEventListener('click', function (e) { e.stopPropagation(); fly.start = performance.now(); stopFly(); flyRaf = requestAnimationFrame(step); });
+    planeMarker = new maplibregl.Marker({ element: el, rotationAlignment: 'map' }).setLngLat(g[0]).setRotation(bearing(g[0], g[1])).addTo(map);
+    function frame(t) {
+      var x = ease(Math.max(0, Math.min(1, t))) * n, k = Math.min(n - 1, Math.floor(x)), r = x - k;
+      var pos = [g[k][0] + (g[k + 1][0] - g[k][0]) * r, g[k][1] + (g[k + 1][1] - g[k][1]) * r];
+      var done = g.slice(0, k + 1).concat([pos]);
+      setSrc('focus', { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: done.length > 1 ? done : [g[0], g[0]] } }] });
+      setSrc('focusRest', { type: 'FeatureCollection', features: t >= 1 ? [] : [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [pos].concat(g.slice(k + 1)) } }] });
+      planeMarker.setLngLat(pos).setRotation(bearing(g[k], g[k + 1]));
+      el.classList.toggle('landed', t >= 1);
+    }
+    function step(now) {
+      if (!planeMarker || !fly || fly.id !== f.id) return;
+      var t = (now - fly.start) / fly.dur;
+      frame(t);
+      flyRaf = t < 1 ? requestAnimationFrame(step) : null;
+    }
+    flyRaf = requestAnimationFrame(step);
+  }
+
   /* ------------------------------------------------------------ routing */
   function route() {
     var h = decodeURIComponent(location.hash.slice(1));
@@ -405,7 +443,7 @@
     else if (h.indexOf('mail=') === 0) { state.view = 'mail'; state.mailId = h.slice(5); }
     else if (h === 'list' || h === 'settings' || h === 'add') state.view = h;
     else state.view = 'home';
-    stopLive();
+    stopLive(); if (state.view !== 'flight') fly = null;
     render();
     $('#panel').scrollTop = 0;
   }
