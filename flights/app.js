@@ -84,7 +84,7 @@
     'mostly partly cloudy sunny showers rain clear storms thunderstorms snow windy pm am ua aa dl priority economy basic main class ' +
     'total price summary taxes adult child infant passenger passengers traveler travelers guest guests no not none').split(' ');
   var TITLES = /^(mr|mrs|ms|miss|mstr|dr|jr|sr|ii|iii|iv)$/;
-  /* A name as letters: titles dropped (also glued on, as tickets print them: LUISEDUARDOMR, GARZAJR). */
+  /* A name as letters: titles dropped (also glued on, as tickets print them: JOHNPAULMR, SMITHJR). */
   function nameToks(n) {
     var t = foldN(n).map(function (x) { return x.replace(/'/g, ''); }).filter(function (x) { return x && !TITLES.test(x); });
     if (t.length) t[0] = t[0].replace(/(mrs|mr|miss|mstr)$/, function (m, g, i) { return i >= 3 ? '' : m; });
@@ -94,12 +94,12 @@
   function isName(t) {
     if (t.length < 2 || t.length > 6) return false;
     if (t.some(function (x) { return NOT_NAME.indexOf(x) >= 0; })) return false;
-    if (t.every(function (x) { return x === t[0]; })) return false;   // "Rodriguez Rodriguez": surnames only
+    if (t.every(function (x) { return x === t[0]; })) return false;   // "Smith Smith": surnames only
     return t.every(function (x) { return /^[a-z]+$/.test(x); }) && t.some(function (x) { return x.length > 2; });
   }
   /* Same person, spelled another way? a's parts appear in order in b's letters, so tickets that run names together
-     (Luiseduardo, Rodriguezvillalba), drop a middle name or cut it short (Edua) still match. The first name must
-     start b, and a longer first name in b must go on as a middle name of a (Luisangel is not Luis Eduardo). */
+     (Johnpaul, Smithjones), drop a middle name or cut it short (Pa) still match. The first name must
+     start b, and a longer first name in b must go on as a middle name of a (Johnmark is not John Paul). */
   function nameFits(a, b) {
     if (b.length > 1 && a[0] !== b[0] && a[0] === b[0] + b[1]) a = [b[0], b[1]].concat(a.slice(1));   // a ran them together
     var s = b.join(''), first = b[0];
