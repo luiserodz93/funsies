@@ -23,7 +23,7 @@ Your flights live in a Google Sheet called **Flight Log data** in your Drive, an
 
 1. Go to https://script.google.com and click **New project**. Name it **Flight Log helper** (click "Untitled project" at the top).
 2. Delete what's in `Code.gs`, then paste everything from [`apps-script/Code.gs`](apps-script/Code.gs) ([raw file](https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/Code.gs)). Click the save icon.
-3. Click **Project Settings** (gear on the left) and tick **Show "appsscript.json" manifest file in editor**. Go back to the editor (the `< >` icon), open `appsscript.json`, replace what's there with [`apps-script/appsscript.json`](apps-script/appsscript.json) ([raw file](https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/appsscript.json)), and save. This is what limits Gmail to read-only.
+3. Click **Project Settings** (gear on the left) and tick **Show "appsscript.json" manifest file in editor**. Go back to the editor (the `< >` icon), open `appsscript.json`, replace what's there with [`apps-script/appsscript.json`](apps-script/appsscript.json) ([raw file](https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/appsscript.json)), and save. This is what limits Gmail to read-only, and it also switches on the Gmail API (you'll see **Gmail** under Services on the left). If setup ever says "Gmail API has not been used in project", click **+** next to Services, add **Gmail API**, and run setup again.
 
 ### 2. Run setup
 
