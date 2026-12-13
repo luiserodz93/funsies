@@ -77,20 +77,59 @@
   function restFits(a, b) {   // every token of a (initials too) is in b
     return a.every(function (t) { return b.some(function (u) { return u === t || (t.length === 1 && u.charAt(0) === t); }); });
   }
+  /* Ticket fine print, fare rules and weather that a name reader can pick up; a real passenger name has none of these words. */
+  var NOT_NAME = ('non nonref nonrefundable refundable ref changes change chgs nochgs permitted penalty penalties applies apply standby req ' +
+    'nontransferable transferable outbound inbound return board boarding first only nonend endorsement rwd award incabin cabin pet pets ' +
+    'pre purchased prepurchased airport agent assistance special services service fare fees fee valid travel ticket seat seats bag bags ' +
+    'mostly partly cloudy sunny showers rain clear storms thunderstorms snow windy pm am ua aa dl priority economy basic main class ' +
+    'total price summary taxes adult child infant passenger passengers traveler travelers guest guests no not none').split(' ');
+  var TITLES = /^(mr|mrs|ms|miss|mstr|dr|jr|sr|ii|iii|iv)$/;
+  /* A name as letters: titles dropped (also glued on, as tickets print them: JOHNPAULMR, SMITHJR). */
+  function nameToks(n) {
+    var t = foldN(n).map(function (x) { return x.replace(/'/g, ''); }).filter(function (x) { return x && !TITLES.test(x); });
+    if (t.length) t[0] = t[0].replace(/(mrs|mr|miss|mstr)$/, function (m, g, i) { return i >= 3 ? '' : m; });
+    if (t.length > 1) t[t.length - 1] = t[t.length - 1].replace(/jr$/, function (m, i) { return i >= 4 ? '' : m; });
+    return t.filter(String);
+  }
+  function isName(t) {
+    if (t.length < 2 || t.length > 6) return false;
+    if (t.some(function (x) { return NOT_NAME.indexOf(x) >= 0; })) return false;
+    if (t.every(function (x) { return x === t[0]; })) return false;   // "Smith Smith": surnames only
+    return t.every(function (x) { return /^[a-z]+$/.test(x); }) && t.some(function (x) { return x.length > 2; });
+  }
+  /* Same person, spelled another way? a's parts appear in order in b's letters, so tickets that run names together
+     (Johnpaul, Smithjones), drop a middle name or cut it short (Pa) still match. The first name must
+     start b, and a longer first name in b must go on as a middle name of a (Johnmark is not John Paul). */
+  function nameFits(a, b) {
+    if (b.length > 1 && a[0] !== b[0] && a[0] === b[0] + b[1]) a = [b[0], b[1]].concat(a.slice(1));   // a ran them together
+    var s = b.join(''), first = b[0];
+    if (first.indexOf(a[0]) !== 0) return false;
+    var rest = first.slice(a[0].length), pos = a[0].length, i = 1;
+    if (rest) {   // b ran first and middle names together: a's middle name (or initial) starts the rest, or a has none
+      if (a[1] && rest.indexOf(a[1]) === 0) { pos += a[1].length; i = 2; }
+      else if (rest.length >= 3) pos = first.length;
+      else return false;
+    }
+    for (; i < a.length; i++) {
+      var k = s.indexOf(a[i], pos); if (k < 0) return false;
+      pos = k + a[i].length;
+    }
+    return true;
+  }
   function people() {
     var data = state.data || {};
     if (peopleCache.data === data && peopleCache.at === data.at) return peopleCache.list;
     var count = {};
     allFlights().forEach(function (f) { (f.names || []).forEach(function (n) { count[n] = (count[n] || 0) + 1; }); });
-    var names = Object.keys(count).map(function (n) { var t = foldN(n); return { name: n, first: t[0], rest: t.slice(1), n: count[n] }; })
-      .filter(function (x) { return x.first && x.rest.length; })
-      .sort(function (a, b) { return b.rest.length - a.rest.length || b.n - a.n; });
+    var names = Object.keys(count).map(function (n) { var t = nameToks(n); return { name: n, t: t, first: t[0], rest: t.slice(1), n: count[n] }; })
+      .filter(function (x) { return isName(x.t); })
+      .sort(function (a, b) { return b.t.length - a.t.length || b.n - a.n; });   // the fullest spelling names the person
     var groups = [];
     names.forEach(function (x) {
-      var fit = groups.filter(function (g) { return g.first === x.first && (restFits(x.rest, g.rest) || restFits(g.rest, x.rest)); })
+      var fit = groups.filter(function (g) { return nameFits(x.t, g.t) || nameFits(g.t, x.t); })
         .sort(function (a, b) { return b.n - a.n; })[0];
       if (fit) { fit.names.push(x.name); fit.n += x.n; }
-      else groups.push({ label: x.name, first: x.first, rest: x.rest, names: [x.name], n: x.n });
+      else groups.push({ label: x.name, first: x.first, rest: x.rest, t: x.t, names: [x.name], n: x.n });
     });
     var by = {};
     groups.forEach(function (g) { g.names.forEach(function (n) { by[n] = g; }); g.flights = 0; });
@@ -155,7 +194,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 12;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 13;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -163,6 +202,12 @@
       LS.set('data', state.data);
       render();
       if (j.settings && j.settings.importing) pushImport();
+      /* a newer helper is on GitHub: ask the helper to install it now (helpers from version 13 know how) */
+      var hv = j.settings && j.settings.version;
+      if (hv >= 13 && hv < HELPER_VERSION && Date.now() - LS.get('updPing', 0) > 3600e3) {
+        LS.set('updPing', Date.now());
+        api('update').then(function (k) { if (k && k.flights) { state.data = { flights: k.flights, review: k.review || [], settings: k.settings || {}, at: Date.now() }; LS.set('data', state.data); render(); } }).catch(function () {});
+      }
       var last = j.settings && j.settings.lastScan ? new Date(j.settings.lastScan).getTime() : 0;
       if (!scanTried && Date.now() - last > 12 * 3600e3) {
         scanTried = true;
