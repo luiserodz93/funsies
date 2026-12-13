@@ -402,7 +402,8 @@
     var all = flights().filter(function (f) { return !isCancelled(f); });
     var nUp = all.filter(isUpcoming).length, nFl = all.filter(isFlown).length;
     var years = {}; all.forEach(function (f) { years[yearOf(f)] = 1; });
-    var ys = Object.keys(years).sort().reverse().slice(0, 4);
+    var ys = Object.keys(years).sort().reverse();   // every year, the row scrolls sideways
+    if (/^\d{4}$/.test(state.filter) && !years[state.filter]) { state.filter = 'upcoming'; LS.set('filter', state.filter); }
     var opts = [['upcoming', 'Upcoming · ' + nUp], ['flown', 'Flown · ' + nFl]].concat(ys.map(function (y) { return [y, y]; }));
     $('#chips').innerHTML = opts.map(function (o) {
       return '<button class="chip" role="tab" data-filter="' + o[0] + '" aria-selected="' + (state.filter === o[0]) + '">' + esc(o[1]) + '</button>';
@@ -477,6 +478,8 @@
     var up = sortUp(all.filter(isUpcoming)), live = all.filter(isLive)[0];
     var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">' + sampleBanner();
     var rev = state.conn && !state.demo && state.data && state.data.review && state.data.review.length;
+    var st0 = (state.data && state.data.settings) || {};
+    if (state.conn && !state.demo && st0.importing) h += '<div class="banner info">' + ICON_MAIL + '<div><b>Reading your older emails.</b> Flights from past years appear here as it goes.</div></div>';
     if (rev) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>' + rev + ' email' + (rev > 1 ? 's need' : ' needs') + ' a look.</b> The helper couldn\'t read a flight fully.</div></a>';
     var fresh = sortDown(all.filter(function (f) { return f.source && f.source.type === 'gmail' && f.added && Date.now() - ms(f.added) < 3 * DAY && isUpcoming(f); }))[0];
     if (fresh && (!up[0] || fresh.id !== up[0].id)) h += '<a class="banner" href="#f=' + esc(fresh.id) + '">' + ICON_MAIL + '<div><b>Added from Gmail:</b> ' + esc(fresh.number) + ', ' + esc(cityName(fresh.from)) + ' to ' + esc(cityName(fresh.to)) + ', ' + esc(dayLabel(fresh)) + '</div></a>';
@@ -1051,6 +1054,10 @@
     }).catch(function () { $('#panel').innerHTML = '<div class="empty">Couldn\'t load. Check your connection and reopen.</div>'; });
     window.addEventListener('hashchange', route);
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (map) map.resize(); drawMap(); }, 150); });
+    /* while the helper is reading older emails, refresh every minute so past years fill in */
+    setInterval(function () {
+      if (!document.hidden && state.conn && !state.demo && state.data && state.data.settings && state.data.settings.importing) sync(true);
+    }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && state.conn && Date.now() - ((state.data && state.data.at) || 0) > 2 * 60000) sync(true); });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
