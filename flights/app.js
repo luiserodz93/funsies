@@ -725,6 +725,11 @@
       '<button class="btn solid" data-act="connect">Connect</button><div class="small" id="connMsg" role="alert"></div></div>';
   }
 
+  /* The helper on the phone's link is older than this app expects (it can't update itself: Google blocks that for scripts). */
+  function helperStale(st) {
+    var upd = st.update || {};
+    return !!(st.version && st.version < HELPER_VERSION) || ((upd.state === 'error' || upd.state === 'needs-paste') && !!upd.error && !(st.version >= HELPER_VERSION));
+  }
   function viewHome() {
     var all = flights().filter(function (f) { return !isCancelled(f); });
     var up = sortUp(all.filter(isUpcoming)), live = all.filter(isLive)[0];
@@ -732,11 +737,15 @@
     var rev = state.conn && !state.demo && reviewList().length;
     var st0 = (state.data && state.data.settings) || {};
     var upd = st0.update || {};
-    if (state.conn && !state.demo && st0.version && st0.version < HELPER_VERSION && !(st0.version >= 10 && upd.state !== 'error' && upd.state !== 'needs-paste' && upd.state !== 'off')) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Your Google helper is out of date.</b> Paste the new Code.gs, then Deploy, Manage deployments, edit, New version.</div></a>';
-    if (state.conn && !state.demo && (upd.state === 'error' || upd.state === 'needs-paste') && upd.error) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>The helper couldn\'t update itself.</b> ' + esc(upd.error) + '</div></a>';
-    if (state.conn && !state.demo && st0.version >= 7 && !(st0.prefs && st0.prefs.show) && people().length > 1) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Choose whose flights to show.</b> Your emails list ' + people().length + ' passengers. Showing ' + esc(shownPeople().map(function (g) { return g.label; }).join(', ')) + ' for now.</div></a>';
-    if (state.conn && !state.demo && st0.importing) h += '<div class="banner info">' + ICON_MAIL + '<div><b>Reading your older emails.</b> Flights from past years appear here as it goes.</div></div>';
-    if (rev) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>' + rev + ' email' + (rev > 1 ? 's need' : ' needs') + ' a look.</b> The helper couldn\'t read a flight fully.</div></a>';
+    /* Everything the helper wants to tell you, in one card instead of a stack of them. */
+    var notes = [], act = false, live0 = state.conn && !state.demo;
+    if (live0 && helperStale(st0)) {
+      notes.push('<b>Helper update ready' + (st0.version ? ' (version ' + st0.version + ' to ' + HELPER_VERSION + ')' : '') + '.</b> It can\'t install itself, so paste the new Code.gs once. Tap for the steps.'); act = true;
+    }
+    if (live0 && st0.version >= 7 && !(st0.prefs && st0.prefs.show) && people().length > 1) { notes.push('<b>Choose whose flights to show.</b> Showing ' + esc(shownPeople().map(function (g) { return g.label; }).join(', ')) + ' for now.'); act = true; }
+    if (rev) { notes.push('<b>' + rev + ' email' + (rev > 1 ? 's need' : ' needs') + ' a look.</b>' + (notes.length ? '' : ' The helper couldn\'t read a flight fully.')); act = true; }
+    if (live0 && st0.importing) notes.push('<b>Reading your older emails.</b>' + (notes.length ? '' : ' Flights from past years appear here as it goes.'));
+    if (notes.length) h += '<a class="banner notes' + (act ? '' : ' info') + '" href="#settings">' + ICON_MAIL + '<div>' + notes.map(function (n) { return '<div>' + n + '</div>'; }).join('') + '</div></a>';
     var fresh = sortDown(all.filter(function (f) { return f.source && f.source.type === 'gmail' && f.added && Date.now() - ms(f.added) < 3 * DAY && isUpcoming(f); }))[0];
     if (fresh && (!up[0] || fresh.id !== up[0].id)) h += '<a class="banner" href="#f=' + esc(fresh.id) + '">' + ICON_MAIL + '<div><b>Added from Gmail:</b> ' + esc(fresh.number) + ', ' + esc(cityName(fresh.from)) + ' to ' + esc(cityName(fresh.to)) + ', ' + esc(dayLabel(fresh)) + '</div></a>';
     var f = live || up[0];
@@ -1207,6 +1216,12 @@
   function viewSettings() {
     var st = (state.data && state.data.settings) || {};
     var h = '<div class="stack"><div class="head"><a class="round" href="#" aria-label="Back to map"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6"/></svg></a><h2>Settings</h2></div>';
+    if (state.conn && !state.demo && helperStale(st)) {
+      h += '<div class="label">Update the helper</div><div class="card stack"><div class="sub">Version ' + HELPER_VERSION + ' of the helper is ready' + (st.version ? ' (yours is ' + st.version + ')' : '') + '. Google won\'t let it replace its own code, so it takes one paste, about two minutes on a computer:</div>' +
+        '<ol class="sub" style="margin:0;padding-left:20px"><li>Open <a href="https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/Code.gs" target="_blank" rel="noopener">the new Code.gs</a>, select all and copy.</li>' +
+        '<li>In <a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a>, open the Flight Log helper, select all in Code.gs, paste, and save.</li>' +
+        '<li>Deploy, Manage deployments, the pencil, Version: New version, Deploy. Your link stays the same.</li></ol></div>';
+    }
     h += '<div class="label">Auto-add from Gmail</div>';
     if (state.conn) {
       h += '<div class="card stack"><div class="head"><span style="width:10px;height:10px;border-radius:5px;background:#1F9D55;flex-shrink:0"></span><b style="flex:1">Connected</b><span class="small">' +
