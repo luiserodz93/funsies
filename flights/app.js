@@ -62,8 +62,10 @@
     return String(st.passenger || '').split(/[,;\n]|\s+or\s+/i).map(function (x) { return x.replace(/\s+/g, ' ').trim(); })
       .filter(function (x) { return x.split(' ').length >= 2; });
   }
+  /* Ticket words an older helper read as airports (check-in SEQuence, DBA...). Hidden here so it is fixed without a helper update. */
+  var NOT_AIRPORTS = 'SEQ DBA PNR ETD LOC TKT DOB RES DEP ARR OPS INF ADT SSR GRP CXL REQ ATD ATA STD STA OUT PAX SVC NUM INC LTD EXT BKG SRC DOM'.split(' ');
   function flights() {
-    var all = allFlights(), who = state.who;
+    var all = allFlights().filter(function (f) { return !(f.source && f.source.type === 'gmail' && (NOT_AIRPORTS.indexOf(f.from) >= 0 || NOT_AIRPORTS.indexOf(f.to) >= 0)); }), who = state.who;
     if (!who || who === 'all' || people().indexOf(who) < 0) return all;
     return all.filter(function (f) { return !f.pax || !f.pax.length || f.pax.indexOf(who) >= 0; });
   }

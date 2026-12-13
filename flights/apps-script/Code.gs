@@ -59,6 +59,7 @@ function noteDeviceTz_(tz) {
 
 /** Runs once a day: checks Gmail, updates flights, and turns the 10-minute watcher on or off. */
 function dailyRun() {
+  try { dropBadCodes_(); } catch (e) { Logger.log('Codes: ' + e); }
   try { scanMail(); } catch (e) { Logger.log('Scan: ' + e); }
   try { if (prop_('IMPORT_START')) importOldContinue(); } catch (e) { Logger.log('Old emails: ' + e); }  // finishes an import that stalled
   try { watchFlights(); } catch (e) { Logger.log('Watch: ' + e); }
@@ -396,6 +397,7 @@ function handle_(p, body) {
       return out_(listPayload_());
     }
     if (a === 'scan') {
+      try { dropBadCodes_(); } catch (e) {}
       scanMail();
       if (!prop_('IMPORT_DONE') || prop_('IMPORT_START')) startImport_();   // older years not read yet, or under way: a fresh timer fills them in
       try { healDaily_(); } catch (e) {}
@@ -767,6 +769,18 @@ function myNames_() {
     .filter(function (x) { return x.split(' ').length >= 2; });
 }
 
+/** A flight read from email whose airport is really a ticket word (SEQ, DBA...). Kept if you gave it notes or photos. */
+function badCodes_(f) {
+  return !!(f.source && f.source.type === 'gmail' && !hasUserData_(f) && (NOT_AIRPORTS_.indexOf(f.from) >= 0 || NOT_AIRPORTS_.indexOf(f.to) >= 0));
+}
+
+function dropBadCodes_() {
+  withLock_(function () {
+    var list = loadFlights_(), keep = list.filter(function (f) { return !badCodes_(f); });
+    if (keep.length < list.length) { saveFlights_(keep); Logger.log('Removed ' + (list.length - keep.length) + ' flights with a ticket word read as an airport.'); }
+  });
+}
+
 /** Removes flights whose email lists other passengers and not you (kept if they have your notes, stars, tags or photos).
     Runs when you save or change your name in the app. */
 function dropOthers_() {
@@ -785,7 +799,7 @@ function dropOthers_() {
     } catch (e) { Logger.log('Name check: ' + e); }
   });
   withLock_(function () {
-    var list = loadFlights_(), keep = list.filter(function (f) { return !(f.source && verdict[f.source.msgId] && !hasUserData_(f)); });
+    var list = loadFlights_(), keep = list.filter(function (f) { return !(f.source && verdict[f.source.msgId] && !hasUserData_(f)) && !badCodes_(f); });
     removed = list.length - keep.length;
     keep.forEach(function (f) { var w = f.source && who[f.source.msgId]; if (w) { if (w.length) f.pax = w; else delete f.pax; } });
     saveFlights_(keep);
@@ -845,7 +859,9 @@ var AIRLINES_ = ('AA AS B6 DL F9 G4 HA NK UA WN SY MX XP Y4 VB 4O AM AC WS PD TS
   'LS TO HV PC AD G3 JA P5 QK MQ OO YX 9E 4B KX KM OU JU W4 W9 XQ KE OZ NH JL CX SQ QF NZ VA CI BR CA MU CZ HU AI 6E BW UP 2K Q6 DM 7I LI WM S4 TX 3S PU BT LO OK RO A3 FI EW DE 4Y SR 9K C6 2W MY ZF').split(' ');
 var NOT_AIRPORTS_ = ('GMT EST EDT CST CDT PST PDT AST UTC MST MDT BST CET KTN FLY MIN MAX COM NET ORG WWW HTM PNG JPG GIF CSS FAQ HRS QTY REF NAM ADD THE AND FOR YOU ARE ALL NEW ONE TWO OUR NOT WAS HAS ANY BUT CAN WHO MAY USD EUR PDF FAQ VIP TSA CBP ' +
   'SAT SUN MON TUE WED THU FRI JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC DOM LUN MIE JUE VIE SAB ENE ABR AGO SEPT DIC ' +
-  'AIR APP BAG GET USE SEE PER VIA TAX FEE NON YES MRS MSR MIS DES LAS LOS UNA CON POR SUS DEL').split(' ');
+  'AIR APP BAG GET USE SEE PER VIA TAX FEE NON YES MRS MSR MIS DES LAS LOS UNA CON POR SUS DEL ' +
+  /* ticket and boarding-pass words that are also tiny airports: check-in sequence, doing business as, record locator, times */
+  'SEQ DBA PNR ETD LOC TKT DOB RES DEP ARR OPS INF ADT SSR GRP CXL REQ ATD ATA STD STA OUT PAX SVC NUM INC LTD EXT BKG SRC').split(' ');
 
 function airportCodes_() {
   var c = CacheService.getScriptCache();
