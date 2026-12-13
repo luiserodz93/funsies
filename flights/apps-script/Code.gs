@@ -138,6 +138,8 @@ function reimportAll() {
     });
     saveFlights_(keep);
   });
+  PROPS.deleteProperty('CANCELLED');
+  PROPS.deleteProperty('IMPORT_RUNNING');
   var ss = book_();
   ['Seen', 'Review'].forEach(function (name) { var sh = ss.getSheetByName(name); if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent(); });
   Logger.log('Cleared. Reading all your emails again. If it runs out of time it keeps going by itself every 5 minutes until it logs "Old emails done."');
@@ -145,7 +147,15 @@ function reimportAll() {
 }
 
 function importOldContinue() {
-  var started = Date.now(), deadline = started + 5 * 60 * 1000, total = 0, checked = 0, oldest = '';
+  /* Only one import at a time: the 5-minute timer can fire while a long run is still going. */
+  var running = Number(prop_('IMPORT_RUNNING') || 0);
+  if (running && Date.now() - running < 7 * 60 * 1000) { Logger.log('An import is already running.'); return; }
+  PROPS.setProperty('IMPORT_RUNNING', String(Date.now()));
+  try { importOldRun_(); } finally { PROPS.deleteProperty('IMPORT_RUNNING'); }
+}
+
+function importOldRun_() {
+  var started = Date.now(), deadline = started + 4.5 * 60 * 1000, total = 0, checked = 0, oldest = '';
   /* A repeating 5-minute timer exists only while the import runs, so a run that stops early (time limit or error)
      is picked up again without anyone pressing Run. It is removed once every email is read. */
   if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'importOldContinue'; })) {
@@ -464,12 +474,23 @@ function handleMessage_(msg, opt) {
   var n = 0;
   withLock_(function () {
     var list = loadFlights_();
-    var cancelled = /cancel(l)?ed|has been cancel|cancelaci[oó]n de (su )?vuelo|vuelo cancelado|fue cancelado/i.test(subject);
+    var cancelled = /cancel(l)?ed|cancellation|has been cancel|cancelaci[oó]n|vuelo cancelado|fue cancelado/i.test(subject) && !/refund only|seat|bag|upgrade/i.test(subject);
+    var mailDay0 = Utilities.formatDate(msg.getDate(), 'UTC', 'yyyy-MM-dd');
     if (cancelled && found.conf) {
-      list.forEach(function (f) { if (f.conf === found.conf && isFuture_(f)) { f.status = 'Cancelled'; notify_('cancel', f, f.number + ' ' + f.from + '→' + f.to + ' was cancelled'); } });
+      /* Remember it, so flights an older booking email adds later (imports read newest first) are cancelled too. */
+      var cx = {}; try { cx = JSON.parse(prop_('CANCELLED') || '{}'); } catch (e) {}
+      if (!cx[found.conf] || cx[found.conf] < msg.getDate().toISOString()) { cx[found.conf] = msg.getDate().toISOString(); PROPS.setProperty('CANCELLED', JSON.stringify(cx)); }
+      list.forEach(function (f) {
+        if (f.conf !== found.conf || f.date < mailDay0 || f.status === 'Cancelled') return;
+        if (f.bookAt && f.bookAt > msg.getDate().toISOString()) return;   // rebooked after the cancellation
+        f.status = 'Cancelled';
+        if (!opt.old && isFuture_(f)) notify_('cancel', f, f.number + ' ' + f.from + '→' + f.to + ' was cancelled');
+      });
       saveFlights_(list);
       return;
     }
+    var cancelMap = {}; try { cancelMap = JSON.parse(prop_('CANCELLED') || '{}'); } catch (e) {}
+    var cancelAt = found.conf && cancelMap[found.conf] || '';
     /* A booking that was changed sends a new full itinerary. Only the newest itinerary for a confirmation code counts:
        flights an older itinerary lists after the newest one was sent were moved or dropped. */
     var mailAt = msg.getDate().getTime(), mailDay = Utilities.formatDate(msg.getDate(), 'UTC', 'yyyy-MM-dd');
@@ -486,6 +507,8 @@ function handleMessage_(msg, opt) {
       f.source = source;
       if (found.conf && !f.conf) f.conf = found.conf;
       if (itinerary && !stale) f.bookAt = msg.getDate().toISOString();
+      /* this booking was cancelled by a later email */
+      if (cancelAt && cancelAt > msg.getDate().toISOString() && f.date >= cancelAt.slice(0, 10)) f.status = 'Cancelled';
       ids[f.id] = 1;
       var old = list.filter(function (x) { return x.id === f.id; })[0];
       if (old) {
@@ -523,9 +546,13 @@ function hasUserData_(f) {
 
 function merge_(old, f) {
   ['from', 'to', 'seat', 'conf', 'cabin'].forEach(function (k) { if (f[k] && !old[k]) old[k] = f[k]; });
+  /* Imports read newest first, so an older email must not undo what a newer one said (times, seat). */
+  var newer = !(old.source && old.source.at && f.source && f.source.at && f.source.at < old.source.at);
+  if (!newer) return;
   if (f.seat) old.seat = f.seat;
   if (f.dep && f.dep.sched && !old.statusAt) old.dep = f.dep;
   if (f.arr && f.arr.sched && !old.statusAt) old.arr = f.arr;
+  if (old.source && old.source.type === 'gmail' && f.source) old.source = f.source;
   if (old.status === 'Cancelled' && f.status !== 'Cancelled') old.status = f.status || 'Scheduled';
 }
 
