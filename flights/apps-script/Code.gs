@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 14;
+var VERSION = 15;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -42,77 +42,54 @@ function setup() {
 
 /* ------------------------------------------------------------ self-update */
 
-/* Once a day the helper compares itself with the Code.gs on GitHub. When GitHub has a newer VERSION it
-   replaces its own code through the Apps Script API and moves the web app to a new version, so nobody has
-   to paste. Needs "Google Apps Script API" turned on at script.google.com/home/usersettings (once).
-   Set the script property AUTO_UPDATE to "off" to stop it. */
+/* The helper keeps itself current without pasting: each run it loads the newest Code.gs from GitHub (kept for up
+   to an hour) and runs that instead of this copy, when it is newer. Google doesn't let a script rewrite its own
+   code, so the newer code is run, not saved. A version that needs a new Google permission is not run: the app
+   then asks for one paste. Set the script property AUTO_UPDATE to "off" to always run this pasted copy. */
 /* The only file it ever reads: Code.gs in flights/apps-script on the main branch. Nothing else is fetched. */
 var UPDATE_SOURCE_ = 'https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/Code.gs';
 /* The permissions this version needs (the same list as appsscript.json). */
 var SCOPES_ = ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/script.external_request", "https://www.googleapis.com/auth/script.scriptapp", "https://www.googleapis.com/auth/script.projects", "https://www.googleapis.com/auth/script.deployments"];
+/* The version that was pasted into the editor (stays the same when a newer copy is loaded on top). */
+var PASTED_VERSION = typeof PASTED_VERSION !== 'undefined' ? PASTED_VERSION : VERSION;
+var PASTED_SCOPES_ = typeof PASTED_SCOPES_ !== 'undefined' ? PASTED_SCOPES_ : SCOPES_;
+var UPDATE_NOTE_ = typeof UPDATE_NOTE_ !== 'undefined' ? UPDATE_NOTE_ : null;
 
-/** Run from the editor to update right away instead of waiting for the daily check. */
-function updateNow() { Logger.log(JSON.stringify(selfUpdate_(true))); }
+/** Run from the editor to load the newest code right away and see which version runs. */
+function updateNow() { dropLatest_(); Logger.log(JSON.stringify(updateInfo_())); }
 
-function selfUpdate_(force) {
-  if (prop_('AUTO_UPDATE') === 'off') return note_({ state: 'off' });
-  var last = Number(prop_('UPDATE_CHECKED') || 0);
-  if (!force && Date.now() - last < 20 * 3600e3) return { state: 'skip' };
-  PROPS.setProperty('UPDATE_CHECKED', String(Date.now()));
-  var src = fetchText_(UPDATE_SOURCE_);
-  var m = /\nvar VERSION = (\d+);/.exec(src), remote = m ? Number(m[1]) : 0;
-  if (!remote || src.length < 20000 || src.indexOf('function doGet') < 0) return note_({ state: 'error', error: 'The copy on GitHub looked incomplete, so nothing changed.' });
-  if (remote <= VERSION) return note_({ state: 'current', version: VERSION });
-  try { new Function(src); } catch (e) { if (e instanceof SyntaxError) return note_({ state: 'error', error: 'The copy on GitHub has an error, so nothing changed.' }); }
-  var id = ScriptApp.getScriptId(), api = 'https://script.googleapis.com/v1/projects/' + id;
-  var cur = scriptApi_('get', api + '/content');
-  var files = cur.files || [], curMan = {};
-  files.forEach(function (f) { if (f.name === 'appsscript') { try { curMan = JSON.parse(f.source); } catch (e) {} } });
-  /* A new permission needs your OK in the editor, so that update waits for a paste. */
-  var sm = /\nvar SCOPES_ = (\[[^\n]*\]);/.exec(src), want = [];
-  try { want = JSON.parse(sm[1]); } catch (e) { return note_({ state: 'error', error: 'The copy on GitHub has no permission list, so nothing changed.' }); }
-  var have = curMan.oauthScopes || [], extra = want.filter(function (x) { return have.indexOf(x) < 0; });
-  if (extra.length) return note_({ state: 'needs-paste', version: VERSION, latest: remote, error: 'Version ' + remote + ' needs a new permission. Paste Code.gs and appsscript.json once and approve it.' });
-  var code = files.filter(function (f) { return f.type === 'SERVER_JS' && f.source.indexOf('var SITE = ') >= 0; })[0];
-  if (!code) return note_({ state: 'error', error: 'Could not find the Flight Log code file in this project.' });
-  code.source = src;
-  scriptApi_('put', api + '/content', { files: files });
-  var ver = scriptApi_('post', api + '/versions', { description: 'Flight Log helper ' + remote + ' (auto-update)' });
-  /* every web-app deployment moves to the new version; its link stays the same */
-  var deps = (scriptApi_('get', api + '/deployments').deployments || []).filter(function (d) {
-    return d.deploymentConfig && d.deploymentConfig.versionNumber && (d.entryPoints || []).some(function (e) { return e.entryPointType === 'WEB_APP'; });
-  });
-  deps.forEach(function (d) {
-    scriptApi_('put', api + '/deployments/' + d.deploymentId, { deploymentConfig: {
-      scriptId: id, versionNumber: ver.versionNumber, manifestFileName: 'appsscript', description: 'Flight Log helper ' + remote } });
-  });
-  return note_({ state: 'updated', from: VERSION, version: remote, deployments: deps.length });
+function updateInfo_() {
+  return UPDATE_NOTE_ || { state: PASTED_VERSION === VERSION ? 'current' : 'loaded', version: VERSION, pasted: PASTED_VERSION };
 }
 
-function note_(o) {
-  o.at = new Date().toISOString();
-  PROPS.setProperty('UPDATE_INFO', JSON.stringify(o));
-  if (o.error) Logger.log('Update: ' + o.error);
-  return o;
+function dropLatest_() {
+  var c = CacheService.getScriptCache(), n = Number(c.get('latest:n') || 0), keys = ['latest:n'];
+  for (var i = 0; i < n; i++) keys.push('latest:' + i);
+  c.removeAll(keys);
+}
+
+/* The newest Code.gs on GitHub, from the cache when it was fetched in the last hour. */
+function latestSource_() {
+  var c = CacheService.getScriptCache(), n = Number(c.get('latest:n') || 0);
+  if (n) {
+    var got = c.getAll(Array.apply(null, Array(n)).map(function (x, i) { return 'latest:' + i; })), parts = [];
+    for (var i = 0; i < n; i++) { if (got['latest:' + i] == null) { parts = null; break; } parts.push(got['latest:' + i]); }
+    if (parts) return parts.join('');
+  }
+  var src = fetchText_(UPDATE_SOURCE_);
+  if (src.length < 20000 || src.indexOf('function doGet') < 0 || !/\nvar VERSION = \d+;/.test(src)) throw new Error('The copy on GitHub looked incomplete.');
+  new Function(src);   // a syntax error stops here, before anything runs
+  var put = {}, k = 0;
+  for (var j = 0; j < src.length; j += 20000) put['latest:' + (k++)] = src.slice(j, j + 20000);
+  put['latest:n'] = String(k);
+  c.putAll(put, 3600);
+  return src;
 }
 
 function fetchText_(url) {
   var r = UrlFetchApp.fetch(url + '?t=' + Date.now(), { muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) throw new Error('GitHub answered ' + r.getResponseCode());
   return r.getContentText();
-}
-
-function scriptApi_(method, url, body) {
-  var o = { method: method, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
-  if (body) { o.contentType = 'application/json'; o.payload = JSON.stringify(body); }
-  var r = UrlFetchApp.fetch(url, o), t = r.getContentText();
-  if (r.getResponseCode() >= 300) {
-    var msg = t; try { msg = JSON.parse(t).error.message; } catch (e) {}
-    if (/has not been used|not enabled|disabled/i.test(msg)) msg = 'Turn on "Google Apps Script API" at script.google.com/home/usersettings.';
-    note_({ state: 'error', error: msg.slice(0, 300) });
-    throw new Error(msg);
-  }
-  return t ? JSON.parse(t) : {};
 }
 
 /** The daily check runs at 6 AM wherever the phone is (the app sends its time zone), not the script's own zone. */
@@ -169,7 +146,6 @@ function repairTimes_() {
 }
 
 function dailyRun() {
-  try { selfUpdate_(); } catch (e) { Logger.log('Update: ' + e); }
   try { namesUpgrade_(); } catch (e) { Logger.log('Names: ' + e); }
   try { dropBadCodes_(); } catch (e) { Logger.log('Codes: ' + e); }
   try { scanMail(); } catch (e) { Logger.log('Scan: ' + e); }
@@ -535,7 +511,7 @@ function handle_(p, body) {
     if (a === 'status') return out_({ ok: true, flight: refreshOne_(p.id, true) });
     /* The app saw a newer helper on GitHub: install it now instead of at the next 6 AM run (at most every 10 min). */
     if (a === 'update') {
-      try { if (Date.now() - Number(prop_('UPDATE_CHECKED') || 0) > 10 * 60e3) selfUpdate_(true); } catch (e) { note_({ state: 'error', error: String(e.message || e) }); }
+      if (Date.now() - Number(prop_('UPDATE_CHECKED') || 0) > 10 * 60e3) { PROPS.setProperty('UPDATE_CHECKED', String(Date.now())); dropLatest_(); }   // the next request loads it
       return out_(listPayload_());
     }
     if (a === 'pos') return out_(position_(p.id));
@@ -586,7 +562,7 @@ function settings_() {
     importing: !!prop_('IMPORT_START'),
     passenger: prop_('PASSENGER_NAME'),
     prefs: JSON.parse(prop_('PREFS') || '{}'),
-    update: JSON.parse(prop_('UPDATE_INFO') || '{}')
+    update: updateInfo_()
   };
 }
 
@@ -1598,3 +1574,19 @@ function saveTrack_(id, points) {
 }
 
 function round_(x, n) { var p = Math.pow(10, n); return Math.round(x * p) / p; }
+
+/* ------------------------------------------- run the newest code (keep this at the very end of the file) */
+(function () {
+  if (typeof LOADED_LATEST_ !== 'undefined') return;   // this is already the copy from GitHub
+  try {
+    if (prop_('AUTO_UPDATE') === 'off') return;
+    var src = latestSource_(), m = /\nvar VERSION = (\d+);/.exec(src), latest = Number(m[1]);
+    if (!(latest > VERSION)) return;
+    var sm = /\nvar SCOPES_ = (\[[^\n]*\]);/.exec(src), want = sm ? JSON.parse(sm[1]) : [];
+    var extra = want.filter(function (x) { return PASTED_SCOPES_.indexOf(x) < 0; });
+    if (extra.length) { UPDATE_NOTE_ = { state: 'needs-paste', version: VERSION, latest: latest, error: 'Version ' + latest + ' needs a new Google permission. Paste Code.gs and appsscript.json once and approve it.' }; return; }
+    (0, eval)('var LOADED_LATEST_ = true;\n' + src);
+  } catch (e) {
+    UPDATE_NOTE_ = { state: 'error', version: VERSION, error: 'Could not load the newest code: ' + String(e && e.message || e).slice(0, 200) };
+  }
+})();

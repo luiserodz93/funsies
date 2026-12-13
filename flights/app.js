@@ -213,7 +213,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 14;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 15;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1217,7 +1217,7 @@
     var st = (state.data && state.data.settings) || {};
     var h = '<div class="stack"><div class="head"><a class="round" href="#" aria-label="Back to map"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6"/></svg></a><h2>Settings</h2></div>';
     if (state.conn && !state.demo && helperStale(st)) {
-      h += '<div class="label">Update the helper</div><div class="card stack"><div class="sub">Version ' + HELPER_VERSION + ' of the helper is ready' + (st.version ? ' (yours is ' + st.version + ')' : '') + '. Google won\'t let it replace its own code, so it takes one paste, about two minutes on a computer:</div>' +
+      h += '<div class="label">Update the helper</div><div class="card stack"><div class="sub">Version ' + HELPER_VERSION + ' of the helper is ready' + (st.version ? ' (yours is ' + st.version + ')' : '') + '. It takes one paste, about two minutes on a computer. From version 15 on, the helper runs the newest code from GitHub on its own, so this is only needed again when Google asks for a new permission.' + (st.update && st.update.error ? ' <b>' + esc(st.update.error) + '</b>' : '') + '</div>' +
         '<ol class="sub" style="margin:0;padding-left:20px"><li>Open <a href="https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/Code.gs" target="_blank" rel="noopener">the new Code.gs</a>, select all and copy.</li>' +
         '<li>In <a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a>, open the Flight Log helper, select all in Code.gs, paste, and save.</li>' +
         '<li>Deploy, Manage deployments, the pencil, Version: New version, Deploy. Your link stays the same.</li></ol></div>';
