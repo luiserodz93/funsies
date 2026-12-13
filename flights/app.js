@@ -237,7 +237,9 @@
     } catch (e) { return 0; }
   }
   function cityName(code) { var a = AP(code); return a ? a.city : code; }
-  function airlineName(f) { return (f.airline && f.airline.name) || AIRLINE_NAMES[(f.airline && f.airline.iata) || String(f.number).split(' ')[0]] || ''; }
+  /* One name per airline code, so "Frontier" and "Frontier Airlines" (status service vs email) count as the same airline. */
+  function airlineCode(f) { return (f.airline && f.airline.iata) || String(f.number || '').split(' ')[0]; }
+  function airlineName(f) { return AIRLINE_NAMES[airlineCode(f)] || (f.airline && f.airline.name) || ''; }
   var AIRLINE_NAMES = { B6: 'JetBlue', AA: 'American', NK: 'Spirit', DL: 'Delta', UA: 'United', WN: 'Southwest', F9: 'Frontier', AS: 'Alaska', IB: 'Iberia', UX: 'Air Europa',
     AV: 'Avianca', CM: 'Copa', AM: 'Aeroméxico', AC: 'Air Canada', BA: 'British Airways', LH: 'Lufthansa', AF: 'Air France', KL: 'KLM', VY: 'Vueling', DM: 'Arajet', '9K': 'Cape Air', G4: 'Allegiant', SY: 'Sun Country', Y4: 'Volaris', TP: 'TAP', LA: 'LATAM' };
 
@@ -917,7 +919,7 @@
     out.push(route === 1 ? 'Your first time flying ' + cityName(f.from) + ' to ' + cityName(f.to) + ' in Flight Log.' : 'Your ' + ordinal(route) + ' time flying ' + cityName(f.from) + ' to ' + cityName(f.to) + '.');
     var al = airlineName(f);
     if (al) {
-      var onAl = flown.filter(function (x) { return airlineName(x) === al && depT(x) <= depT(f); }).length;
+      var onAl = flown.filter(function (x) { return airlineCode(x) === airlineCode(f) && depT(x) <= depT(f); }).length;
       if (onAl === 1) out.push('Your first flight on ' + al + '.');
       else if (onAl % 5 === 0) out.push('Your ' + ordinal(onAl) + ' flight on ' + al + '.');
     }
