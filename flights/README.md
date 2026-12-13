@@ -89,7 +89,19 @@ To start over after a helper update (for example to clear wrong flights from an 
 
 ## When the helper code changes
 
-Paste the new `Code.gs`, save, then **Deploy** → **Manage deployments** → pencil icon → **Version: New version** → **Deploy**. The link stays the same, so your phone stays connected.
+From version 10 on, the helper updates itself. Once a day it reads one file, `flights/apps-script/Code.gs` on the main branch, and nothing else. If GitHub has a newer version, it installs it and moves the web app to a new version. The link stays the same, so your phone stays connected.
+
+One-time setup for this:
+1. Open [script.google.com/home/usersettings](https://script.google.com/home/usersettings) and turn on **Google Apps Script API**.
+2. Paste `Code.gs` and `appsscript.json` one last time, save, and run **updateNow** from the editor. Google asks you to approve two new permissions (manage your scripts and their deployments). Approve them.
+3. Deploy a New version once more (**Deploy** → **Manage deployments** → pencil icon → **Version: New version** → **Deploy**).
+
+Notes:
+- **New permissions:** an update that needs a new permission waits for you. The app shows a banner, and you paste by hand that one time.
+- **Turning it off:** set the script property `AUTO_UPDATE` to `off`.
+- **What runs in your account:** whatever is on the `main` branch of this repo, so only merge changes you trust.
+
+To update by hand (helpers older than version 10, or with auto-update off): paste the new `Code.gs`, save, then **Deploy** → **Manage deployments** → pencil icon → **Version: New version** → **Deploy**.
 
 ## Files
 

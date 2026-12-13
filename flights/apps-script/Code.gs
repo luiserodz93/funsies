@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 9;
+var VERSION = 10;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -38,6 +38,81 @@ function setup() {
   Logger.log('Setup done. Now deploy as a web app (Deploy > New deployment > Web app), then run showLink().');
   try { if (prop_('IMPORT_DONE')) scanMail(); else importOld(); } catch (e) { Logger.log('First scan: ' + e); }  // the first setup reads every year
   try { ensureWatch_(); } catch (e) { Logger.log('Watch: ' + e); }
+}
+
+/* ------------------------------------------------------------ self-update */
+
+/* Once a day the helper compares itself with the Code.gs on GitHub. When GitHub has a newer VERSION it
+   replaces its own code through the Apps Script API and moves the web app to a new version, so nobody has
+   to paste. Needs "Google Apps Script API" turned on at script.google.com/home/usersettings (once).
+   Set the script property AUTO_UPDATE to "off" to stop it. */
+/* The only file it ever reads: Code.gs in flights/apps-script on the main branch. Nothing else is fetched. */
+var UPDATE_SOURCE_ = 'https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/Code.gs';
+/* The permissions this version needs (the same list as appsscript.json). */
+var SCOPES_ = ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/script.external_request", "https://www.googleapis.com/auth/script.scriptapp", "https://www.googleapis.com/auth/script.projects", "https://www.googleapis.com/auth/script.deployments"];
+
+/** Run from the editor to update right away instead of waiting for the daily check. */
+function updateNow() { Logger.log(JSON.stringify(selfUpdate_(true))); }
+
+function selfUpdate_(force) {
+  if (prop_('AUTO_UPDATE') === 'off') return note_({ state: 'off' });
+  var last = Number(prop_('UPDATE_CHECKED') || 0);
+  if (!force && Date.now() - last < 20 * 3600e3) return { state: 'skip' };
+  PROPS.setProperty('UPDATE_CHECKED', String(Date.now()));
+  var src = fetchText_(UPDATE_SOURCE_);
+  var m = /\nvar VERSION = (\d+);/.exec(src), remote = m ? Number(m[1]) : 0;
+  if (!remote || src.length < 20000 || src.indexOf('function doGet') < 0) return note_({ state: 'error', error: 'The copy on GitHub looked incomplete, so nothing changed.' });
+  if (remote <= VERSION) return note_({ state: 'current', version: VERSION });
+  try { new Function(src); } catch (e) { if (e instanceof SyntaxError) return note_({ state: 'error', error: 'The copy on GitHub has an error, so nothing changed.' }); }
+  var id = ScriptApp.getScriptId(), api = 'https://script.googleapis.com/v1/projects/' + id;
+  var cur = scriptApi_('get', api + '/content');
+  var files = cur.files || [], curMan = {};
+  files.forEach(function (f) { if (f.name === 'appsscript') { try { curMan = JSON.parse(f.source); } catch (e) {} } });
+  /* A new permission needs your OK in the editor, so that update waits for a paste. */
+  var sm = /\nvar SCOPES_ = (\[[^\n]*\]);/.exec(src), want = [];
+  try { want = JSON.parse(sm[1]); } catch (e) { return note_({ state: 'error', error: 'The copy on GitHub has no permission list, so nothing changed.' }); }
+  var have = curMan.oauthScopes || [], extra = want.filter(function (x) { return have.indexOf(x) < 0; });
+  if (extra.length) return note_({ state: 'needs-paste', version: VERSION, latest: remote, error: 'Version ' + remote + ' needs a new permission. Paste Code.gs and appsscript.json once and approve it.' });
+  var code = files.filter(function (f) { return f.type === 'SERVER_JS' && f.source.indexOf('var SITE = ') >= 0; })[0];
+  if (!code) return note_({ state: 'error', error: 'Could not find the Flight Log code file in this project.' });
+  code.source = src;
+  scriptApi_('put', api + '/content', { files: files });
+  var ver = scriptApi_('post', api + '/versions', { description: 'Flight Log helper ' + remote + ' (auto-update)' });
+  /* every web-app deployment moves to the new version; its link stays the same */
+  var deps = (scriptApi_('get', api + '/deployments').deployments || []).filter(function (d) {
+    return d.deploymentConfig && d.deploymentConfig.versionNumber && (d.entryPoints || []).some(function (e) { return e.entryPointType === 'WEB_APP'; });
+  });
+  deps.forEach(function (d) {
+    scriptApi_('put', api + '/deployments/' + d.deploymentId, { deploymentConfig: {
+      scriptId: id, versionNumber: ver.versionNumber, manifestFileName: 'appsscript', description: 'Flight Log helper ' + remote } });
+  });
+  return note_({ state: 'updated', from: VERSION, version: remote, deployments: deps.length });
+}
+
+function note_(o) {
+  o.at = new Date().toISOString();
+  PROPS.setProperty('UPDATE_INFO', JSON.stringify(o));
+  if (o.error) Logger.log('Update: ' + o.error);
+  return o;
+}
+
+function fetchText_(url) {
+  var r = UrlFetchApp.fetch(url + '?t=' + Date.now(), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('GitHub answered ' + r.getResponseCode());
+  return r.getContentText();
+}
+
+function scriptApi_(method, url, body) {
+  var o = { method: method, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
+  if (body) { o.contentType = 'application/json'; o.payload = JSON.stringify(body); }
+  var r = UrlFetchApp.fetch(url, o), t = r.getContentText();
+  if (r.getResponseCode() >= 300) {
+    var msg = t; try { msg = JSON.parse(t).error.message; } catch (e) {}
+    if (/has not been used|not enabled|disabled/i.test(msg)) msg = 'Turn on "Google Apps Script API" at script.google.com/home/usersettings.';
+    note_({ state: 'error', error: msg.slice(0, 300) });
+    throw new Error(msg);
+  }
+  return t ? JSON.parse(t) : {};
 }
 
 /** The daily check runs at 6 AM wherever the phone is (the app sends its time zone), not the script's own zone. */
@@ -70,6 +145,7 @@ function namesUpgrade_() {
 }
 
 function dailyRun() {
+  try { selfUpdate_(); } catch (e) { Logger.log('Update: ' + e); }
   try { namesUpgrade_(); } catch (e) { Logger.log('Names: ' + e); }
   try { dropBadCodes_(); } catch (e) { Logger.log('Codes: ' + e); }
   try { scanMail(); } catch (e) { Logger.log('Scan: ' + e); }
@@ -480,7 +556,8 @@ function settings_() {
     lastScan: prop_('LAST_SCAN'),
     importing: !!prop_('IMPORT_START'),
     passenger: prop_('PASSENGER_NAME'),
-    prefs: JSON.parse(prop_('PREFS') || '{}')
+    prefs: JSON.parse(prop_('PREFS') || '{}'),
+    update: JSON.parse(prop_('UPDATE_INFO') || '{}')
   };
 }
 
