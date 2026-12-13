@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 11;
+var VERSION = 12;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -135,13 +135,37 @@ function noteDeviceTz_(tz) {
 /** Once after the update to version 7: read every email again so flights get their passenger names and bookings
     that were skipped for other people come in (they stay hidden until you tick those names in the app). */
 function namesUpgrade_() {
-  if (prop_('NAMES_V') === '4') return;   // 2: the reader learned more email layouts, so every email is read again once
-  PROPS.setProperty('NAMES_V', '4');
+  if (prop_('NAMES_V') === '5') return;   // 2: the reader learned more email layouts, so every email is read again once
+  PROPS.setProperty('NAMES_V', '5');
+  try { repairTimes_(); } catch (e) { Logger.log('Times: ' + e); }
   var sh = book_().getSheetByName('Seen');
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   PROPS.deleteProperty('IMPORT_DONE');
   PROPS.setProperty('IMPORT_START', 'start');
   startImport_();
+}
+
+/* Arrival times that can't be right (a 3-hour trip showing 23 hours, or landing before take-off) came from a
+   status email that lists old and new times side by side. Swap them for an estimate from the distance and mark
+   them, so the booking email's real times replace them when it is read again. */
+function badTimes_(from, to, dep, arr) {
+  var a = airport_(from), b = airport_(to); if (!a || !b || !dep || !arr) return false;
+  var mi = gcMiles_(a, b), h = (new Date(arr).getTime() - new Date(dep).getTime()) / 3600e3;
+  return !(h > 0) || h > mi / 300 + 3 || (mi > 200 && h < mi / 650);
+}
+function guessArr_(f) {
+  var mi = gcMiles_(airport_(f.from), airport_(f.to));
+  f.arr = { sched: new Date(new Date(f.dep.sched).getTime() + (mi / 480 + 0.5) * 3600e3).toISOString() };
+  f.arrGuessed = true;
+}
+function repairTimes_() {
+  withLock_(function () {
+    var list = loadFlights_(), n = 0;
+    list.forEach(function (f) {
+      if (f.dep && f.arr && badTimes_(f.from, f.to, f.dep.sched, f.arr.sched)) { guessArr_(f); n++; }
+    });
+    if (n) saveFlights_(list);
+  });
 }
 
 function dailyRun() {
@@ -611,7 +635,7 @@ function handleMessage_(msg, opt) {
   var found = parseEmail_(subject, html, text, msg.getDate(), sender);
   var names = passengerNames_(text, found.names);   // every booking is kept; the app shows the people you choose
   /* delay, gate and boarding notices only update flights already found in the booking email */
-  var notice = !found.segments.some(function (s) { return s.structured; }) && /delay|retras|gate|puerta|boarding now|abordando|now boarding/i.test(subject);
+  var notice = !found.segments.some(function (s) { return s.structured; }) && /delay|retras|gate|puerta|boarding now|abordando|now boarding|flight status|^flight\s+\w*\s*\d+\s+update|actualizaci[oó]n de(l)? vuelo/i.test(subject);
   var cancelled = /cancel(l)?ed|cancellation|has been cancel|cancelaci[oó]n|vuelo cancelado|fue cancelado/i.test(subject) && !/refund only|seat|bag|upgrade/i.test(subject);
   if (!found.segments.length && !(cancelled && found.conf)) {
     if (found.strong && BOOKING_SUBJECT_.test(subject)) addReview_(msg, { conf: found.conf });
@@ -694,12 +718,17 @@ function hasUserData_(f) {
 function merge_(old, f) {
   if (f.names && f.names.length) old.names = (old.names || []).concat(f.names).filter(function (x, i, a) { return a.indexOf(x) === i; });
   ['from', 'to', 'seat', 'conf', 'cabin'].forEach(function (k) { if (f[k] && !old[k]) old[k] = f[k]; });
+  /* real times from a booking email replace an estimate, whichever email is newer */
+  if (old.arrGuessed && !f.arrGuessed && f.dep && f.dep.sched && f.arr && f.arr.sched && !old.statusAt) { old.dep = f.dep; old.arr = f.arr; delete old.arrGuessed; }
   /* Imports read newest first, so an older email must not undo what a newer one said (times, seat). */
   var newer = !(old.source && old.source.at && f.source && f.source.at && f.source.at < old.source.at);
   if (!newer) return;
   if (f.seat) old.seat = f.seat;
-  if (f.dep && f.dep.sched && !old.statusAt) old.dep = f.dep;
-  if (f.arr && f.arr.sched && !old.statusAt) old.arr = f.arr;
+  /* an estimated arrival never replaces real times */
+  if (f.dep && f.dep.sched && f.arr && f.arr.sched && !old.statusAt && (!f.arrGuessed || old.arrGuessed || !(old.arr && old.arr.sched))) {
+    old.dep = f.dep; old.arr = f.arr;
+    if (f.arrGuessed) old.arrGuessed = true; else delete old.arrGuessed;
+  }
   if (old.source && old.source.type === 'gmail' && f.source) old.source = f.source;
   if (old.status === 'Cancelled' && f.status !== 'Cancelled') old.status = f.status || 'Scheduled';
 }
@@ -1254,11 +1283,7 @@ function buildFlight_(seg, opt) {
   for (var k = 0; k < 2 && f.arr.sched && f.arr.sched <= f.dep.sched && seg.arrLocal && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(seg.arrLocal); k++) {
     f.arr.sched = new Date(new Date(f.arr.sched).getTime() + 864e5).toISOString(); /* lands the next day */
   }
-  if (!f.arr.sched || f.arr.sched <= f.dep.sched) {
-    var dist = gcMiles_(airport_(f.from), airport_(f.to));
-    f.arr.sched = new Date(new Date(f.dep.sched).getTime() + (dist / 480 + 0.5) * 3600e3).toISOString();
-    f.arrGuessed = true;
-  }
+  if (!f.arr.sched || f.arr.sched <= f.dep.sched || badTimes_(f.from, f.to, f.dep.sched, f.arr.sched)) guessArr_(f);
   return f;
 }
 
