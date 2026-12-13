@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 18;
+var VERSION = 19;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -563,7 +563,7 @@ function handle_(p, body) {
       return out_({ ok: true, settings: settings_() });
     }
     if (a === 'alerttest') {
-      var tr = sendAlert_('Notifications are on. Gate changes, delays, time to leave and landings will show up here.', SITE, 'test');
+      var tr = sendAlert_('Gate changes, delays, time to leave and landings will show up here.', SITE, 'test', 'Notifications are on');
       return out_({ ok: tr.ok, sent: tr.sent || 0, results: tr.results, error: tr.error });
     }
     if (a === 'mail') return out_(mailFor_(p.id));
@@ -1530,7 +1530,9 @@ function alertChanges_(prev, f) {
 function notify_(kind, f, text) {
   var alerts = JSON.parse(prop_('ALERTS') || '{}');
   if (!pushSubs_().length || !(kind === 'leave' ? alerts.leave !== false : alerts[kind])) return;
-  try { sendAlert_(text, SITE + '#f=' + encodeURIComponent(f.id), kind + ':' + f.id); } catch (e) { Logger.log('alert: ' + e); }
+  /* iOS already shows "from Flight Log", so the title names the flight and what happened. */
+  var what = { added: 'New flight', gate: 'Gate change', delay: 'Delay', cancel: 'Cancelled', dayBefore: 'Tomorrow', leave: 'Time to leave', landed: 'Landed' }[kind] || 'Update';
+  try { sendAlert_(text, SITE + '#f=' + encodeURIComponent(f.id), kind + ':' + f.id, (f.number ? f.number + ' · ' : '') + what); } catch (e) { Logger.log('alert: ' + e); }
 }
 
 /* What the app needs: the helper's public key (made on first use) and which devices get alerts. */
@@ -1767,13 +1769,13 @@ function pushOne_(s, msg, keys) {
 }
 
 /* Sends to every device that turned notifications on; devices the push service says are gone are dropped. */
-function sendAlert_(text, url, tag) {
+function sendAlert_(text, url, tag, title) {
   var subs = pushSubs_();
   if (!subs.length) return { ok: false, error: 'Turn on notifications on a device first.', results: [] };
   var keys = wpKeys_(), keep = [], results = [];
   subs.forEach(function (s) {
     var res;
-    try { res = pushOne_(s, { title: 'Flight Log', body: text, url: url || SITE, tag: tag || '' }, keys); }
+    try { res = pushOne_(s, { title: title || 'Flight Log', body: text, url: url || SITE, tag: tag || '' }, keys); }
     catch (e) { res = { code: 0, why: String(e && e.message || e) }; }
     results.push({ dev: s.dev || 'Device', code: res.code, why: res.why });
     if (res.code !== 404 && res.code !== 410) keep.push(s);
