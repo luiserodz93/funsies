@@ -18,14 +18,14 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 15;
+var VERSION = 16;
 
 /* ------------------------------------------------------------------ setup */
 
 /** Run this once from the editor (select "setup" in the menu, then Run). */
 function setup() {
   if (!prop_('TOKEN')) PROPS.setProperty('TOKEN', Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().slice(0, 8));
-  if (!prop_('ALERTS')) PROPS.setProperty('ALERTS', JSON.stringify({ added: true, gate: true, delay: true, cancel: true, dayBefore: false, landed: false }));
+  if (!prop_('ALERTS')) PROPS.setProperty('ALERTS', JSON.stringify({ added: true, gate: true, delay: true, cancel: true, dayBefore: false, landed: false, leave: true }));
   if (!prop_('ADB_LIMIT')) PROPS.setProperty('ADB_LIMIT', '250');
   book_();
   photoFolder_();
@@ -154,14 +154,23 @@ function dailyRun() {
 }
 
 /** The 10-minute watcher only exists from about 30 hours before a flight until it lands. */
+/* Flights of the people ticked in the app (all flights until a choice is made). Only these get live checks and alerts. */
+function mine_(f) {
+  var show = null; try { show = JSON.parse(prop_('PREFS') || '{}').show; } catch (e) {}
+  return !show || !show.length || !(f.names && f.names.length) || f.names.some(function (n) { return show.indexOf(n) >= 0; });
+}
+
 function ensureWatch_() {
   var now = Date.now(), need = loadFlights_().some(function (f) {
-    if (f.status === 'Cancelled') return false;
+    if (f.status === 'Cancelled' || !mine_(f)) return false;
     var dep = new Date(f.dep.rev || f.dep.sched).getTime(), arr = new Date(f.arr.act || f.arr.rev || f.arr.sched).getTime();
     return dep - now < 30 * 3600e3 && now < arr + 60 * 60e3;
   });
   var have = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'watchFlights'; });
-  if (need && !have.length) ScriptApp.newTrigger('watchFlights').timeBased().everyMinutes(10).create();
+  /* Google sometimes switches a timer off and leaves it listed, so one that hasn't run for 25 minutes is replaced */
+  var quiet = Date.now() - Number(prop_('WATCH_AT') || 0) > 25 * 60e3;
+  if (need && have.length && quiet && Date.now() - Number(prop_('WATCH_MADE') || 0) > 25 * 60e3) { have.forEach(function (t) { ScriptApp.deleteTrigger(t); }); have = []; }
+  if (need && !have.length) { ScriptApp.newTrigger('watchFlights').timeBased().everyMinutes(10).create(); PROPS.setProperty('WATCH_MADE', String(Date.now())); }
   if (!need) have.forEach(function (t) { ScriptApp.deleteTrigger(t); });
 }
 
@@ -497,6 +506,7 @@ function handle_(p, body) {
     if (a === 'list') {
       try { namesUpgrade_(); } catch (e) {}
       try { healDaily_(); if (prop_('IMPORT_START') && Date.now() - Number(prop_('TIMER_FIXED') || 0) > 15 * 60 * 1000) { importTimer_(); PROPS.setProperty('TIMER_FIXED', String(Date.now())); } } catch (e) {}
+      try { ensureWatch_(); } catch (e) {}   // a watcher Google switched off comes back when the app opens
       return out_(listPayload_());
     }
     if (a === 'scan') {
@@ -538,7 +548,17 @@ function handle_(p, body) {
         PROPS.setProperty('PREFS', pj);   // app choices (whose flights to show...), kept here so every device agrees
       }
       if (body.alerts) PROPS.setProperty('ALERTS', JSON.stringify(body.alerts));
+      /* Phone alerts in one tap: the app asks for a private ntfy topic, or turns alerts off */
+      if (body.ntfy === 'new' && !prop_('NTFY_TOPIC')) PROPS.setProperty('NTFY_TOPIC', 'flightlog-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
+      if (body.ntfy === 'off') PROPS.deleteProperty('NTFY_TOPIC');
       return out_({ ok: true, settings: settings_() });
+    }
+    if (a === 'ntfytest') {
+      var tp = prop_('NTFY_TOPIC');
+      if (!tp) return out_({ ok: false, error: 'Turn on phone alerts first.' });
+      var tr = UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(tp), { method: 'post', muteHttpExceptions: true,
+        payload: 'Alerts are on. Gate changes, delays and landings will show up here.', headers: { 'Title': 'Flight Log', 'Tags': 'airplane', 'Click': SITE } });
+      return out_({ ok: tr.getResponseCode() < 300, error: tr.getResponseCode() < 300 ? '' : 'ntfy answered ' + tr.getResponseCode() });
     }
     if (a === 'mail') return out_(mailFor_(p.id));
     /* The app keeps a running import going while it is open, so it never waits on Google's timer. */
@@ -554,6 +574,7 @@ function settings_() {
     version: VERSION,
     alerts: JSON.parse(prop_('ALERTS') || '{}'),
     ntfy: !!prop_('NTFY_TOPIC'),
+    ntfyTopic: prop_('NTFY_TOPIC') || '',
     statusService: !!prop_('AERODATABOX_KEY'),
     statusUsed: Number(prop_('ADB_USED_' + monthKey_()) || 0),
     statusLimit: Number(prop_('ADB_LIMIT') || 250),
@@ -1439,9 +1460,10 @@ function refreshOne_(id, fromApp) {
 
 /** Runs once a day, and every 10 minutes around a trip: keeps near-term flights up to date and saves flown paths. */
 function watchFlights() {
+  PROPS.setProperty('WATCH_AT', String(Date.now()));
   var list = loadFlights_(), now = Date.now(), dirty = false;
   list.forEach(function (f) {
-    if (f.status === 'Cancelled') return;
+    if (f.status === 'Cancelled' || !mine_(f)) return;
     var dep = new Date(f.dep.rev || f.dep.sched).getTime(), arr = new Date(f.arr.act || f.arr.rev || f.arr.sched).getTime();
     var last = f.statusAt ? new Date(f.statusAt).getTime() : 0;
     var h = (dep - now) / 3600e3;
@@ -1454,6 +1476,13 @@ function watchFlights() {
       if (st) { var prev = JSON.parse(JSON.stringify(f)); applyStatus_(f, st); alertChanges_(prev, f); dirty = true; }
     }
     var alerts = JSON.parse(prop_('ALERTS') || '{}');
+    var lv = leaveAt_(f);
+    if (alerts.leave !== false && lv && !f.remindedLeave && now >= lv - 10 * 60e3 && now < dep) {
+      var tzf = (airport_(f.from) || [])[5] || 'UTC';
+      notify_('leave', f, 'Time to leave for ' + f.from + '. ' + f.number + ' departs ' + Utilities.formatDate(new Date(dep), tzf, 'h:mm a') +
+        (f.dep.rev && f.dep.sched && new Date(f.dep.rev) - new Date(f.dep.sched) >= 15 * 60e3 ? ' (delayed)' : '') + (f.dep.gate ? ', gate ' + f.dep.gate : '') + '.');
+      f.remindedLeave = true; dirty = true;
+    }
     if (alerts.dayBefore && !f.remindedDay && h <= 24 && h > 20) { notify_('dayBefore', f, 'Tomorrow: ' + f.number + ' ' + f.from + '→' + f.to + ' at ' + niceDate_(f)); f.remindedDay = true; dirty = true; }
     if (!f.trackSaved && now > arr + 30 * 60e3 && now < arr + 20 * 864e5 && (f.aircraft && f.aircraft.icao24)) {
       var tr = openskyTrack_(f.aircraft.icao24, Math.round(dep / 1000) + 1800);
@@ -1468,6 +1497,18 @@ function watchFlights() {
     saveFlights_(cur);
   });
   ensureWatch_();
+}
+
+/* When to head to the airport: the latest departure time, minus time at the airport (2 h, or 3 h when the flight
+   leaves the country; US and its territories count as one), minus the trip there. Both can be set in the app. */
+var HOME_SET_ = ['US', 'PR', 'VI', 'GU', 'AS', 'MP'];
+function leaveAt_(f) {
+  var dep = f.dep && (f.dep.rev || f.dep.sched); if (!dep) return 0;
+  var pr = {}; try { pr = JSON.parse(prop_('PREFS') || '{}').leave || {}; } catch (e) {}
+  var a = airport_(f.from) || [], b = airport_(f.to) || [];
+  var intl = a[2] && b[2] && a[2] !== b[2] && !(HOME_SET_.indexOf(a[2]) >= 0 && HOME_SET_.indexOf(b[2]) >= 0);
+  var at = Number(pr.airport) || (intl ? 180 : 120), trip = pr.travel != null ? Number(pr.travel) : 30;
+  return new Date(dep).getTime() - (at + trip) * 60e3;
 }
 
 function alertChanges_(prev, f) {
