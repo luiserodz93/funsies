@@ -68,8 +68,17 @@
       state.data = { flights: j.flights || [], review: j.review || [], settings: j.settings || {}, at: Date.now() };
       LS.set('data', state.data);
       render();
+      var last = j.settings && j.settings.lastScan ? new Date(j.settings.lastScan).getTime() : 0;
+      if (!scanTried && Date.now() - last > 12 * 3600e3) {
+        scanTried = true;
+        return api('scan').then(function (k) {
+          state.data = { flights: k.flights || [], review: k.review || [], settings: k.settings || {}, at: Date.now() };
+          LS.set('data', state.data); render();
+        });
+      }
     }).catch(function (e) { if (!quiet) toast(e.message); });
   }
+  var scanTried = false;
 
   /* ------------------------------------------------------------ airports + geo */
   function loadAirports() {
@@ -683,7 +692,7 @@
     if (state.conn) {
       h += '<div class="card stack"><div class="head"><span style="width:10px;height:10px;border-radius:5px;background:#1F9D55;flex-shrink:0"></span><b style="flex:1">Connected</b><span class="small">' +
         (st.lastScan ? 'Checked ' + esc(ago(ms(st.lastScan))) : '') + '</span></div>' +
-        '<div class="sub">The helper in your Google account checks Gmail every 15 minutes for booking, change and cancellation emails.' + (st.importing ? ' It is also going through older emails now.' : '') + '</div>' +
+        '<div class="sub">The helper in your Google account checks Gmail once a day for booking, change and cancellation emails, and again when you open the app if it has been more than 12 hours.' + (st.importing ? ' It is also going through older emails now.' : '') + '</div>' +
         '<div class="btns"><button class="btn" data-act="scan">Check Gmail now</button><button class="btn ghost" data-act="disconnect">Disconnect this device</button></div></div>';
       var rv = (state.data && state.data.review) || [];
       if (rv.length) {

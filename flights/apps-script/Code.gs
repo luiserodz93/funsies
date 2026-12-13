@@ -2,9 +2,11 @@
  * Flight Log helper. Runs in your own Google account.
  *
  * What it does:
- *  - Every 15 minutes, reads new airline / travel-site emails in Gmail and adds the flights it finds.
- *  - Every 10 minutes, refreshes the status of flights that are about to fly or are in the air
- *    (gate, delays, the plane), and sends alerts if you turned them on.
+ *  - Once a day (around 6 AM), reads new airline / travel-site emails in Gmail and adds the flights it
+ *    finds. Opening the app also checks Gmail if the last check is more than 12 hours old.
+ *  - Only around a trip (from about a day before until landing) it also runs every 10 minutes to keep
+ *    gate, delays and the plane up to date and send alerts if you turned them on. On other days it
+ *    runs once a day and nothing more.
  *  - Answers the Flight Log app (your funsies site) through a private link that needs your token.
  *
  * Your flights are stored in a Google Sheet called "Flight Log data" in your Drive, and photos in a
@@ -29,13 +31,31 @@ function setup() {
   photoFolder_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
     var f = t.getHandlerFunction();
-    if (f === 'scanMail' || f === 'watchFlights' || f === 'importOldContinue') ScriptApp.deleteTrigger(t);
+    if (f === 'scanMail' || f === 'watchFlights' || f === 'dailyRun' || f === 'importOldContinue') ScriptApp.deleteTrigger(t);
   });
-  ScriptApp.newTrigger('scanMail').timeBased().everyMinutes(15).create();
-  ScriptApp.newTrigger('watchFlights').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('dailyRun').timeBased().everyDays(1).atHour(6).create();
   GmailApp.search('in:inbox', 0, 1); // asks for Gmail permission during setup
   Logger.log('Setup done. Now deploy as a web app (Deploy > New deployment > Web app), then run showLink().');
   try { scanMail(); } catch (e) { Logger.log('First scan: ' + e); }
+  try { ensureWatch_(); } catch (e) { Logger.log('Watch: ' + e); }
+}
+
+/** Runs once a day: checks Gmail, updates flights, and turns the 10-minute watcher on or off. */
+function dailyRun() {
+  try { scanMail(); } catch (e) { Logger.log('Scan: ' + e); }
+  try { watchFlights(); } catch (e) { Logger.log('Watch: ' + e); }
+}
+
+/** The 10-minute watcher only exists from about 30 hours before a flight until it lands. */
+function ensureWatch_() {
+  var now = Date.now(), need = loadFlights_().some(function (f) {
+    if (f.status === 'Cancelled') return false;
+    var dep = new Date(f.dep.rev || f.dep.sched).getTime(), arr = new Date(f.arr.act || f.arr.rev || f.arr.sched).getTime();
+    return dep - now < 30 * 3600e3 && now < arr + 60 * 60e3;
+  });
+  var have = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'watchFlights'; });
+  if (need && !have.length) ScriptApp.newTrigger('watchFlights').timeBased().everyMinutes(10).create();
+  if (!need) have.forEach(function (t) { ScriptApp.deleteTrigger(t); });
 }
 
 /** After deploying, run this to get the link that connects your phone. */
@@ -178,11 +198,11 @@ function handle_(p, body) {
   var a = (body && body.a) || p.a || 'list';
   try {
     if (a === 'list') return out_(listPayload_());
-    if (a === 'scan') { scanMail(); return out_(listPayload_()); }
+    if (a === 'scan') { scanMail(); try { ensureWatch_(); } catch (e) {} return out_(listPayload_()); }
     if (a === 'status') return out_({ ok: true, flight: refreshOne_(p.id, true) });
     if (a === 'pos') return out_(position_(p.id));
     if (a === 'photo') return out_(getPhoto_(p.f));
-    if (a === 'add') return out_(addByHand_(body.number, body.date, body.extra));
+    if (a === 'add') { var added = addByHand_(body.number, body.date, body.extra); try { ensureWatch_(); } catch (e) {} return out_(added); }
     if (a === 'notes') return out_(saveNotes_(body.id, body.notes));
     if (a === 'delete') return out_(withLock_(function () {
       var list = loadFlights_().filter(function (f) { return f.id !== body.id; });
@@ -232,9 +252,9 @@ var QUERY_ = '{subject:confirmation subject:confirmed subject:itinerary subject:
   'subject:"schedule change" subject:"cambio" subject:cancel subject:cancelado subject:receipt subject:recibo} ' +
   '{flight vuelo airline aerolínea airport aeropuerto} -in:spam -in:trash';
 
-/** Runs every 15 minutes. */
+/** Runs once a day, when the app asks (Check Gmail now, or on open after 12 hours). */
 function scanMail() {
-  var threads = GmailApp.search(QUERY_ + ' newer_than:4d', 0, 40);
+  var threads = GmailApp.search(QUERY_ + ' newer_than:9d', 0, 60);
   processThreads_(threads, {});
   PROPS.setProperty('LAST_SCAN', new Date().toISOString());
 }
@@ -706,7 +726,7 @@ function refreshOne_(id, fromApp) {
 
 /* ---------------------------------------------- watcher + alerts */
 
-/** Runs every 10 minutes: keeps near-term flights up to date and saves flown paths. */
+/** Runs once a day, and every 10 minutes around a trip: keeps near-term flights up to date and saves flown paths. */
 function watchFlights() {
   var list = loadFlights_(), now = Date.now(), dirty = false;
   list.forEach(function (f) {
@@ -736,6 +756,7 @@ function watchFlights() {
     cur = cur.map(function (f) { var n = byId[f.id]; if (n) { n.notes = f.notes; return n; } return f; });
     saveFlights_(cur);
   });
+  ensureWatch_();
 }
 
 function alertChanges_(prev, f) {
