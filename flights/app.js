@@ -73,7 +73,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 4;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 5;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -492,6 +492,7 @@
     var rev = state.conn && !state.demo && state.data && state.data.review && state.data.review.length;
     var st0 = (state.data && state.data.settings) || {};
     if (state.conn && !state.demo && st0.version && st0.version < HELPER_VERSION) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Your Google helper is out of date.</b> Paste the new Code.gs, then Deploy, Manage deployments, edit, New version.</div></a>';
+    if (state.conn && !state.demo && st0.version >= 5 && !st0.passenger) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Add your name as it is on your tickets.</b> Then flights you book for other people stay out.</div></a>';
     if (state.conn && !state.demo && st0.importing) h += '<div class="banner info">' + ICON_MAIL + '<div><b>Reading your older emails.</b> Flights from past years appear here as it goes.</div></div>';
     if (rev) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>' + rev + ' email' + (rev > 1 ? 's need' : ' needs') + ' a look.</b> The helper couldn\'t read a flight fully.</div></a>';
     var fresh = sortDown(all.filter(function (f) { return f.source && f.source.type === 'gmail' && f.added && Date.now() - ms(f.added) < 3 * DAY && isUpcoming(f); }))[0];
@@ -970,6 +971,11 @@
         (st.lastScan ? 'Checked ' + esc(ago(ms(st.lastScan))) : '') + '</span></div>' +
         '<div class="sub">The helper in your Google account checks Gmail once a day for booking, change and cancellation emails, and again when you open the app if it has been more than 12 hours.' + (st.importing ? ' It is also going through older emails now.' : '') + '</div>' +
         '<div class="btns"><button class="btn" data-act="scan">Check Gmail now</button><button class="btn ghost" data-act="disconnect">Disconnect this device</button></div></div>';
+      if (st.version >= 5) {
+        h += '<div class="label">Your name on tickets</div><div class="card stack"><div class="sub">Only flights where you are a passenger are added. Write your name the way airlines print it; add other spellings separated by commas.</div>' +
+          '<label class="f">Name<input type="text" id="paxIn" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="First Middle Last, First Last" value="' + esc(st.passenger || '') + '"></label>' +
+          '<button class="btn solid" data-pax="1">Save name</button></div>';
+      }
       var rv = (state.data && state.data.review) || [];
       if (rv.length) {
         h += '<div class="label">Emails that need a look</div>' + rv.map(function (r) {
@@ -1028,6 +1034,18 @@
       };
     });
     $$('[data-tag]', p).forEach(function (b) { b.onclick = function () { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); }; });
+    var paxBtn = $("[data-pax]", p);
+    if (paxBtn) paxBtn.onclick = function () {
+      var v = $('#paxIn', p).value.trim();
+      if (v && !/\S+\s+\S+/.test(v)) { toast('Write at least a first and last name'); return; }
+      paxBtn.disabled = true; paxBtn.textContent = 'Checking your flights…';
+      post({ a: 'settings', passenger: v }).then(function (j) {
+        if (!j.ok) throw new Error(j.error || 'Could not save');
+        state.data.settings = j.settings; LS.set('data', state.data);
+        toast(j.removed ? 'Saved. Removed ' + j.removed + ' flight' + (j.removed > 1 ? 's' : '') + ' booked for other people.' : 'Name saved');
+        return sync(true);
+      }).catch(function (e) { toast(e.message); }).then(function () { paxBtn.disabled = false; paxBtn.textContent = 'Save name'; });
+    };
     $$('[data-alert]', p).forEach(function (b) {
       b.onchange = function () {
         var al = {}; $$('[data-alert]', p).forEach(function (x) { al[x.getAttribute('data-alert')] = x.checked; });

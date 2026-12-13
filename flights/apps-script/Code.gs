@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 4;
+var VERSION = 5;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -35,6 +35,7 @@ function setup() {
   });
   dailyTrigger_();
   gmailList_('in:inbox', 1); // checks Gmail read access during setup
+  if (!myNames_().length) Logger.log('Tip: add your name as it is on your tickets in the app (Settings), so flights you book for other people stay out.');
   Logger.log('Setup done. Now deploy as a web app (Deploy > New deployment > Web app), then run showLink().');
   try { if (prop_('IMPORT_DONE')) scanMail(); else importOld(); } catch (e) { Logger.log('First scan: ' + e); }  // the first setup reads every year
   try { ensureWatch_(); } catch (e) { Logger.log('Watch: ' + e); }
@@ -420,6 +421,7 @@ function handle_(p, body) {
       return out_(r);
     }
     if (a === 'settings') {
+      if (typeof body.passenger === 'string') return out_(setPassenger_(body.passenger));
       if (body.alerts) PROPS.setProperty('ALERTS', JSON.stringify(body.alerts));
       return out_({ ok: true, settings: settings_() });
     }
@@ -442,7 +444,8 @@ function settings_() {
     statusLimit: Number(prop_('ADB_LIMIT') || 250),
     opensky: !!prop_('OPENSKY_CLIENT_ID'),
     lastScan: prop_('LAST_SCAN'),
-    importing: !!prop_('IMPORT_START')
+    importing: !!prop_('IMPORT_START'),
+    passenger: prop_('PASSENGER_NAME')
   };
 }
 
@@ -730,9 +733,9 @@ function microdata_(html) {
 /** True when the email names its passengers and none of them is you (script property PASSENGER_NAME,
     for example "Luis Eduardo Rodriguez": first name, optional middle names, last name). */
 function notMine_(text, structuredNames) {
-  var want = prop_('PASSENGER_NAME').trim();
-  if (!want) return false;
-  var me = nameRegex_(want);
+  var names = myNames_();
+  if (!names.length) return false;
+  var res = names.map(nameRegex_), me = { test: function (s) { return res.some(function (r) { return r.test(s); }); } };
   if (structuredNames) return !me.test(fold_(structuredNames));
   var lines = fold_(text).split('\n'), mine = false, listed = false;
   for (var i = 0; i < lines.length; i++) {
@@ -743,6 +746,53 @@ function notMine_(text, structuredNames) {
     if (me.test(l) && !aside) mine = true;
   }
   return listed && !mine;
+}
+
+/** PASSENGER_NAME can hold more than one spelling, separated by commas, for example
+    "Luis Eduardo Rodriguez, Luis Rodriguez". */
+function myNames_() {
+  return prop_('PASSENGER_NAME').split(/[,;\n]|\s+or\s+/i).map(function (x) { return x.replace(/[^A-Za-z\u00c0-\u00ff' .\-]/g, ' ').replace(/\s+/g, ' ').trim(); })
+    .filter(function (x) { return x.split(' ').length >= 2; });
+}
+
+/** Removes flights whose email lists other passengers and not you (kept if they have your notes, stars, tags or photos).
+    Runs when you save or change your name in the app. */
+function dropOthers_() {
+  if (!myNames_().length) return 0;
+  var verdict = {}, removed = 0;
+  loadFlights_().forEach(function (f) {
+    var id = f.source && f.source.type === 'gmail' && f.source.msgId;
+    if (!id || verdict[id] !== undefined || hasUserData_(f)) return;
+    verdict[id] = false;
+    try {
+      var m = gmailMsg_(id), html = m.getBody() || '', text = emailText_(m, html);
+      var found = parseEmail_(m.getSubject(), html, text, m.getDate(), String(m.getFrom() || ''));
+      verdict[id] = notMine_(text, found.names);
+    } catch (e) { Logger.log('Name check: ' + e); }
+  });
+  withLock_(function () {
+    var list = loadFlights_(), keep = list.filter(function (f) { return !(f.source && verdict[f.source.msgId] && !hasUserData_(f)); });
+    removed = list.length - keep.length;
+    if (removed) saveFlights_(keep);
+  });
+  Logger.log('Removed ' + removed + ' flights booked for other people.');
+  return removed;
+}
+
+function setPassenger_(name) {
+  name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  var before = prop_('PASSENGER_NAME');
+  if (name === before) return { ok: true, settings: settings_() };
+  if (name) PROPS.setProperty('PASSENGER_NAME', name); else PROPS.deleteProperty('PASSENGER_NAME');
+  var removed = dropOthers_();
+  /* With a changed name, emails skipped for the old one are read again (flights already in are matched, not doubled). */
+  if (before) {
+    var sh = book_().getSheetByName('Seen');
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+    PROPS.deleteProperty('IMPORT_START'); PROPS.deleteProperty('IMPORT_DONE');
+    startImport_();
+  }
+  return { ok: true, removed: removed, settings: settings_() };
 }
 
 function fold_(s) {
