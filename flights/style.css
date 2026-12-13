@@ -175,3 +175,4 @@ html.standalone { --topPad: calc(var(--sat) + 40px); }
 /* A calm, map-coloured fade behind the title, buttons and chips, so map labels and pins don't show through them.
    It runs up under the clock and blends into the softening iOS draws there. */
 .top { padding-bottom: 26px; background: linear-gradient(to bottom, rgba(244,246,248,.97) 0, rgba(244,246,248,.93) calc(100% - 34px), rgba(244,246,248,0) 100%); }
+.banner.notes > div > div + div { margin-top: 4px; }
