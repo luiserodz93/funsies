@@ -50,11 +50,11 @@
   }
 
   function flights() {
-    if (state.demo || !state.conn) return demoFlights();
+    if (state.demo || !state.conn) return LS.get('localFlights', []);
     return (state.data && state.data.flights) || [];
   }
   function setFlights(list) {
-    if (state.demo || !state.conn) { LS.set('demoFlights', list); return; }
+    if (state.demo || !state.conn) { LS.set('localFlights', list); return; }
     state.data = state.data || {}; state.data.flights = list; LS.set('data', state.data);
   }
   function upsert(f) {
@@ -172,42 +172,6 @@
   function airlineName(f) { return (f.airline && f.airline.name) || AIRLINE_NAMES[(f.airline && f.airline.iata) || String(f.number).split(' ')[0]] || ''; }
   var AIRLINE_NAMES = { B6: 'JetBlue', AA: 'American', NK: 'Spirit', DL: 'Delta', UA: 'United', WN: 'Southwest', F9: 'Frontier', AS: 'Alaska', IB: 'Iberia', UX: 'Air Europa',
     AV: 'Avianca', CM: 'Copa', AM: 'Aeroméxico', AC: 'Air Canada', BA: 'British Airways', LH: 'Lufthansa', AF: 'Air France', KL: 'KLM', VY: 'Vueling', DM: 'Arajet', '9K': 'Cape Air', G4: 'Allegiant', SY: 'Sun Country', Y4: 'Volaris', TP: 'TAP', LA: 'LATAM' };
-
-  /* ------------------------------------------------------------ sample flights (until Gmail is connected) */
-  function demoFlights() {
-    var saved = LS.get('demoFlights', null);
-    if (saved) return saved;
-    var now = Date.now();
-    function mk(num, from, to, daysFromNow, depH, durH, extra) {
-      var day = new Date(now + daysFromNow * DAY); day.setUTCHours(depH, 0, 0, 0);
-      var dep = day.toISOString(), arr = new Date(day.getTime() + durH * HOUR).toISOString();
-      var f = { id: num.replace(' ', '') + '-' + dep.slice(0, 10), number: num, date: dep.slice(0, 10), from: from, to: to, dep: { sched: dep }, arr: { sched: arr },
-        status: daysFromNow < 0 ? 'Arrived' : 'Scheduled', airline: { iata: num.split(' ')[0], name: AIRLINE_NAMES[num.split(' ')[0]] || '' },
-        source: { type: 'gmail', from: AIRLINE_NAMES[num.split(' ')[0]] || 'the airline', subject: 'Your ' + (AIRLINE_NAMES[num.split(' ')[0]] || '') + ' confirmation', at: new Date(now - 3 * DAY).toISOString() },
-        notes: { rating: 0, tags: [], text: '', photos: [] }, added: new Date(now - 20 * DAY).toISOString(), sample: true };
-      return Object.assign(f, extra || {});
-    }
-    var list = [
-      mk('B6 1104', 'SJU', 'MCO', 8, 10, 2.7, { seat: '12A', conf: 'KQ7XPA' }),
-      mk('AA 1543', 'MCO', 'JFK', 23, 16, 2.6, { seat: '21C', added: new Date(now - 2 * HOUR).toISOString() }),
-      mk('B6 703', 'JFK', 'SJU', 28, 0, 4, { seat: '8F' }),
-      mk('IB 6421', 'MAD', 'SJU', -40, 13, 8.6, { seat: '30K', aircraft: { model: 'Airbus A330-200', reg: 'EC-MLP' } }),
-      mk('IB 6422', 'SJU', 'MAD', -49, 23, 7.7, { seat: '31A', aircraft: { model: 'Airbus A330-200', reg: 'EC-MLP' },
-        notes: { rating: 4, tags: ['Window seat', 'Smooth ride', 'Slept'], text: 'Slept most of the way. Watched the sunrise come up over the Azores.', photos: [] } }),
-      mk('B6 1603', 'JFK', 'SJU', -90, 14, 3.9, { seat: '14A' }),
-      mk('B6 1004', 'SJU', 'JFK', -94, 11, 4.1, { seat: '14F', notes: { rating: 3, tags: ['Delayed'], text: '', photos: [] } }),
-      mk('NK 431', 'SJU', 'FLL', -150, 18, 2.9, { seat: '7A' }),
-      mk('NK 432', 'FLL', 'SJU', -146, 13, 2.8, { seat: '9C' }),
-      mk('B6 1104', 'SJU', 'MCO', -400, 10, 2.7, { seat: '11A' }),
-      mk('B6 1105', 'MCO', 'SJU', -395, 15, 2.6, { seat: '20F' })
-    ];
-    list[0].dep = { sched: (function () { var d = new Date(now + 8 * DAY); d.setUTCHours(10, 15, 0, 0); return d.toISOString(); })(), terminal: 'B' };
-    list[0].arr = { sched: new Date(ms(list[0].dep.sched) + 2.72 * HOUR).toISOString(), terminal: 'C' };
-    list.forEach(function (f) {
-      if (isFlown(f)) { f.dep.act = new Date(ms(f.dep.sched) + 7 * 60000).toISOString(); f.arr.act = new Date(ms(f.arr.sched) - 12 * 60000).toISOString(); f.arr.belt = '12'; }
-    });
-    return list;
-  }
 
   /* ------------------------------------------------------------ map */
   var map, mapReady = false, markers = [], planeMarker = null;
@@ -400,7 +364,10 @@
 
   function sampleBanner() {
     if (state.conn && !state.demo) return '';
-    return '<a class="banner info" href="#settings">' + ICON_INFO + '<div><b>These are sample flights.</b> Connect your Gmail in Settings to see yours.</div></a>';
+    return '<div class="card stack" style="gap:10px"><div><b>Connect your Gmail helper</b></div>' +
+      '<div class="sub">Paste the link that showLink gave you. Your flights load from your Google account. A Home Screen app keeps its own storage, so paste it there too.</div>' +
+      '<label class="f">Connect link<input type="url" id="connIn" placeholder="https://luiserodz93.github.io/funsies/flights/#connect=…" autocomplete="off"></label>' +
+      '<button class="btn solid" data-act="connect">Connect</button><div class="small" id="connMsg" role="alert"></div></div>';
   }
 
   function viewHome() {
@@ -412,6 +379,7 @@
     var fresh = sortDown(all.filter(function (f) { return f.source && f.source.type === 'gmail' && f.added && Date.now() - ms(f.added) < 3 * DAY && isUpcoming(f); }))[0];
     if (fresh && (!up[0] || fresh.id !== up[0].id)) h += '<a class="banner" href="#f=' + esc(fresh.id) + '">' + ICON_MAIL + '<div><b>Added from Gmail:</b> ' + esc(fresh.number) + ', ' + esc(cityName(fresh.from)) + ' to ' + esc(cityName(fresh.to)) + ', ' + esc(dayLabel(fresh)) + '</div></a>';
     var f = live || up[0];
+    if (!state.conn || state.demo) { if (!all.length) return h + '</div>'; }
     if (f) {
       var lbl = live ? 'IN THE AIR NOW' : 'NEXT FLIGHT · ' + inDays(depT(f)).toUpperCase();
       h += '<a href="#f=' + esc(f.id) + '" class="stack" style="gap:8px;text-decoration:none;color:inherit">' +
@@ -716,7 +684,7 @@
         '<button class="btn solid" data-act="connect">Connect</button><div class="small" id="connMsg" role="alert"></div></div>';
     }
     h += '<div class="label">About</div><div class="card small" style="line-height:1.5">Maps © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Live positions from <a href="https://opensky-network.org" target="_blank" rel="noopener">The OpenSky Network</a>. Flight status from AeroDataBox. Weather from <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>. Your trips stay in your Google account.' +
-      (!state.conn ? '<div class="btns" style="margin-top:10px"><button class="btn ghost" data-act="resetSample">Reset sample flights</button></div>' : '') + '</div>';
+      '</div>';
     return h + '</div>';
   }
 
@@ -816,7 +784,6 @@
       if (!connectFrom(m ? decodeURIComponent(m[1]) : v)) { $('#connMsg').textContent = 'That doesn\'t look like the link from the helper.'; return; }
       render();
     }
-    if (a === 'resetSample') { LS.del('demoFlights'); toast('Sample flights reset'); render(); }
     if (a === 'add') addFlight(b);
   }
 

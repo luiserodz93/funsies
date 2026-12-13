@@ -4,7 +4,7 @@ Your flights, added on their own from the airline emails in your Gmail and shown
 
 **Open it:** https://luiserodz93.github.io/funsies/flights/
 
-Until you connect Gmail it shows sample flights, so you can try everything first.
+It only shows your own flights. Until it's connected to your Gmail helper, it shows a box to paste your connect link (flights you add by hand stay on that device).
 
 ## What it does
 
