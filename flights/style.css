@@ -15,7 +15,7 @@ a { color: #0B5CAD; }
 svg { display: block; }
 .mono { font-family: var(--mono); }
 
-#map { position: fixed; inset: 0; background: #CFE0EE; }
+#map { position: fixed; inset: 0; background: var(--ground); }   /* iOS tints the status bar from what sits at the top edge */
 .maplibregl-ctrl-attrib { font-size: 10px; }
 .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: var(--map-bottom, 0px); }
 body.v-half .maplibregl-ctrl-bottom-right { bottom: 60dvh; }

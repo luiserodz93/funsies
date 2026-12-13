@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 12;
+var VERSION = 13;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -533,6 +533,11 @@ function handle_(p, body) {
       return out_(listPayload_());
     }
     if (a === 'status') return out_({ ok: true, flight: refreshOne_(p.id, true) });
+    /* The app saw a newer helper on GitHub: install it now instead of at the next 6 AM run (at most every 10 min). */
+    if (a === 'update') {
+      try { if (Date.now() - Number(prop_('UPDATE_CHECKED') || 0) > 10 * 60e3) selfUpdate_(true); } catch (e) { note_({ state: 'error', error: String(e.message || e) }); }
+      return out_(listPayload_());
+    }
     if (a === 'pos') return out_(position_(p.id));
     if (a === 'photo') return out_(getPhoto_(p.f));
     if (a === 'add') { var added = addByHand_(body.number, body.date, body.extra); try { ensureWatch_(); } catch (e) {} return out_(added); }
