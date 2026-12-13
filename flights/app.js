@@ -318,6 +318,7 @@
     if (h.indexOf('connect=') === 0) { connectFrom(h.slice(8)); history.replaceState(null, '', location.pathname); h = 'settings'; }
     if (h.indexOf('f=') === 0) { state.view = 'flight'; state.fid = h.slice(2); }
     else if (h.indexOf('year') === 0) { state.view = 'year'; state.year = Number(h.split('=')[1]) || state.year || new Date().getFullYear(); }
+    else if (h.indexOf('mail=') === 0) { state.view = 'mail'; state.mailId = h.slice(5); }
     else if (h === 'list' || h === 'settings' || h === 'add') state.view = h;
     else state.view = 'home';
     stopLive();
@@ -388,6 +389,7 @@
     else if (v === 'year') html = viewYear();
     else if (v === 'settings') html = viewSettings();
     else if (v === 'add') html = viewAdd();
+    else if (v === 'mail') html = viewMail();
     p.innerHTML = html;
     renderChips();
     bindView();
@@ -407,13 +409,15 @@
   }
 
   /* ------------------------------------------------------------ views */
-  /* "Open email": Gmail on the web opens the exact message. The Gmail iPhone app has no link to a single message,
-     so on iPhone/iPad the subject is copied and the app opens, ready to paste into its search. */
+  /* "Open email" shows the email inside the app, read by the helper (Gmail stays read-only).
+     "Open in Gmail": Gmail on the web opens the exact message. The Gmail iPhone app has no link to a single
+     message, so on iPhone/iPad the subject is copied and the app opens, ready to paste into its search. */
   var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function mailWeb(id) { return id ? 'https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(id) : 'https://mail.google.com/mail/u/0/'; }
-  function mailAttrs(id, subject) { return 'href="' + esc(mailWeb(id)) + '" target="_blank" rel="noopener" data-mail="' + esc(id || '') + '" data-subject="' + esc(subject || '') + '"'; }
+  function mailAttrs(id) { return 'href="#mail=' + encodeURIComponent(id || '') + '"'; }
+  function gmailAttrs(thread, subject) { return 'href="' + esc(mailWeb(thread)) + '" target="_blank" rel="noopener" data-gmail="1" data-subject="' + esc(subject || '') + '"'; }
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[data-mail]');
+    var a = e.target.closest && e.target.closest('a[data-gmail]');
     if (!a || !IOS) return;
     var subject = a.getAttribute('data-subject');
     if (!subject) return;   // nothing to search for: let the web link open
@@ -421,8 +425,37 @@
     var go = function () { location.href = 'googlegmail://'; };
     var copied = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(subject) : Promise.reject();
     copied.then(function () { toast('Subject copied. Paste it in Gmail\'s search.'); setTimeout(go, 900); },
-      function () { window.open(mailWeb(a.getAttribute('data-mail')), '_blank'); });
+      function () { window.open(a.href, '_blank'); });
   });
+
+  /* the email text, fetched once per email from the helper */
+  var mails = {};
+  function loadMail(id) {
+    if (!id || mails[id]) return;
+    mails[id] = { loading: true };
+    api('mail', { id: id }).then(function (j) { mails[id] = j; }).catch(function (e) {
+      mails[id] = { error: /unknown action/.test(e.message) ? 'Reading emails here needs the newer helper. Paste the new Code.gs and deploy a new version (see "When the helper code changes" in the setup guide).' : e.message };
+    }).then(function () { if (state.view === 'mail' || state.view === 'add') { var y = $('#panel').scrollTop; render(); $('#panel').scrollTop = y; } });
+  }
+  function mailBody(m) {
+    if (!m || m.loading) return '<div class="small">Loading the email…</div>';
+    if (m.error) return '<div class="small" role="alert">' + esc(m.error) + '</div>';
+    var t = String(m.text || '').replace(/\n{3,}/g, '\n\n').trim();
+    return '<div class="mailtext">' + esc(t) + '</div>';
+  }
+  function viewMail() {
+    var id = state.mailId, m = mails[id];
+    if (!m) loadMail(id), m = mails[id];
+    var rv = ((state.data && state.data.review) || []).filter(function (r) { return r.id === id; })[0];
+    var fl = flights().filter(function (f) { return f.source && f.source.msgId === id; })[0];
+    var back = rv ? '#settings' : fl ? '#f=' + encodeURIComponent(fl.id) : '#';
+    var h = '<div class="stack"><div class="head"><a class="round" href="' + back + '" aria-label="Back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6"/></svg></a><h2 style="flex:1;min-width:0">Email</h2></div>';
+    h += '<div class="card stack"><div style="font-weight:600">' + esc((m && m.subject) || (rv && rv.subject) || '') + '</div>';
+    if (m && m.from) h += '<div class="small">' + esc(m.from) + (m.date ? ' · ' + esc(fmt(m.date, undefined, { month: 'short', day: 'numeric', year: 'numeric' })) : '') + '</div>';
+    h += '<div class="btns">' + (rv ? '<button class="btn solid" data-fix="' + esc(rv.id) + '">Add this flight</button>' : '') +
+      '<a class="btn" ' + gmailAttrs((m && m.thread) || (rv && rv.thread) || id, (m && m.subject) || (rv && rv.subject)) + '>Open in Gmail</a></div></div>';
+    return h + '<div class="card">' + mailBody(m) + '</div></div>';
+  }
 
   var ICON_MAIL = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="5" width="18" height="13" rx="2"/><path d="M2.5 6l8.5 6 8.5-6"/></svg>';
   var ICON_INFO = '<svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8.5"/><path d="M11 10v5M11 7v.5"/></svg>';
@@ -565,7 +598,7 @@
     }
     h += notesSection(f);
     if (f.source && f.source.type === 'gmail') {
-      h += '<a class="banner info" ' + mailAttrs(f.source.thread || f.source.msgId, f.source.subject) + '>' + ICON_MAIL + '<div style="flex:1">Added from ' + esc(f.source.from || 'an email') + (f.source.at ? ', ' + esc(fmt(f.source.at, undefined, { month: 'short', day: 'numeric' })) : '') + '</div><b>Open</b></a>';
+      h += '<a class="banner info" ' + mailAttrs(f.source.msgId) + '>' + ICON_MAIL + '<div style="flex:1">Added from ' + esc(f.source.from || 'an email') + (f.source.at ? ', ' + esc(fmt(f.source.at, undefined, { month: 'short', day: 'numeric' })) : '') + '</div><b>Open</b></a>';
     }
     h += '<button class="btn danger" data-act="delete">Remove this flight</button>';
     return h + '</div>';
@@ -734,7 +767,14 @@
   function viewAdd(pre) {
     pre = pre || state.addPre || {};
     var h = '<div class="stack"><div class="head"><a class="round" href="#" aria-label="Back to map"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6"/></svg></a><h2>Add a flight</h2></div>';
-    h += '<p class="sub" style="margin:0">Most flights add themselves from Gmail. Use this for ones that didn\'t' + (state.conn ? '' : ', or to try the app') + '.</p>';
+    if (pre.rid) {
+      var rv = ((state.data && state.data.review) || []).filter(function (r) { return r.id === pre.rid; })[0] || {};
+      if (!mails[pre.rid]) loadMail(pre.rid);
+      h += '<p class="sub" style="margin:0">Fill in the flight from this email. It\'s below the form.</p>';
+      h += '<div class="card stack" style="background:var(--amber-soft)"><div style="font-weight:600">' + esc(rv.subject || 'Email') + '</div>' + (pre.conf ? '<div class="small">Confirmation ' + esc(pre.conf) + '</div>' : '') + '</div>';
+    } else {
+      h += '<p class="sub" style="margin:0">Most flights add themselves from Gmail. Use this for ones that didn\'t' + (state.conn ? '' : ', or to try the app') + '.</p>';
+    }
     h += '<div class="card stack"><div class="grid2"><label class="f">Flight number<input type="text" id="aNum" placeholder="B6 1104" autocapitalize="characters" autocomplete="off" value="' + esc(pre.number || '') + '"></label>' +
       '<label class="f">Date<input type="date" id="aDate" value="' + esc(pre.date || '') + '"></label></div>' +
       '<div class="grid2"><label class="f">From (airport code)<input type="text" id="aFrom" placeholder="SJU" maxlength="3" autocapitalize="characters" value="' + esc(pre.from || '') + '"></label>' +
@@ -743,6 +783,7 @@
       '<label class="f">Seat<input type="text" id="aSeat" placeholder="12A" maxlength="4" autocapitalize="characters"></label>' +
       '<div class="small">' + (state.conn && state.data && state.data.settings && state.data.settings.statusService ? 'Airports and times fill in on their own from the flight number. Add them if the lookup misses.' : 'Add the airports. Times are optional.') + '</div>' +
       '<button class="btn solid" data-act="add">Add flight</button><div class="small" id="addMsg" role="alert"></div></div>';
+    if (pre.rid) h += '<div class="label">The email</div><div class="card">' + mailBody(mails[pre.rid]) + '</div>';
     return h + '</div>';
   }
 
@@ -759,7 +800,7 @@
       if (rv.length) {
         h += '<div class="label">Emails that need a look</div>' + rv.map(function (r) {
           return '<div class="card stack" style="background:var(--amber-soft)"><div style="font-weight:600">' + esc(r.subject || 'Email') + '</div><div class="small">' + esc(r.when ? fmt(r.when, undefined, { month: 'short', day: 'numeric' }) : '') + ' · the helper couldn\'t read this flight fully.</div>' +
-            '<div class="btns"><button class="btn solid" data-fix="' + esc(r.id) + '">Fix and add</button><a class="btn" ' + mailAttrs(r.thread || r.id, r.subject) + '>Open email</a><button class="btn ghost" data-ignore="' + esc(r.id) + '">Ignore</button></div></div>';
+            '<div class="btns"><button class="btn solid" data-fix="' + esc(r.id) + '">Fix and add</button><a class="btn" ' + mailAttrs(r.id) + '>Open email</a><button class="btn ghost" data-ignore="' + esc(r.id) + '">Ignore</button></div></div>';
         }).join('');
       }
       h += '<div class="label">Alerts</div><div class="card" style="padding:4px 16px">';
