@@ -79,7 +79,7 @@ Your site has no server, so alerts go through **ntfy**, a free notification app.
 
 ### 8. Only your own flights
 
-In the app, open **Settings** and fill in **Your name on tickets** the way airlines print it: first name, middle name if you use one, last name (for example `Luis Eduardo Rodriguez`). Add other spellings separated by commas if your tickets vary. The helper then skips bookings where the passenger list doesn't include you, such as flights you booked for family, and removes ones it already added (unless you gave them notes, stars, tags or photos). It still matches "Luis Rodriguez", "Luis E Rodriguez", "LUIS EDUARDO RODRIGUEZ RODRIGUEZ" and "RODRIGUEZ/LUIS", but not a different middle name. The same name is kept in the script property `PASSENGER_NAME`.
+In the app, open **Settings** and fill in **Your name on tickets** the way airlines print it: first name, middle name if you use one, last name (for example `Luis Eduardo Rodriguez`). To follow someone you travel with too (a partner, a child), add their name after a comma, for example `Jose Javier Rodriguez, Ana Maria Rivera`. Each flight remembers who is on it, and with two or more names a picker next to the filters on the map shows everyone or one person. The helper then skips bookings where the passenger list doesn't include you, such as flights you booked for family, and removes ones it already added (unless you gave them notes, stars, tags or photos). It still matches "Luis Rodriguez", "Luis E Rodriguez", "LUIS EDUARDO RODRIGUEZ RODRIGUEZ" and "RODRIGUEZ/LUIS", but not a different middle name. The same name is kept in the script property `PASSENGER_NAME`.
 
 ### 9. Bring in older flights (optional)
 

@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 5;
+var VERSION = 6;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -59,6 +59,7 @@ function noteDeviceTz_(tz) {
 
 /** Runs once a day: checks Gmail, updates flights, and turns the 10-minute watcher on or off. */
 function dailyRun() {
+  try { dropBadCodes_(); } catch (e) { Logger.log('Codes: ' + e); }
   try { scanMail(); } catch (e) { Logger.log('Scan: ' + e); }
   try { if (prop_('IMPORT_START')) importOldContinue(); } catch (e) { Logger.log('Old emails: ' + e); }  // finishes an import that stalled
   try { watchFlights(); } catch (e) { Logger.log('Watch: ' + e); }
@@ -396,6 +397,7 @@ function handle_(p, body) {
       return out_(listPayload_());
     }
     if (a === 'scan') {
+      try { dropBadCodes_(); } catch (e) {}
       scanMail();
       if (!prop_('IMPORT_DONE') || prop_('IMPORT_START')) startImport_();   // older years not read yet, or under way: a fresh timer fills them in
       try { healDaily_(); } catch (e) {}
@@ -497,7 +499,8 @@ function handleMessage_(msg, opt) {
   var kind = emailKind_(subject, sender, text, html);
   if (kind !== 'flight') return 0; // hotels, cars, rides, promos and surveys are skipped
   var found = parseEmail_(subject, html, text, msg.getDate(), sender);
-  if (notMine_(text, found.names)) return 0; // someone else's booking
+  var on = whoOn_(text, found.names);
+  if (on.listed && !on.who.length && myNames_().length) return 0; // someone else's booking
   /* delay, gate and boarding notices only update flights already found in the booking email */
   var notice = !found.segments.some(function (s) { return s.structured; }) && /delay|retras|gate|puerta|boarding now|abordando|now boarding/i.test(subject);
   if (!found.segments.length) {
@@ -539,6 +542,7 @@ function handleMessage_(msg, opt) {
       var f = buildFlight_(seg, opt);
       if (!f) { if (BOOKING_SUBJECT_.test(subject)) addReview_(msg, seg); return; }
       f.source = source;
+      if (on.who.length) f.pax = on.who;   // which of your people are on it (the app can show one person's flights)
       if (found.conf && !f.conf) f.conf = found.conf;
       if (itinerary && !stale) f.bookAt = msg.getDate().toISOString();
       /* this booking was cancelled by a later email */
@@ -579,6 +583,7 @@ function hasUserData_(f) {
 }
 
 function merge_(old, f) {
+  if (f.pax && f.pax.length) old.pax = (old.pax || []).concat(f.pax).filter(function (x, i, a) { return a.indexOf(x) === i; });
   ['from', 'to', 'seat', 'conf', 'cabin'].forEach(function (k) { if (f[k] && !old[k]) old[k] = f[k]; });
   /* Imports read newest first, so an older email must not undo what a newer one said (times, seat). */
   var newer = !(old.source && old.source.at && f.source && f.source.at && f.source.at < old.source.at);
@@ -730,22 +735,31 @@ function microdata_(html) {
 
 /* ------------------------------------------------- whose booking is it */
 
-/** True when the email names its passengers and none of them is you (script property PASSENGER_NAME,
-    for example "Luis Eduardo Rodriguez": first name, optional middle names, last name). */
-function notMine_(text, structuredNames) {
-  var names = myNames_();
-  if (!names.length) return false;
-  var res = names.map(nameRegex_), me = { test: function (s) { return res.some(function (r) { return r.test(s); }); } };
-  if (structuredNames) return !me.test(fold_(structuredNames));
-  var lines = fold_(text).split('\n'), mine = false, listed = false;
+/** Which of the people in PASSENGER_NAME (names separated by commas, for example "Luis Eduardo Rodriguez, Ana Rivera")
+    the email names as passengers. listed is true when the email has a passenger list at all. */
+function whoOn_(text, structuredNames) {
+  var names = myNames_(), res = names.map(nameRegex_), who = {}, listed = false;
+  if (!names.length) return { listed: false, who: [] };
+  if (structuredNames) {
+    var sn = fold_(structuredNames);
+    res.forEach(function (r, k) { if (r.test(sn)) who[names[k]] = 1; });
+    return { listed: true, who: Object.keys(who) };
+  }
+  var lines = fold_(text).split('\n');
   for (var i = 0; i < lines.length; i++) {
     var l = lines[i];
     var ctx = lines.slice(Math.max(0, i - 3), i).join(' ');
     var aside = /contact|card ?holder|billing|bill to|purchaser|payment|comprador|titular|reserved by|booked by/.test(ctx);
     if (l.length < 60 && /^(\d+ - )?(passengers?|passenger (list|details|names?)|travell?ers?( details| information| names?)?|guest information|guests?|pasajeros?|viajeros?|names?|nombre)\b/.test(l)) listed = true;
-    if (me.test(l) && !aside) mine = true;
+    if (!aside) res.forEach(function (r, k) { if (r.test(l)) who[names[k]] = 1; });
   }
-  return listed && !mine;
+  return { listed: listed, who: Object.keys(who) };
+}
+
+/** True when the email names its passengers and none of them is one of your people. */
+function notMine_(text, structuredNames) {
+  var w = whoOn_(text, structuredNames);
+  return w.listed && !w.who.length && myNames_().length > 0;
 }
 
 /** PASSENGER_NAME can hold more than one spelling, separated by commas, for example
@@ -755,25 +769,40 @@ function myNames_() {
     .filter(function (x) { return x.split(' ').length >= 2; });
 }
 
+/** A flight read from email whose airport is really a ticket word (SEQ, DBA...). Kept if you gave it notes or photos. */
+function badCodes_(f) {
+  return !!(f.source && f.source.type === 'gmail' && !hasUserData_(f) && (NOT_AIRPORTS_.indexOf(f.from) >= 0 || NOT_AIRPORTS_.indexOf(f.to) >= 0));
+}
+
+function dropBadCodes_() {
+  withLock_(function () {
+    var list = loadFlights_(), keep = list.filter(function (f) { return !badCodes_(f); });
+    if (keep.length < list.length) { saveFlights_(keep); Logger.log('Removed ' + (list.length - keep.length) + ' flights with a ticket word read as an airport.'); }
+  });
+}
+
 /** Removes flights whose email lists other passengers and not you (kept if they have your notes, stars, tags or photos).
     Runs when you save or change your name in the app. */
 function dropOthers_() {
   if (!myNames_().length) return 0;
-  var verdict = {}, removed = 0;
+  var verdict = {}, who = {}, removed = 0;
   loadFlights_().forEach(function (f) {
     var id = f.source && f.source.type === 'gmail' && f.source.msgId;
-    if (!id || verdict[id] !== undefined || hasUserData_(f)) return;
+    if (!id || verdict[id] !== undefined) return;
     verdict[id] = false;
     try {
       var m = gmailMsg_(id), html = m.getBody() || '', text = emailText_(m, html);
       var found = parseEmail_(m.getSubject(), html, text, m.getDate(), String(m.getFrom() || ''));
-      verdict[id] = notMine_(text, found.names);
+      var w = whoOn_(text, found.names);
+      verdict[id] = w.listed && !w.who.length;
+      who[id] = w.who;
     } catch (e) { Logger.log('Name check: ' + e); }
   });
   withLock_(function () {
-    var list = loadFlights_(), keep = list.filter(function (f) { return !(f.source && verdict[f.source.msgId] && !hasUserData_(f)); });
+    var list = loadFlights_(), keep = list.filter(function (f) { return !(f.source && verdict[f.source.msgId] && !hasUserData_(f)) && !badCodes_(f); });
     removed = list.length - keep.length;
-    if (removed) saveFlights_(keep);
+    keep.forEach(function (f) { var w = f.source && who[f.source.msgId]; if (w) { if (w.length) f.pax = w; else delete f.pax; } });
+    saveFlights_(keep);
   });
   Logger.log('Removed ' + removed + ' flights booked for other people.');
   return removed;
@@ -830,7 +859,9 @@ var AIRLINES_ = ('AA AS B6 DL F9 G4 HA NK UA WN SY MX XP Y4 VB 4O AM AC WS PD TS
   'LS TO HV PC AD G3 JA P5 QK MQ OO YX 9E 4B KX KM OU JU W4 W9 XQ KE OZ NH JL CX SQ QF NZ VA CI BR CA MU CZ HU AI 6E BW UP 2K Q6 DM 7I LI WM S4 TX 3S PU BT LO OK RO A3 FI EW DE 4Y SR 9K C6 2W MY ZF').split(' ');
 var NOT_AIRPORTS_ = ('GMT EST EDT CST CDT PST PDT AST UTC MST MDT BST CET KTN FLY MIN MAX COM NET ORG WWW HTM PNG JPG GIF CSS FAQ HRS QTY REF NAM ADD THE AND FOR YOU ARE ALL NEW ONE TWO OUR NOT WAS HAS ANY BUT CAN WHO MAY USD EUR PDF FAQ VIP TSA CBP ' +
   'SAT SUN MON TUE WED THU FRI JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC DOM LUN MIE JUE VIE SAB ENE ABR AGO SEPT DIC ' +
-  'AIR APP BAG GET USE SEE PER VIA TAX FEE NON YES MRS MSR MIS DES LAS LOS UNA CON POR SUS DEL').split(' ');
+  'AIR APP BAG GET USE SEE PER VIA TAX FEE NON YES MRS MSR MIS DES LAS LOS UNA CON POR SUS DEL ' +
+  /* ticket and boarding-pass words that are also tiny airports: check-in sequence, doing business as, record locator, times */
+  'SEQ DBA PNR ETD LOC TKT DOB RES DEP ARR OPS INF ADT SSR GRP CXL REQ ATD ATA STD STA OUT PAX SVC NUM INC LTD EXT BKG SRC').split(' ');
 
 function airportCodes_() {
   var c = CacheService.getScriptCache();
