@@ -53,13 +53,28 @@
 
   /* Reminders, delay notices and offers aren't bookings, so they never need a look. An email whose flights are
      already in, or a second copy of the same email, is left out too. */
-  var NOT_REVIEW = /delay|retras|reminder|recordatorio|ready for your trip|what to know|know before|personaliza|options available|wanderlog|check.?in|boarding pass|tarjeta de embarque|upgrade|seat|asiento|\bbags?\b|equipaje|cancel|survey|encuesta|how was|rate your|time change|schedule change|gate change|priority boarding|offer|oferta|deal|sale\b/i;
+  var NOT_REVIEW = /delay|retras|reminder|recordatorio|ready for your trip|what to know|know before|personaliza|options available|wanderlog|check.?in|boarding pass|tarjeta de embarque|upgrade|seat|asiento|\bbags?\b|equipaje|cancel|survey|encuesta|how was|rate your|time change|schedule change|gate change|priority boarding|offer|oferta|deal|sale\b|what.s needed for your trip|travel options|bundle purchase|purchase is confirmed/i;
+  var MON3 = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06', JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12' };
+  /* An email whose booking already came in through another email (same confirmation code, or a receipt for a
+     day you already have a flight) doesn't need a look either. */
+  function reviewCovered(r, confs, days) {
+    var sub = String(r.subject || ''), g = r.guess || {};
+    if (g.conf && confs[String(g.conf).toUpperCase()]) return true;
+    var codes = sub.toUpperCase().match(/\b(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{6}\b/g) || [];
+    if (codes.some(function (c) { return confs[c]; })) return true;
+    var m = /\b(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})\b/.exec(sub.toUpperCase());
+    return !!(m && days['20' + m[3] + '-' + MON3[m[2]] + '-' + m[1]]);
+  }
   function reviewList() {
-    var have = {}, seen = {};
-    allFlights().forEach(function (f) { if (f.source && f.source.msgId) have[f.source.msgId] = 1; });
+    var have = {}, seen = {}, confs = {}, days = {};
+    allFlights().forEach(function (f) {
+      if (f.source && f.source.msgId) have[f.source.msgId] = 1;
+      if (f.conf) confs[String(f.conf).toUpperCase()] = 1;
+      if (f.date) days[f.date] = 1;
+    });
     return ((state.data && state.data.review) || []).slice().sort(function (a, b) { return a.when < b.when ? 1 : -1; }).filter(function (r) {
       var key = String(r.subject || '').replace(/^(fwd?|re):\s*/i, '').trim().toLowerCase();
-      if (have[r.id] || seen[r.id] || (key && seen['s:' + key]) || NOT_REVIEW.test(r.subject || '')) return false;
+      if (have[r.id] || seen[r.id] || (key && seen['s:' + key]) || NOT_REVIEW.test(r.subject || '') || reviewCovered(r, confs, days)) return false;
       seen[r.id] = 1; if (key) seen['s:' + key] = 1;
       return true;
     });
