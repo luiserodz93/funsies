@@ -89,7 +89,7 @@ To start over after a helper update (for example to clear wrong flights from an 
 
 ## When the helper code changes
 
-From version 10 on, the helper updates itself. Once a day it compares itself with `Code.gs` on GitHub. If GitHub has a newer version, it installs it and moves the web app to a new version. The link stays the same, so your phone stays connected.
+From version 10 on, the helper updates itself. Once a day it reads one file, `flights/apps-script/Code.gs` on the main branch, and nothing else. If GitHub has a newer version, it installs it and moves the web app to a new version. The link stays the same, so your phone stays connected.
 
 One-time setup for this:
 1. Open [script.google.com/home/usersettings](https://script.google.com/home/usersettings) and turn on **Google Apps Script API**.

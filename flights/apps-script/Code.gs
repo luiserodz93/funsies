@@ -46,7 +46,10 @@ function setup() {
    replaces its own code through the Apps Script API and moves the web app to a new version, so nobody has
    to paste. Needs "Google Apps Script API" turned on at script.google.com/home/usersettings (once).
    Set the script property AUTO_UPDATE to "off" to stop it. */
-var UPDATE_SOURCE_ = 'https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/';
+/* The only file it ever reads: Code.gs in flights/apps-script on the main branch. Nothing else is fetched. */
+var UPDATE_SOURCE_ = 'https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/Code.gs';
+/* The permissions this version needs (the same list as appsscript.json). */
+var SCOPES_ = ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/script.external_request", "https://www.googleapis.com/auth/script.scriptapp", "https://www.googleapis.com/auth/script.projects", "https://www.googleapis.com/auth/script.deployments"];
 
 /** Run from the editor to update right away instead of waiting for the daily check. */
 function updateNow() { Logger.log(JSON.stringify(selfUpdate_(true))); }
@@ -56,7 +59,7 @@ function selfUpdate_(force) {
   var last = Number(prop_('UPDATE_CHECKED') || 0);
   if (!force && Date.now() - last < 20 * 3600e3) return { state: 'skip' };
   PROPS.setProperty('UPDATE_CHECKED', String(Date.now()));
-  var src = fetchText_(UPDATE_SOURCE_ + 'Code.gs'), man = fetchText_(UPDATE_SOURCE_ + 'appsscript.json');
+  var src = fetchText_(UPDATE_SOURCE_);
   var m = /\nvar VERSION = (\d+);/.exec(src), remote = m ? Number(m[1]) : 0;
   if (!remote || src.length < 20000 || src.indexOf('function doGet') < 0) return note_({ state: 'error', error: 'The copy on GitHub looked incomplete, so nothing changed.' });
   if (remote <= VERSION) return note_({ state: 'current', version: VERSION });
@@ -65,15 +68,14 @@ function selfUpdate_(force) {
   var cur = scriptApi_('get', api + '/content');
   var files = cur.files || [], curMan = {};
   files.forEach(function (f) { if (f.name === 'appsscript') { try { curMan = JSON.parse(f.source); } catch (e) {} } });
-  var newMan = JSON.parse(man);
   /* A new permission needs your OK in the editor, so that update waits for a paste. */
-  var have = curMan.oauthScopes || [], extra = (newMan.oauthScopes || []).filter(function (x) { return have.indexOf(x) < 0; });
+  var sm = /\nvar SCOPES_ = (\[[^\n]*\]);/.exec(src), want = [];
+  try { want = JSON.parse(sm[1]); } catch (e) { return note_({ state: 'error', error: 'The copy on GitHub has no permission list, so nothing changed.' }); }
+  var have = curMan.oauthScopes || [], extra = want.filter(function (x) { return have.indexOf(x) < 0; });
   if (extra.length) return note_({ state: 'needs-paste', version: VERSION, latest: remote, error: 'Version ' + remote + ' needs a new permission. Paste Code.gs and appsscript.json once and approve it.' });
-  if (curMan.timeZone) newMan.timeZone = curMan.timeZone;
   var code = files.filter(function (f) { return f.type === 'SERVER_JS' && f.source.indexOf('var SITE = ') >= 0; })[0];
   if (!code) return note_({ state: 'error', error: 'Could not find the Flight Log code file in this project.' });
   code.source = src;
-  files.forEach(function (f) { if (f.name === 'appsscript') f.source = JSON.stringify(newMan, null, 2); });
   scriptApi_('put', api + '/content', { files: files });
   var ver = scriptApi_('post', api + '/versions', { description: 'Flight Log helper ' + remote + ' (auto-update)' });
   /* every web-app deployment moves to the new version; its link stays the same */
