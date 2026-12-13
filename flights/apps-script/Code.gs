@@ -34,7 +34,7 @@ function setup() {
     if (f === 'scanMail' || f === 'watchFlights' || f === 'dailyRun' || f === 'importOldContinue') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('dailyRun').timeBased().everyDays(1).atHour(6).create();
-  GmailApp.search('in:inbox', 0, 1); // asks for Gmail permission during setup
+  gmailList_('in:inbox', 1); // checks Gmail read access during setup
   Logger.log('Setup done. Now deploy as a web app (Deploy > New deployment > Web app), then run showLink().');
   try { scanMail(); } catch (e) { Logger.log('First scan: ' + e); }
   try { ensureWatch_(); } catch (e) { Logger.log('Watch: ' + e); }
@@ -69,18 +69,18 @@ function showLink() {
 
 /** Look through older emails (the last 3 years) for past flights. Runs in batches until done. */
 function importOld() {
-  PROPS.setProperty('IMPORT_START', '0');
+  PROPS.setProperty('IMPORT_START', 'start');
   importOldContinue();
 }
 
 function importOldContinue() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'importOldContinue') ScriptApp.deleteTrigger(t); });
-  var start = Number(prop_('IMPORT_START') || 0), batch = 60;
-  var threads = GmailApp.search(QUERY_ + ' newer_than:3y', start, batch);
-  var n = processThreads_(threads, { old: true });
-  Logger.log('Checked emails ' + start + '-' + (start + threads.length) + ', added ' + n + ' flights.');
-  if (threads.length === batch) {
-    PROPS.setProperty('IMPORT_START', String(start + batch));
+  var page = prop_('IMPORT_START'), batch = 80;
+  var res = gmailList_(QUERY_ + ' newer_than:3y', batch, page && page !== 'start' ? page : '');
+  var n = processMessages_(res.msgs, { old: true });
+  Logger.log('Checked ' + res.msgs.length + ' emails, added ' + n + ' flights.');
+  if (res.next) {
+    PROPS.setProperty('IMPORT_START', res.next);
     ScriptApp.newTrigger('importOldContinue').timeBased().after(60 * 1000).create();
   } else {
     PROPS.deleteProperty('IMPORT_START');
@@ -89,6 +89,56 @@ function importOldContinue() {
 }
 
 function prop_(k) { return PROPS.getProperty(k) || ''; }
+
+/* ------------------------------------------------- Gmail, read-only */
+/* Uses the Gmail API with the gmail.readonly permission (see appsscript.json), so the helper can
+   read email but can't send, change or delete anything. */
+
+function gmailFetch_(path) {
+  var r = UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+  });
+  if (r.getResponseCode() !== 200) throw new Error('Gmail ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText());
+}
+
+/** Finds emails. Returns light messages that load their content only when read. */
+function gmailList_(q, max, pageToken) {
+  var j = gmailFetch_('messages?maxResults=' + max + '&q=' + encodeURIComponent(q) + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''));
+  return { msgs: (j.messages || []).map(function (m) { return gmailMsg_(m.id); }), next: j.nextPageToken || '' };
+}
+
+function gmailMsg_(id) {
+  var full = null;
+  function load() {
+    if (full) return full;
+    var j = gmailFetch_('messages/' + id + '?format=full'), hd = {}, out = { html: '', text: '' };
+    ((j.payload && j.payload.headers) || []).forEach(function (h) { hd[h.name.toLowerCase()] = h.value; });
+    (function walk(p) {
+      if (!p) return;
+      var type = (p.mimeType || '').toLowerCase();
+      if (p.body && p.body.data && (type === 'text/html' || type === 'text/plain')) {
+        var ct = ''; (p.headers || []).forEach(function (h) { if (h.name.toLowerCase() === 'content-type') ct = h.value; });
+        var cs = (/charset="?([\w-]+)/i.exec(ct) || [])[1] || 'UTF-8', body;
+        try { body = Utilities.newBlob(Utilities.base64DecodeWebSafe(p.body.data)).getDataAsString(cs); }
+        catch (e) { body = Utilities.newBlob(Utilities.base64DecodeWebSafe(p.body.data)).getDataAsString('UTF-8'); }
+        if (type === 'text/html' && !out.html) out.html = body;
+        if (type === 'text/plain' && !out.text) out.text = body;
+      }
+      (p.parts || []).forEach(walk);
+    })(j.payload);
+    full = { subject: hd.subject || '', from: hd.from || '', date: new Date(Number(j.internalDate) || Date.parse(hd.date) || Date.now()), html: out.html, text: out.text };
+    return full;
+  }
+  return {
+    getId: function () { return id; },
+    getSubject: function () { return load().subject; },
+    getFrom: function () { return load().from; },
+    getDate: function () { return load().date; },
+    getBody: function () { return load().html; },
+    getPlainBody: function () { return load().text; }
+  };
+}
 
 /* ---------------------------------------------------------------- storage */
 
@@ -254,21 +304,18 @@ var QUERY_ = '{subject:confirmation subject:confirmed subject:itinerary subject:
 
 /** Runs once a day, when the app asks (Check Gmail now, or on open after 12 hours). */
 function scanMail() {
-  var threads = GmailApp.search(QUERY_ + ' newer_than:9d', 0, 60);
-  processThreads_(threads, {});
+  processMessages_(gmailList_(QUERY_ + ' newer_than:9d', 100).msgs, {});
   PROPS.setProperty('LAST_SCAN', new Date().toISOString());
 }
 
-function processThreads_(threads, opt) {
+function processMessages_(msgs, opt) {
   var seen = seenSet_(), added = 0, seenSh = book_().getSheetByName('Seen');
-  threads.forEach(function (th) {
-    th.getMessages().forEach(function (msg) {
-      var mid = msg.getId();
-      if (seen[mid]) return;
-      seen[mid] = 1;
-      try { added += handleMessage_(msg, opt); } catch (e) { Logger.log('Email ' + mid + ': ' + e); }
-      seenSh.appendRow([mid, new Date()]);
-    });
+  msgs.forEach(function (msg) {
+    var mid = msg.getId();
+    if (seen[mid]) return;
+    seen[mid] = 1;
+    try { added += handleMessage_(msg, opt); } catch (e) { Logger.log('Email ' + mid + ': ' + e); }
+    seenSh.appendRow([mid, new Date()]);
   });
   return added;
 }
