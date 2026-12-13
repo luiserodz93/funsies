@@ -25,7 +25,7 @@ var VERSION = 16;
 /** Run this once from the editor (select "setup" in the menu, then Run). */
 function setup() {
   if (!prop_('TOKEN')) PROPS.setProperty('TOKEN', Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().slice(0, 8));
-  if (!prop_('ALERTS')) PROPS.setProperty('ALERTS', JSON.stringify({ added: true, gate: true, delay: true, cancel: true, dayBefore: false, landed: false }));
+  if (!prop_('ALERTS')) PROPS.setProperty('ALERTS', JSON.stringify({ added: true, gate: true, delay: true, cancel: true, dayBefore: false, landed: false, leave: true }));
   if (!prop_('ADB_LIMIT')) PROPS.setProperty('ADB_LIMIT', '250');
   book_();
   photoFolder_();
@@ -1476,6 +1476,13 @@ function watchFlights() {
       if (st) { var prev = JSON.parse(JSON.stringify(f)); applyStatus_(f, st); alertChanges_(prev, f); dirty = true; }
     }
     var alerts = JSON.parse(prop_('ALERTS') || '{}');
+    var lv = leaveAt_(f);
+    if (alerts.leave !== false && lv && !f.remindedLeave && now >= lv - 10 * 60e3 && now < dep) {
+      var tzf = (airport_(f.from) || [])[5] || 'UTC';
+      notify_('leave', f, 'Time to leave for ' + f.from + '. ' + f.number + ' departs ' + Utilities.formatDate(new Date(dep), tzf, 'h:mm a') +
+        (f.dep.rev && f.dep.sched && new Date(f.dep.rev) - new Date(f.dep.sched) >= 15 * 60e3 ? ' (delayed)' : '') + (f.dep.gate ? ', gate ' + f.dep.gate : '') + '.');
+      f.remindedLeave = true; dirty = true;
+    }
     if (alerts.dayBefore && !f.remindedDay && h <= 24 && h > 20) { notify_('dayBefore', f, 'Tomorrow: ' + f.number + ' ' + f.from + '→' + f.to + ' at ' + niceDate_(f)); f.remindedDay = true; dirty = true; }
     if (!f.trackSaved && now > arr + 30 * 60e3 && now < arr + 20 * 864e5 && (f.aircraft && f.aircraft.icao24)) {
       var tr = openskyTrack_(f.aircraft.icao24, Math.round(dep / 1000) + 1800);
@@ -1490,6 +1497,18 @@ function watchFlights() {
     saveFlights_(cur);
   });
   ensureWatch_();
+}
+
+/* When to head to the airport: the latest departure time, minus time at the airport (2 h, or 3 h when the flight
+   leaves the country; US and its territories count as one), minus the trip there. Both can be set in the app. */
+var HOME_SET_ = ['US', 'PR', 'VI', 'GU', 'AS', 'MP'];
+function leaveAt_(f) {
+  var dep = f.dep && (f.dep.rev || f.dep.sched); if (!dep) return 0;
+  var pr = {}; try { pr = JSON.parse(prop_('PREFS') || '{}').leave || {}; } catch (e) {}
+  var a = airport_(f.from) || [], b = airport_(f.to) || [];
+  var intl = a[2] && b[2] && a[2] !== b[2] && !(HOME_SET_.indexOf(a[2]) >= 0 && HOME_SET_.indexOf(b[2]) >= 0);
+  var at = Number(pr.airport) || (intl ? 180 : 120), trip = pr.travel != null ? Number(pr.travel) : 30;
+  return new Date(dep).getTime() - (at + trip) * 60e3;
 }
 
 function alertChanges_(prev, f) {

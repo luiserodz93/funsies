@@ -300,6 +300,18 @@
     try { return new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: tz || 'UTC' }, opts)).format(new Date(iso)); }
     catch (e) { return new Date(iso).toLocaleString(); }
   }
+  /* Time to leave: latest departure, minus time at the airport (2 h, 3 h leaving the country; US and its territories
+     count as one), minus the trip there. The same rule runs in the helper for the Lock Screen nudge. */
+  var HOME_SET = ['US', 'PR', 'VI', 'GU', 'AS', 'MP'];
+  function leavePrefs() { var st = (state.data && state.data.settings) || {}; return (st.prefs && st.prefs.leave) || {}; }
+  function leaveAt(f) {
+    var dep = f.dep && (f.dep.rev || f.dep.sched); if (!dep) return null;
+    var a = AP(f.from) || {}, b = AP(f.to) || {}, pr = leavePrefs();
+    var intl = a.country && b.country && a.country !== b.country && !(HOME_SET.indexOf(a.country) >= 0 && HOME_SET.indexOf(b.country) >= 0);
+    var at = Number(pr.airport) || (intl ? 180 : 120), trip = pr.travel != null ? Number(pr.travel) : 30;
+    return { t: ms(dep) - (at + trip) * 60e3, at: at, trip: trip };
+  }
+  function durText(m) { return m >= 60 ? (m / 60) + ' h' : m + ' min'; }
   function hm(iso, code) { return fmt(iso, tzOf(code), { hour: 'numeric', minute: '2-digit' }); }
   function dayLabel(f) { return fmt(f.dep && f.dep.sched || f.date + 'T12:00:00Z', tzOf(f.from), { weekday: 'short', month: 'short', day: 'numeric' }); }
   function longDate(f) { return fmt(f.dep && f.dep.sched || f.date + 'T12:00:00Z', tzOf(f.from), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
@@ -766,7 +778,14 @@
         (live ? '<div class="bar"><i style="width:' + Math.round(progress(f) * 100) + '%"></i></div>' : '') +
         '<div class="grid3">' +
         tile('Date', dayLabel(f)) + tile(live ? 'Lands' : 'Departs', live ? hm(f.arr.rev || f.arr.sched, f.to) : hm(f.dep.rev || f.dep.sched, f.from)) +
-        tile('Flight', '<span class="mono">' + esc(f.number) + '</span>', true) + '</div></a>';
+        tile('Flight', '<span class="mono">' + esc(f.number) + '</span>', true) + '</div>';
+      var lv = !live && leaveAt(f);
+      if (lv && lv.t - Date.now() < 36 * 3600e3 && ms(f.dep.rev || f.dep.sched) > Date.now() && !isCancelled(f)) {
+        var gone = Date.now() >= lv.t;
+        h += '<div class="leave' + (gone ? ' now' : '') + '"><b>' + (gone ? 'Time to leave' : 'Leave by ' + esc(hm(new Date(lv.t).toISOString(), f.from))) + '</b><span>' +
+          esc(durText(lv.at)) + ' at the airport + ' + esc(durText(lv.trip)) + ' to get there' + (f.dep.gate ? ' · Gate ' + esc(f.dep.gate) : '') + '</span></div>';
+      }
+      h += '</a>';
       if (up.length > 1) h += '<div class="rows">' + up.slice(live ? 0 : 1, 3).filter(function (x) { return x !== f; }).map(rowHtml).join('') + '</div>';
     } else {
       h += '<div class="empty">No upcoming flights yet. When a booking email lands in Gmail, the flight shows up here.</div>';
@@ -1246,10 +1265,16 @@
       }
       h += '<div class="label">Alerts</div><div class="card" style="padding:4px 16px">';
       var al = st.alerts || {};
-      [['added', 'New flight added'], ['gate', 'Gate change'], ['delay', 'Delay'], ['cancel', 'Cancellation'], ['dayBefore', 'Day-before reminder'], ['landed', 'Landed and bag belt']].forEach(function (x) {
-        h += '<label class="switch"><span>' + x[1] + '</span><input type="checkbox" data-alert="' + x[0] + '"' + (al[x[0]] ? ' checked' : '') + '></label>';
+      [['added', 'New flight added'], ['gate', 'Gate change'], ['delay', 'Delay'], ['cancel', 'Cancellation'], ['dayBefore', 'Day-before reminder'], ['leave', 'Time to leave'], ['landed', 'Landed and bag belt']].forEach(function (x) {
+        h += '<label class="switch"><span>' + x[1] + '</span><input type="checkbox" data-alert="' + x[0] + '"' + ((x[0] === 'leave' ? al.leave !== false : al[x[0]]) ? ' checked' : '') + '></label>';
       });
       h += '</div>';
+      var lp = (st.prefs && st.prefs.leave) || {};
+      var opt = function (vals, cur, lab) { return vals.map(function (v) { return '<option value="' + v + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + lab(v) + '</option>'; }).join(''); };
+      h += '<div class="label">Time to leave</div><div class="card" style="padding:4px 16px">' +
+        '<label class="switch"><span>Time at the airport</span><select data-leave="airport">' + opt(['', 60, 90, 120, 150, 180, 240], lp.airport || '', function (v) { return v ? durText(v) : 'Auto: 2 h, 3 h abroad'; }) + '</select></label>' +
+        '<label class="switch"><span>Getting to the airport</span><select data-leave="travel">' + opt([10, 15, 20, 30, 45, 60, 90, 120], lp.travel != null ? lp.travel : 30, durText) + '</select></label></div>' +
+        '<div class="small">The next-flight card shows when to leave, and with phone alerts on you get a nudge then. It follows delays.</div>';
       if (st.version >= 16) {
         h += st.ntfyTopic ?
           '<div class="card stack"><div class="sub">Alerts go to the free <b>ntfy</b> app. Once, on this phone: <a href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">get ntfy</a>, open it, tap <b>+</b>, paste this topic, and tap Subscribe. Allow notifications when it asks.</div>' +
@@ -1310,6 +1335,15 @@
         st.prefs = Object.assign({}, st.prefs || {}, { show: show });
         LS.set('data', state.data); renderChips(); drawMap();
         post({ a: 'settings', prefs: st.prefs }).then(function (j) { if (j.ok && j.settings) { state.data.settings = j.settings; LS.set('data', state.data); } }).catch(function (e) { toast(e.message); });
+      };
+    });
+    $$('[data-leave]', p).forEach(function (b) {
+      b.onchange = function () {
+        var st = state.data.settings = state.data.settings || {}, lv = {};
+        $$('[data-leave]', p).forEach(function (x) { if (x.value !== '') lv[x.getAttribute('data-leave')] = Number(x.value); });
+        st.prefs = Object.assign({}, st.prefs || {}, { leave: lv });
+        LS.set('data', state.data);
+        post({ a: 'settings', prefs: st.prefs }).then(function (j) { if (j.ok && j.settings) { state.data.settings = j.settings; LS.set('data', state.data); } toast('Saved'); }).catch(function (e) { toast(e.message); });
       };
     });
     $$('[data-alert]', p).forEach(function (b) {
