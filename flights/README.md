@@ -69,13 +69,15 @@ Once step 5 is done, live positions work without an OpenSky account, with a smal
 
 With an account, the helper also saves the path each flight actually flew. That's where top speed and cruising height come from. OpenSky keeps paths for only 30 days, so the helper saves them right after you land.
 
-### 7. Phone alerts (optional, free)
+### 7. Notifications (optional, free)
 
-Your site has no server, so alerts go through **ntfy**, a free notification app.
+Flight Log sends its own notifications. There is no other app or account to set up.
 
-1. Install **ntfy** from the App Store. Tap **+** and subscribe to a topic name that's hard to guess, like `flightlog-` plus random letters and numbers (anyone who knows the name could read it).
-2. Add the script property `NTFY_TOPIC` with that same name.
-3. In Flight Log, go to **Settings** → **Alerts** and pick the ones you want.
+1. On iPhone or iPad, add Flight Log to the Home Screen (Safari: **Share** → **Add to Home Screen**) and open it from there. Apple only allows notifications from Home Screen web apps. On a computer, any current browser works.
+2. In Flight Log, go to **Settings**, tap **Turn on notifications**, then **Allow**. Tap **Send a test**.
+3. Under **Alerts**, pick the ones you want.
+
+Each device turns them on separately. The helper makes its own signing key the first time (script properties `VAPID_PRIV` and `VAPID_PUB`) and keeps the list of devices in `PUSH_SUBS`. Alerts are checked every 10 minutes around travel time, so one can arrive up to 10 minutes after the change.
 
 ### 8. Whose flights to show
 
