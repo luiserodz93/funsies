@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 6;
+var VERSION = 7;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -35,7 +35,6 @@ function setup() {
   });
   dailyTrigger_();
   gmailList_('in:inbox', 1); // checks Gmail read access during setup
-  if (!myNames_().length) Logger.log('Tip: add your name as it is on your tickets in the app (Settings), so flights you book for other people stay out.');
   Logger.log('Setup done. Now deploy as a web app (Deploy > New deployment > Web app), then run showLink().');
   try { if (prop_('IMPORT_DONE')) scanMail(); else importOld(); } catch (e) { Logger.log('First scan: ' + e); }  // the first setup reads every year
   try { ensureWatch_(); } catch (e) { Logger.log('Watch: ' + e); }
@@ -58,7 +57,20 @@ function noteDeviceTz_(tz) {
 }
 
 /** Runs once a day: checks Gmail, updates flights, and turns the 10-minute watcher on or off. */
+/** Once after the update to version 7: read every email again so flights get their passenger names and bookings
+    that were skipped for other people come in (they stay hidden until you tick those names in the app). */
+function namesUpgrade_() {
+  if (prop_('NAMES_V') === '1') return;
+  PROPS.setProperty('NAMES_V', '1');
+  var sh = book_().getSheetByName('Seen');
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+  PROPS.deleteProperty('IMPORT_DONE');
+  PROPS.setProperty('IMPORT_START', 'start');
+  startImport_();
+}
+
 function dailyRun() {
+  try { namesUpgrade_(); } catch (e) { Logger.log('Names: ' + e); }
   try { dropBadCodes_(); } catch (e) { Logger.log('Codes: ' + e); }
   try { scanMail(); } catch (e) { Logger.log('Scan: ' + e); }
   try { if (prop_('IMPORT_START')) importOldContinue(); } catch (e) { Logger.log('Old emails: ' + e); }  // finishes an import that stalled
@@ -393,10 +405,12 @@ function handle_(p, body) {
   try {
     if (p.tz) noteDeviceTz_(p.tz);
     if (a === 'list') {
+      try { namesUpgrade_(); } catch (e) {}
       try { healDaily_(); if (prop_('IMPORT_START') && Date.now() - Number(prop_('TIMER_FIXED') || 0) > 15 * 60 * 1000) { importTimer_(); PROPS.setProperty('TIMER_FIXED', String(Date.now())); } } catch (e) {}
       return out_(listPayload_());
     }
     if (a === 'scan') {
+      try { namesUpgrade_(); } catch (e) {}
       try { dropBadCodes_(); } catch (e) {}
       scanMail();
       if (!prop_('IMPORT_DONE') || prop_('IMPORT_START')) startImport_();   // older years not read yet, or under way: a fresh timer fills them in
@@ -423,7 +437,11 @@ function handle_(p, body) {
       return out_(r);
     }
     if (a === 'settings') {
-      if (typeof body.passenger === 'string') return out_(setPassenger_(body.passenger));
+      if (body.prefs && typeof body.prefs === 'object') {
+        var pj = JSON.stringify(body.prefs);
+        if (pj.length > 8000) return out_({ ok: false, error: 'Too many settings' });
+        PROPS.setProperty('PREFS', pj);   // app choices (whose flights to show...), kept here so every device agrees
+      }
       if (body.alerts) PROPS.setProperty('ALERTS', JSON.stringify(body.alerts));
       return out_({ ok: true, settings: settings_() });
     }
@@ -447,7 +465,8 @@ function settings_() {
     opensky: !!prop_('OPENSKY_CLIENT_ID'),
     lastScan: prop_('LAST_SCAN'),
     importing: !!prop_('IMPORT_START'),
-    passenger: prop_('PASSENGER_NAME')
+    passenger: prop_('PASSENGER_NAME'),
+    prefs: JSON.parse(prop_('PREFS') || '{}')
   };
 }
 
@@ -499,8 +518,7 @@ function handleMessage_(msg, opt) {
   var kind = emailKind_(subject, sender, text, html);
   if (kind !== 'flight') return 0; // hotels, cars, rides, promos and surveys are skipped
   var found = parseEmail_(subject, html, text, msg.getDate(), sender);
-  var on = whoOn_(text, found.names);
-  if (on.listed && !on.who.length && myNames_().length) return 0; // someone else's booking
+  var names = passengerNames_(text, found.names);   // every booking is kept; the app shows the people you choose
   /* delay, gate and boarding notices only update flights already found in the booking email */
   var notice = !found.segments.some(function (s) { return s.structured; }) && /delay|retras|gate|puerta|boarding now|abordando|now boarding/i.test(subject);
   if (!found.segments.length) {
@@ -542,7 +560,7 @@ function handleMessage_(msg, opt) {
       var f = buildFlight_(seg, opt);
       if (!f) { if (BOOKING_SUBJECT_.test(subject)) addReview_(msg, seg); return; }
       f.source = source;
-      if (on.who.length) f.pax = on.who;   // which of your people are on it (the app can show one person's flights)
+      if (names.length) f.names = names;
       if (found.conf && !f.conf) f.conf = found.conf;
       if (itinerary && !stale) f.bookAt = msg.getDate().toISOString();
       /* this booking was cancelled by a later email */
@@ -583,7 +601,7 @@ function hasUserData_(f) {
 }
 
 function merge_(old, f) {
-  if (f.pax && f.pax.length) old.pax = (old.pax || []).concat(f.pax).filter(function (x, i, a) { return a.indexOf(x) === i; });
+  if (f.names && f.names.length) old.names = (old.names || []).concat(f.names).filter(function (x, i, a) { return a.indexOf(x) === i; });
   ['from', 'to', 'seat', 'conf', 'cabin'].forEach(function (k) { if (f[k] && !old[k]) old[k] = f[k]; });
   /* Imports read newest first, so an older email must not undo what a newer one said (times, seat). */
   var newer = !(old.source && old.source.at && f.source && f.source.at && f.source.at < old.source.at);
@@ -735,38 +753,42 @@ function microdata_(html) {
 
 /* ------------------------------------------------- whose booking is it */
 
-/** Which of the people in PASSENGER_NAME (names separated by commas, for example "Luis Eduardo Rodriguez, Ana Rivera")
-    the email names as passengers. listed is true when the email has a passenger list at all. */
-function whoOn_(text, structuredNames) {
-  var names = myNames_(), res = names.map(nameRegex_), who = {}, listed = false;
-  if (!names.length) return { listed: false, who: [] };
-  if (structuredNames) {
-    var sn = fold_(structuredNames);
-    res.forEach(function (r, k) { if (r.test(sn)) who[names[k]] = 1; });
-    return { listed: true, who: Object.keys(who) };
-  }
-  var lines = fold_(text).split('\n');
+/* The helper keeps every flight and notes who the email lists as passengers (f.names). The app shows the people you tick. */
+var NAME_STOP_ = /\b(economy|business|first class|premium|basic|main|cabin|class|seat|seats|assignment|adult|child|infant|ticket|number|frequent|flyer|flier|total|fare|price|taxes|fees|bags?|baggage|confirmation|record|locator|status|ticketed|meals?|dinner|lunch|breakfast|snack|none|n\/a|not assigned|known traveler|redress|date|birth|gender|male|female|loyalty|aadvantage|trueblue|skymiles|mileageplus|lifemiles|member|program|points|miles|passengers?|travell?ers?|guests?|names?|pasajeros?|viajeros?|nombres?|details|information|airlines?|flight|depart|arrive|from|to|terminal|gate|boarding|group|zone|operated|by|view|manage|trip|check|in|receipt|card|visa|mastercard|amex|paid|payment|purchase|email|phone|contact|address|add|edit|select|selected|included|with|and|the|for|your|our|you|of|on|at|via|total|subtotal|usd|eur|voucher|code|plan|type|change|cancel|benefits?|learn|more|charges?|interface|amount|applied|transportation|tax|government|cut|real id|active|duty|military|members|gold|silver|platinum|elite|insurance|protection|upgrade|priority|credit|refund|travel|carrier|international|domestic|security|fee|policy|rules|terms|conditions|summary|itinerary|reservation|booking|hotel|car|rental|support|help|customer|service|privacy|account|sign|login|download|app|more|offer|deal|save|book|now|today|online|mobile|wifi|entertainment|drinks?|food|beverage|purchase|included|bundle|extra|legroom|carry|personal|item|checked|standard|preferred|exit|row|window|aisle|middle|dr|st|ave|rd|blvd|street|drive|road|avenue|lane|ln|ct|court|apt|suite)\b/i;
+var TITLE_ = /^(mr|mrs|ms|miss|mstr|dr|sr|sra|srta)\.?\s+|\s+(mr|mrs|ms|miss|mstr|dr|jr|sr)\.?$/i;
+function cleanName_(s) {
+  s = String(s || '').replace(/\u00a0/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/[\s\-\u2013,:;!*]+$/, '').replace(/\s+/g, ' ').trim();
+  var m = s.match(/^([A-Za-zÀ-ÿ' -]{2,})\s*\/\s*([A-Za-zÀ-ÿ' -]{2,})$/);   // LAST/FIRST MIDDLE MR
+  if (m) s = m[2].replace(TITLE_, '').trim() + ' ' + m[1].trim();
+  s = s.replace(TITLE_, '').replace(TITLE_, '').trim();
+  if (!/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*( [A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*){1,4}$/.test(s)) return '';
+  if (NAME_STOP_.test(s)) return '';
+  if (s.replace(/[^A-Za-z]/g, '').length < 5) return '';
+  s = s.replace(/\b([A-Za-z]{3,})\1\b/i, '$1 $1');   // RODRIGUEZRODRIGUEZ, two last names run together
+  return s.toLowerCase().replace(/(^|[ '-])([a-zà-ÿ])/g, function (x, a, b) { return a + b.toUpperCase(); });
+}
+/** Passenger names the email lists (structured data first, then a passenger section, then LAST/FIRST forms). */
+function passengerNames_(text, structuredNames) {
+  var out = {};
+  function add(n) { n = cleanName_(n); if (n) out[n] = 1; }
+  String(structuredNames || '').split('|').forEach(add);
+  var lines = String(text || '').replace(/\u00a0/g, ' ').split('\n').map(function (l) { return l.trim(); });
   for (var i = 0; i < lines.length; i++) {
-    var l = lines[i];
-    var ctx = lines.slice(Math.max(0, i - 3), i).join(' ');
-    var aside = /contact|card ?holder|billing|bill to|purchaser|payment|comprador|titular|reserved by|booked by/.test(ctx);
-    if (l.length < 60 && /^(\d+ - )?(passengers?|passenger (list|details|names?)|travell?ers?( details| information| names?)?|guest information|guests?|pasajeros?|viajeros?|names?|nombre)\b/.test(l)) listed = true;
-    if (!aside) res.forEach(function (r, k) { if (r.test(l)) who[names[k]] = 1; });
+    var l = lines[i], low = l.toLowerCase();
+    var inl = l.match(/^(?:passenger|traveller|traveler|pasajero|viajero|guest)(?: name)?\s*[:\-]\s*(.{4,60})$/i);
+    if (inl) add(inl[1]);
+    if (low.length < 60 && /^(\d+ - )?(passengers?|passenger (list|details|names?|information)|travell?ers?( details| information| names?)?|traveler information|who's flying|guest information|guests?|pasajeros?|viajeros?|nombre del pasajero)\b/.test(low)) {
+      for (var j = i + 1, misses = 0; j < Math.min(lines.length, i + 40) && misses < 8; j++) {
+        if (!lines[j]) continue;
+        if (/contact|billing|payment|address|card ?holder|purchaser|comprador|emergency/i.test(lines[j])) break;
+        var c = cleanName_(lines[j].replace(/\s+(adult|child|infant|adulto|ni[ñn]o)\b.*$/i, '').replace(/^\d{1,2}[.)]\s+/, ''));
+        if (c) { out[c] = 1; misses = 0; } else misses++;
+      }
+    }
+    var sl = l.match(/\b([A-Z]{2,}(?:[ -][A-Z]{2,})?)\/([A-Z]{2,}(?: [A-Z]{2,}){0,2})\b/);
+    if (sl && !/^(mr|mrs|ms)$/i.test(sl[2])) add(sl[1] + '/' + sl[2]);
   }
-  return { listed: listed, who: Object.keys(who) };
-}
-
-/** True when the email names its passengers and none of them is one of your people. */
-function notMine_(text, structuredNames) {
-  var w = whoOn_(text, structuredNames);
-  return w.listed && !w.who.length && myNames_().length > 0;
-}
-
-/** PASSENGER_NAME can hold more than one spelling, separated by commas, for example
-    "Luis Eduardo Rodriguez, Luis Rodriguez". */
-function myNames_() {
-  return prop_('PASSENGER_NAME').split(/[,;\n]|\s+or\s+/i).map(function (x) { return x.replace(/[^A-Za-z\u00c0-\u00ff' .\-]/g, ' ').replace(/\s+/g, ' ').trim(); })
-    .filter(function (x) { return x.split(' ').length >= 2; });
+  return Object.keys(out);
 }
 
 /** A flight read from email whose airport is really a ticket word (SEQ, DBA...). Kept if you gave it notes or photos. */
@@ -781,59 +803,8 @@ function dropBadCodes_() {
   });
 }
 
-/** Removes flights whose email lists other passengers and not you (kept if they have your notes, stars, tags or photos).
-    Runs when you save or change your name in the app. */
-function dropOthers_() {
-  if (!myNames_().length) return 0;
-  var verdict = {}, who = {}, removed = 0;
-  loadFlights_().forEach(function (f) {
-    var id = f.source && f.source.type === 'gmail' && f.source.msgId;
-    if (!id || verdict[id] !== undefined) return;
-    verdict[id] = false;
-    try {
-      var m = gmailMsg_(id), html = m.getBody() || '', text = emailText_(m, html);
-      var found = parseEmail_(m.getSubject(), html, text, m.getDate(), String(m.getFrom() || ''));
-      var w = whoOn_(text, found.names);
-      verdict[id] = w.listed && !w.who.length;
-      who[id] = w.who;
-    } catch (e) { Logger.log('Name check: ' + e); }
-  });
-  withLock_(function () {
-    var list = loadFlights_(), keep = list.filter(function (f) { return !(f.source && verdict[f.source.msgId] && !hasUserData_(f)) && !badCodes_(f); });
-    removed = list.length - keep.length;
-    keep.forEach(function (f) { var w = f.source && who[f.source.msgId]; if (w) { if (w.length) f.pax = w; else delete f.pax; } });
-    saveFlights_(keep);
-  });
-  Logger.log('Removed ' + removed + ' flights booked for other people.');
-  return removed;
-}
-
-function setPassenger_(name) {
-  name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-  var before = prop_('PASSENGER_NAME');
-  if (name === before) return { ok: true, settings: settings_() };
-  if (name) PROPS.setProperty('PASSENGER_NAME', name); else PROPS.deleteProperty('PASSENGER_NAME');
-  var removed = dropOthers_();
-  /* With a changed name, emails skipped for the old one are read again (flights already in are matched, not doubled). */
-  if (before) {
-    var sh = book_().getSheetByName('Seen');
-    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
-    PROPS.deleteProperty('IMPORT_START'); PROPS.deleteProperty('IMPORT_DONE');
-    startImport_();
-  }
-  return { ok: true, removed: removed, settings: settings_() };
-}
-
 function fold_(s) {
   return String(s || '').toLowerCase().replace(/[áàä]/g, 'a').replace(/[éèë]/g, 'e').replace(/[íìï]/g, 'i').replace(/[óòö]/g, 'o').replace(/[úùü]/g, 'u').replace(/ñ/g, 'n');
-}
-
-/** "Luis Eduardo Rodriguez" matches Luis Rodriguez, Luis E Rodriguez, Luis Eduardo Rodriguez Rodriguez and
-    RODRIGUEZ/LUIS, but not Luis Miguel Rodriguez. */
-function nameRegex_(name) {
-  var t = fold_(name).split(/\s+/).filter(String), first = t[0], last = t[t.length - 1], mid = t.slice(1, -1);
-  var midRe = mid.map(function (m) { return '(?:(?:' + m + '|' + m.charAt(0) + '\\.?)\\s+)?'; }).join('');
-  return new RegExp('\\b' + first + '\\s+' + midRe + last + '|\\b' + last + '\\w*\\s*\\/\\s*' + first + '\\b');
 }
 
 function walk_(o, fn) {
