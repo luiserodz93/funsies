@@ -89,17 +89,16 @@ To start over after a helper update (for example to clear wrong flights from an 
 
 ## When the helper code changes
 
-From version 10 on, the helper updates itself. Once a day it reads one file, `flights/apps-script/Code.gs` on the main branch, and nothing else. If GitHub has a newer version, it installs it and moves the web app to a new version. The link stays the same, so your phone stays connected.
+From version 15 on, the helper keeps itself current. Each time it runs, it reads one file, `flights/apps-script/Code.gs` on the main branch, and nothing else (it keeps a copy for up to an hour). If that file has a newer version, the helper runs the newer code instead of the pasted copy. Google doesn't let a script rewrite its own code, so the newer code is run, not saved. Nothing needs redeploying, and the link stays the same.
 
-One-time setup for this:
-1. Open [script.google.com/home/usersettings](https://script.google.com/home/usersettings) and turn on **Google Apps Script API**.
-2. Paste `Code.gs` and `appsscript.json` one last time, save, and run **updateNow** from the editor. Google asks you to approve two new permissions (manage your scripts and their deployments). Approve them.
-3. Deploy a New version once more (**Deploy** → **Manage deployments** → pencil icon → **Version: New version** → **Deploy**).
+One-time setup for this: paste version 15 or later, save, then **Deploy** → **Manage deployments** → pencil icon → **Version: New version** → **Deploy**.
 
 Notes:
-- **New permissions:** an update that needs a new permission waits for you. The app shows a banner, and you paste by hand that one time.
-- **Turning it off:** set the script property `AUTO_UPDATE` to `off`.
+- **New permissions:** a version that needs a new Google permission is not run. The app shows a notice, and you paste `Code.gs` and `appsscript.json` by hand that one time.
+- **Seeing what runs:** run **updateNow** in the editor. The log shows the version running and the version pasted.
+- **Turning it off:** set the script property `AUTO_UPDATE` to `off`. The pasted copy runs.
 - **What runs in your account:** whatever is on the `main` branch of this repo, so only merge changes you trust.
+- Versions 10 to 14 tried to install updates through the Apps Script API. Google blocks that from a script's built-in Cloud project, so those versions need this one paste.
 
 To update by hand (helpers older than version 10, or with auto-update off): paste the new `Code.gs`, save, then **Deploy** → **Manage deployments** → pencil icon → **Version: New version** → **Deploy**.
 
