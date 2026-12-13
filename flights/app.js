@@ -223,9 +223,12 @@
       if (j.settings && j.settings.importing) pushImport();
       /* a newer helper is on GitHub: ask the helper to install it now (helpers from version 13 know how) */
       var hv = j.settings && j.settings.version;
-      if (hv >= 13 && hv < HELPER_VERSION && Date.now() - LS.get('updPing', 0) > 3600e3) {
+      /* From version 15 the helper runs the newest code from GitHub; 'update' makes it drop its cached copy, and the
+         next request then runs the new version. Older helpers try their own install (at most hourly). */
+      var loader = hv >= 15 || (j.settings && j.settings.update && j.settings.update.pasted >= 15);
+      if (hv >= 13 && hv < HELPER_VERSION && Date.now() - LS.get('updPing', 0) > (loader ? 10 * 60e3 : 3600e3)) {
         LS.set('updPing', Date.now());
-        api('update').then(function (k) { if (k && k.flights) { state.data = { flights: k.flights, review: k.review || [], settings: k.settings || {}, at: Date.now() }; LS.set('data', state.data); render(); } }).catch(function () {});
+        api('update').then(function () { if (loader) setTimeout(function () { sync(true); }, 2000); }).catch(function () {});
       }
       var last = j.settings && j.settings.lastScan ? new Date(j.settings.lastScan).getTime() : 0;
       if (!scanTried && Date.now() - last > 12 * 3600e3) {
@@ -740,7 +743,13 @@
   /* The helper on the phone's link is older than this app expects (it can't update itself: Google blocks that for scripts). */
   function helperStale(st) {
     var upd = st.update || {};
+    if (helperCatchingUp(st)) return false;
     return !!(st.version && st.version < HELPER_VERSION) || ((upd.state === 'error' || upd.state === 'needs-paste') && !!upd.error && !(st.version >= HELPER_VERSION));
+  }
+  /* A helper from version 15 on picks up new code by itself (within the hour); nothing to paste unless it reports a problem. */
+  function helperCatchingUp(st) {
+    var upd = st.update || {};
+    return st.version >= 15 && st.version < HELPER_VERSION && upd.state !== 'error' && upd.state !== 'needs-paste';
   }
   function viewHome() {
     var all = flights().filter(function (f) { return !isCancelled(f); });
@@ -751,8 +760,9 @@
     var upd = st0.update || {};
     /* Everything the helper wants to tell you, in one card instead of a stack of them. */
     var notes = [], act = false, live0 = state.conn && !state.demo;
+    if (live0 && helperCatchingUp(st0)) notes.push('<b>Helper updating to version ' + HELPER_VERSION + '.</b> It picks up the new code by itself, usually within the hour.');
     if (live0 && helperStale(st0)) {
-      notes.push('<b>Helper update ready' + (st0.version ? ' (version ' + st0.version + ' to ' + HELPER_VERSION + ')' : '') + '.</b> It can\'t install itself, so paste the new Code.gs once. Tap for the steps.'); act = true;
+      notes.push('<b>Helper update ready' + (st0.version ? ' (version ' + st0.version + ' to ' + HELPER_VERSION + ')' : '') + '.</b> ' + (upd.error ? esc(upd.error) + ' ' : 'It can\'t install itself, so paste the new Code.gs once. ') + 'Tap for the steps.'); act = true;
     }
     if (live0 && st0.version >= 7 && !(st0.prefs && st0.prefs.show) && people().length > 1) { notes.push('<b>Choose whose flights to show.</b> Showing ' + esc(shownPeople().map(function (g) { return g.label; }).join(', ')) + ' for now.'); act = true; }
     if (rev) { notes.push('<b>' + rev + ' email' + (rev > 1 ? 's need' : ' needs') + ' a look.</b>' + (notes.length ? '' : ' The helper couldn\'t read a flight fully.')); act = true; }
