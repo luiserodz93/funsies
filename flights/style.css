@@ -166,8 +166,3 @@ label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12px; colo
 .whosel { display: inline-flex; align-items: center; height: 36px; padding: 0 4px 0 12px; border-radius: 18px; background: var(--card); box-shadow: 0 1px 3px rgba(16,34,58,.15); flex-shrink: 0; }
 .whosel select { border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; height: 34px; padding-right: 6px; max-width: 160px; }
 #updBar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 50; border: 0; border-radius: 22px; padding: 11px 18px; background: var(--ink); color: #fff; font: inherit; font-size: 14px; box-shadow: 0 4px 16px rgba(16,34,58,.3); cursor: pointer; white-space: nowrap; }
-/* Home Screen app: the map runs under the clock and battery (like a maps app). A soft shade behind them keeps
-   the white status bar readable over light map and pages; it is 0 px tall in the browser. */
-.status-scrim { position: fixed; z-index: 8; left: 0; right: 0; top: 0; height: calc(var(--sat) * 1.2); pointer-events: none;
-  background: linear-gradient(rgba(16,34,58,.55), rgba(16,34,58,.28) 60%, rgba(16,34,58,0)); }
-@supports not (top: env(safe-area-inset-top)) { .status-scrim { display: none; } }
