@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 5;
+var VERSION = 6;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -497,7 +497,8 @@ function handleMessage_(msg, opt) {
   var kind = emailKind_(subject, sender, text, html);
   if (kind !== 'flight') return 0; // hotels, cars, rides, promos and surveys are skipped
   var found = parseEmail_(subject, html, text, msg.getDate(), sender);
-  if (notMine_(text, found.names)) return 0; // someone else's booking
+  var on = whoOn_(text, found.names);
+  if (on.listed && !on.who.length && myNames_().length) return 0; // someone else's booking
   /* delay, gate and boarding notices only update flights already found in the booking email */
   var notice = !found.segments.some(function (s) { return s.structured; }) && /delay|retras|gate|puerta|boarding now|abordando|now boarding/i.test(subject);
   if (!found.segments.length) {
@@ -539,6 +540,7 @@ function handleMessage_(msg, opt) {
       var f = buildFlight_(seg, opt);
       if (!f) { if (BOOKING_SUBJECT_.test(subject)) addReview_(msg, seg); return; }
       f.source = source;
+      if (on.who.length) f.pax = on.who;   // which of your people are on it (the app can show one person's flights)
       if (found.conf && !f.conf) f.conf = found.conf;
       if (itinerary && !stale) f.bookAt = msg.getDate().toISOString();
       /* this booking was cancelled by a later email */
@@ -579,6 +581,7 @@ function hasUserData_(f) {
 }
 
 function merge_(old, f) {
+  if (f.pax && f.pax.length) old.pax = (old.pax || []).concat(f.pax).filter(function (x, i, a) { return a.indexOf(x) === i; });
   ['from', 'to', 'seat', 'conf', 'cabin'].forEach(function (k) { if (f[k] && !old[k]) old[k] = f[k]; });
   /* Imports read newest first, so an older email must not undo what a newer one said (times, seat). */
   var newer = !(old.source && old.source.at && f.source && f.source.at && f.source.at < old.source.at);
@@ -730,22 +733,31 @@ function microdata_(html) {
 
 /* ------------------------------------------------- whose booking is it */
 
-/** True when the email names its passengers and none of them is you (script property PASSENGER_NAME,
-    for example "Luis Eduardo Rodriguez": first name, optional middle names, last name). */
-function notMine_(text, structuredNames) {
-  var names = myNames_();
-  if (!names.length) return false;
-  var res = names.map(nameRegex_), me = { test: function (s) { return res.some(function (r) { return r.test(s); }); } };
-  if (structuredNames) return !me.test(fold_(structuredNames));
-  var lines = fold_(text).split('\n'), mine = false, listed = false;
+/** Which of the people in PASSENGER_NAME (names separated by commas, for example "Luis Eduardo Rodriguez, Ana Rivera")
+    the email names as passengers. listed is true when the email has a passenger list at all. */
+function whoOn_(text, structuredNames) {
+  var names = myNames_(), res = names.map(nameRegex_), who = {}, listed = false;
+  if (!names.length) return { listed: false, who: [] };
+  if (structuredNames) {
+    var sn = fold_(structuredNames);
+    res.forEach(function (r, k) { if (r.test(sn)) who[names[k]] = 1; });
+    return { listed: true, who: Object.keys(who) };
+  }
+  var lines = fold_(text).split('\n');
   for (var i = 0; i < lines.length; i++) {
     var l = lines[i];
     var ctx = lines.slice(Math.max(0, i - 3), i).join(' ');
     var aside = /contact|card ?holder|billing|bill to|purchaser|payment|comprador|titular|reserved by|booked by/.test(ctx);
     if (l.length < 60 && /^(\d+ - )?(passengers?|passenger (list|details|names?)|travell?ers?( details| information| names?)?|guest information|guests?|pasajeros?|viajeros?|names?|nombre)\b/.test(l)) listed = true;
-    if (me.test(l) && !aside) mine = true;
+    if (!aside) res.forEach(function (r, k) { if (r.test(l)) who[names[k]] = 1; });
   }
-  return listed && !mine;
+  return { listed: listed, who: Object.keys(who) };
+}
+
+/** True when the email names its passengers and none of them is one of your people. */
+function notMine_(text, structuredNames) {
+  var w = whoOn_(text, structuredNames);
+  return w.listed && !w.who.length && myNames_().length > 0;
 }
 
 /** PASSENGER_NAME can hold more than one spelling, separated by commas, for example
@@ -759,21 +771,24 @@ function myNames_() {
     Runs when you save or change your name in the app. */
 function dropOthers_() {
   if (!myNames_().length) return 0;
-  var verdict = {}, removed = 0;
+  var verdict = {}, who = {}, removed = 0;
   loadFlights_().forEach(function (f) {
     var id = f.source && f.source.type === 'gmail' && f.source.msgId;
-    if (!id || verdict[id] !== undefined || hasUserData_(f)) return;
+    if (!id || verdict[id] !== undefined) return;
     verdict[id] = false;
     try {
       var m = gmailMsg_(id), html = m.getBody() || '', text = emailText_(m, html);
       var found = parseEmail_(m.getSubject(), html, text, m.getDate(), String(m.getFrom() || ''));
-      verdict[id] = notMine_(text, found.names);
+      var w = whoOn_(text, found.names);
+      verdict[id] = w.listed && !w.who.length;
+      who[id] = w.who;
     } catch (e) { Logger.log('Name check: ' + e); }
   });
   withLock_(function () {
     var list = loadFlights_(), keep = list.filter(function (f) { return !(f.source && verdict[f.source.msgId] && !hasUserData_(f)); });
     removed = list.length - keep.length;
-    if (removed) saveFlights_(keep);
+    keep.forEach(function (f) { var w = f.source && who[f.source.msgId]; if (w) { if (w.length) f.pax = w; else delete f.pax; } });
+    saveFlights_(keep);
   });
   Logger.log('Removed ' + removed + ' flights booked for other people.');
   return removed;
