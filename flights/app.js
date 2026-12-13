@@ -115,8 +115,21 @@
   }
   /* Ticket words an older helper read as airports (check-in SEQuence, DBA...). Hidden here so it is fixed without a helper update. */
   var NOT_AIRPORTS = 'SEQ DBA PNR ETD LOC TKT DOB RES DEP ARR OPS INF ADT SSR GRP CXL REQ ATD ATA STD STA OUT PAX SVC NUM INC LTD EXT BKG SRC DOM'.split(' ');
+  /* An arrival that can't be right (a 3-hour trip showing 23 hours, or landing before take-off) is swapped
+     for an estimate from the distance. Older helpers stored some from status emails that list old and new times. */
+  function okSpan(mi, d) { var h = d / HOUR; return h > 0 && h <= mi / 300 + 3 && (mi <= 200 || h >= mi / 650); }
+  function fixTimes(f) {
+    if (f._tchk || !f.dep || !f.arr) return;
+    var mi = miles(AP(f.from), AP(f.to)); if (!mi) return;
+    f._tchk = 1;
+    var d0 = ms(f.dep.sched), a0 = ms(f.arr.sched);
+    if (d0 && a0 && !okSpan(mi, a0 - d0)) { f.arr = { sched: new Date(d0 + (mi / 480 + 0.5) * HOUR).toISOString() }; f.arrGuessed = true; return; }
+    var d1 = ms(f.dep.act || f.dep.rev || f.dep.sched), a1 = ms(f.arr.act || f.arr.rev);
+    if (d1 && a1 && !okSpan(mi, a1 - d1)) { f.arr = { sched: f.arr.sched, terminal: f.arr.terminal, gate: f.arr.gate }; }
+  }
   function flights() {
     var all = allFlights().filter(function (f) { return !(f.source && f.source.type === 'gmail' && (NOT_AIRPORTS.indexOf(f.from) >= 0 || NOT_AIRPORTS.indexOf(f.to) >= 0)); });
+    if (state.airports) all.forEach(fixTimes);
     if (state.demo || !state.conn || !people().length) return all;
     var shown = shownPeople(), pick = shown.filter(function (g) { return g.label === state.who; })[0];
     var allow = {}; (pick ? [pick] : shown).forEach(function (g) { allow[g.label] = 1; });
@@ -142,7 +155,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 11;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 12;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -923,7 +936,7 @@
     var tzA = tzOffsetMin(tzOf(f.from), depT(f)), tzB = tzOffsetMin(tzOf(f.to), arrT(f)), dz = (tzB - tzA) / 60;
     var tiles = [];
     tiles.push(tile('Distance', mi.toLocaleString() + ' mi', false, Math.max(1, Math.round(mi / EARTH_MI * 100)) + '% of the way around Earth'));
-    tiles.push(tile('In the air', dur(air), false, planned > 0 && Math.abs(air - planned) >= 3 * 60000 ? dur(Math.abs(air - planned)) + (air < planned ? ' faster' : ' longer') + ' than planned' : 'Right on plan'));
+    tiles.push(tile('In the air', dur(air), false, f.arrGuessed ? 'Estimated from the distance' : planned > 0 && Math.abs(air - planned) >= 3 * 60000 ? dur(Math.abs(air - planned)) + (air < planned ? ' faster' : ' longer') + ' than planned' : 'Right on plan'));
     if (ts && ts.top) tiles.push(tile('Top speed', ts.top + ' mph', false, ts.top > 600 ? 'Big tailwind' : 'Over the ground'));
     else if (air > 0) tiles.push(tile('Average speed', Math.round(mi / (air / HOUR)) + ' mph', false, 'Over the ground'));
     if (ts && ts.alt) tiles.push(tile('Cruised at', ts.alt.toLocaleString() + ' ft', false, 'About ' + Math.round(ts.alt / 5280) + ' miles up'));
