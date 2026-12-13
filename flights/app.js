@@ -33,6 +33,7 @@
   function api(a, params) {
     if (!state.conn) return Promise.reject(new Error('Not connected'));
     var q = '?t=' + encodeURIComponent(state.conn.token) + '&a=' + a;
+    try { q += '&tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || ''); } catch (e) {}
     Object.keys(params || {}).forEach(function (k) { q += '&' + k + '=' + encodeURIComponent(params[k]); });
     return fetch(state.conn.url + q, { redirect: 'follow' }).then(readJson);
   }
