@@ -63,12 +63,23 @@
     list.push(f); setFlights(list);
   }
 
+  /* While the helper is reading older emails, the open app asks it to keep going (one run at a time).
+     Google's own timer does the same, but it can be late or skip runs. */
+  var importBusy = false;
+  function pushImport() {
+    if (importBusy || !state.conn || state.demo) return;
+    importBusy = true;
+    api('import').then(function (j) {
+      if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
+    }).catch(function () {}).then(function () { importBusy = false; });
+  }
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
       state.data = { flights: j.flights || [], review: j.review || [], settings: j.settings || {}, at: Date.now() };
       LS.set('data', state.data);
       render();
+      if (j.settings && j.settings.importing) pushImport();
       var last = j.settings && j.settings.lastScan ? new Date(j.settings.lastScan).getTime() : 0;
       if (!scanTried && Date.now() - last > 12 * 3600e3) {
         scanTried = true;
@@ -1056,7 +1067,7 @@
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (map) map.resize(); drawMap(); }, 150); });
     /* while the helper is reading older emails, refresh every minute so past years fill in */
     setInterval(function () {
-      if (!document.hidden && state.conn && !state.demo && state.data && state.data.settings && state.data.settings.importing) sync(true);
+      if (!document.hidden && state.conn && !state.demo && state.data && state.data.settings && state.data.settings.importing) { sync(true); pushImport(); }
     }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && state.conn && Date.now() - ((state.data && state.data.at) || 0) > 2 * 60000) sync(true); });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});

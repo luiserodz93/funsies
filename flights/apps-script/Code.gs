@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 2;
+var VERSION = 3;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -149,7 +149,7 @@ function reimportAll() {
 function importOldContinue() {
   /* Only one import at a time: the 5-minute timer can fire while a long run is still going. */
   var running = Number(prop_('IMPORT_RUNNING') || 0);
-  if (running && Date.now() - running < 7 * 60 * 1000) { Logger.log('An import is already running.'); return; }
+  if (running && Date.now() - running < 7 * 60 * 1000) { Logger.log('An import started ' + Math.round((Date.now() - running) / 60000) + ' min ago is still running, so this one stops.'); return; }
   PROPS.setProperty('IMPORT_RUNNING', String(Date.now()));
   try { importOldRun_(); } finally { PROPS.deleteProperty('IMPORT_RUNNING'); }
 }
@@ -395,6 +395,8 @@ function handle_(p, body) {
       return out_({ ok: true, settings: settings_() });
     }
     if (a === 'mail') return out_(mailFor_(p.id));
+    /* The app keeps a running import going while it is open, so it never waits on Google's timer. */
+    if (a === 'import') { if (prop_('IMPORT_START')) importOldContinue(); return out_(listPayload_()); }
     return out_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return out_({ ok: false, error: String(err && err.message || err) });
