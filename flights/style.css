@@ -162,3 +162,4 @@ label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12px; colo
 .yearcard { width: 100%; border-radius: 16px; box-shadow: 0 2px 12px rgba(16,34,58,.18); }
 .whosel { display: inline-flex; align-items: center; height: 36px; padding: 0 4px 0 12px; border-radius: 18px; background: var(--card); box-shadow: 0 1px 3px rgba(16,34,58,.15); flex-shrink: 0; }
 .whosel select { border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; height: 34px; padding-right: 6px; max-width: 160px; }
+#updBar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 50; border: 0; border-radius: 22px; padding: 11px 18px; background: var(--ink); color: #fff; font: inherit; font-size: 14px; box-shadow: 0 4px 16px rgba(16,34,58,.3); cursor: pointer; white-space: nowrap; }

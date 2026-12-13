@@ -1317,7 +1317,25 @@
       if (!document.hidden && state.conn && !state.demo && state.data && state.data.settings && state.data.settings.importing) { sync(true); pushImport(); }
     }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && state.conn && Date.now() - ((state.data && state.data.at) || 0) > 2 * 60000) sync(true); });
-    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      /* A new version installs in the background (the Home Screen app often resumes without reloading). When it takes
+         over, a "New version ready" bar appears; one tap reloads into it. */
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadController) showUpdateBar(); hadController = true; });
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        function check() { reg.update().catch(function () {}); }
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+        setInterval(function () { if (!document.hidden) check(); }, 10 * 60000);
+      }).catch(function () {});
+    }
+  }
+  function showUpdateBar() {
+    if (document.getElementById('updBar')) return;
+    var b = document.createElement('button');
+    b.id = 'updBar'; b.type = 'button';
+    b.innerHTML = '<b>New version ready.</b> Tap to update';
+    b.onclick = function () { b.disabled = true; b.innerHTML = 'Updating…'; location.reload(); };
+    document.body.appendChild(b);
   }
   start();
 })();
