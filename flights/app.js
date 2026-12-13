@@ -142,7 +142,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 9;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 10;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -572,7 +572,9 @@
     var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">' + sampleBanner();
     var rev = state.conn && !state.demo && reviewList().length;
     var st0 = (state.data && state.data.settings) || {};
-    if (state.conn && !state.demo && st0.version && st0.version < HELPER_VERSION) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Your Google helper is out of date.</b> Paste the new Code.gs, then Deploy, Manage deployments, edit, New version.</div></a>';
+    var upd = st0.update || {};
+    if (state.conn && !state.demo && st0.version && st0.version < HELPER_VERSION && !(st0.version >= 10 && upd.state !== 'error' && upd.state !== 'needs-paste' && upd.state !== 'off')) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Your Google helper is out of date.</b> Paste the new Code.gs, then Deploy, Manage deployments, edit, New version.</div></a>';
+    if (state.conn && !state.demo && (upd.state === 'error' || upd.state === 'needs-paste') && upd.error) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>The helper couldn\'t update itself.</b> ' + esc(upd.error) + '</div></a>';
     if (state.conn && !state.demo && st0.version >= 7 && !(st0.prefs && st0.prefs.show) && people().length > 1) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Choose whose flights to show.</b> Your emails list ' + people().length + ' passengers. Showing ' + esc(shownPeople().map(function (g) { return g.label; }).join(', ')) + ' for now.</div></a>';
     if (state.conn && !state.demo && st0.importing) h += '<div class="banner info">' + ICON_MAIL + '<div><b>Reading your older emails.</b> Flights from past years appear here as it goes.</div></div>';
     if (rev) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>' + rev + ' email' + (rev > 1 ? 's need' : ' needs') + ' a look.</b> The helper couldn\'t read a flight fully.</div></a>';

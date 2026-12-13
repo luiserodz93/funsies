@@ -1,5 +1,5 @@
 /* Offline support: the app's own files from cache, refreshed in the background. Map tiles and your data always come from the network. */
-const CACHE = "flight-log-v15";
+const CACHE = "flight-log-v16";
 const FILES = ["./", "./index.html", "./style.css", "./app.js", "./airports.json", "./land.json", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png",
   "./vendor/maplibre-gl-csp.js", "./vendor/maplibre-gl-csp-worker.js", "./vendor/maplibre-gl.css"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
