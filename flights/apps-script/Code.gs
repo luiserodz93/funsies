@@ -122,7 +122,7 @@ function reimportAll() {
     saveFlights_(keep);
   });
   var ss = book_();
-  ['Seen', 'Review'].forEach(function (name) { var sh = ss.getSheetByName(name); if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1); });
+  ['Seen', 'Review'].forEach(function (name) { var sh = ss.getSheetByName(name); if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent(); });
   Logger.log('Cleared. Reading all your emails again; this keeps going in the background every minute until it logs "Old emails done."');
   importOld();
 }
