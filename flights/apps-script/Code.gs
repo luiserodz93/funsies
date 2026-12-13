@@ -145,15 +145,22 @@ function reimportAll() {
 
 function importOldContinue() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'importOldContinue') ScriptApp.deleteTrigger(t); });
-  var page = prop_('IMPORT_START'), batch = 80;
+  /* The next run is booked before this one starts, so a batch that times out or fails doesn't stop the import.
+     Emails already read are in the Seen tab, so repeating a page is quick. */
+  ScriptApp.newTrigger('importOldContinue').timeBased().after(60 * 1000).create();
+  var started = Date.now(), page = prop_('IMPORT_START'), batch = 50;
   var res = gmailList_(QUERY_, batch, page && page !== 'start' ? page : '');
-  var n = processMessages_(res.msgs, { old: true });
-  Logger.log('Checked ' + res.msgs.length + ' emails, added ' + n + ' flights.');
+  var n = processMessages_(res.msgs, { old: true }, started + 4.5 * 60 * 1000);
+  var done = n >= 0, oldest = '';
+  if (!done) n = -n - 1;
+  try { if (res.msgs.length) oldest = Utilities.formatDate(res.msgs[res.msgs.length - 1].getDate(), Session.getScriptTimeZone(), 'MMM yyyy'); } catch (e) {}
+  Logger.log('Checked ' + res.msgs.length + ' emails' + (oldest ? ' back to ' + oldest : '') + ', added ' + n + ' flights.' + (done ? '' : ' Out of time; picking up here next minute.'));
+  if (!done) return;
   if (res.next) {
     PROPS.setProperty('IMPORT_START', res.next);
-    ScriptApp.newTrigger('importOldContinue').timeBased().after(60 * 1000).create();
   } else {
     PROPS.deleteProperty('IMPORT_START');
+    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'importOldContinue') ScriptApp.deleteTrigger(t); });
     Logger.log('Old emails done.');
   }
 }
@@ -402,16 +409,18 @@ function scanMail() {
   PROPS.setProperty('LAST_SCAN', new Date().toISOString());
 }
 
-function processMessages_(msgs, opt) {
-  var seen = seenSet_(), added = 0, seenSh = book_().getSheetByName('Seen');
+/** Reads each email once. With a deadline, stops early and returns -(added + 1) so the caller knows to come back. */
+function processMessages_(msgs, opt, deadline) {
+  var seen = seenSet_(), added = 0, seenSh = book_().getSheetByName('Seen'), late = false;
   msgs.forEach(function (msg) {
     var mid = msg.getId();
-    if (seen[mid]) return;
+    if (seen[mid] || late) return;
+    if (deadline && Date.now() > deadline) { late = true; return; }
     seen[mid] = 1;
     try { added += handleMessage_(msg, opt); } catch (e) { Logger.log('Email ' + mid + ': ' + e); }
     seenSh.appendRow([mid, new Date()]);
   });
-  return added;
+  return late ? -added - 1 : added;
 }
 
 function handleMessage_(msg, opt) {
