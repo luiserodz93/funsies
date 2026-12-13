@@ -213,7 +213,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 16;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 17;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1289,7 +1289,9 @@
         h += st.ntfyTopic ?
           '<div class="card stack"><div class="sub">Alerts go to the free <b>ntfy</b> app. Once, on this phone: <a href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">get ntfy</a>, open it, tap <b>+</b>, paste this topic, and tap Subscribe. Allow notifications when it asks.</div>' +
             '<div class="topic"><code>' + esc(st.ntfyTopic) + '</code><button class="btn" data-act="copyTopic">Copy</button></div>' +
-            '<div class="btns"><button class="btn solid" data-act="ntfyTest">Send a test</button><button class="btn ghost" data-act="ntfyOff">Turn off</button></div><div class="small">Keep the topic private: anyone who has it can see these alerts.</div></div>' :
+            '<div class="btns"><button class="btn solid" data-act="ntfyTest">Send a test</button><button class="btn ghost" data-act="ntfyOff">Turn off</button></div><div class="small">Keep the topic private: anyone who has it can see these alerts.</div>' +
+            '<div class="sub" style="margin-top:6px"><b>If the test says 429:</b> ntfy limits messages from Google\'s shared servers. Fix it with a free ntfy account: sign up at <a href="https://ntfy.sh/signup" target="_blank" rel="noopener">ntfy.sh</a>, open Account, Access tokens, Create access token, then paste it here.</div>' +
+            '<div class="topic"><input type="text" id="ntfyTok" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="' + (st.ntfyToken ? 'Token saved' : 'tk_…') + '"><button class="btn" data-act="ntfyTok">' + (st.ntfyToken ? 'Replace' : 'Save') + '</button></div></div>' :
           '<div class="card stack"><div class="sub">Get gate changes, delays and landings on your Lock Screen, through the free ntfy app.</div><div class="btns"><button class="btn solid" data-act="ntfyOn">Turn on phone alerts</button></div></div>';
       } else h += '<div class="small">' + (st.ntfy ? 'Alerts come to your phone through the ntfy app.' : 'Alerts need the free ntfy app. See step 6 in the setup guide.') + '</div>';
       h += '<div class="label">Services</div><div class="card" style="padding:4px 16px">' +
@@ -1401,6 +1403,14 @@
     if (a === 'copyTopic') {
       var tpc = ((state.data || {}).settings || {}).ntfyTopic || '';
       (navigator.clipboard ? navigator.clipboard.writeText(tpc) : Promise.reject()).then(function () { toast('Topic copied'); }, function () { toast(tpc); });
+      return;
+    }
+    if (a === 'ntfyTok') {
+      var tv = ($('#ntfyTok') || {}).value || '';
+      if (!tv.trim()) { toast('Paste the token first'); return; }
+      b.disabled = true;
+      post({ a: 'settings', ntfyToken: tv.trim() }).then(function (j) { state.data.settings = j.settings; LS.set('data', state.data); render(); toast('Token saved. Tap Send a test.'); })
+        .catch(function (e) { b.disabled = false; toast(e.message); });
       return;
     }
     if (a === 'ntfyTest') {

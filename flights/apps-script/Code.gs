@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 16;
+var VERSION = 17;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -551,14 +551,20 @@ function handle_(p, body) {
       /* Phone alerts in one tap: the app asks for a private ntfy topic, or turns alerts off */
       if (body.ntfy === 'new' && !prop_('NTFY_TOPIC')) PROPS.setProperty('NTFY_TOPIC', 'flightlog-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
       if (body.ntfy === 'off') PROPS.deleteProperty('NTFY_TOPIC');
+      /* An ntfy account token: ntfy then counts messages against your account instead of Google's shared servers */
+      if (typeof body.ntfyToken === 'string') {
+        var tk = body.ntfyToken.trim();
+        if (!tk) PROPS.deleteProperty('NTFY_TOKEN');
+        else if (/^tk_[A-Za-z0-9]{20,}$/.test(tk)) PROPS.setProperty('NTFY_TOKEN', tk);
+        else return out_({ ok: false, error: 'That doesn\'t look like an ntfy token. It starts with tk_.' });
+      }
       return out_({ ok: true, settings: settings_() });
     }
     if (a === 'ntfytest') {
       var tp = prop_('NTFY_TOPIC');
       if (!tp) return out_({ ok: false, error: 'Turn on phone alerts first.' });
-      var tr = UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(tp), { method: 'post', muteHttpExceptions: true,
-        payload: 'Alerts are on. Gate changes, delays and landings will show up here.', headers: { 'Title': 'Flight Log', 'Tags': 'airplane', 'Click': SITE } });
-      return out_({ ok: tr.getResponseCode() < 300, error: tr.getResponseCode() < 300 ? '' : 'ntfy answered ' + tr.getResponseCode() });
+      var code = ntfySend_('Alerts are on. Gate changes, delays and landings will show up here.', SITE);
+      return out_({ ok: code < 300, code: code, error: code < 300 ? '' : code === 429 ? 'ntfy is turning away messages from Google\'s shared servers (429). Add a free ntfy access token below and try again.' : 'ntfy answered ' + code });
     }
     if (a === 'mail') return out_(mailFor_(p.id));
     /* The app keeps a running import going while it is open, so it never waits on Google's timer. */
@@ -575,6 +581,7 @@ function settings_() {
     alerts: JSON.parse(prop_('ALERTS') || '{}'),
     ntfy: !!prop_('NTFY_TOPIC'),
     ntfyTopic: prop_('NTFY_TOPIC') || '',
+    ntfyToken: !!prop_('NTFY_TOKEN'),
     statusService: !!prop_('AERODATABOX_KEY'),
     statusUsed: Number(prop_('ADB_USED_' + monthKey_()) || 0),
     statusLimit: Number(prop_('ADB_LIMIT') || 250),
@@ -1525,13 +1532,20 @@ function alertChanges_(prev, f) {
 function notify_(kind, f, text) {
   var topic = prop_('NTFY_TOPIC');
   var alerts = JSON.parse(prop_('ALERTS') || '{}');
-  if (!topic || !alerts[kind]) return;
-  try {
-    UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(topic), {
-      method: 'post', payload: text, muteHttpExceptions: true,
-      headers: { 'Title': 'Flight Log', 'Tags': 'airplane', 'Click': SITE + '#f=' + encodeURIComponent(f.id) }
-    });
-  } catch (e) { Logger.log('ntfy: ' + e); }
+  if (!topic || !(kind === 'leave' ? alerts.leave !== false : alerts[kind])) return;
+  try { ntfySend_(text, SITE + '#f=' + encodeURIComponent(f.id)); } catch (e) { Logger.log('ntfy: ' + e); }
+}
+
+/* One message to your ntfy topic; with an access token ntfy counts it against your account. A brief busy answer is tried again once. */
+function ntfySend_(text, click) {
+  var topic = prop_('NTFY_TOPIC'), token = prop_('NTFY_TOKEN');
+  var headers = { 'Title': 'Flight Log', 'Tags': 'airplane', 'Click': click };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  var o = { method: 'post', payload: text, muteHttpExceptions: true, headers: headers }, url = 'https://ntfy.sh/' + encodeURIComponent(topic);
+  var code = UrlFetchApp.fetch(url, o).getResponseCode();
+  if (code === 429) { Utilities.sleep(3000); code = UrlFetchApp.fetch(url, o).getResponseCode(); }
+  if (code >= 300) Logger.log('ntfy answered ' + code);
+  return code;
 }
 
 /* ------------------------------------------------- live position (OpenSky) */
