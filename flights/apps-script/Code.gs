@@ -154,14 +154,23 @@ function dailyRun() {
 }
 
 /** The 10-minute watcher only exists from about 30 hours before a flight until it lands. */
+/* Flights of the people ticked in the app (all flights until a choice is made). Only these get live checks and alerts. */
+function mine_(f) {
+  var show = null; try { show = JSON.parse(prop_('PREFS') || '{}').show; } catch (e) {}
+  return !show || !show.length || !(f.names && f.names.length) || f.names.some(function (n) { return show.indexOf(n) >= 0; });
+}
+
 function ensureWatch_() {
   var now = Date.now(), need = loadFlights_().some(function (f) {
-    if (f.status === 'Cancelled') return false;
+    if (f.status === 'Cancelled' || !mine_(f)) return false;
     var dep = new Date(f.dep.rev || f.dep.sched).getTime(), arr = new Date(f.arr.act || f.arr.rev || f.arr.sched).getTime();
     return dep - now < 30 * 3600e3 && now < arr + 60 * 60e3;
   });
   var have = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'watchFlights'; });
-  if (need && !have.length) ScriptApp.newTrigger('watchFlights').timeBased().everyMinutes(10).create();
+  /* Google sometimes switches a timer off and leaves it listed, so one that hasn't run for 25 minutes is replaced */
+  var quiet = Date.now() - Number(prop_('WATCH_AT') || 0) > 25 * 60e3;
+  if (need && have.length && quiet && Date.now() - Number(prop_('WATCH_MADE') || 0) > 25 * 60e3) { have.forEach(function (t) { ScriptApp.deleteTrigger(t); }); have = []; }
+  if (need && !have.length) { ScriptApp.newTrigger('watchFlights').timeBased().everyMinutes(10).create(); PROPS.setProperty('WATCH_MADE', String(Date.now())); }
   if (!need) have.forEach(function (t) { ScriptApp.deleteTrigger(t); });
 }
 
@@ -497,6 +506,7 @@ function handle_(p, body) {
     if (a === 'list') {
       try { namesUpgrade_(); } catch (e) {}
       try { healDaily_(); if (prop_('IMPORT_START') && Date.now() - Number(prop_('TIMER_FIXED') || 0) > 15 * 60 * 1000) { importTimer_(); PROPS.setProperty('TIMER_FIXED', String(Date.now())); } } catch (e) {}
+      try { ensureWatch_(); } catch (e) {}   // a watcher Google switched off comes back when the app opens
       return out_(listPayload_());
     }
     if (a === 'scan') {
@@ -1450,9 +1460,10 @@ function refreshOne_(id, fromApp) {
 
 /** Runs once a day, and every 10 minutes around a trip: keeps near-term flights up to date and saves flown paths. */
 function watchFlights() {
+  PROPS.setProperty('WATCH_AT', String(Date.now()));
   var list = loadFlights_(), now = Date.now(), dirty = false;
   list.forEach(function (f) {
-    if (f.status === 'Cancelled') return;
+    if (f.status === 'Cancelled' || !mine_(f)) return;
     var dep = new Date(f.dep.rev || f.dep.sched).getTime(), arr = new Date(f.arr.act || f.arr.rev || f.arr.sched).getTime();
     var last = f.statusAt ? new Date(f.statusAt).getTime() : 0;
     var h = (dep - now) / 3600e3;
