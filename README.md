@@ -1,6 +1,6 @@
 # funsies
 
-Five games set in the same stone courtyard garden, built to play on an iPhone. Each game is a single HTML file with no build step and no dependencies, and all share one look: carved stone being slowly taken over by plants, four seasons, frosted panels and synthesized sounds.
+Five games set in the same stone courtyard garden, built to play on an iPhone, plus Flight Log, a flight tracker (setup in [`flights/README.md`](flights/README.md)). Each game is a single HTML file with no build step and no dependencies, and all share one look: carved stone being slowly taken over by plants, four seasons, frosted panels and synthesized sounds.
 
 | Game | What it is | Folder | Play it |
 | ---- | ---------- | ------ | ------- |
@@ -9,6 +9,7 @@ Five games set in the same stone courtyard garden, built to play on an iPhone. E
 | **Brick & Blueprint** | House designer: facades and floor plans | [`facade/`](facade/) | https://luiserodz93.github.io/funsies/facade/ |
 | **La Mesa** | Puerto Rican dominoes, four players in two teams | [`domino/`](domino/) | https://luiserodz93.github.io/funsies/domino/ |
 | **Learn Python** | A Python course from zero, writing and running real Python | [`python/`](python/) | https://luiserodz93.github.io/funsies/python/ |
+| **Flight Log** | Flight tracker: flights add themselves from Gmail, on a map, with live tracking and notes | [`flights/`](flights/) | https://luiserodz93.github.io/funsies/flights/ |
 
 ## Arbor & Arch (chess)
 
