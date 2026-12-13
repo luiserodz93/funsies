@@ -36,7 +36,7 @@ function setup() {
   dailyTrigger_();
   gmailList_('in:inbox', 1); // checks Gmail read access during setup
   Logger.log('Setup done. Now deploy as a web app (Deploy > New deployment > Web app), then run showLink().');
-  try { scanMail(); } catch (e) { Logger.log('First scan: ' + e); }
+  try { if (prop_('IMPORT_DONE')) scanMail(); else importOld(); } catch (e) { Logger.log('First scan: ' + e); }  // the first setup reads every year
   try { ensureWatch_(); } catch (e) { Logger.log('Watch: ' + e); }
 }
 
@@ -59,6 +59,7 @@ function noteDeviceTz_(tz) {
 /** Runs once a day: checks Gmail, updates flights, and turns the 10-minute watcher on or off. */
 function dailyRun() {
   try { scanMail(); } catch (e) { Logger.log('Scan: ' + e); }
+  try { if (prop_('IMPORT_START')) importOldContinue(); } catch (e) { Logger.log('Old emails: ' + e); }  // finishes an import that stalled
   try { watchFlights(); } catch (e) { Logger.log('Watch: ' + e); }
 }
 
@@ -139,29 +140,37 @@ function reimportAll() {
   });
   var ss = book_();
   ['Seen', 'Review'].forEach(function (name) { var sh = ss.getSheetByName(name); if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent(); });
-  Logger.log('Cleared. Reading all your emails again; this keeps going in the background every minute until it logs "Old emails done."');
+  Logger.log('Cleared. Reading all your emails again. If it runs out of time it keeps going by itself every 5 minutes until it logs "Old emails done."');
   importOld();
 }
 
 function importOldContinue() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'importOldContinue') ScriptApp.deleteTrigger(t); });
-  /* The next run is booked before this one starts, so a batch that times out or fails doesn't stop the import.
-     Emails already read are in the Seen tab, so repeating a page is quick. */
-  ScriptApp.newTrigger('importOldContinue').timeBased().after(60 * 1000).create();
-  var started = Date.now(), page = prop_('IMPORT_START'), batch = 50;
-  var res = gmailList_(QUERY_, batch, page && page !== 'start' ? page : '');
-  var n = processMessages_(res.msgs, { old: true }, started + 4.5 * 60 * 1000);
-  var done = n >= 0, oldest = '';
-  if (!done) n = -n - 1;
-  try { if (res.msgs.length) oldest = Utilities.formatDate(res.msgs[res.msgs.length - 1].getDate(), Session.getScriptTimeZone(), 'MMM yyyy'); } catch (e) {}
-  Logger.log('Checked ' + res.msgs.length + ' emails' + (oldest ? ' back to ' + oldest : '') + ', added ' + n + ' flights.' + (done ? '' : ' Out of time; picking up here next minute.'));
-  if (!done) return;
-  if (res.next) {
-    PROPS.setProperty('IMPORT_START', res.next);
-  } else {
-    PROPS.deleteProperty('IMPORT_START');
+  var started = Date.now(), deadline = started + 5 * 60 * 1000, total = 0, checked = 0, oldest = '';
+  /* A repeating 5-minute timer exists only while the import runs, so a run that stops early (time limit or error)
+     is picked up again without anyone pressing Run. It is removed once every email is read. */
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'importOldContinue'; })) {
+    ScriptApp.newTrigger('importOldContinue').timeBased().everyMinutes(5).create();
+  }
+  while (Date.now() < deadline) {
+    var page = prop_('IMPORT_START');
+    if (!page) break;
+    var res = gmailList_(QUERY_, 50, page !== 'start' ? page : '');
+    var n = processMessages_(res.msgs, { old: true }, deadline);
+    var finished = n >= 0;
+    total += finished ? n : -n - 1;
+    checked += res.msgs.length;
+    try { if (res.msgs.length) oldest = Utilities.formatDate(res.msgs[res.msgs.length - 1].getDate(), Session.getScriptTimeZone(), 'MMM yyyy'); } catch (e) {}
+    if (!finished) break;   // out of time in the middle of a page: the timer picks up here
+    if (res.next) PROPS.setProperty('IMPORT_START', res.next);
+    else PROPS.deleteProperty('IMPORT_START');
+  }
+  Logger.log('Checked ' + checked + ' emails' + (oldest ? ' back to ' + oldest : '') + ', added ' + total + ' flights.');
+  if (!prop_('IMPORT_START')) {
     ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'importOldContinue') ScriptApp.deleteTrigger(t); });
+    PROPS.setProperty('IMPORT_DONE', new Date().toISOString());
     Logger.log('Old emails done.');
+  } else {
+    Logger.log('More to read. It continues by itself within 5 minutes.');
   }
 }
 

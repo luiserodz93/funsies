@@ -81,7 +81,7 @@ Add the script property `PASSENGER_NAME` with your name as airlines write it: fi
 
 ### 9. Bring in older flights (optional)
 
-In the editor, pick **importOld** and click **Run**. It goes through every year of email in batches, a minute apart, until the log says "Old emails done". It reads booking, receipt, check-in and boarding pass emails from any airline or travel site, and skips hotels, cars and restaurants. Older flights show on the map and in your year with distances and fun facts. Gates and live details only exist for recent flights.
+This now happens by itself: setup reads every year of your email the first time. To run it again by hand, pick **importOld** in the editor and click **Run**. One run reads as much as fits in about 5 minutes; if more is left it keeps going by itself every 5 minutes, and the daily check finishes it if it ever stalls, until the log says "Old emails done". It reads booking, receipt, check-in and boarding pass emails from any airline or travel site, and skips hotels, cars and restaurants. Older flights show on the map and in your year with distances and fun facts. Gates and live details only exist for recent flights.
 
 To start over after a helper update (for example to clear wrong flights from an older version), run **reimportAll** instead. It removes the flights the helper added from email, except ones with your notes, stars, tags or photos, and reads everything again.
 
