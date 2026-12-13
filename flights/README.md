@@ -6,6 +6,8 @@ Your flights, added on their own from the airline emails in your Gmail and shown
 
 It only shows your own flights. Until it's connected to your Gmail helper, it shows a box to paste your connect link (flights you add by hand stay on that device).
 
+**Sharing it.** Anyone can use Flight Log with their own Gmail: they follow the setup below in their own Google account, so their trips stay in their own Drive and nobody sees anyone else's flights. The website is the same for everyone; each person's connect link points the app to their own helper.
+
 ## What it does
 
 - **Adds flights by itself.** A small helper in your own Google account checks Gmail once a day (and when you open the app, if the last check is over 12 hours old) for booking, change and cancellation emails from airlines and travel sites, in English or Spanish. Changes update the trip and cancellations mark it cancelled. If it can't read an email fully, the email shows up under Settings with a **Fix and add** button.
@@ -77,7 +79,7 @@ Your site has no server, so alerts go through **ntfy**, a free notification app.
 
 ### 8. Only your own flights
 
-Add the script property `PASSENGER_NAME` with your name as airlines write it: first name, middle name if you use one, last name (for example `Luis Eduardo Rodriguez`). The helper then skips bookings where the passenger list doesn't include you, such as flights you booked for family. It still matches "Luis Rodriguez", "Luis E Rodriguez", "LUIS EDUARDO RODRIGUEZ RODRIGUEZ" and "RODRIGUEZ/LUIS", but not a different middle name.
+In the app, open **Settings** and fill in **Your name on tickets** the way airlines print it: first name, middle name if you use one, last name (for example `Luis Eduardo Rodriguez`). Add other spellings separated by commas if your tickets vary. The helper then skips bookings where the passenger list doesn't include you, such as flights you booked for family, and removes ones it already added (unless you gave them notes, stars, tags or photos). It still matches "Luis Rodriguez", "Luis E Rodriguez", "LUIS EDUARDO RODRIGUEZ RODRIGUEZ" and "RODRIGUEZ/LUIS", but not a different middle name. The same name is kept in the script property `PASSENGER_NAME`.
 
 ### 9. Bring in older flights (optional)
 
