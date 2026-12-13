@@ -1,0 +1,94 @@
+# Flight Log
+
+Your flights, added on their own from the airline emails in your Gmail and shown on a map. It works on the iPhone Home Screen and on a computer.
+
+**Open it:** https://luiserodz93.github.io/funsies/flights/
+
+Until you connect Gmail it shows sample flights, so you can try everything first.
+
+## What it does
+
+- **Adds flights by itself.** A small helper in your own Google account checks Gmail every 15 minutes for booking, change and cancellation emails from airlines and travel sites, in English or Spanish. Changes update the trip and cancellations mark it cancelled. If it can't read an email fully, the email shows up under Settings with a **Fix and add** button.
+- **Map.** Real map tiles with each route drawn along its great-circle path, the way planes actually fly. The filters show upcoming flights, flown flights, or one year.
+- **Live flight.** On travel day the helper keeps the gate, delays and assigned plane up to date. In the air, the plane's real position, altitude and speed come from OpenSky about every 15 seconds. Over the ocean, where nothing receives the signal, the plane moves along its route by schedule and is marked "Estimated".
+- **Past flights.** Distance, time in the air, top speed and cruising height (from the path it really flew), how early or late you landed, time zones crossed, the weather when you landed, fun facts (longest of the year, how many times you've flown the route, your first flight on an airline, overnight flights, the same plane as before), and **your notes**: stars, tags, remarks and photos.
+- **Your year.** Total miles (and how far around the Earth that is), hours in the air, airports, countries, airlines, on-time rate, top route, longest and shortest flights, favorite seat, worst delay and best-rated flight.
+- **Alerts** (optional) for new flights, gate changes, delays, cancellations, a day-before reminder, and landing with the bag belt.
+
+Your flights live in a Google Sheet called **Flight Log data** in your Drive, and photos in a Drive folder called **Flight Log photos**. Nothing about your trips is stored on GitHub.
+
+## Setup (about 10 minutes, on a computer)
+
+### 1. Create the helper
+
+1. Go to https://script.google.com and click **New project**. Name it **Flight Log helper** (click "Untitled project" at the top).
+2. Delete what's in `Code.gs`, then paste everything from [`apps-script/Code.gs`](apps-script/Code.gs) ([raw file](https://raw.githubusercontent.com/luiserodz93/funsies/main/flights/apps-script/Code.gs)). Click the save icon.
+
+### 2. Run setup
+
+1. In the menu above the code, pick **setup** and click **Run**.
+2. Google asks for permission. Click **Review permissions**, pick your account, then **Advanced** → **Go to Flight Log helper (unsafe)** → **Allow**. It says "unsafe" only because you wrote the script yourself and Google hasn't reviewed it. It runs only in your account.
+3. Wait until the log says "Setup done". It also makes the Flight Log data sheet and checks the last few days of Gmail.
+
+### 3. Deploy it as a web app
+
+1. Click **Deploy** → **New deployment**. Click the gear next to "Select type" and pick **Web app**.
+2. Set **Execute as: Me** and **Who has access: Anyone**. Click **Deploy** and allow again if asked.
+   - "Anyone" is what lets the app on your phone reach it. Every request still needs your private token, so nobody else can read your flights.
+
+### 4. Connect your phone and computer
+
+1. Back in the editor, pick **showLink** in the menu and click **Run**. The log shows a link starting with `https://luiserodz93.github.io/funsies/flights/#connect=`.
+2. Send that link to yourself (Notes, email to yourself, AirDrop) and open it in **Safari** on your iPhone. Then tap **Share** → **Add to Home Screen**.
+3. Open the same link on your computer too.
+4. Keep the link private, since it includes your token.
+
+That's enough for flights to add themselves. The next steps are optional extras.
+
+### 5. Live gate and delay info (optional, free plan)
+
+1. Make a free account at https://rapidapi.com and open the **AeroDataBox** API. Subscribe to the free **Basic** plan.
+2. Copy your **X-RapidAPI-Key**.
+3. In the Apps Script editor, click **Project Settings** (gear on the left) → **Script properties** → **Add script property**. Name `AERODATABOX_KEY`, value: your key. Save.
+
+The helper counts every lookup and stops at 250 a month (change `ADB_LIMIT` to raise or lower that). It looks a flight up once when it's added, then a few times on travel day, about 15 to 20 lookups per flight. Settings in the app shows how many you've used.
+
+Without this key, flights still add themselves and show on the map from the email details. You just don't get gates, delays or the plane, and a flight in the air moves by schedule (marked "Estimated") because the helper doesn't know which plane to follow.
+
+### 6. Better live tracking (optional, free)
+
+Once step 5 is done, live positions work without an OpenSky account, with a small daily allowance. For more:
+
+1. Make a free account at https://opensky-network.org. Go to **Account** → **API Client** and create a client.
+2. Add two script properties: `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET`.
+
+With an account, the helper also saves the path each flight actually flew. That's where top speed and cruising height come from. OpenSky keeps paths for only 30 days, so the helper saves them right after you land.
+
+### 7. Phone alerts (optional, free)
+
+Your site has no server, so alerts go through **ntfy**, a free notification app.
+
+1. Install **ntfy** from the App Store. Tap **+** and subscribe to a topic name that's hard to guess, like `flightlog-` plus random letters and numbers (anyone who knows the name could read it).
+2. Add the script property `NTFY_TOPIC` with that same name.
+3. In Flight Log, go to **Settings** → **Alerts** and pick the ones you want.
+
+### 8. Bring in older flights (optional)
+
+In the editor, pick **importOld** and click **Run**. It goes through the last 3 years of email in batches, a minute apart, until it's done. Older flights show on the map and in your year with distances and fun facts. Gates and live details only exist for recent flights.
+
+## When the helper code changes
+
+Paste the new `Code.gs`, save, then **Deploy** → **Manage deployments** → pencil icon → **Version: New version** → **Deploy**. The link stays the same, so your phone stays connected.
+
+## Files
+
+| File | What it is |
+| ---- | ---------- |
+| `index.html`, `style.css`, `app.js` | The app |
+| `airports.json` | About 7,900 airports with codes, cities, locations and time zones, from [mwgg/Airports](https://github.com/mwgg/Airports) (MIT) |
+| `land.json` | A simple world outline, used only if the map tiles can't load |
+| `vendor/` | [MapLibre GL JS](https://maplibre.org) 5 (BSD-3-Clause) |
+| `apps-script/` | The Gmail helper that runs in your Google account |
+| `sw.js`, `manifest.webmanifest`, `icon-*.png` | Home Screen app and offline support |
+
+Maps © [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Live positions from [The OpenSky Network](https://opensky-network.org). Flight status from [AeroDataBox](https://aerodatabox.com). Weather from [Open-Meteo](https://open-meteo.com).
