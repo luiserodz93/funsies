@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 17;
+var VERSION = 18;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -551,6 +551,15 @@ function handle_(p, body) {
       /* Phone alerts in one tap: the app asks for a private ntfy topic, or turns alerts off */
       if (body.ntfy === 'new' && !prop_('NTFY_TOPIC')) PROPS.setProperty('NTFY_TOPIC', 'flightlog-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
       if (body.ntfy === 'off') PROPS.deleteProperty('NTFY_TOPIC');
+      /* Telegram: your own bot sends the alerts (Google's servers reach it fine, unlike ntfy's shared limits) */
+      if (body.tg === 'off') { PROPS.deleteProperty('TG_TOKEN'); PROPS.deleteProperty('TG_CHAT'); PROPS.deleteProperty('TG_BOT'); }
+      if (typeof body.tgToken === 'string') {
+        var tgt = body.tgToken.trim();
+        if (!/^\d{5,}:[A-Za-z0-9_-]{30,}$/.test(tgt)) return out_({ ok: false, error: 'That doesn\'t look like a bot token. BotFather gives one like 123456789:ABC...' });
+        var me = tg_('getMe', {}, tgt);
+        if (!me.ok) return out_({ ok: false, error: 'Telegram didn\'t accept that token: ' + (me.description || 'unknown error') });
+        PROPS.setProperty('TG_TOKEN', tgt); PROPS.setProperty('TG_BOT', me.result.username || ''); PROPS.deleteProperty('TG_CHAT');
+      }
       /* An ntfy account token: ntfy then counts messages against your account instead of Google's shared servers */
       if (typeof body.ntfyToken === 'string') {
         var tk = body.ntfyToken.trim();
@@ -559,6 +568,21 @@ function handle_(p, body) {
         else return out_({ ok: false, error: 'That doesn\'t look like an ntfy token. It starts with tk_.' });
       }
       return out_({ ok: true, settings: settings_() });
+    }
+    /* After you tap Start on your bot: find that chat and keep it */
+    if (a === 'tglink') {
+      if (!prop_('TG_TOKEN')) return out_({ ok: false, error: 'Save the bot token first.' });
+      var up = tg_('getUpdates', { limit: 50 });
+      var chat = null;
+      (up.result || []).forEach(function (u) { var m = u.message || u.edited_message; if (m && m.chat && m.chat.type === 'private') chat = m.chat; });
+      if (!chat) return out_({ ok: false, error: 'No message yet. Open your bot in Telegram, tap Start, then try again.' });
+      PROPS.setProperty('TG_CHAT', String(chat.id));
+      var hi = tg_('sendMessage', { chat_id: chat.id, text: '\u2708\ufe0f Flight Log is linked. Gate changes, delays, time to leave and landings will show up here.' });
+      return out_({ ok: !!hi.ok, error: hi.ok ? '' : (hi.description || 'Telegram refused the message'), settings: settings_() });
+    }
+    if (a === 'alerttest') {
+      var sent = sendAlert_('\u2708\ufe0f Test from Flight Log. Alerts are working.', SITE);
+      return out_({ ok: sent.ok, error: sent.ok ? '' : sent.error });
     }
     if (a === 'ntfytest') {
       var tp = prop_('NTFY_TOPIC');
@@ -582,6 +606,7 @@ function settings_() {
     ntfy: !!prop_('NTFY_TOPIC'),
     ntfyTopic: prop_('NTFY_TOPIC') || '',
     ntfyToken: !!prop_('NTFY_TOKEN'),
+    tg: { token: !!prop_('TG_TOKEN'), chat: !!prop_('TG_CHAT'), bot: prop_('TG_BOT') || '' },
     statusService: !!prop_('AERODATABOX_KEY'),
     statusUsed: Number(prop_('ADB_USED_' + monthKey_()) || 0),
     statusLimit: Number(prop_('ADB_LIMIT') || 250),
@@ -1530,10 +1555,30 @@ function alertChanges_(prev, f) {
 
 /** Sends a phone notification through ntfy (free app). Set NTFY_TOPIC in Script Properties to turn it on. */
 function notify_(kind, f, text) {
-  var topic = prop_('NTFY_TOPIC');
+  var topic = prop_('NTFY_TOPIC') || (prop_('TG_TOKEN') && prop_('TG_CHAT'));
   var alerts = JSON.parse(prop_('ALERTS') || '{}');
   if (!topic || !(kind === 'leave' ? alerts.leave !== false : alerts[kind])) return;
-  try { ntfySend_(text, SITE + '#f=' + encodeURIComponent(f.id)); } catch (e) { Logger.log('ntfy: ' + e); }
+  try { sendAlert_(text, SITE + '#f=' + encodeURIComponent(f.id)); } catch (e) { Logger.log('alert: ' + e); }
+}
+
+/* One alert to wherever you set them up: your Telegram bot, and/or ntfy. */
+function sendAlert_(text, link) {
+  var res = { ok: false, error: 'Set up alerts first.' };
+  if (prop_('TG_TOKEN') && prop_('TG_CHAT')) {
+    var r = tg_('sendMessage', { chat_id: prop_('TG_CHAT'), text: text, disable_web_page_preview: true,
+      reply_markup: JSON.stringify({ inline_keyboard: [[{ text: 'Open in Flight Log', url: link }]] }) });
+    res = r.ok ? { ok: true } : { ok: false, error: 'Telegram: ' + (r.description || 'refused') };
+  }
+  if (prop_('NTFY_TOPIC')) {
+    var code = ntfySend_(text, link);
+    if (!res.ok) res = code < 300 ? { ok: true } : { ok: false, error: 'ntfy answered ' + code };
+  }
+  return res;
+}
+
+function tg_(method, params, token) {
+  var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + (token || prop_('TG_TOKEN')) + '/' + method, { method: 'post', payload: params, muteHttpExceptions: true });
+  try { return JSON.parse(r.getContentText()); } catch (e) { return { ok: false, description: 'HTTP ' + r.getResponseCode() }; }
 }
 
 /* One message to your ntfy topic; with an access token ntfy counts it against your account. A brief busy answer is tried again once. */

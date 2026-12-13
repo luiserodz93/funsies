@@ -213,7 +213,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 17;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 18;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1285,7 +1285,20 @@
         '<label class="switch"><span>Time at the airport</span><select data-leave="airport">' + opt(['', 60, 90, 120, 150, 180, 240], lp.airport || '', function (v) { return v ? durText(v) : 'Auto: 2 h, 3 h abroad'; }) + '</select></label>' +
         '<label class="switch"><span>Getting to the airport</span><select data-leave="travel">' + opt([10, 15, 20, 30, 45, 60, 90, 120], lp.travel != null ? lp.travel : 30, durText) + '</select></label></div>' +
         '<div class="small">The next-flight card shows when to leave, and with phone alerts on you get a nudge then. It follows delays.</div>';
-      if (st.version >= 16) {
+      if (st.version >= 18) {
+        var tg = st.tg || {};
+        h += '<div class="card stack"><div class="sub"><b>Phone alerts through Telegram.</b> Your own Telegram bot sends gate changes, delays, time to leave and landings to your Lock Screen.</div>';
+        if (!tg.token) h += '<ol class="sub" style="margin:0;padding-left:20px"><li>Install <a href="https://apps.apple.com/app/id686449807" target="_blank" rel="noopener">Telegram</a> and sign in.</li>' +
+          '<li>Open <a href="https://t.me/BotFather" target="_blank" rel="noopener">BotFather</a>, tap Start, send <b>/newbot</b>, then pick any name and a username ending in <b>bot</b>.</li>' +
+          '<li>BotFather replies with a token like <span class="mono">123456789:AAE…</span>. Copy it, paste it here, and tap Save.</li></ol>' +
+          '<div class="topic"><input type="text" id="tgTok" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="123456789:AAE…"><button class="btn solid" data-act="tgSave">Save</button></div>';
+        else if (!tg.chat) h += '<div class="sub">Now open <a href="https://t.me/' + esc(tg.bot) + '" target="_blank" rel="noopener">@' + esc(tg.bot) + '</a> in Telegram and tap <b>Start</b>. Then come back and tap Link.</div>' +
+          '<div class="btns"><button class="btn solid" data-act="tgLink">Link</button><button class="btn ghost" data-act="tgOff">Start over</button></div>';
+        else h += '<div class="sub">Linked to <a href="https://t.me/' + esc(tg.bot) + '" target="_blank" rel="noopener">@' + esc(tg.bot) + '</a>.</div>' +
+          '<div class="btns"><button class="btn solid" data-act="alertTest">Send a test</button><button class="btn ghost" data-act="tgOff">Turn off</button></div>';
+        h += '</div>';
+        if (st.ntfyTopic) h += '<div class="small">ntfy is also on (topic ' + esc(st.ntfyTopic) + '). <a href="#" data-act="ntfyOff">Turn ntfy off</a></div>';
+      } else if (st.version >= 16) {
         h += st.ntfyTopic ?
           '<div class="card stack"><div class="sub">Alerts go to the free <b>ntfy</b> app. Once, on this phone: <a href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">get ntfy</a>, open it, tap <b>+</b>, paste this topic, and tap Subscribe. Allow notifications when it asks.</div>' +
             '<div class="topic"><code>' + esc(st.ntfyTopic) + '</code><button class="btn" data-act="copyTopic">Copy</button></div>' +
@@ -1403,6 +1416,18 @@
     if (a === 'copyTopic') {
       var tpc = ((state.data || {}).settings || {}).ntfyTopic || '';
       (navigator.clipboard ? navigator.clipboard.writeText(tpc) : Promise.reject()).then(function () { toast('Topic copied'); }, function () { toast(tpc); });
+      return;
+    }
+    if (a === 'tgSave' || a === 'tgLink' || a === 'tgOff' || a === 'alertTest') {
+      var req;
+      if (a === 'tgSave') { var tv0 = (($('#tgTok') || {}).value || '').trim(); if (!tv0) { toast('Paste the token first'); return; } req = post({ a: 'settings', tgToken: tv0 }); }
+      else if (a === 'tgOff') req = post({ a: 'settings', tg: 'off' });
+      else req = api(a === 'tgLink' ? 'tglink' : 'alerttest');
+      b.disabled = true;
+      req.then(function (j) {
+        if (j.settings) { state.data.settings = j.settings; LS.set('data', state.data); render(); }
+        toast(a === 'tgSave' ? 'Saved. Now tap Start on your bot.' : a === 'tgLink' ? 'Linked. Check Telegram.' : a === 'tgOff' ? 'Telegram alerts are off' : 'Test sent. Check Telegram.');
+      }).catch(function (e) { toast(e.message); }).then(function () { b.disabled = false; });
       return;
     }
     if (a === 'ntfyTok') {
