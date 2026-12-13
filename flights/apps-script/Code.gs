@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 2;
+var VERSION = 3;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -124,8 +124,16 @@ function cleanUp() {
 
 /** Look through all your older emails, every year, for past flights. Runs in batches until done. */
 function importOld() {
-  PROPS.setProperty('IMPORT_START', 'start');
+  startImport_();
   importOldContinue();
+}
+
+/** Marks the full import as started and books its 5-minute timer, without reading anything yet. */
+function startImport_() {
+  if (!prop_('IMPORT_START')) PROPS.setProperty('IMPORT_START', 'start');
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'importOldContinue'; })) {
+    ScriptApp.newTrigger('importOldContinue').timeBased().everyMinutes(5).create();
+  }
 }
 
 /** Starts over with the new email reader: removes flights it added from email (keeping any with your notes,
@@ -140,6 +148,7 @@ function reimportAll() {
   });
   PROPS.deleteProperty('CANCELLED');
   PROPS.deleteProperty('IMPORT_RUNNING');
+  PROPS.setProperty('IMPORT_START', 'start');   // start over from the newest email
   var ss = book_();
   ['Seen', 'Review'].forEach(function (name) { var sh = ss.getSheetByName(name); if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent(); });
   Logger.log('Cleared. Reading all your emails again. If it runs out of time it keeps going by itself every 5 minutes until it logs "Old emails done."');
@@ -149,7 +158,7 @@ function reimportAll() {
 function importOldContinue() {
   /* Only one import at a time: the 5-minute timer can fire while a long run is still going. */
   var running = Number(prop_('IMPORT_RUNNING') || 0);
-  if (running && Date.now() - running < 7 * 60 * 1000) { Logger.log('An import is already running.'); return; }
+  if (running && Date.now() - running < 7 * 60 * 1000) { Logger.log('An import started ' + Math.round((Date.now() - running) / 60000) + ' min ago is still running, so this one stops.'); return; }
   PROPS.setProperty('IMPORT_RUNNING', String(Date.now()));
   try { importOldRun_(); } finally { PROPS.deleteProperty('IMPORT_RUNNING'); }
 }
@@ -371,7 +380,13 @@ function handle_(p, body) {
   try {
     if (p.tz) noteDeviceTz_(p.tz);
     if (a === 'list') return out_(listPayload_());
-    if (a === 'scan') { scanMail(); try { ensureWatch_(); } catch (e) {} return out_(listPayload_()); }
+    if (a === 'scan') {
+      scanMail();
+      if (!prop_('IMPORT_DONE')) startImport_();   // older years not read yet: the timer (and the open app) fill them in
+      else if (prop_('IMPORT_START')) startImport_();   // an import is under way: make sure its timer exists
+      try { ensureWatch_(); } catch (e) {}
+      return out_(listPayload_());
+    }
     if (a === 'status') return out_({ ok: true, flight: refreshOne_(p.id, true) });
     if (a === 'pos') return out_(position_(p.id));
     if (a === 'photo') return out_(getPhoto_(p.f));
@@ -395,6 +410,8 @@ function handle_(p, body) {
       return out_({ ok: true, settings: settings_() });
     }
     if (a === 'mail') return out_(mailFor_(p.id));
+    /* The app keeps a running import going while it is open, so it never waits on Google's timer. */
+    if (a === 'import') { if (prop_('IMPORT_START')) importOldContinue(); return out_(listPayload_()); }
     return out_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return out_({ ok: false, error: String(err && err.message || err) });

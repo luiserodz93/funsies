@@ -63,12 +63,23 @@
     list.push(f); setFlights(list);
   }
 
+  /* While the helper is reading older emails, the open app asks it to keep going (one run at a time).
+     Google's own timer does the same, but it can be late or skip runs. */
+  var importBusy = false;
+  function pushImport() {
+    if (importBusy || !state.conn || state.demo) return;
+    importBusy = true;
+    api('import').then(function (j) {
+      if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
+    }).catch(function () {}).then(function () { importBusy = false; });
+  }
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
       state.data = { flights: j.flights || [], review: j.review || [], settings: j.settings || {}, at: Date.now() };
       LS.set('data', state.data);
       render();
+      if (j.settings && j.settings.importing) pushImport();
       var last = j.settings && j.settings.lastScan ? new Date(j.settings.lastScan).getTime() : 0;
       if (!scanTried && Date.now() - last > 12 * 3600e3) {
         scanTried = true;
@@ -538,6 +549,162 @@
     return { list: list, miles: mi, airports: Object.keys(aps).length, countries: Object.keys(ctry).length, airlines: airl, hours: Math.round(mins / 60) };
   }
 
+  /* ---------------------------------------------------------- year card (share image) */
+  /* A 1080×1350 picture of one year: the routes on a map, the numbers and the places. Drawn on a canvas, so it
+     works offline and nothing leaves the phone until it is shared. */
+  var landGeo = null;
+  function loadLand() {
+    if (landGeo) return Promise.resolve(landGeo);
+    return fetch('land.json').then(function (r) { return r.json(); }).then(function (j) { landGeo = j; return j; }).catch(function () { return null; });
+  }
+  function yearFacts(y) {
+    var s = yearStats(y), list = s.list;
+    var routes = {}, places = {}, ctry = {};
+    list.forEach(function (f) {
+      var k = [f.from, f.to].sort().join(' – '); routes[k] = (routes[k] || 0) + 1;
+      places[cityName(f.to)] = (places[cityName(f.to)] || 0) + 1;
+      [f.from, f.to].forEach(function (c) { var a = AP(c); if (a && a.country) ctry[a.country] = 1; });
+    });
+    var byMi = list.slice().sort(function (a, b) { return flightMiles(b) - flightMiles(a); });
+    var topR = Object.keys(routes).sort(function (a, b) { return routes[b] - routes[a]; })[0];
+    var topAl = Object.keys(s.airlines).sort(function (a, b) { return s.airlines[b] - s.airlines[a]; })[0];
+    var placeList = Object.keys(places).sort(function (a, b) { return places[b] - places[a] || a.localeCompare(b); });
+    return { s: s, longest: byMi[0], topRoute: topR, topRouteN: routes[topR], topAirline: topAl, topAirlineN: s.airlines[topAl], places: placeList, countries: Object.keys(ctry) };
+  }
+  function drawYearCard(y) {
+    return Promise.all([loadLand(), document.fonts && document.fonts.ready ? document.fonts.ready.catch(function () {}) : null]).then(function (res) {
+      var land = res[0], F = yearFacts(y), s = F.s;
+      var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d'), font = 'Inter, -apple-system, system-ui, sans-serif', mono = "'JetBrains Mono', ui-monospace, Menlo, monospace";
+      var NAVY = '#10223A', INK2 = '#0B1A2E', LAND = '#1E3756', AMBER = '#F08C00', MUTE = '#9FB0C4', WHITE = '#FFFFFF';
+      g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
+      /* map box */
+      var mx = 0, my = 120, mw = W, mh = 560;
+      var arcs = [], pts = [];
+      s.list.forEach(function (f) { var a = AP(f.from), b = AP(f.to); if (!a || !b) return; var gc = geodesic(a, b, 64); arcs.push(gc); pts = pts.concat(gc); });
+      var merc = function (lat) { lat = Math.max(-80, Math.min(80, lat)); return Math.log(Math.tan(Math.PI / 4 + lat * R / 2)) / R; };
+      var lons = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return merc(p[1]); });
+      var x0 = Math.min.apply(null, lons), x1 = Math.max.apply(null, lons), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, sw = Math.max(x1 - x0, 24) * 1.35, sh = Math.max(y1 - y0, 14) * 1.45;
+      if (sw / sh < mw / mh) sw = sh * mw / mh; else sh = sw * mh / mw;
+      var k = mw / sw;
+      var px = function (lon) { return mx + mw / 2 + (lon - cx) * k; }, py = function (lat) { return my + mh / 2 - (merc(lat) - cy) * k; };
+      g.save(); g.beginPath(); g.rect(mx, my, mw, mh); g.clip();
+      g.fillStyle = INK2; g.fillRect(mx, my, mw, mh);
+      if (land && land.geometry) {
+        g.fillStyle = LAND;
+        var polys = land.geometry.type === 'Polygon' ? [land.geometry.coordinates] : land.geometry.coordinates;
+        [-360, 0, 360].forEach(function (off) {
+          g.beginPath();
+          polys.forEach(function (poly) { poly.forEach(function (ring) { ring.forEach(function (p, i) { var X = px(p[0] + off), Y = py(p[1]); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.closePath(); }); });
+          g.fill('evenodd');
+        });
+      }
+      g.lineCap = 'round'; g.strokeStyle = AMBER; g.lineWidth = 4; g.globalAlpha = 0.9;
+      arcs.forEach(function (gc) { g.beginPath(); gc.forEach(function (p, i) { var X = px(p[0]), Y = py(p[1]); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.stroke(); });
+      g.globalAlpha = 1;
+      var codes = {}; s.list.forEach(function (f) { codes[f.from] = (codes[f.from] || 0) + 1; codes[f.to] = (codes[f.to] || 0) + 1; });
+      var order = Object.keys(codes).sort(function (a, b) { return codes[b] - codes[a]; });
+      var spots = order.map(function (code) {
+        var a = AP(code); if (!a) return null;
+        var lon = a.lon; while (lon - cx > 180) lon -= 360; while (lon - cx < -180) lon += 360;
+        return { code: code, X: px(lon), Y: py(a.lat) };
+      }).filter(Boolean);
+      spots.forEach(function (p) {
+        g.fillStyle = WHITE; g.beginPath(); g.arc(p.X, p.Y, 8, 0, 7); g.fill();
+        g.fillStyle = AMBER; g.beginPath(); g.arc(p.X, p.Y, 4.5, 0, 7); g.fill();
+      });
+      /* labels: busiest airports first, each placed where it doesn't cover another label or a dot */
+      g.font = '700 26px ' + mono;
+      var boxes = spots.map(function (p) { return [p.X - 9, p.Y - 9, 18, 18]; }), hit = function (b) {
+        return b[0] < mx + 4 || b[1] < my + 4 || b[0] + b[2] > mx + mw - 4 || b[1] + b[3] > my + mh - 4 ||
+          boxes.some(function (o) { return b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3]; });
+      };
+      spots.slice(0, 12).forEach(function (p) {
+        var tw = g.measureText(p.code).width, th = 24;
+        var tries = [[12, -30], [12, 6], [-12 - tw, -30], [-12 - tw, 6], [-tw / 2, -44], [-tw / 2, 14]];
+        for (var i = 0; i < tries.length; i++) {
+          var b = [p.X + tries[i][0], p.Y + tries[i][1], tw, th];
+          if (!hit(b)) { boxes.push(b); g.fillStyle = WHITE; g.fillText(p.code, b[0], b[1] + 21); break; }
+        }
+      });
+      g.restore();
+      /* fade the map into the page */
+      var gr = g.createLinearGradient(0, my + mh - 120, 0, my + mh); gr.addColorStop(0, 'rgba(16,34,58,0)'); gr.addColorStop(1, NAVY);
+      g.fillStyle = gr; g.fillRect(0, my + mh - 120, W, 120);
+      var gt = g.createLinearGradient(0, my, 0, my + 110); gt.addColorStop(0, NAVY); gt.addColorStop(1, 'rgba(16,34,58,0)');
+      g.fillStyle = gt; g.fillRect(0, my, W, 110);
+      /* title */
+      g.fillStyle = AMBER; g.font = '700 30px ' + font; g.fillText('MY YEAR IN THE AIR', 72, 92);
+      g.fillStyle = WHITE; g.font = '700 84px ' + font; g.fillText(String(y), 72, 160);
+      /* big number */
+      var top = my + mh - 10;
+      g.fillStyle = WHITE; g.font = '700 120px ' + font; g.fillText(s.miles.toLocaleString(), 72, top + 100);
+      var mw2 = g.measureText(s.miles.toLocaleString()).width;
+      g.fillStyle = MUTE; g.font = '600 40px ' + font; g.fillText('miles', 72 + mw2 + 18, top + 100);
+      var laps = s.miles / EARTH_MI;
+      g.fillStyle = AMBER; g.font = '600 32px ' + font;
+      g.fillText(laps >= 1 ? laps.toFixed(1) + '× around the Earth' : Math.round(laps * 100) + '% of the way around the Earth', 72, top + 150);
+      /* stat row */
+      var stats = [[String(s.list.length), s.list.length === 1 ? 'flight' : 'flights'], [s.hours + 'h', 'in the air'], [String(s.airports), 'airports'], [String(F.countries.length), F.countries.length === 1 ? 'country' : 'countries']];
+      var colW = (W - 144) / 4;
+      stats.forEach(function (st, i) {
+        var X = 72 + i * colW;
+        g.fillStyle = WHITE; g.font = '700 60px ' + font; g.fillText(st[0], X, top + 250);
+        g.fillStyle = MUTE; g.font = '500 28px ' + font; g.fillText(st[1], X, top + 290);
+      });
+      /* facts */
+      var fy = top + 360, line = function (k2, v) {
+        g.fillStyle = MUTE; g.font = '500 28px ' + font; g.fillText(k2, 72, fy);
+        g.fillStyle = WHITE; g.font = '600 32px ' + font; fit(v, 360, W - 72 - 360); fy += 52;
+      };
+      var fit = function (t, x, max) { var str = String(t); while (str.length > 3 && g.measureText(str).width > max) str = str.slice(0, -2); if (str !== String(t)) str = str.replace(/.$/, '…'); g.fillText(str, x, fy); };
+      if (F.longest) line('Longest flight', F.longest.from + ' → ' + F.longest.to + ' · ' + flightMiles(F.longest).toLocaleString() + ' mi');
+      if (F.topRoute) line('Top route', F.topRoute + (F.topRouteN > 1 ? ' · ' + F.topRouteN + ' times' : ''));
+      if (F.topAirline) line('Favorite airline', F.topAirline + ' · ' + F.topAirlineN + ' flight' + (F.topAirlineN > 1 ? 's' : ''));
+      if (F.places.length) {
+        /* places can be long: wrap onto up to two lines, then "and N more" */
+        g.fillStyle = MUTE; g.font = '500 28px ' + font; g.fillText('Places', 72, fy);
+        g.font = '600 32px ' + font;
+        var maxW = W - 72 - 360, rows = [''], shown = 0;
+        for (var pi = 0; pi < F.places.length; pi++) {
+          var word = F.places[pi] + (pi < F.places.length - 1 ? ', ' : ''), cur = rows[rows.length - 1];
+          if (g.measureText(cur + word).width > maxW) { if (rows.length === 2) break; rows.push(''); cur = ''; }
+          rows[rows.length - 1] = cur + word; shown++;
+        }
+        if (shown < F.places.length) {
+          var more = 'and ' + (F.places.length - shown) + ' more', last = rows[1] || rows[0];
+          while (last && g.measureText(last + more).width > maxW) { last = last.replace(/[^,]*,\s*$/, ''); shown--; more = 'and ' + (F.places.length - shown) + ' more'; }
+          rows[rows.length - 1] = last.replace(/,?\s*$/, ', ') + more;
+        }
+        g.fillStyle = WHITE;
+        rows.forEach(function (r, i) { g.fillText(i === rows.length - 1 ? r.replace(/,\s*$/, '') : r.replace(/\s+$/, ''), 360, fy + i * 44); });
+      }
+      /* footer */
+      g.fillStyle = MUTE; g.font = '600 24px ' + font; g.fillText('Flight Log', 72, H - 40);
+      return c;
+    });
+  }
+  function shareYearCard(y, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Making your image…'; }
+    drawYearCard(y).then(function (c) {
+      c.toBlob(function (blob) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Share my ' + y; }
+        if (!blob) { toast('Could not make the image.'); return; }
+        var name = 'my-' + y + '-in-the-air.png', file = null;
+        try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
+        var prev = $('#yearCardImg'); if (prev) { prev.src = URL.createObjectURL(blob); prev.hidden = false; }
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'My ' + y + ' in the air' }).catch(function () {});
+          return;
+        }
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        toast('Image saved');
+      }, 'image/png');
+    }).catch(function () { if (btn) { btn.disabled = false; btn.textContent = 'Share my ' + y; } toast('Could not make the image.'); });
+  }
+
   function viewList() {
     var all = flights();
     var up = sortUp(all.filter(function (f) { return isUpcoming(f) || (isCancelled(f) && depT(f) > Date.now()); }));
@@ -741,6 +908,7 @@
     var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack"><div class="head"><h2>Your ' + y + ' in the air</h2></div>';
     if (years.length > 1) h += '<div class="chips">' + years.map(function (x) { return '<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none" aria-selected="' + (x === y) + '" href="#year=' + x + '">' + x + '</a>'; }).join('') + '</div>';
     if (!s.list.length) return h + '<div class="empty">No flown flights in ' + y + ' yet.</div></div>';
+    h += '<div class="btns"><button class="btn solid" data-act="yearcard" data-year="' + y + '">Share my ' + y + '</button></div><img id="yearCardImg" class="yearcard" alt="Your ' + y + ' in the air, as an image" hidden>';
     var pct = Math.round(s.miles / EARTH_MI * 100);
     h += '<div class="card stack" style="gap:10px"><div><span class="route" style="font-size:30px">' + s.miles.toLocaleString() + '</span> <span class="sub">miles</span></div>' +
       '<div class="small">' + (pct >= 100 ? (s.miles / EARTH_MI).toFixed(1) + ' times around the Earth' : pct + '% of a trip around the Earth') + '</div><div class="bar"><i style="width:' + Math.min(100, pct) + '%"></i></div></div>';
@@ -893,6 +1061,7 @@
   }
 
   function act(a, b) {
+    if (a === 'yearcard') { shareYearCard(Number(b.getAttribute('data-year')), b); return; }
     var f = currentFlight();
     if (a === 'save' && f) {
       var n = f.notes || {};
@@ -1056,7 +1225,7 @@
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (map) map.resize(); drawMap(); }, 150); });
     /* while the helper is reading older emails, refresh every minute so past years fill in */
     setInterval(function () {
-      if (!document.hidden && state.conn && !state.demo && state.data && state.data.settings && state.data.settings.importing) sync(true);
+      if (!document.hidden && state.conn && !state.demo && state.data && state.data.settings && state.data.settings.importing) { sync(true); pushImport(); }
     }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && state.conn && Date.now() - ((state.data && state.data.at) || 0) > 2 * 60000) sync(true); });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
