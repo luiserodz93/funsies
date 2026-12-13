@@ -51,6 +51,20 @@
     });
   }
 
+  /* Reminders, delay notices and offers aren't bookings, so they never need a look. An email whose flights are
+     already in, or a second copy of the same email, is left out too. */
+  var NOT_REVIEW = /delay|retras|reminder|recordatorio|ready for your trip|what to know|know before|personaliza|options available|wanderlog|check.?in|boarding pass|tarjeta de embarque|upgrade|seat|asiento|\bbags?\b|equipaje|cancel|survey|encuesta|how was|rate your|time change|schedule change|gate change|priority boarding|offer|oferta|deal|sale\b/i;
+  function reviewList() {
+    var have = {}, seen = {};
+    allFlights().forEach(function (f) { if (f.source && f.source.msgId) have[f.source.msgId] = 1; });
+    return ((state.data && state.data.review) || []).slice().sort(function (a, b) { return a.when < b.when ? 1 : -1; }).filter(function (r) {
+      var key = String(r.subject || '').replace(/^(fwd?|re):\s*/i, '').trim().toLowerCase();
+      if (have[r.id] || seen[r.id] || (key && seen['s:' + key]) || NOT_REVIEW.test(r.subject || '')) return false;
+      seen[r.id] = 1; if (key) seen['s:' + key] = 1;
+      return true;
+    });
+  }
+
   function allFlights() {
     if (state.demo || !state.conn) return LS.get('localFlights', []);
     return (state.data && state.data.flights) || [];
@@ -128,7 +142,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 7;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 8;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -556,7 +570,7 @@
     var all = flights().filter(function (f) { return !isCancelled(f); });
     var up = sortUp(all.filter(isUpcoming)), live = all.filter(isLive)[0];
     var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">' + sampleBanner();
-    var rev = state.conn && !state.demo && state.data && state.data.review && state.data.review.length;
+    var rev = state.conn && !state.demo && reviewList().length;
     var st0 = (state.data && state.data.settings) || {};
     if (state.conn && !state.demo && st0.version && st0.version < HELPER_VERSION) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Your Google helper is out of date.</b> Paste the new Code.gs, then Deploy, Manage deployments, edit, New version.</div></a>';
     if (state.conn && !state.demo && st0.version >= 7 && !(st0.prefs && st0.prefs.show) && people().length > 1) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Choose whose flights to show.</b> Your emails list ' + people().length + ' passengers. Showing ' + esc(shownPeople().map(function (g) { return g.label; }).join(', ')) + ' for now.</div></a>';
@@ -1047,7 +1061,7 @@
         }).join('') + '</div>' : '<div class="small">No names yet. They appear as the helper reads your emails.</div>';
         h += '</div>';
       }
-      var rv = (state.data && state.data.review) || [];
+      var rv = reviewList();
       if (rv.length) {
         h += '<div class="label">Emails that need a look</div>' + rv.map(function (r) {
           return '<div class="card stack" style="background:var(--amber-soft)"><div style="font-weight:600">' + esc(r.subject || 'Email') + '</div><div class="small">' + esc(r.when ? fmt(r.when, undefined, { month: 'short', day: 'numeric' }) : '') + ' · the helper couldn\'t read this flight fully.</div>' +
