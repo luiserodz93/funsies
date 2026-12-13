@@ -159,3 +159,4 @@ label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12px; colo
 .panel.dragging { transition: none; }
 @media (min-width: 900px) { .grab-zone { display: none; } }
 .mailtext { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; color: var(--ink, #10223A); max-height: none; }
+.yearcard { width: 100%; border-radius: 16px; box-shadow: 0 2px 12px rgba(16,34,58,.18); }
