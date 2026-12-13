@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 13;
+var VERSION = 14;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -135,8 +135,8 @@ function noteDeviceTz_(tz) {
 /** Once after the update to version 7: read every email again so flights get their passenger names and bookings
     that were skipped for other people come in (they stay hidden until you tick those names in the app). */
 function namesUpgrade_() {
-  if (prop_('NAMES_V') === '5') return;   // 2: the reader learned more email layouts, so every email is read again once
-  PROPS.setProperty('NAMES_V', '5');
+  if (prop_('NAMES_V') === '6') return;   // 2: the reader learned more email layouts, so every email is read again once
+  PROPS.setProperty('NAMES_V', '6');
   try { repairTimes_(); } catch (e) { Logger.log('Times: ' + e); }
   var sh = book_().getSheetByName('Seen');
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
@@ -1120,7 +1120,8 @@ function cityCode_(name) {
       'buenos aires': 'EZE', 'milan': 'MXP', 'rome': 'FCO', 'roma': 'FCO', 'bogota': 'BOG', 'menorca': 'MAH', 'mallorca': 'PMI', 'majorca': 'PMI',
       'ibiza': 'IBZ', 'tenerife': 'TFS', 'gran canaria': 'LPA', 'lisboa': 'LIS', 'londres': 'LHR', 'nueva york': 'JFK', 'punta cana': 'PUJ',
       'santo domingo': 'SDQ', 'panama city': 'PTY', 'ciudad de panama': 'PTY', 'mexico city': 'MEX', 'ciudad de mexico': 'MEX', 'kansas city': 'MCI', 'dallas': 'DFW', 'houston': 'IAH', 'chicago': 'ORD',
-      'houston hobby': 'HOU', 'chicago midway': 'MDW', 'london gatwick': 'LGW', 'london heathrow': 'LHR', 'paris orly': 'ORY' };
+      'houston hobby': 'HOU', 'houston bush': 'IAH', 'nyc': 'JFK', 'nyc laguardia': 'LGA', 'new york laguardia': 'LGA', 'laguardia': 'LGA',
+      'nyc kennedy': 'JFK', 'new york kennedy': 'JFK', 'nyc newark': 'EWR', 'washington national': 'DCA', 'washington reagan': 'DCA', 'washington dulles': 'IAD', 'dallas love': 'DAL', 'chicago midway': 'MDW', 'london gatwick': 'LGW', 'london heathrow': 'LHR', 'paris orly': 'ORY' };
     Object.keys(alias).forEach(function (k) { CITY_INDEX_[k] = { c: alias[k], s: 9 }; });
   }
   var hit = CITY_INDEX_[key];
@@ -1161,7 +1162,7 @@ function textSegments_(flat, mailDate, defCode) {
     anchors.push({ at: m.index + m[1].length, end: m.index + m[0].length, code: m[2], num: Number(m[3]) });
   }
   NAMED_AIRLINES_.forEach(function (n) {
-    var r = new RegExp('\\b' + n[0] + '\\b(?:[^\\S\\n]+(?:air ?lines?|airways|l[ií]neas a[eé]reas))?(?:[^\\S\\n]+s\\.a\\.)?(?:[^\\S\\n]*#?|[^\\n]{0,40}\\n(?:[^\\n]{0,30}\\n)?#?)(\\d{1,4})(?=[^\\S\\n]*(?:\\n|$))', 'gi');
+    var r = new RegExp('\\b' + n[0] + '\\b(?:[^\\S\\n]+(?:air ?lines?|airways|l[ií]neas a[eé]reas))?(?:[^\\S\\n]+s\\.a\\.)?(?:[^\\S\\n]*#?|[^\\n]{0,40}\\n(?:[^\\n]{0,30}\\n)?#?)(\\d{1,4})(?=\\*?[^\\S\\n]*(?:\\n|$))', 'gi');   /* "DELTA 6074*": * marks a partner-operated flight */
     while ((m = r.exec(flat))) anchors.push({ at: m.index, end: m.index + m[0].length, code: n[1], num: Number(m[1]) });
   });
   if (defCode) {
@@ -1173,6 +1174,12 @@ function textSegments_(flat, mailDate, defCode) {
   anchors = anchors.filter(function (a) { return a.num > 0; }).sort(function (a, b) { return a.at - b.at || b.end - a.end; });
   /* overlapping matches of the same number are one anchor */
   anchors = anchors.filter(function (a, i) { return !anchors.slice(0, i).some(function (b) { return b.num === a.num && a.at < b.end; }); });
+  /* A number seen again in a footnote ("*Flight 6074 Operated by ...") or a seat table ("DELTA 6074 / 01A") is not another flight */
+  anchors = anchors.filter(function (a) {
+    var tail = flat.slice(a.end, a.end + 40).replace(/^\*/, '');
+    var echo = /^\s*operated by\b/i.test(tail) || /^[^\S\n]*\n\s*\d{1,2}[A-K][^\S\n]*(?:\n|$)/.test(tail);
+    return !(echo && anchors.some(function (b) { return b !== a && b.num === a.num && b.code === a.code; }));
+  });
   if (!anchors.length) return [];
 
   /* Some emails put each flight's details before its number (JetBlue: cities, date, times, then "Flight 1233"). */
