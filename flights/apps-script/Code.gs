@@ -98,7 +98,12 @@ function gmailFetch_(path) {
   var r = UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, {
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
   });
-  if (r.getResponseCode() !== 200) throw new Error('Gmail ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  if (r.getResponseCode() !== 200) {
+    var t = r.getContentText();
+    if (/has not been used|is disabled|SERVICE_DISABLED/.test(t)) throw new Error('Gmail API is off. In the editor click + next to Services, add Gmail API, then run setup again.');
+    if (r.getResponseCode() === 403) throw new Error('No Gmail permission. Paste appsscript.json from flights/apps-script (see the setup guide), then run setup again.');
+    throw new Error('Gmail ' + r.getResponseCode() + ': ' + t.slice(0, 200));
+  }
   return JSON.parse(r.getContentText());
 }
 
