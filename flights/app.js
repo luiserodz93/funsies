@@ -482,7 +482,8 @@
         tile('Departure', [f.dep.terminal ? 'Terminal ' + f.dep.terminal : '', f.dep.gate ? 'Gate ' + f.dep.gate : ''].filter(Boolean).join(' · ') || 'Gate not out yet') +
         tile('Arrival', [f.arr.terminal ? 'Terminal ' + f.arr.terminal : '', f.arr.gate ? 'Gate ' + f.arr.gate : ''].filter(Boolean).join(' · ') || '—') +
         tile('Seat', f.seat || '—') + tile('Confirmation', '<span class="mono">' + esc(f.conf || '—') + '</span>', true) +
-        (f.arr.belt ? tile('Bags', 'Belt ' + f.arr.belt) : '') + (f.aircraft && f.aircraft.reg ? tile('Plane', f.aircraft.reg) : '') + '</div>';
+        (f.arr.belt ? tile('Bags', 'Belt ' + f.arr.belt) : '') + (planText(f) ? tile('Cruise plan', planText(f)) : '') + '</div>';
+      h += planeCard(f, 'Your plane for this flight.');
       if (state.conn && !state.demo && state.data && state.data.settings && state.data.settings.statusService) h += '<button class="btn" data-act="refresh">Update status now</button>';
     } else {
       h += flownSection(f);
@@ -524,6 +525,7 @@
     if (ts && ts.top) tiles.push(tile('Top speed', ts.top + ' mph', false, ts.top > 600 ? 'Big tailwind' : 'Over the ground'));
     else if (air > 0) tiles.push(tile('Average speed', Math.round(mi / (air / HOUR)) + ' mph', false, 'Over the ground'));
     if (ts && ts.alt) tiles.push(tile('Cruised at', ts.alt.toLocaleString() + ' ft', false, 'About ' + Math.round(ts.alt / 5280) + ' miles up'));
+    else if (f.plan && f.plan.altFt) tiles.push(tile('Cruise plan', f.plan.altFt.toLocaleString() + ' ft', false, f.plan.mph ? 'At about ' + f.plan.mph + ' mph' : 'About ' + Math.round(f.plan.altFt / 5280) + ' miles up'));
     if (arrLate != null) tiles.push(tile('Landed', Math.abs(arrLate) < 5 ? 'On time' : Math.abs(arrLate) + ' min ' + (arrLate < 0 ? 'early' : 'late'), false, 'At ' + hm(f.arr.act || f.arr.rev, f.to)));
     tiles.push(tile('Time zones', dz === 0 ? 'Same' : (dz > 0 ? '+' : '−') + Math.abs(dz) + ' h', false, dz === 0 ? 'No jet lag' : Math.abs(dz) >= 4 ? 'Jet lag ahead' : 'Clocks ' + (dz > 0 ? 'ahead' : 'back')));
     var h = '<div class="label">The flight in numbers</div><div class="grid3">' + tiles.join('') + '</div>';
@@ -531,9 +533,26 @@
     h += '<div class="facts dark"><div class="ttl">GOOD TO KNOW</div>' + facts.map(function (x) { return '<div class="fact">' + esc(x) + '</div>'; }).join('') + '<div class="fact" id="weather" hidden></div></div>';
     if (f.aircraft && (f.aircraft.model || f.aircraft.reg)) {
       var before = flights().filter(function (x) { return x.id !== f.id && isFlown(x) && depT(x) < depT(f) && x.aircraft && x.aircraft.reg && x.aircraft.reg === f.aircraft.reg; });
-      h += '<div class="card" style="display:flex;gap:14px;align-items:center"><div class="plane" style="background:#E8EEF5;border-radius:12px">' + planeSvg + '</div><div style="flex:1"><div style="font-weight:600">' + esc([f.aircraft.model, f.aircraft.reg].filter(Boolean).join(' · ')) + '</div><div class="small">' +
-        (before.length ? 'You flew this same plane before, on ' + esc(longDate(before[before.length - 1])) + '.' : 'Your first time on this plane.') + '</div></div></div>';
+      h += planeCard(f, before.length ? 'You flew this same plane before, on ' + longDate(before[before.length - 1]) + '.' : 'Your first time on this plane.');
     }
+    return h;
+  }
+
+  function planText(f) {
+    var p = f.plan; if (!p || !p.altFt) return '';
+    return p.altFt.toLocaleString() + ' ft' + (p.mph ? ' · ' + p.mph + ' mph' : '');
+  }
+
+  function planeCard(f, note) {
+    var a = f.aircraft; if (!a || !(a.model || a.reg)) return '';
+    var ph = a.photo && /^https:/.test(a.photo.url) ? a.photo : null;
+    var h = '<div class="card plane-card">';
+    if (ph) h += '<img class="plane-photo" src="' + esc(ph.url) + '" alt="' + esc((a.model || 'The plane') + (ph.title ? ': ' + ph.title : '')) + '" loading="lazy" referrerpolicy="no-referrer">';
+    h += '<div style="display:flex;gap:14px;align-items:center">' + (ph ? '' : '<div class="plane" style="background:#E8EEF5;border-radius:12px">' + planeSvg + '</div>') +
+      '<div style="flex:1"><div style="font-weight:600">' + esc([a.model, a.reg].filter(Boolean).join(' · ')) + '</div><div class="small">' + esc(note) + '</div>' +
+      (ph ? '<div class="small credit">Photo' + (ph.by ? ' by ' + esc(ph.by) : '') + (ph.license ? ' (' + esc(ph.license.replace(/^Attribution/, 'CC BY ').replace(/CC$/, '').trim()) + ')' : '') +
+        (ph.web ? ' · <a href="' + esc(ph.web) + '" target="_blank" rel="noopener">source</a>' : '') + '</div>' : '') +
+      '</div></div></div>';
     return h;
   }
 

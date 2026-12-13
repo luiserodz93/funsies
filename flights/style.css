@@ -145,3 +145,9 @@ label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12px; colo
 .dot { width: 14px; height: 14px; border-radius: 7px; background: var(--ink); border: 2.5px solid #fff; box-shadow: 0 1px 3px rgba(16,34,58,.3); }
 .plane { width: 40px; height: 40px; border-radius: 20px; background: rgba(16,34,58,.12); display: flex; align-items: center; justify-content: center; }
 .plane svg { width: 30px; height: 30px; }
+
+/* plane photo card */
+.plane-card { display: flex; flex-direction: column; gap: 12px; }
+.plane-photo { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #E8EEF5; display: block; }
+.credit { margin-top: 4px; opacity: .8; }
+.credit a { color: inherit; }
