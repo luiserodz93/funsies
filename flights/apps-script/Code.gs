@@ -33,11 +33,27 @@ function setup() {
     var f = t.getHandlerFunction();
     if (f === 'scanMail' || f === 'watchFlights' || f === 'dailyRun' || f === 'importOldContinue') ScriptApp.deleteTrigger(t);
   });
-  ScriptApp.newTrigger('dailyRun').timeBased().everyDays(1).atHour(6).create();
+  dailyTrigger_();
   gmailList_('in:inbox', 1); // checks Gmail read access during setup
   Logger.log('Setup done. Now deploy as a web app (Deploy > New deployment > Web app), then run showLink().');
   try { scanMail(); } catch (e) { Logger.log('First scan: ' + e); }
   try { ensureWatch_(); } catch (e) { Logger.log('Watch: ' + e); }
+}
+
+/** The daily check runs at 6 AM wherever the phone is (the app sends its time zone), not the script's own zone. */
+function dailyTrigger_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyRun') ScriptApp.deleteTrigger(t); });
+  var b = ScriptApp.newTrigger('dailyRun').timeBased().everyDays(1).atHour(6), tz = prop_('DEVICE_TZ');
+  if (tz) b = b.inTimezone(tz);
+  b.create();
+}
+
+function noteDeviceTz_(tz) {
+  tz = String(tz || '');
+  if (!/^[A-Za-z_]+(\/[A-Za-z0-9_+\-]+){0,2}$/.test(tz) || tz === prop_('DEVICE_TZ')) return;
+  try { Utilities.formatDate(new Date(), tz, 'HH'); } catch (e) { return; }
+  PROPS.setProperty('DEVICE_TZ', tz);
+  try { dailyTrigger_(); } catch (e) { Logger.log('Daily trigger: ' + e); }
 }
 
 /** Runs once a day: checks Gmail, updates flights, and turns the 10-minute watcher on or off. */
@@ -319,6 +335,7 @@ function handle_(p, body) {
   if (!token || token !== prop_('TOKEN')) return out_({ ok: false, error: 'bad token' });
   var a = (body && body.a) || p.a || 'list';
   try {
+    if (p.tz) noteDeviceTz_(p.tz);
     if (a === 'list') return out_(listPayload_());
     if (a === 'scan') { scanMail(); try { ensureWatch_(); } catch (e) {} return out_(listPayload_()); }
     if (a === 'status') return out_({ ok: true, flight: refreshOne_(p.id, true) });
@@ -488,7 +505,7 @@ function isFuture_(f) {
 }
 
 function niceDate_(f) {
-  var tz = (airport_(f.from) || [])[5] || 'America/Puerto_Rico';
+  var tz = (airport_(f.from) || [])[5] || prop_('DEVICE_TZ') || Session.getScriptTimeZone();
   var d = f.dep && f.dep.sched ? new Date(f.dep.sched) : new Date(f.date + 'T12:00:00Z');
   return Utilities.formatDate(d, tz, f.dep && f.dep.sched ? 'EEE MMM d, h:mm a' : 'EEE MMM d');
 }
