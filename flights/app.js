@@ -125,8 +125,12 @@
       else if (rest.length >= 3) pos = first.length;
       else return false;
     }
-    for (; i < a.length; i++) {
-      var k = s.indexOf(a[i], pos); if (k < 0) return false;
+    var starts = {}, at = 0;
+    b.forEach(function (x) { starts[at] = 1; at += x.length; });
+    for (; i < a.length; i++) {   // each part starts one of b's names, or carries on right where the last part ended (Smithjones)
+      var k = pos;
+      while ((k = s.indexOf(a[i], k)) >= 0 && !(starts[k] || k === pos)) k++;
+      if (k < 0) return false;
       pos = k + a[i].length;
     }
     return true;
@@ -535,16 +539,17 @@
   /* Home Screen app on iPhone: iOS can report a viewport shorter than the screen, which left a strip under the
      sheet. --gapB is that difference; the sheet and map reach down over it. */
   function screenFit() {
-    var de = document.documentElement, ih = window.innerHeight;
+    /* Same fix as the games: iOS paints nothing below the short viewport unless the page itself is screen-tall. */
+    var de = document.documentElement, ih = window.innerHeight, h = Math.max(ih, de.clientHeight);
     var standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
     de.classList.toggle('standalone', !!standalone);
-    var gap = 0;
     if (standalone && window.screen) {
       var sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
       var full = window.innerWidth > ih ? sw : sh;
-      if (full > ih && full - ih <= 160) gap = full - ih;
+      if (full > h && full - h <= 160) h = full;
     }
-    de.style.setProperty('--gapB', gap + 'px');
+    de.style.setProperty('--appH', h + 'px');
+    de.style.setProperty('--gapB', Math.max(0, h - ih) + 'px');
   }
   screenFit();
   window.addEventListener('resize', screenFit);
