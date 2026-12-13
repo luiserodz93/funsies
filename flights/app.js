@@ -55,19 +55,59 @@
     if (state.demo || !state.conn) return LS.get('localFlights', []);
     return (state.data && state.data.flights) || [];
   }
-  /* The people in "Your name on tickets" (one per comma). With more than one, a picker chooses whose flights show.
-     Flights whose email names nobody (or added by hand) show for everyone. */
+  /* People: the helper notes the passenger names on each flight (f.names). Spellings of one person are grouped
+     (Luis Rodriguez, Luis E Rodriguez and Luis Eduardo Rodriguez Rodriguez), and Settings has a tick box per person.
+     The choice is saved in the helper (settings.prefs.show) so every device agrees. */
+  var peopleCache = { at: -1 };
+  function foldN(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z' -]/g, ' ').split(/[\s-]+/).filter(String); }
+  function restFits(a, b) {   // every token of a (initials too) is in b
+    return a.every(function (t) { return b.some(function (u) { return u === t || (t.length === 1 && u.charAt(0) === t); }); });
+  }
   function people() {
-    var st = (state.data && state.data.settings) || {};
-    return String(st.passenger || '').split(/[,;\n]|\s+or\s+/i).map(function (x) { return x.replace(/\s+/g, ' ').trim(); })
-      .filter(function (x) { return x.split(' ').length >= 2; });
+    var data = state.data || {};
+    if (peopleCache.data === data && peopleCache.at === data.at) return peopleCache.list;
+    var count = {};
+    allFlights().forEach(function (f) { (f.names || []).forEach(function (n) { count[n] = (count[n] || 0) + 1; }); });
+    var names = Object.keys(count).map(function (n) { var t = foldN(n); return { name: n, first: t[0], rest: t.slice(1), n: count[n] }; })
+      .filter(function (x) { return x.first && x.rest.length; })
+      .sort(function (a, b) { return b.rest.length - a.rest.length || b.n - a.n; });
+    var groups = [];
+    names.forEach(function (x) {
+      var fit = groups.filter(function (g) { return g.first === x.first && (restFits(x.rest, g.rest) || restFits(g.rest, x.rest)); })
+        .sort(function (a, b) { return b.n - a.n; })[0];
+      if (fit) { fit.names.push(x.name); fit.n += x.n; }
+      else groups.push({ label: x.name, first: x.first, rest: x.rest, names: [x.name], n: x.n });
+    });
+    var by = {};
+    groups.forEach(function (g) { g.names.forEach(function (n) { by[n] = g; }); g.flights = 0; });
+    allFlights().forEach(function (f) { var seen = {}; (f.names || []).forEach(function (n) { var g = by[n]; if (g && !seen[g.label]) { seen[g.label] = 1; g.flights++; } }); });
+    groups.sort(function (a, b) { return b.flights - a.flights; });
+    peopleCache = { at: data.at, data: data, list: groups, by: by };
+    return groups;
+  }
+  function personOf(n) { people(); return peopleCache.by[n]; }
+  /* Whose flights are shown: the saved choice, else the names typed in an older version, else the person on most flights. */
+  function shownPeople() {
+    var st = (state.data && state.data.settings) || {}, ppl = people();
+    var show = st.prefs && st.prefs.show;
+    if (show) return ppl.filter(function (g) { return g.names.some(function (n) { return show.indexOf(n) >= 0; }); });
+    if (st.passenger) {
+      var typed = String(st.passenger).split(/[,;\n]/).map(foldN).filter(function (t) { return t.length > 1; });
+      typed = typed.filter(function (t) { return !typed.some(function (u) { return u !== t && u[0] === t[0] && u.length > t.length; }); });   // the fullest spelling per person
+      var hit = ppl.filter(function (g) { return typed.some(function (t) { return t[0] === g.first && (restFits(t.slice(1), g.rest) || restFits(g.rest, t.slice(1))); }); });
+      if (hit.length) return hit;
+    }
+    return ppl.slice(0, 1);
   }
   /* Ticket words an older helper read as airports (check-in SEQuence, DBA...). Hidden here so it is fixed without a helper update. */
   var NOT_AIRPORTS = 'SEQ DBA PNR ETD LOC TKT DOB RES DEP ARR OPS INF ADT SSR GRP CXL REQ ATD ATA STD STA OUT PAX SVC NUM INC LTD EXT BKG SRC DOM'.split(' ');
   function flights() {
-    var all = allFlights().filter(function (f) { return !(f.source && f.source.type === 'gmail' && (NOT_AIRPORTS.indexOf(f.from) >= 0 || NOT_AIRPORTS.indexOf(f.to) >= 0)); }), who = state.who;
-    if (!who || who === 'all' || people().indexOf(who) < 0) return all;
-    return all.filter(function (f) { return !f.pax || !f.pax.length || f.pax.indexOf(who) >= 0; });
+    var all = allFlights().filter(function (f) { return !(f.source && f.source.type === 'gmail' && (NOT_AIRPORTS.indexOf(f.from) >= 0 || NOT_AIRPORTS.indexOf(f.to) >= 0)); });
+    if (state.demo || !state.conn || !people().length) return all;
+    var shown = shownPeople(), pick = shown.filter(function (g) { return g.label === state.who; })[0];
+    var allow = {}; (pick ? [pick] : shown).forEach(function (g) { allow[g.label] = 1; });
+    /* flights whose email lists no names (check-in notices, added by hand) show for everyone */
+    return all.filter(function (f) { return !f.names || !f.names.length || f.names.some(function (n) { var g = personOf(n); return g && allow[g.label]; }); });
   }
   function setFlights(list) {
     if (state.demo || !state.conn) { LS.set('localFlights', list); return; }
@@ -88,7 +128,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 6;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 7;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -432,11 +472,11 @@
     var ys = Object.keys(years).sort().reverse();   // every year, the row scrolls sideways
     if (/^\d{4}$/.test(state.filter) && !years[state.filter]) { state.filter = 'upcoming'; LS.set('filter', state.filter); }
     var opts = [['upcoming', 'Upcoming · ' + nUp], ['flown', 'Flown · ' + nFl]].concat(ys.map(function (y) { return [y, y]; }));
-    var ppl = people(), sel = '';
+    var ppl = state.conn && !state.demo ? shownPeople().map(function (g) { return g.label; }) : [], sel = '';
     if (ppl.length > 1) {
       if (state.who !== 'all' && ppl.indexOf(state.who) < 0) { state.who = 'all'; LS.set('who', 'all'); }
       sel = '<label class="whosel"><select id="whoSel" aria-label="Whose flights">' +
-        [['all', 'Everyone']].concat(ppl.map(function (n) { return [n, n.split(' ')[0] + ' ' + n.split(' ').slice(-1)[0]]; })).map(function (o) {
+        [['all', 'Everyone']].concat(ppl.map(function (n) { var sh = n.split(' ')[0] + ' ' + n.split(' ').slice(-1)[0]; return [n, ppl.filter(function (m) { return m.split(' ')[0] + ' ' + m.split(' ').slice(-1)[0] === sh; }).length > 1 ? n : sh]; })).map(function (o) {
           return '<option value="' + esc(o[0]) + '"' + (state.who === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
         }).join('') + '</select></label>';
     }
@@ -517,7 +557,7 @@
     var rev = state.conn && !state.demo && state.data && state.data.review && state.data.review.length;
     var st0 = (state.data && state.data.settings) || {};
     if (state.conn && !state.demo && st0.version && st0.version < HELPER_VERSION) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Your Google helper is out of date.</b> Paste the new Code.gs, then Deploy, Manage deployments, edit, New version.</div></a>';
-    if (state.conn && !state.demo && st0.version >= 5 && !st0.passenger) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Add your name as it is on your tickets.</b> Then flights you book for other people stay out.</div></a>';
+    if (state.conn && !state.demo && st0.version >= 7 && !(st0.prefs && st0.prefs.show) && people().length > 1) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>Choose whose flights to show.</b> Your emails list ' + people().length + ' passengers. Showing ' + esc(shownPeople().map(function (g) { return g.label; }).join(', ')) + ' for now.</div></a>';
     if (state.conn && !state.demo && st0.importing) h += '<div class="banner info">' + ICON_MAIL + '<div><b>Reading your older emails.</b> Flights from past years appear here as it goes.</div></div>';
     if (rev) h += '<a class="banner" href="#settings">' + ICON_MAIL + '<div><b>' + rev + ' email' + (rev > 1 ? 's need' : ' needs') + ' a look.</b> The helper couldn\'t read a flight fully.</div></a>';
     var fresh = sortDown(all.filter(function (f) { return f.source && f.source.type === 'gmail' && f.added && Date.now() - ms(f.added) < 3 * DAY && isUpcoming(f); }))[0];
@@ -996,10 +1036,14 @@
         (st.lastScan ? 'Checked ' + esc(ago(ms(st.lastScan))) : '') + '</span></div>' +
         '<div class="sub">The helper in your Google account checks Gmail once a day for booking, change and cancellation emails, and again when you open the app if it has been more than 12 hours.' + (st.importing ? ' It is also going through older emails now.' : '') + '</div>' +
         '<div class="btns"><button class="btn" data-act="scan">Check Gmail now</button><button class="btn ghost" data-act="disconnect">Disconnect this device</button></div></div>';
-      if (st.version >= 5) {
-        h += '<div class="label">Your name on tickets</div><div class="card stack"><div class="sub">Only flights where one of these people is a passenger are added. Write each name the way airlines print it, separated by commas (for example you and your partner). One full name also matches its short forms, like Jose Rodriguez or Jose J Rodriguez. With two or more people, a picker on the map chooses whose flights show.</div>' +
-          '<label class="f">Name<input type="text" id="paxIn" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="First Middle Last, First Last" value="' + esc(st.passenger || '') + '"></label>' +
-          '<button class="btn solid" data-pax="1">Save name</button></div>';
+      if (st.version >= 7) {
+        var ppl = people(), on = {}; shownPeople().forEach(function (g) { on[g.label] = 1; });
+        h += '<div class="label">Whose flights to show</div><div class="card stack"><div class="sub">These are the passengers named in your flight emails. Tick the people whose flights you want on the map and in your stats. With more than one, a picker on the map shows one person at a time.' + (st.importing ? ' More names appear while older emails are read.' : '') + '</div>';
+        h += ppl.length ? '<div style="padding:0 2px">' + ppl.map(function (g) {
+          var other = g.names.filter(function (n) { return n !== g.label; });
+          return '<label class="switch"><span>' + esc(g.label) + '<small style="display:block;font-weight:400;color:var(--muted)">' + g.flights + ' flight' + (g.flights === 1 ? '' : 's') + (other.length ? ' · also ' + esc(other.join(', ')) : '') + '</small></span><input type="checkbox" data-person="' + esc(g.label) + '"' + (on[g.label] ? ' checked' : '') + '></label>';
+        }).join('') + '</div>' : '<div class="small">No names yet. They appear as the helper reads your emails.</div>';
+        h += '</div>';
       }
       var rv = (state.data && state.data.review) || [];
       if (rv.length) {
@@ -1059,18 +1103,16 @@
       };
     });
     $$('[data-tag]', p).forEach(function (b) { b.onclick = function () { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); }; });
-    var paxBtn = $("[data-pax]", p);
-    if (paxBtn) paxBtn.onclick = function () {
-      var v = $('#paxIn', p).value.trim();
-      if (v && !/\S+\s+\S+/.test(v)) { toast('Write at least a first and last name'); return; }
-      paxBtn.disabled = true; paxBtn.textContent = 'Checking your flights…';
-      post({ a: 'settings', passenger: v }).then(function (j) {
-        if (!j.ok) throw new Error(j.error || 'Could not save');
-        state.data.settings = j.settings; LS.set('data', state.data);
-        toast(j.removed ? 'Saved. Removed ' + j.removed + ' flight' + (j.removed > 1 ? 's' : '') + ' booked for other people.' : 'Name saved');
-        return sync(true);
-      }).catch(function (e) { toast(e.message); }).then(function () { paxBtn.disabled = false; paxBtn.textContent = 'Save name'; });
-    };
+    $$('[data-person]', p).forEach(function (b) {
+      b.onchange = function () {
+        var show = [];
+        $$('[data-person]', p).forEach(function (x) { if (x.checked) { var g = people().filter(function (y) { return y.label === x.getAttribute('data-person'); })[0]; if (g) show = show.concat(g.names); } });
+        var st = state.data.settings = state.data.settings || {};
+        st.prefs = Object.assign({}, st.prefs || {}, { show: show });
+        LS.set('data', state.data); renderChips(); drawMap();
+        post({ a: 'settings', prefs: st.prefs }).then(function (j) { if (j.ok && j.settings) { state.data.settings = j.settings; LS.set('data', state.data); } }).catch(function (e) { toast(e.message); });
+      };
+    });
     $$('[data-alert]', p).forEach(function (b) {
       b.onchange = function () {
         var al = {}; $$('[data-alert]', p).forEach(function (x) { al[x.getAttribute('data-alert')] = x.checked; });

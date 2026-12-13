@@ -77,9 +77,9 @@ Your site has no server, so alerts go through **ntfy**, a free notification app.
 2. Add the script property `NTFY_TOPIC` with that same name.
 3. In Flight Log, go to **Settings** → **Alerts** and pick the ones you want.
 
-### 8. Only your own flights
+### 8. Whose flights to show
 
-In the app, open **Settings** and fill in **Your name on tickets** the way airlines print it: first name, middle name if you use one, last name (for example `Luis Eduardo Rodriguez`). To follow someone you travel with too (a partner, a child), add their name after a comma, for example `Jose Javier Rodriguez, Ana Maria Rivera`. Each flight remembers who is on it, and with two or more names a picker next to the filters on the map shows everyone or one person. The helper then skips bookings where the passenger list doesn't include you, such as flights you booked for family, and removes ones it already added (unless you gave them notes, stars, tags or photos). It still matches "Luis Rodriguez", "Luis E Rodriguez", "LUIS EDUARDO RODRIGUEZ RODRIGUEZ" and "RODRIGUEZ/LUIS", but not a different middle name. The same name is kept in the script property `PASSENGER_NAME`.
+The helper keeps every flight in your email and notes the passenger names on each one. In the app, open **Settings** and look at **Whose flights to show**: it lists everyone named in your flight emails (different spellings of one person, like "Luis Rodriguez" and "Luis Eduardo Rodriguez Rodriguez", are grouped). Tick yourself and anyone you travel with, such as a partner. Flights you booked for other people stay hidden unless you tick them. With two or more people ticked, a picker next to the filters on the map shows everyone or one person. Flights whose email lists no names (and ones you add by hand) always show.
 
 ### 9. Bring in older flights (optional)
 
