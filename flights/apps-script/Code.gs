@@ -423,17 +423,28 @@ function handleMessage_(msg, opt) {
       saveFlights_(list);
       return;
     }
-    var changed = /change|changed|update|updated|new itinerary|cambio|modificad|reprogramad/i.test(subject);
+    /* A booking that was changed sends a new full itinerary. Only the newest itinerary for a confirmation code counts:
+       flights an older itinerary lists after the newest one was sent were moved or dropped. */
+    var mailAt = msg.getDate().getTime(), mailDay = Utilities.formatDate(msg.getDate(), 'UTC', 'yyyy-MM-dd');
+    var itinerary = !!found.conf && !notice && BOOKING_SUBJECT_.test(subject) && !/boarding|check.?in|embarque|survey|encuesta/i.test(subject);
+    var newest = 0;
+    if (found.conf) list.forEach(function (x) { if (x.conf === found.conf && x.bookAt) newest = Math.max(newest, new Date(x.bookAt).getTime()); });
+    var newestDay = newest ? Utilities.formatDate(new Date(newest), 'UTC', 'yyyy-MM-dd') : '';
+    var stale = newest > mailAt;   // a newer itinerary for this booking is already in
     var ids = {};
     found.segments.forEach(function (seg) {
+      if (stale && seg.date >= newestDay) return;   // superseded by the newer itinerary
       var f = buildFlight_(seg, opt);
       if (!f) { if (BOOKING_SUBJECT_.test(subject)) addReview_(msg, seg); return; }
       f.source = source;
       if (found.conf && !f.conf) f.conf = found.conf;
+      if (itinerary && !stale) f.bookAt = msg.getDate().toISOString();
       ids[f.id] = 1;
       var old = list.filter(function (x) { return x.id === f.id; })[0];
       if (old) {
+        if (notice) { ['from', 'to', 'conf'].forEach(function (k) { if (f[k] && !old[k]) old[k] = f[k]; }); return; }
         merge_(old, f);
+        if (f.bookAt) old.bookAt = f.bookAt;
       } else if (notice) {
         return;
       } else {
@@ -441,8 +452,10 @@ function handleMessage_(msg, opt) {
         if (!opt.old && isFuture_(f)) notify_('added', f, 'Added ' + f.number + ' ' + f.from + '→' + f.to + ', ' + niceDate_(f));
       }
     });
-    if (changed && found.conf) {
-      list = list.filter(function (x) { return !(x.conf === found.conf && isFuture_(x) && !ids[x.id] && x.source && x.source.type === 'gmail'); });
+    if (itinerary && !stale && Object.keys(ids).length) {
+      list = list.filter(function (x) {
+        return !(x.conf === found.conf && !ids[x.id] && x.date >= mailDay && x.source && x.source.type === 'gmail' && !hasUserData_(x));
+      });
     }
     saveFlights_(list);
   });
@@ -454,6 +467,11 @@ function emailText_(msg, html) {
   var t = html ? htmlToText_(html) : '';
   if (t.length < 200) { try { t = msg.getPlainBody() || t; } catch (e) {} }
   return t;
+}
+
+function hasUserData_(f) {
+  var n = f.notes || {};
+  return !!(n.text || n.rating || (n.tags && n.tags.length) || (n.photos && n.photos.length));
 }
 
 function merge_(old, f) {
