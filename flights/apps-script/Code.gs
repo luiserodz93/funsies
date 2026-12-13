@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 7;
+var VERSION = 8;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -60,8 +60,8 @@ function noteDeviceTz_(tz) {
 /** Once after the update to version 7: read every email again so flights get their passenger names and bookings
     that were skipped for other people come in (they stay hidden until you tick those names in the app). */
 function namesUpgrade_() {
-  if (prop_('NAMES_V') === '1') return;
-  PROPS.setProperty('NAMES_V', '1');
+  if (prop_('NAMES_V') === '2') return;   // 2: the reader learned more email layouts, so every email is read again once
+  PROPS.setProperty('NAMES_V', '2');
   var sh = book_().getSheetByName('Seen');
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   PROPS.deleteProperty('IMPORT_DONE');
@@ -347,18 +347,32 @@ function mailFor_(id) {
   return { ok: true, id: id, subject: m.getSubject(), from: String(m.getFrom() || '').replace(/<.*>/, '').replace(/"/g, '').trim(), date: m.getDate().toISOString(), thread: m.getThreadId(), text: text.slice(0, 40000) };
 }
 
+/* Reminders, delay notices and offers aren't bookings, so they never need a look. */
+var NOT_REVIEW_ = /delay|retras|reminder|recordatorio|ready for your trip|what to know|know before|personaliza|options available|wanderlog|check.?in|boarding pass|tarjeta de embarque|upgrade|seat|asiento|\bbags?\b|equipaje|cancel|survey|encuesta|how was|rate your|time change|schedule change|gate change|priority boarding|offer|oferta|deal|sale\b/i;
+
 function loadReview_() {
   var sh = book_().getSheetByName('Review');
   var n = sh.getLastRow() - 1;
   if (n < 1) return [];
-  return sh.getRange(2, 1, n, 6).getValues().map(function (r) {
+  var have = {}, seen = {};
+  loadFlights_().forEach(function (f) { if (f.source && f.source.msgId) have[f.source.msgId] = 1; });
+  return sh.getRange(2, 1, n, 6).getValues().filter(function (r) {
+    /* an email whose flights are in, or a second row for the same email, isn't shown */
+    var id = String(r[0]);
+    if (have[id] || seen[id] || NOT_REVIEW_.test(String(r[2] || ''))) return false;
+    seen[id] = 1;
+    return true;
+  }).map(function (r) {
     var g = {}; try { g = JSON.parse(r[4] || '{}'); } catch (e) {}
     return { id: String(r[0]), when: r[1] ? new Date(r[1]).toISOString() : '', subject: r[2], thread: String(r[3] || '').replace(/^.*#all\//, '') || String(r[0]), guess: g, state: r[5] };
   }).filter(function (x) { return x.state === 'open'; });
 }
 
 function addReview_(msg, guess) {
+  if (NOT_REVIEW_.test(msg.getSubject() || '')) return;
   var sh = book_().getSheetByName('Review');
+  var n = sh.getLastRow() - 1, id = msg.getId();
+  if (n > 0 && sh.getRange(2, 1, n, 1).getValues().some(function (r) { return String(r[0]) === id; })) return;   // already listed
   sh.appendRow([msg.getId(), msg.getDate(), msg.getSubject(), msg.getThreadId ? msg.getThreadId() : msg.getId(), JSON.stringify(guess || {}), 'open']);
 }
 
@@ -521,7 +535,8 @@ function handleMessage_(msg, opt) {
   var names = passengerNames_(text, found.names);   // every booking is kept; the app shows the people you choose
   /* delay, gate and boarding notices only update flights already found in the booking email */
   var notice = !found.segments.some(function (s) { return s.structured; }) && /delay|retras|gate|puerta|boarding now|abordando|now boarding/i.test(subject);
-  if (!found.segments.length) {
+  var cancelled = /cancel(l)?ed|cancellation|has been cancel|cancelaci[oó]n|vuelo cancelado|fue cancelado/i.test(subject) && !/refund only|seat|bag|upgrade/i.test(subject);
+  if (!found.segments.length && !(cancelled && found.conf)) {
     if (found.strong && BOOKING_SUBJECT_.test(subject)) addReview_(msg, { conf: found.conf });
     return 0;
   }
@@ -529,7 +544,6 @@ function handleMessage_(msg, opt) {
   var n = 0;
   withLock_(function () {
     var list = loadFlights_();
-    var cancelled = /cancel(l)?ed|cancellation|has been cancel|cancelaci[oó]n|vuelo cancelado|fue cancelado/i.test(subject) && !/refund only|seat|bag|upgrade/i.test(subject);
     var mailDay0 = Utilities.formatDate(msg.getDate(), 'UTC', 'yyyy-MM-dd');
     if (cancelled && found.conf) {
       /* Remember it, so flights an older booking email adds later (imports read newest first) are cancelled too. */
@@ -777,11 +791,11 @@ function passengerNames_(text, structuredNames) {
     var l = lines[i], low = l.toLowerCase();
     var inl = l.match(/^(?:passenger|traveller|traveler|pasajero|viajero|guest)(?: name)?\s*[:\-]\s*(.{4,60})$/i);
     if (inl) add(inl[1]);
-    if (low.length < 60 && /^(\d+ - )?(passengers?|passenger (list|details|names?|information)|travell?ers?( details| information| names?)?|traveler information|who's flying|guest information|guests?|pasajeros?|viajeros?|nombre del pasajero)\b/.test(low)) {
+    if (low.length < 60 && /^(\d+ - )?(passengers?|passenger (list|details|names?|information|info)|travell?ers?( details| information| names?)?|traveler information|who's flying|guest information|guests?|pasajeros?|viajeros?|nombre del pasajero)\b/.test(low)) {
       for (var j = i + 1, misses = 0; j < Math.min(lines.length, i + 40) && misses < 8; j++) {
         if (!lines[j]) continue;
-        if (/contact|billing|payment|address|card ?holder|purchaser|comprador|emergency/i.test(lines[j])) break;
-        var c = cleanName_(lines[j].replace(/\s+(adult|child|infant|adulto|ni[ñn]o)\b.*$/i, '').replace(/^\d{1,2}[.)]\s+/, ''));
+        if (/contact|billing|payment|address|card ?holder|purchaser|comprador|emergency|resumen|precio|price summary|price details/i.test(lines[j])) break;
+        var c = cleanName_(lines[j].replace(/\s+(adult|child|infant|adulto|ni[ñn]o|no se han|no frequent|frequent fl[iy]er|viajero frecuente|delta|skymiles|aadvantage|trueblue|mileageplus|lifemiles|free spirit)\b.*$/i, '').replace(/^\d{1,2}[.)]\s+/, '').replace(/^(?:name|nombre)\s*:\s*/i, ''));
         if (c) { out[c] = 1; misses = 0; } else misses++;
       }
     }
@@ -995,7 +1009,7 @@ function allAirports_() {
 /* Airline names written next to a bare flight number ("DELTA 1693", "AMERICAN AIRLINES / 5914"). */
 var NAMED_AIRLINES_ = [['american airlines', 'AA'], ['delta', 'DL'], ['united airlines', 'UA'], ['united(?! states| kingdom| arab)', 'UA'], ['jetblue', 'B6'], ['spirit', 'NK'],
   ['frontier', 'F9'], ['southwest', 'WN'], ['alaska', 'AS'], ['allegiant', 'G4'], ['hawaiian', 'HA'], ['sun country', 'SY'], ['breeze', 'MX'], ['avianca', 'AV'],
-  ['copa', 'CM'], ['iberia express', 'I2'], ['iberia', 'IB'], ['air europa', 'UX'], ['vueling', 'VY'], ['british airways', 'BA'], ['ryanair', 'FR'], ['easyjet', 'U2'],
+  ['copa', 'CM'], ['azores airlines', 'S4'], ['iberia express', 'I2'], ['iberia', 'IB'], ['air europa', 'UX'], ['vueling', 'VY'], ['british airways', 'BA'], ['ryanair', 'FR'], ['easyjet', 'U2'],
   ['lufthansa', 'LH'], ['air france', 'AF'], ['klm', 'KL'], ['aeromexico', 'AM'], ['volaris', 'Y4'], ['air canada', 'AC'], ['westjet', 'WS'], ['latam', 'LA'],
   ['arajet', 'DM'], ['jetsmart', 'JA'], ['wingo', 'P5'], ['tap', 'TP'], ['level', 'LV'], ['norse', 'N0'], ['silver airways', '3M'], ['cape air', '9K']];
 
@@ -1011,7 +1025,7 @@ function textSegments_(flat, mailDate, defCode) {
     anchors.push({ at: m.index + m[1].length, end: m.index + m[0].length, code: m[2], num: Number(m[3]) });
   }
   NAMED_AIRLINES_.forEach(function (n) {
-    var r = new RegExp('\\b' + n[0] + '\\b(?:[^\\S\\n]*#?|[^\\n]{0,40}\\n(?:[^\\n]{0,30}\\n)?#?)(\\d{1,4})(?=[^\\S\\n]*(?:\\n|$))', 'gi');
+    var r = new RegExp('\\b' + n[0] + '\\b(?:[^\\S\\n]+(?:air ?lines?|airways|l[ií]neas a[eé]reas))?(?:[^\\S\\n]+s\\.a\\.)?(?:[^\\S\\n]*#?|[^\\n]{0,40}\\n(?:[^\\n]{0,30}\\n)?#?)(\\d{1,4})(?=[^\\S\\n]*(?:\\n|$))', 'gi');
     while ((m = r.exec(flat))) anchors.push({ at: m.index, end: m.index + m[0].length, code: n[1], num: Number(m[1]) });
   });
   if (defCode) {
@@ -1029,8 +1043,12 @@ function textSegments_(flat, mailDate, defCode) {
   var first = anchors[0], last = anchors[anchors.length - 1];
   var beforeFirst = flat.slice(Math.max(0, first.at - 450), first.at), afterLast = flat.slice(last.end, last.end + 450);
   var detailsFirst = distinct_(findAirports_(beforeFirst, '')) >= 2 && findDates_(beforeFirst, mailDate).length && distinct_(findAirports_(afterLast, '')) < 2;
+  /* Spirit's older emails: date and times above each flight number, and no airports anywhere near them */
+  if (!detailsFirst && !findAirports_(beforeFirst, '').length && findDates_(beforeFirst, mailDate).length && findTimes_(beforeFirst).length >= 2 &&
+      !findDates_(afterLast, mailDate).length && !findTimes_(afterLast).length) detailsFirst = true;
 
-  var best = {};
+  var best = {}, order = [];
+  anchors.forEach(function (an) { if (order.indexOf(an.code + an.num) < 0) order.push(an.code + an.num); });
   anchors.forEach(function (an, i) {
     var prevEnd = i ? anchors[i - 1].end : 0, next = i < anchors.length - 1 ? anchors[i + 1].at : flat.length;
     var a = Math.max(prevEnd, an.at - (detailsFirst ? 450 : 300)), b = detailsFirst ? an.end : Math.min(next, an.end + 450);
@@ -1067,15 +1085,39 @@ function textSegments_(flat, mailDate, defCode) {
       if (!detailsFirst && ta.length >= 2) times = ta;
       dep = times[0] || null; arr = times[1] || null;
     }
-    if (!from || !to) return;
-    var seg = { number: an.code + ' ' + an.num, from: from, to: to, date: date,
+    var seg = { number: an.code + ' ' + an.num, from: from, to: to, date: date, idx: order.indexOf(an.code + an.num),
       depLocal: dep ? date + 'T' + dep.hm : '', arrLocal: arr ? date + 'T' + arr.hm : '' };
     seg.score = (dep ? 1 : 0) + (arr ? 1 : 0);
     var key = seg.number + seg.date, old = best[key];
     if (!old || seg.score > old.score) best[key] = seg;
   });
-  return Object.keys(best).map(function (k) { var s = best[k]; delete s.score; return s; })
+  /* Some emails name each leg's airports only once, elsewhere ("ATL-HOU" in the bag table, "ATL FLL" in bag prices).
+     When there is one such route per flight, the n-th route belongs to the n-th flight. */
+  var pairs = routePairs_(flat), segs = Object.keys(best).map(function (k) { return best[k]; });
+  if (pairs.length && pairs.length === order.length) {
+    segs.forEach(function (s) {
+      if (segs.some(function (o) { return o !== s && o.number === s.number; })) return;   // the same flight seen twice: keep what its own text says
+      var p = pairs[s.idx], at = -1;
+      pairs.forEach(function (q, j) { if (q[0] === s.from && q[1] === s.to) at = j; });
+      if (p && at !== s.idx) { s.from = p[0]; s.to = p[1]; }
+    });
+  }
+  return segs.filter(function (s) { delete s.score; delete s.idx; return s.from && s.to; })
     .sort(function (x, y) { return (x.date + x.depLocal) < (y.date + y.depLocal) ? -1 : 1; }).slice(0, 12);
+}
+
+function routePairs_(flat) {
+  var found = [], m, re = [/\b([A-Z]{3})[ \t]?(?:-|\u2013|\u2014|>|\u2192|\/)[ \t]?([A-Z]{3})\b/g, /(?:^|\n)[ \t]*([A-Z]{3})[ \t]+([A-Z]{3})[ \t]*(?=\n|$)/g];
+  re.forEach(function (r) {
+    while ((m = r.exec(flat))) {
+      if (m[1] === m[2] || NOT_AIRPORTS_.indexOf(m[1]) >= 0 || NOT_AIRPORTS_.indexOf(m[2]) >= 0 || !airport_(m[1]) || !airport_(m[2])) continue;
+      found.push({ at: m.index, p: [m[1], m[2]] });
+    }
+  });
+  found.sort(function (a, b) { return a.at - b.at; });
+  var out = [];
+  found.forEach(function (x) { if (!out.some(function (o) { return o[0] === x.p[0] && o[1] === x.p[1]; })) out.push(x.p); });
+  return out;
 }
 
 function nearest_(list, pos) {
