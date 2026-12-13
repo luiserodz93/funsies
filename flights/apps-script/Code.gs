@@ -181,16 +181,24 @@ function prop_(k) { return PROPS.getProperty(k) || ''; }
    read email but can't send, change or delete anything. */
 
 function gmailFetch_(path) {
-  var r = UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, {
-    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
-  });
-  if (r.getResponseCode() !== 200) {
+  for (var tryNo = 0; ; tryNo++) {
+    var r = UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, {
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+    });
+    var code = r.getResponseCode();
+    if (code === 200) return JSON.parse(r.getContentText());
     var t = r.getContentText();
-    if (/has not been used|is disabled|SERVICE_DISABLED/.test(t)) throw new Error('Gmail API is off. In the editor click + next to Services, add Gmail API, then run setup again.');
-    if (r.getResponseCode() === 403) throw new Error('No Gmail permission. Paste appsscript.json from flights/apps-script (see the setup guide), then run setup again.');
-    throw new Error('Gmail ' + r.getResponseCode() + ': ' + t.slice(0, 200));
+    /* Google slows down a script that reads a lot of mail quickly (403 rate limit or 429). Wait and try again. */
+    var busy = code === 429 || code >= 500 || /rateLimitExceeded|userRateLimitExceeded|RATE_LIMIT|quota|backendError|Too many/i.test(t);
+    if (busy && tryNo < 5) { Utilities.sleep(Math.min(32000, 2000 * Math.pow(2, tryNo))); continue; }
+    var e;
+    if (busy) e = new Error('Gmail is busy (too many reads). It will try again by itself.');
+    else if (/has not been used|is disabled|SERVICE_DISABLED/.test(t)) e = new Error('Gmail API is off. In the editor click + next to Services, add Gmail API, then run setup again.');
+    else if (code === 401 || (code === 403 && /insufficient|scope|PERMISSION_DENIED/i.test(t))) e = new Error('No Gmail permission. Paste appsscript.json from flights/apps-script (see the setup guide), then run setup again.');
+    else e = new Error('Gmail ' + code + ': ' + t.slice(0, 200));
+    e.gmail = true;
+    throw e;
   }
-  return JSON.parse(r.getContentText());
 }
 
 /** Finds emails. Returns light messages that load their content only when read. */
@@ -426,7 +434,11 @@ function processMessages_(msgs, opt, deadline) {
     if (seen[mid] || late) return;
     if (deadline && Date.now() > deadline) { late = true; return; }
     seen[mid] = 1;
-    try { added += handleMessage_(msg, opt); } catch (e) { Logger.log('Email ' + mid + ': ' + e); }
+    try { added += handleMessage_(msg, opt); }
+    catch (e) {
+      Logger.log('Email ' + mid + ': ' + e);
+      if (e.gmail) { late = true; delete seen[mid]; return; }   // Gmail refused: stop and read this email again next run
+    }
     seenSh.appendRow([mid, new Date()]);
   });
   return late ? -added - 1 : added;
