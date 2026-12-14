@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 22;
+var VERSION = 23;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -553,6 +553,12 @@ function handle_(p, body) {
         PROPS.setProperty('PREFS', pj);   // app choices (whose flights to show...), kept here so every device agrees
       }
       if (body.alerts) PROPS.setProperty('ALERTS', JSON.stringify(body.alerts));
+      if (typeof body.faKey === 'string') {
+        var fk = body.faKey.trim();
+        if (fk && !/^[A-Za-z0-9_-]{16,80}$/.test(fk)) return out_({ ok: false, error: 'That doesn\'t look like a FlightAware API key.' });
+        if (fk) PROPS.setProperty('FA_KEY', fk); else PROPS.deleteProperty('FA_KEY');
+        PROPS.deleteProperty('FA_ERR');
+      }
       return out_({ ok: true, settings: settings_() });
     }
     /* Notifications: each device that turns them on hands over its push address; 'off' removes it. */
@@ -589,6 +595,10 @@ function settings_() {
     statusUsed: Number(prop_('ADB_USED_' + monthKey_()) || 0),
     statusLimit: Number(prop_('ADB_LIMIT') || 250),
     opensky: !!prop_('OPENSKY_CLIENT_ID'),
+    gateService: !!prop_('FA_KEY'),
+    gateUsed: Number(prop_('FA_USED_' + monthKey_()) || 0),
+    gateLimit: Number(prop_('FA_LIMIT') || 60),
+    gateError: prop_('FA_ERR') || '',
     lastScan: prop_('LAST_SCAN'),
     importing: !!prop_('IMPORT_START'),
     passenger: prop_('PASSENGER_NAME'),
@@ -1529,11 +1539,50 @@ function refreshOne_(id, fromApp) {
     if (!f) return null;
     var age = f.statusAt ? Date.now() - new Date(f.statusAt).getTime() : 1e12;
     if (fromApp && age < 8 * 60 * 1000) return f;
+    var prev = JSON.parse(JSON.stringify(f));
     var st = lookup_(f.number, f.date);
-    if (st) { var prev = JSON.parse(JSON.stringify(f)); applyStatus_(f, st); alertChanges_(prev, f); }
+    if (st) applyStatus_(f, st);
+    try { gateFill_(f); } catch (e) { Logger.log('gates: ' + e); }
+    alertChanges_(prev, f);
     saveFlights_(list);
     return f;
   });
+}
+
+/* ---------------------------------------------- gates (FlightAware AeroAPI, optional) */
+
+/* Many airports don't share gates with AeroDataBox. FlightAware has them for nearly every US flight. Its personal
+   tier has no fee and $5 of free use a month, so lookups are capped (FA_LIMIT, default 60 a month) and only made
+   from 12 hours before departure until landing, at most every 30 minutes per flight. */
+function gateFill_(f) {
+  var key = prop_('FA_KEY');
+  if (!key || !f || f.status === 'Cancelled' || !f.number) return false;
+  var dep = new Date(f.dep.rev || f.dep.sched).getTime(), arr = new Date(f.arr.act || f.arr.rev || f.arr.sched).getTime(), now = Date.now();
+  if (!(dep - now < 12 * 3600e3 && now < arr + 30 * 60e3)) return false;
+  if (f.gateAt && now - new Date(f.gateAt).getTime() < 30 * 60e3) return false;
+  var mk = 'FA_USED_' + monthKey_(), used = Number(prop_(mk) || 0), limit = Number(prop_('FA_LIMIT') || 60);
+  if (used >= limit) return false;
+  PROPS.setProperty(mk, String(used + 1));
+  f.gateAt = new Date().toISOString();
+  var sched = new Date(f.dep.sched || f.dep.rev).getTime();
+  var url = 'https://aeroapi.flightaware.com/aeroapi/flights/' + encodeURIComponent(String(f.number).replace(/\s+/g, '')) +
+    '?ident_type=designator&start=' + new Date(sched - 18 * 3600e3).toISOString().slice(0, 19) + 'Z&end=' + new Date(sched + 18 * 3600e3).toISOString().slice(0, 19) + 'Z';
+  var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'x-apikey': key, 'Accept': 'application/json' } });
+  if (res.getResponseCode() !== 200) { Logger.log('FlightAware ' + f.number + ': ' + res.getResponseCode()); PROPS.setProperty('FA_ERR', String(res.getResponseCode())); return true; }
+  PROPS.deleteProperty('FA_ERR');
+  var list = []; try { list = JSON.parse(res.getContentText()).flights || []; } catch (e) { return true; }
+  var best = null, gap = 4 * 3600e3;
+  list.forEach(function (x) {
+    var o = x.origin || {}, t = new Date(x.scheduled_out || x.scheduled_off || 0).getTime();
+    if ((o.code_iata || '') !== f.from) return;
+    if (Math.abs(t - sched) < gap) { gap = Math.abs(t - sched); best = x; }
+  });
+  if (!best) return true;
+  var put = function (end, gate, term) { if (gate) end.gate = String(gate).slice(0, 8); if (term) end.terminal = String(term).slice(0, 8); };
+  put(f.dep, best.gate_origin, best.terminal_origin);
+  put(f.arr, best.gate_destination, best.terminal_destination);
+  if (best.baggage_claim) f.arr.belt = String(best.baggage_claim).slice(0, 8);
+  return true;
 }
 
 /* ---------------------------------------------- watcher + alerts */
@@ -1553,10 +1602,13 @@ function watchFlights() {
     if (h <= 26 && h > 6) every = 6 * 60;
     else if (h <= 6 && h > 1) every = 60;
     else if (h <= 1 && now < arr + 30 * 60e3) every = 20;
+    var prev = JSON.parse(JSON.stringify(f)), changed = false;
     if (every && now - last >= every * 60e3) {
       var st = lookup_(f.number, f.date);
-      if (st) { var prev = JSON.parse(JSON.stringify(f)); applyStatus_(f, st); alertChanges_(prev, f); dirty = true; }
+      if (st) { applyStatus_(f, st); changed = true; }
     }
+    try { if (gateFill_(f)) changed = true; } catch (e) { Logger.log('gates: ' + e); }
+    if (changed) { alertChanges_(prev, f); dirty = true; }
     var alerts = JSON.parse(prop_('ALERTS') || '{}');
     var lv = leaveAt_(f);
     if (alerts.leave !== false && lv && !f.remindedLeave && now >= lv - 10 * 60e3 && now < dep) {
