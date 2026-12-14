@@ -826,7 +826,7 @@
       var isYear = /^\d{4}$/.test(state.filter), picked = sortDown(homeList());
       h += '<div class="label" style="margin:0">' + (isYear ? esc(state.filter) + ' · ' + picked.length + ' flight' + (picked.length === 1 ? '' : 's') : 'Flown · ' + picked.length) + '</div>';
       h += picked.length ? '<div class="rows">' + picked.map(rowHtml).join('') + '</div>' : '<div class="empty">No flights here yet.</div>';
-      h += '<div class="btns">' + (isYear ? '<a class="btn" href="#year=' + esc(state.filter) + '">Your ' + esc(state.filter) + ' in the air</a>' : '<a class="btn" href="#year">Your year</a>') + '<a class="btn" href="#list">All flights</a></div>';
+      h += '<div class="btns">' + (isYear ? '<a class="btn" href="#year=' + esc(state.filter) + '">Your ' + esc(state.filter) + ' in the air</a>' : '<a class="btn" href="#year">Your year</a>') + '<a class="btn" href="#countries' + (isYear ? '=' + esc(state.filter) : '') + '">Countries</a><a class="btn" href="#list">All flights</a></div>';
       return h + '</div>';
     }
     if (f && (live || depT(f) - Date.now() < 24 * HOUR)) {
@@ -1195,6 +1195,7 @@
     }
     var y = new Date().getFullYear(), ys = yearStats(y);
     h += '<a class="grid3" href="#year=' + y + '" style="text-decoration:none" aria-label="Your ' + y + ' in the air">' + tile(y + ' flights', String(ys.list.length), false, '', 'dark') + tile('Miles flown', ys.miles.toLocaleString(), false, '', 'dark') + tile('Airports', String(ys.airports), false, '', 'dark') + '</a>';
+    h += '<div class="btns"><a class="btn" href="#year=' + y + '">Your ' + y + '</a><a class="btn" href="#countries">Countries you\'ve flown to</a></div>';
     h += '<div class="label">Upcoming</div>' + (up.length ? '<div class="rows">' + up.map(rowHtml).join('') + '</div>' : '<div class="empty">Nothing booked yet.</div>');
     var lastY = null;
     flown.forEach(function (f) {
