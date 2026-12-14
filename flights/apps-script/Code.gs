@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 24;
+var VERSION = 25;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -1627,7 +1627,7 @@ function slFill_(f) {
   var x; try { x = JSON.parse(res.getContentText()); } catch (e) { return true; }
   if (!x || !x.departure) return true;
   var d = x.departure, r = x.arrival || {};
-  var codeOk = function (c, iata) { c = String(c || '').toUpperCase(); var a = airport_(iata) || []; return !c || c === iata || c === a[6]; };
+  var codeOk = function (c, iata) { c = (String(c || '').toUpperCase().match(/^[A-Z0-9]{3,4}\b/) || [''])[0]; var a = airport_(iata) || []; return !c || c === iata || c === a[6]; };   // 'SJU • San Juan'
   if (!codeOk(d.airport, f.from) || !codeOk(r.airport, f.to)) return true;
   if (d.scheduled_date) {
     var want = Utilities.formatDate(sched, tz, 'd MMM').toLowerCase(), got = String(d.scheduled_date).trim().toLowerCase().replace(/^0/, '');
