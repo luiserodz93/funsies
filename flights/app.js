@@ -230,7 +230,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 21;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 22;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1279,6 +1279,12 @@
         tile('Arrival', [f.arr.terminal ? 'Terminal ' + f.arr.terminal : '', f.arr.gate ? 'Gate ' + f.arr.gate : ''].filter(Boolean).join(' · ') || '—') +
         tile('Seat', f.seat || '—') + tile('Confirmation', '<span class="mono">' + esc(f.conf || '—') + '</span>', true) +
         (f.arr.belt ? tile('Bags', 'Belt ' + f.arr.belt) : '') + (planText(f) ? tile('Cruise plan', planText(f)) : '') + '</div>';
+      h += '<details class="card edit-seat"><summary>' + (f.seat || f.dep.gate ? 'Change seat or gate' : 'Add your seat and gate') + '</summary>' +
+        '<div class="small" style="margin:8px 0 10px">From your boarding pass or airline app. A gate from a status update replaces yours later.</div>' +
+        '<div class="grid3"><label class="f">Seat<input type="text" id="eSeat" maxlength="5" autocapitalize="characters" autocomplete="off" value="' + esc(f.seat || '') + '"></label>' +
+        '<label class="f">Terminal<input type="text" id="eTerm" maxlength="6" autocapitalize="characters" autocomplete="off" value="' + esc(f.dep.terminal || '') + '"></label>' +
+        '<label class="f">Gate<input type="text" id="eGate" maxlength="6" autocapitalize="characters" autocomplete="off" value="' + esc(f.dep.gate || '') + '"></label></div>' +
+        '<div class="btns" style="margin-top:10px"><button class="btn solid" data-act="editsave">Save</button></div></details>';
       h += planeCard(f, 'Your plane for this flight.');
       if (state.conn && !state.demo && state.data && state.data.settings && state.data.settings.statusService) h += '<button class="btn" data-act="refresh">Update status now</button>';
     } else {
@@ -1730,6 +1736,13 @@
       var done = function () { $('#savedMsg').textContent = 'Saved'; toast('Notes saved'); };
       if (state.conn && !state.demo) { b.disabled = true; post({ a: 'notes', id: f.id, notes: notes }).then(function (j) { if (j.flight) upsert(j.flight); done(); }).catch(function (e) { toast('Saved on this device. ' + e.message); }).then(function () { b.disabled = false; }); }
       else done();
+    }
+    if (a === 'editsave' && f) {
+      var ed = { seat: $('#eSeat').value.trim().toUpperCase(), terminal: $('#eTerm').value.trim().toUpperCase(), gate: $('#eGate').value.trim().toUpperCase() };
+      f.seat = ed.seat; f.seatMine = !!ed.seat; f.dep.terminal = ed.terminal; f.dep.gate = ed.gate; upsert(f); render();
+      var st = (state.data && state.data.settings) || {};
+      if (state.conn && !state.demo && st.version >= 22) post({ a: 'edit', id: f.id, edit: ed }).then(function (j) { if (j.flight) upsert(j.flight); toast('Saved'); }).catch(function (e) { toast('Saved on this device. ' + e.message); });
+      else toast(state.conn && !state.demo ? 'Saved on this device. The helper saves it too once it updates itself.' : 'Saved');
     }
     if (a === 'delete' && f) {
       if (!confirmTwice(b, 'Tap again to remove this flight')) return;
