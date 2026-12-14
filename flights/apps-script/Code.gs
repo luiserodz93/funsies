@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 21;
+var VERSION = 22;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -536,6 +536,7 @@ function handle_(p, body) {
       var list = loadFlights_().filter(function (f) { return f.id !== body.id; });
       saveFlights_(list); return { ok: true };
     }));
+    if (a === 'edit') return out_(editFlight_(body.id, body.edit || {}));
     if (a === 'track') return out_(saveTrack_(body.id, body.points));
     if (a === 'upload') return out_(uploadPhoto_(body.id, body.data));
     if (a === 'unphoto') return out_(removePhoto_(body.id, body.f));
@@ -745,7 +746,7 @@ function merge_(old, f) {
   /* Imports read newest first, so an older email must not undo what a newer one said (times, seat). */
   var newer = !(old.source && old.source.at && f.source && f.source.at && f.source.at < old.source.at);
   if (!newer) return;
-  if (f.seat) old.seat = f.seat;
+  if (f.seat && !old.seatMine) old.seat = f.seat;
   /* an estimated arrival never replaces real times */
   if (f.dep && f.dep.sched && f.arr && f.arr.sched && !old.statusAt && (!f.arrGuessed || old.arrGuessed || !(old.arr && old.arr.sched))) {
     old.dep = f.dep; old.arr = f.arr;
@@ -849,6 +850,11 @@ function parseEmail_(subject, html, text, mailDate, sender) {
   var seatM = flat.match(/\bseats?\s*(assignment|number|:)?\s*:?\s*(\d{1,2}[A-K])\b/gi);
   if (seatM && seatM.length === 1 && res.segments.length === 1 && !res.segments[0].seat) {
     res.segments[0].seat = seatM[0].replace(/[\s\S]*?(\d{1,2}[A-K])$/i, '$1').toUpperCase();
+  }
+  /* seat tables by route: "Return Seats  ORD-DEN 12C" */
+  var rs, seatRe = /\b([A-Z]{3})\s*[-–]\s*([A-Z]{3})\s+(\d{1,2}[A-K])\b/g;
+  while ((rs = seatRe.exec(flat))) {
+    res.segments.forEach(function (sg) { if (sg.from === rs[1] && sg.to === rs[2] && !sg.seat) sg.seat = rs[3]; });
   }
   return res;
 }
@@ -1394,6 +1400,22 @@ function saveNotes_(id, notes) {
   });
 }
 
+/* Seat, terminal and gate typed in the app (the airline app often knows them before any email or status lookup).
+   A typed seat stays; a gate from a later status lookup replaces the typed one. */
+function editFlight_(id, e) {
+  var clean = function (v, n) { return String(v == null ? '' : v).trim().toUpperCase().slice(0, n); };
+  return withLock_(function () {
+    var list = loadFlights_(), f = find_(list, id);
+    if (!f) return { ok: false, error: 'not found' };
+    if ('seat' in e) { f.seat = clean(e.seat, 5); f.seatMine = !!f.seat; }
+    f.dep = f.dep || {};
+    if ('gate' in e) f.dep.gate = clean(e.gate, 6);
+    if ('terminal' in e) f.dep.terminal = clean(e.terminal, 6);
+    saveFlights_(list);
+    return { ok: true, flight: f };
+  });
+}
+
 function find_(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
 
 /* ------------------------------------------------------------- photos */
@@ -1471,7 +1493,7 @@ function applyStatus_(f, st, first) {
     sched: t_(d.scheduledTime || d.scheduledTimeUtc) || f.dep.sched || '',
     rev: t_(d.revisedTime || d.actualTimeUtc || d.predictedTime),
     act: t_(d.runwayTime || d.actualTime),
-    terminal: d.terminal || '', gate: d.gate || ''
+    terminal: d.terminal || prevDep.terminal || '', gate: d.gate || prevDep.gate || ''
   };
   if (!f.dep.rev && prevDep.fromMail && prevDep.rev) { f.dep.rev = prevDep.rev; f.dep.fromMail = true; }
   f.arr = {
