@@ -400,9 +400,15 @@
   }
   function addRouteLayers() {
     var empty = { type: 'FeatureCollection', features: [] };
-    ['flown', 'upcoming', 'focus', 'focusRest', 'track'].forEach(function (id) { if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: empty }); });
+    ['flown', 'upcoming', 'focus', 'focusRest', 'track', 'visited'].forEach(function (id) { if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: empty }); });
     var add = function (l) { if (!map.getLayer(l.id)) map.addLayer(l); };
     var n = isNight(), edge = n ? '#0B1420' : '#FFFFFF';
+    /* Countries you've flown to sit under the map's labels, so place names stay readable. */
+    var firstLabel = (map.getStyle().layers || []).filter(function (l) { return l.type === 'symbol'; })[0];
+    if (!map.getLayer('visited')) {
+      map.addLayer({ id: 'visited', type: 'fill', source: 'visited', paint: { 'fill-color': '#F08C00', 'fill-opacity': n ? 0.32 : 0.28 } }, firstLabel && firstLabel.id);
+      map.addLayer({ id: 'visited-edge', type: 'line', source: 'visited', paint: { 'line-color': '#F08C00', 'line-width': 1, 'line-opacity': 0.7 } }, firstLabel && firstLabel.id);
+    }
     add({ id: 'flown', type: 'line', source: 'flown', layout: { 'line-cap': 'round' }, paint: { 'line-color': n ? '#8D9DB2' : '#6E7F93', 'line-width': 2, 'line-dasharray': [2, 2.5] } });
     add({ id: 'upcoming-casing', type: 'line', source: 'upcoming', layout: { 'line-cap': 'round' }, paint: { 'line-color': edge, 'line-width': 6, 'line-opacity': 0.9 } });
     add({ id: 'upcoming', type: 'line', source: 'upcoming', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#F08C00', 'line-width': 3 } });
@@ -459,8 +465,20 @@
   function drawMap() {
     if (!mapReady || !state.airports) return;
     clearMarkers();
-    ['flown', 'upcoming', 'focus', 'focusRest', 'track'].forEach(function (id) { setSrc(id, { type: 'FeatureCollection', features: [] }); });
+    ['flown', 'upcoming', 'focus', 'focusRest', 'track', 'visited'].forEach(function (id) { setSrc(id, { type: 'FeatureCollection', features: [] }); });
     var v = state.view, coords = [];
+    if (v === 'countries') {
+      var cl = countryFlights(state.cyear), cs = countryStats(cl);
+      setSrc('flown', lines(cl));
+      loadCountries().then(function (geo) {
+        if (!geo || state.view !== 'countries') return;
+        setSrc('visited', { type: 'FeatureCollection', features: geo.features.filter(function (ft) { return cs[ft.properties.c]; }) });
+      });
+      var seen = {};
+      cl.forEach(function (f) { [f.from, f.to].forEach(function (c) { var a = AP(c); if (!a || seen[c]) return; seen[c] = 1; coords.push([a.lon, a.lat]); var d = document.createElement('div'); d.className = 'dot small-dot'; markers.push(new maplibregl.Marker({ element: d }).setLngLat([a.lon, a.lat]).addTo(map)); }); });
+      fitTo(coords);
+      return;
+    }
     if (v === 'flight') {
       var f = currentFlight(); if (!f) return;
       var a = AP(f.from), b = AP(f.to); if (!a || !b) return;
@@ -558,6 +576,8 @@
     var h = decodeURIComponent(location.hash.slice(1));
     if (h.indexOf('connect=') === 0) { connectFrom(h.slice(8)); history.replaceState(null, '', location.pathname); h = 'settings'; }
     if (h.indexOf('f=') === 0) { state.view = 'flight'; state.fid = h.slice(2); }
+    else if (h.indexOf('countries') === 0) { state.view = 'countries'; state.cyear = h.split('=')[1] || 'all'; }
+    else if (h.indexOf('q=') === 0) { state.view = 'list'; state.q = h.slice(2); }
     else if (h.indexOf('year') === 0) { state.view = 'year'; state.year = Number(h.split('=')[1]) || state.year || new Date().getFullYear(); }
     else if (h.indexOf('mail=') === 0) { state.view = 'mail'; state.mailId = h.slice(5); }
     else if (h === 'list' || h === 'settings' || h === 'add') state.view = h;
@@ -662,7 +682,7 @@
 
   function render() {
     var v = state.view, p = $('#panel');
-    var layout = v === 'home' ? 'home' : (v === 'flight' || v === 'year') ? 'half' : 'full';
+    var layout = v === 'home' ? 'home' : (v === 'flight' || v === 'year' || v === 'countries') ? 'half' : 'full';
     p.className = 'panel ' + layout;
     document.body.className = 'v-' + layout;
     applySheet(p, layout);
@@ -672,6 +692,7 @@
     else if (v === 'list') html = viewList();
     else if (v === 'flight') html = viewFlight();
     else if (v === 'year') html = viewYear();
+    else if (v === 'countries') html = viewCountries();
     else if (v === 'settings') html = viewSettings();
     else if (v === 'add') html = viewAdd();
     else if (v === 'mail') html = viewMail();
@@ -832,7 +853,7 @@
     } else {
       h += '<div class="empty">No upcoming flights yet. When a booking email lands in Gmail, the flight shows up here.</div>';
     }
-    h += '<div class="btns"><a class="btn" href="#list">All flights</a><a class="btn" href="#year">Your year</a></div>';
+    h += '<div class="btns"><a class="btn" href="#list">All flights</a><a class="btn" href="#year">Your year</a><a class="btn" href="#countries">Countries</a></div>';
     return h + '</div>';
   }
 
@@ -909,16 +930,81 @@
     return '<div class="tile' + (cls ? ' ' + cls : '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + (raw ? v : esc(v)) + '</div>' + (n ? '<div class="n">' + esc(n) + '</div>' : '') + '</div>';
   }
 
-  function rowHtml(f) {
+  function rowHtml(f, withYear) {
     var md = monDay(f), past = isFlown(f), cancel = isCancelled(f);
     var isNew = f.source && f.source.type === 'gmail' && f.added && Date.now() - ms(f.added) < 3 * DAY && !past;
-    var sub = [f.number, airlineName(f)].filter(Boolean).join(' · ') + (f.seat ? ' · Seat ' + f.seat : '');
+    var sub = [withYear === true ? yearOf(f) : '', f.number, airlineName(f)].filter(Boolean).join(' · ') + (f.seat ? ' · Seat ' + f.seat : '');
     var end = cancel ? '<span class="pill bad">Cancelled</span>' : past ? esc(flightMiles(f).toLocaleString() + ' mi') : esc(hm(f.dep.rev || f.dep.sched, f.from));
     var stars = past && f.notes && f.notes.rating ? ' · ' + '★'.repeat(f.notes.rating) : '';
     return '<a class="row' + (past ? ' past' : '') + '" href="#f=' + esc(f.id) + '">' +
       '<div class="when"><div class="m">' + esc(md.m) + '</div><div class="d">' + esc(md.d) + '</div></div>' +
       '<div class="mid"><div class="r"><span class="route">' + esc(f.from) + ' → ' + esc(f.to) + '</span>' + (isNew ? '<span class="badge">NEW</span>' : '') + (isLive(f) ? '<span class="pill live">In the air</span>' : '') + '</div>' +
       '<div class="s">' + esc(sub + stars) + '</div></div><div class="end">' + end + '</div></a>';
+  }
+
+  /* ---------------------------------------------------------- countries you've flown to */
+  var countriesGeo = null, countriesP = null;
+  function loadCountries() {
+    if (countriesGeo) return Promise.resolve(countriesGeo);
+    if (!countriesP) countriesP = fetch('countries.json').then(function (r) { return r.json(); }).then(function (j) { countriesGeo = j; return j; }).catch(function () { countriesP = null; return null; });
+    return countriesP;
+  }
+  var regionNames = null;
+  try { regionNames = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
+  function countryName(cc) { try { return (regionNames && regionNames.of(cc)) || cc; } catch (e) { return cc; } }
+  function flag(cc) { return /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(0x1F1E6 + cc.charCodeAt(0) - 65, 0x1F1E6 + cc.charCodeAt(1) - 65) : ''; }
+  function countryFlights(y) { return flights().filter(function (f) { return isFlown(f) && (y === 'all' || yearOf(f) === Number(y)); }); }
+  /* Per country: how many flights touched it, and the first and last time. */
+  function countryStats(list) {
+    var out = {};
+    list.forEach(function (f) {
+      var seen = {};
+      [f.from, f.to].forEach(function (c) {
+        var a = AP(c); if (!a || !a.country || seen[a.country]) return; seen[a.country] = 1;
+        var o = out[a.country] || (out[a.country] = { n: 0, first: Infinity, last: 0, cities: {} });
+        o.n++; o.first = Math.min(o.first, depT(f)); o.last = Math.max(o.last, depT(f)); o.cities[a.city] = 1;
+      });
+    });
+    return out;
+  }
+  function viewCountries() {
+    var yrs = {}; flights().filter(isFlown).forEach(function (f) { yrs[yearOf(f)] = 1; });
+    var years = Object.keys(yrs).map(Number).sort(function (a, b) { return b - a; });
+    var y = state.cyear === 'all' || yrs[state.cyear] ? state.cyear : 'all';
+    var cs = countryStats(countryFlights(y)), codes = Object.keys(cs).sort(function (a, b) { return cs[b].n - cs[a].n || countryName(a).localeCompare(countryName(b)); });
+    var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack"><div class="head"><h2>Countries you\'ve flown to</h2></div>';
+    h += '<div class="chips"><a class="chip" style="display:inline-flex;align-items:center;text-decoration:none" aria-selected="' + (y === 'all') + '" href="#countries">All time</a>' +
+      years.map(function (x) { return '<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none" aria-selected="' + (String(x) === String(y)) + '" href="#countries=' + x + '">' + x + '</a>'; }).join('') + '</div>';
+    if (!codes.length) return h + '<div class="empty">No flown flights ' + (y === 'all' ? 'yet' : 'in ' + esc(y)) + '.</div></div>';
+    var cities = 0; codes.forEach(function (c) { cities += Object.keys(cs[c].cities).length; });
+    h += '<div class="grid3">' + tile('Countries', String(codes.length), false, Math.round(codes.length / 195 * 100) + '% of the world', 'dark') +
+      tile('Cities', String(cities), false, '', 'dark') + tile(y === 'all' ? 'Since' : 'Year', y === 'all' ? String(Math.min.apply(null, codes.map(function (c) { return new Date(cs[c].first).getFullYear(); }))) : String(y), false, '', 'dark') + '</div>';
+    var md = function (t) { return new Date(t).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); };
+    h += '<div class="rows">' + codes.map(function (c) {
+      var o = cs[c], cn = countryName(c), cl = Object.keys(o.cities);
+      return '<a class="row" href="#q=' + encodeURIComponent(cn) + '"><div class="when flag" aria-hidden="true">' + flag(c) + '</div>' +
+        '<div class="mid"><div class="r"><b>' + esc(cn) + '</b></div><div class="s">' + esc(cl.slice(0, 3).join(', ') + (cl.length > 3 ? ' +' + (cl.length - 3) : '')) + '</div></div>' +
+        '<div class="end">' + o.n + ' flight' + (o.n === 1 ? '' : 's') + '<div class="small" style="font-weight:400">' + esc(o.n > 1 && md(o.first) !== md(o.last) ? md(o.first) + ' – ' + md(o.last) : md(o.last)) + '</div></div></a>';
+    }).join('') + '</div>';
+    return h + '</div>';
+  }
+
+  /* ---------------------------------------------------------- search */
+  function fold(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function hayOf(f) {
+    var a = AP(f.from) || {}, b = AP(f.to) || {}, n = f.notes || {};
+    var d = f.dep && f.dep.sched || f.date + 'T12:00:00Z', tz = tzOf(f.from);
+    return ' ' + fold([f.from, f.to, a.city, b.city, a.name, b.name, a.country && countryName(a.country), b.country && countryName(b.country),
+      airlineName(f), airlineCode(f), f.number, String(f.number || '').replace(/\s+/g, ''), yearOf(f), fmt(d, tz, { month: 'long' }), f.conf, f.seat && 'seat ' + f.seat,
+      isCancelled(f) ? 'cancelled' : '', (n.tags || []).join(' '), n.text].filter(Boolean).join(' ')).replace(/[^a-z0-9]+/g, ' ') + ' ';
+  }
+  function searchFlights(q) {
+    var toks = fold(q).split(/[^a-z0-9]+/).filter(Boolean);
+    if (!toks.length) return null;
+    return flights().filter(function (f) {
+      var hay = hayOf(f);
+      return toks.every(function (t) { return t.length <= 2 ? hay.indexOf(' ' + t + ' ') >= 0 : hay.indexOf(t) >= 0; });
+    });
   }
 
   function yearStats(y) {
@@ -1093,8 +1179,21 @@
     var all = flights();
     var up = sortUp(all.filter(function (f) { return isUpcoming(f) || (isCancelled(f) && depT(f) > Date.now()); }));
     var flown = sortDown(all.filter(isFlown));
-    var y = new Date().getFullYear(), ys = yearStats(y);
     var h = '<div class="stack"><div class="head"><a class="round" href="#" aria-label="Back to map"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6"/></svg></a><h2>Flights</h2><a class="round" href="#add" aria-label="Add a flight"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></a></div>' + sampleBanner();
+    h += '<input type="search" id="q" class="search" placeholder="Search city, country, airline, flight or year" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search your flights" value="' + esc(state.q || '') + '">';
+    h += '<div id="listBody" class="stack">' + listBody(up, flown) + '</div>';
+    return h + '</div>';
+  }
+
+  function listBody(up, flown) {
+    var hits = searchFlights(state.q || ''), h = '';
+    if (hits) {
+      var u = sortUp(hits.filter(function (f) { return !isFlown(f); })), d = sortDown(hits.filter(isFlown));
+      if (!hits.length) return '<div class="empty">No flights match "' + esc(state.q) + '".</div>';
+      h += '<div class="label">' + hits.length + ' flight' + (hits.length === 1 ? '' : 's') + '</div><div class="rows">' + u.concat(d).map(function (f) { return rowHtml(f, true); }).join('') + '</div>';
+      return h;
+    }
+    var y = new Date().getFullYear(), ys = yearStats(y);
     h += '<a class="grid3" href="#year=' + y + '" style="text-decoration:none" aria-label="Your ' + y + ' in the air">' + tile(y + ' flights', String(ys.list.length), false, '', 'dark') + tile('Miles flown', ys.miles.toLocaleString(), false, '', 'dark') + tile('Airports', String(ys.airports), false, '', 'dark') + '</a>';
     h += '<div class="label">Upcoming</div>' + (up.length ? '<div class="rows">' + up.map(rowHtml).join('') + '</div>' : '<div class="empty">Nothing booked yet.</div>');
     var lastY = null;
@@ -1104,7 +1203,7 @@
       h += rowHtml(f);
     });
     if (lastY !== null) h += '</div>';
-    return h + '</div>';
+    return h;
   }
 
   function statusPill(f) {
@@ -1299,7 +1398,7 @@
     var ontime = s.list.filter(function (f) { var m = minsLate(f.arr.sched, f.arr.act || f.arr.rev); return m != null; });
     var ot = ontime.length ? Math.round(ontime.filter(function (f) { return minsLate(f.arr.sched, f.arr.act || f.arr.rev) < 15; }).length / ontime.length * 100) + '%' : '—';
     h += '<div class="grid3">' + tile('Flights', String(s.list.length), false, '', 'dark') + tile('In the air', s.hours + 'h', false, '', 'dark') + tile('Airports', String(s.airports), false, '', 'dark') +
-      tile('Countries', String(s.countries), false, '', 'dark') + tile('Airlines', String(Object.keys(s.airlines).length), false, '', 'dark') + tile('On time', ot, false, '', 'dark') + '</div>';
+      '<a href="#countries=' + y + '" style="display:contents">' + tile('Countries', String(s.countries), false, 'See them on the map', 'dark') + '</a>' + tile('Airlines', String(Object.keys(s.airlines).length), false, '', 'dark') + tile('On time', ot, false, '', 'dark') + '</div>';
     var routes = {}; s.list.forEach(function (f) { var k = [f.from, f.to].sort().join(' ⇄ '); routes[k] = (routes[k] || 0) + 1; });
     var topR = Object.keys(routes).sort(function (a, b) { return routes[b] - routes[a]; })[0];
     var byMi = s.list.slice().sort(function (a, b) { return flightMiles(b) - flightMiles(a); });
@@ -1420,6 +1519,14 @@
         render(); $('#panel').scrollTop = 0;
       };
     });
+    var q = $('#q', p);
+    if (q) {
+      q.oninput = function () {
+        state.q = q.value; var lb = $('#listBody');
+        if (lb) { var all = flights(); lb.innerHTML = listBody(sortUp(all.filter(function (f) { return isUpcoming(f) || (isCancelled(f) && depT(f) > Date.now()); })), sortDown(all.filter(isFlown))); }
+      };
+      q.onkeydown = function (e) { if (e.key === 'Enter') q.blur(); };
+    }
     var th = $('[data-theme]', p); if (th) th.onchange = function () { THEME = th.value; LS.set('theme', THEME); applyTheme(); };
     $$('[data-act]', p).forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); act(b.getAttribute('data-act'), b); }); });
     $$('[data-star]', p).forEach(function (b) {
