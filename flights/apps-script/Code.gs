@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 23;
+var VERSION = 24;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -559,6 +559,12 @@ function handle_(p, body) {
         if (fk) PROPS.setProperty('FA_KEY', fk); else PROPS.deleteProperty('FA_KEY');
         PROPS.deleteProperty('FA_ERR');
       }
+      if (typeof body.slKey === 'string') {
+        var sk = body.slKey.trim();
+        if (sk && !/^[A-Za-z0-9_.-]{16,120}$/.test(sk)) return out_({ ok: false, error: 'That doesn\'t look like a SkyLink API key.' });
+        if (sk) PROPS.setProperty('SL_KEY', sk); else PROPS.deleteProperty('SL_KEY');
+        PROPS.deleteProperty('SL_ERR');
+      }
       return out_({ ok: true, settings: settings_() });
     }
     /* Notifications: each device that turns them on hands over its push address; 'off' removes it. */
@@ -599,6 +605,10 @@ function settings_() {
     gateUsed: Number(prop_('FA_USED_' + monthKey_()) || 0),
     gateLimit: Number(prop_('FA_LIMIT') || 60),
     gateError: prop_('FA_ERR') || '',
+    skylink: !!prop_('SL_KEY'),
+    skylinkUsed: Number(prop_('SL_USED_' + monthKey_()) || 0),
+    skylinkLimit: Number(prop_('SL_LIMIT') || 400),
+    skylinkError: prop_('SL_ERR') || '',
     lastScan: prop_('LAST_SCAN'),
     importing: !!prop_('IMPORT_START'),
     passenger: prop_('PASSENGER_NAME'),
@@ -1555,6 +1565,13 @@ function refreshOne_(id, fromApp) {
    tier has no fee and $5 of free use a month, so lookups are capped (FA_LIMIT, default 60 a month) and only made
    from 12 hours before departure until landing, at most every 30 minutes per flight. */
 function gateFill_(f) {
+  var a = false, b = false;
+  try { a = faFill_(f); } catch (e) { Logger.log('FlightAware: ' + e); }
+  try { b = slFill_(f); } catch (e) { Logger.log('SkyLink: ' + e); }
+  return a || b;
+}
+
+function faFill_(f) {
   var key = prop_('FA_KEY');
   if (!key || !f || f.status === 'Cancelled' || !f.number) return false;
   var dep = new Date(f.dep.rev || f.dep.sched).getTime(), arr = new Date(f.arr.act || f.arr.rev || f.arr.sched).getTime(), now = Date.now();
@@ -1582,6 +1599,47 @@ function gateFill_(f) {
   put(f.dep, best.gate_origin, best.terminal_origin);
   put(f.arr, best.gate_destination, best.terminal_destination);
   if (best.baggage_claim) f.arr.belt = String(best.baggage_claim).slice(0, 8);
+  return true;
+}
+
+/* SkyLink (optional second source, free trial of 1,000 lookups a month): fills only what FlightAware didn't.
+   Its flight status covers one departure day, local to the departure airport, so the date is sent and the
+   answer is checked against the origin airport and the scheduled day. Same window and 30-minute spacing. */
+function slFill_(f) {
+  var key = prop_('SL_KEY');
+  if (!key || !f || f.status === 'Cancelled' || !f.number || !f.dep) return false;
+  var dep = new Date(f.dep.rev || f.dep.sched).getTime(), arr = new Date(f.arr.act || f.arr.rev || f.arr.sched).getTime(), now = Date.now();
+  if (!(dep - now < 12 * 3600e3 && now < arr + 30 * 60e3)) return false;
+  if (prop_('FA_KEY') && f.dep.gate && (f.arr.belt || now < arr - 45 * 60e3)) return false;   // FlightAware already has it
+  if (f.slAt && now - new Date(f.slAt).getTime() < 30 * 60e3) return false;
+  var mk = 'SL_USED_' + monthKey_(), used = Number(prop_(mk) || 0), limit = Number(prop_('SL_LIMIT') || 400);
+  if (used >= limit) return false;
+  var ap = airport_(f.from) || [], tz = ap[5] || 'UTC', sched = new Date(f.dep.sched || f.dep.rev);
+  var day = Utilities.formatDate(sched, tz, 'yyyy-MM-dd');
+  var base = 'https://data.skylinkapi.com/v3.1/flight_status/' + encodeURIComponent(String(f.number).replace(/\s+/g, '').toUpperCase());
+  var get = function (url) { PROPS.setProperty(mk, String(++used)); return UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'x-api-key': key, 'Accept': 'application/json' } }); };
+  f.slAt = new Date().toISOString();
+  var res = get(base + '?date=' + day), code = res.getResponseCode();
+  if (code === 422 && used < limit) { res = get(base); code = res.getResponseCode(); }   // in case the date isn't accepted
+  if (code === 404) { PROPS.deleteProperty('SL_ERR'); return true; }                     // not published yet
+  if (code !== 200) { Logger.log('SkyLink ' + f.number + ': ' + code); PROPS.setProperty('SL_ERR', String(code)); return true; }
+  PROPS.deleteProperty('SL_ERR');
+  var x; try { x = JSON.parse(res.getContentText()); } catch (e) { return true; }
+  if (!x || !x.departure) return true;
+  var d = x.departure, r = x.arrival || {};
+  var codeOk = function (c, iata) { c = String(c || '').toUpperCase(); var a = airport_(iata) || []; return !c || c === iata || c === a[6]; };
+  if (!codeOk(d.airport, f.from) || !codeOk(r.airport, f.to)) return true;
+  if (d.scheduled_date) {
+    var want = Utilities.formatDate(sched, tz, 'd MMM').toLowerCase(), got = String(d.scheduled_date).trim().toLowerCase().replace(/^0/, '');
+    if (got.slice(0, want.length) !== want && got.indexOf(day) < 0) return true;           // a different day's flight
+  }
+  var clean = function (v) { v = String(v == null ? '' : v).trim(); return /^(-|n\/?a|tba|tbd)?$/i.test(v) ? '' : v.slice(0, 8); };
+  var fill = function (end, k, v) { v = clean(v); if (v && !end[k]) end[k] = v; };
+  var faOn = !!prop_('FA_KEY');
+  var setv = function (end, k, v) { v = clean(v); if (v && (!faOn || !end[k])) end[k] = v; };
+  setv(f.dep, 'gate', d.gate); setv(f.dep, 'terminal', d.terminal);
+  setv(f.arr, 'gate', r.gate); setv(f.arr, 'terminal', r.terminal);
+  fill(f.arr, 'belt', r.baggage);
   return true;
 }
 
