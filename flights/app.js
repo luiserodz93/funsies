@@ -230,7 +230,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 23;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 24;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1529,11 +1529,16 @@
       h += '<div class="label">Services</div><div class="card" style="padding:4px 16px">' +
         '<div class="kv"><div class="k">Flight status (gates, delays)</div><div class="v">' + (st.statusService ? esc((st.statusUsed || 0) + ' of ' + (st.statusLimit || 250)) + '<small>lookups this month</small>' : 'Off<small>Setup step 5</small>') + '</div></div>' +
         '<div class="kv"><div class="k">Live position (OpenSky)</div><div class="v">' + (st.opensky ? 'On' : 'Basic') + '<small>' + (st.opensky ? 'Your OpenSky account' : 'Works, fewer lookups') + '</small></div></div>' +
-        (st.version >= 23 ? '<div class="kv"><div class="k">Gates and bag belts (FlightAware)</div><div class="v">' + (st.gateService ? (st.gateError ? 'Error ' + esc(st.gateError) : esc(st.gateUsed + ' of ' + st.gateLimit)) + '<small>' + (st.gateError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') + '</div>';
+        (st.version >= 23 ? '<div class="kv"><div class="k">Gates and bag belts (FlightAware)</div><div class="v">' + (st.gateService ? (st.gateError ? 'Error ' + esc(st.gateError) : esc(st.gateUsed + ' of ' + st.gateLimit)) + '<small>' + (st.gateError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') +
+        (st.version >= 24 ? '<div class="kv"><div class="k">Gates and bag belts (SkyLink)</div><div class="v">' + (st.skylink ? (st.skylinkError ? 'Error ' + esc(st.skylinkError) : esc(st.skylinkUsed + ' of ' + st.skylinkLimit)) + '<small>' + (st.skylinkError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') + '</div>';
       if (st.version >= 23) h += st.gateService
         ? '<div class="btns"><button class="btn ghost" data-act="faOff">Remove FlightAware key</button></div>'
         : '<div class="card stack"><div class="sub">Gates come from FlightAware. Make a free <a href="https://www.flightaware.com/aeroapi/portal/" target="_blank" rel="noopener">AeroAPI Personal</a> account ($5 of free use each month, no monthly fee), create an API key, and paste it here. It stays in your Google helper.</div>' +
           '<label class="f">FlightAware API key<input type="text" id="faKey" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="btns"><button class="btn solid" data-act="faSave">Save key</button></div></div>';
+      if (st.version >= 24) h += st.skylink
+        ? '<div class="btns"><button class="btn ghost" data-act="slOff">Remove SkyLink key</button></div>'
+        : '<div class="card stack"><div class="sub">A second gate source. Apply for SkyLink\'s <a href="https://skylinkapi.com/apply/" target="_blank" rel="noopener">free trial</a> (1,000 lookups a month), then paste the API key from your SkyLink account here. It stays in your Google helper.</div>' +
+          '<label class="f">SkyLink API key<input type="text" id="slKey" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="btns"><button class="btn solid" data-act="slSave">Save key</button></div></div>';
     } else {
       h += '<div class="card stack"><div class="sub">Flight Log reads your flights through a small helper that runs in your own Google account. Follow the <a href="https://github.com/luiserodz93/funsies/blob/main/flights/README.md" target="_blank" rel="noopener">setup guide</a>, then open the link it gives you on this device, or paste it here.</div>' +
         '<label class="f">Connect link<input type="text" inputmode="url" autocapitalize="off" spellcheck="false" id="connIn" placeholder="https://luiserodz93.github.io/funsies/flights/#connect=…" autocomplete="off"></label>' +
@@ -1742,14 +1747,16 @@
       if (state.conn && !state.demo) { b.disabled = true; post({ a: 'notes', id: f.id, notes: notes }).then(function (j) { if (j.flight) upsert(j.flight); done(); }).catch(function (e) { toast('Saved on this device. ' + e.message); }).then(function () { b.disabled = false; }); }
       else done();
     }
-    if (a === 'faSave' || a === 'faOff') {
-      var key = a === 'faOff' ? '' : ($('#faKey').value || '').trim();
-      if (a === 'faSave' && !key) { toast('Paste the key first'); return; }
+    if (a === 'faSave' || a === 'faOff' || a === 'slSave' || a === 'slOff') {
+      var sl = a === 'slSave' || a === 'slOff', off = a === 'faOff' || a === 'slOff';
+      var key = off ? '' : ($(sl ? '#slKey' : '#faKey').value || '').trim();
+      if (!off && !key) { toast('Paste the key first'); return; }
       b.disabled = true;
-      post({ a: 'settings', faKey: key }).then(function (j) {
+      var body = { a: 'settings' }; body[sl ? 'slKey' : 'faKey'] = key;
+      post(body).then(function (j) {
         if (!j.ok) { toast(j.error || 'Couldn\'t save'); b.disabled = false; return; }
         if (j.settings && state.data) { state.data.settings = j.settings; LS.set('data', state.data); }
-        toast(key ? 'Saved. Gates fill in from 12 hours before each flight.' : 'FlightAware key removed'); render();
+        toast(key ? 'Saved. Gates fill in from 12 hours before each flight.' : (sl ? 'SkyLink' : 'FlightAware') + ' key removed'); render();
       }).catch(function (e) { toast(e.message); b.disabled = false; });
       return;
     }
