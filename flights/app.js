@@ -1279,16 +1279,10 @@
         tile('Arrival', [f.arr.terminal ? 'Terminal ' + f.arr.terminal : '', f.arr.gate ? 'Gate ' + f.arr.gate : ''].filter(Boolean).join(' · ') || '—') +
         tile('Seat', f.seat || '—') + tile('Confirmation', '<span class="mono">' + esc(f.conf || '—') + '</span>', true) +
         (f.arr.belt ? tile('Bags', 'Belt ' + f.arr.belt) : '') + (planText(f) ? tile('Cruise plan', planText(f)) : '') + '</div>';
-      h += '<details class="card edit-seat"><summary>' + (f.seat || f.dep.gate ? 'Change seat or gate' : 'Add your seat and gate') + '</summary>' +
-        '<div class="small" style="margin:8px 0 10px">From your boarding pass or airline app. A gate from a status update replaces yours later.</div>' +
-        '<div class="grid3"><label class="f">Seat<input type="text" id="eSeat" maxlength="5" autocapitalize="characters" autocomplete="off" value="' + esc(f.seat || '') + '"></label>' +
-        '<label class="f">Terminal<input type="text" id="eTerm" maxlength="6" autocapitalize="characters" autocomplete="off" value="' + esc(f.dep.terminal || '') + '"></label>' +
-        '<label class="f">Gate<input type="text" id="eGate" maxlength="6" autocapitalize="characters" autocomplete="off" value="' + esc(f.dep.gate || '') + '"></label></div>' +
-        '<div class="btns" style="margin-top:10px"><button class="btn solid" data-act="editsave">Save</button></div></details>';
       h += planeCard(f, 'Your plane for this flight.');
       if (state.conn && !state.demo && state.data && state.data.settings && state.data.settings.statusService) h += '<button class="btn" data-act="refresh">Update status now</button>';
     } else {
-      h += flownSection(f);
+      h += flownSection(f) + editSeatCard(f);
     }
     h += notesSection(f);
     if (f.source && f.source.type === 'gmail') {
@@ -1296,6 +1290,17 @@
     }
     h += '<button class="btn danger" data-act="delete">Remove this flight</button>';
     return h + '</div>';
+  }
+
+  /* Past flights only: upcoming ones get seat and gate from emails and status lookups. */
+  function editSeatCard(f) {
+    var had = [f.seat ? 'Seat ' + f.seat : '', f.dep.gate ? 'Gate ' + f.dep.gate : ''].filter(Boolean).join(' · ');
+    return '<details class="card edit-seat"><summary>' + (had ? esc(had) + ' · change' : 'Add your seat and gate') + '</summary>' +
+      '<div class="small" style="margin:8px 0 10px">The seat, terminal and gate you had, from your boarding pass.</div>' +
+      '<div class="grid3"><label class="f">Seat<input type="text" id="eSeat" maxlength="5" autocapitalize="characters" autocomplete="off" value="' + esc(f.seat || '') + '"></label>' +
+      '<label class="f">Terminal<input type="text" id="eTerm" maxlength="6" autocapitalize="characters" autocomplete="off" value="' + esc(f.dep.terminal || '') + '"></label>' +
+      '<label class="f">Gate<input type="text" id="eGate" maxlength="6" autocapitalize="characters" autocomplete="off" value="' + esc(f.dep.gate || '') + '"></label></div>' +
+      '<div class="btns" style="margin-top:10px"><button class="btn solid" data-act="editsave">Save</button></div></details>';
   }
 
   /* ---- the fun part for past flights */
