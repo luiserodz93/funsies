@@ -191,8 +191,12 @@
     if (state.demo || !state.conn || !people().length) return all;
     var shown = shownPeople(), pick = shown.filter(function (g) { return g.label === state.who; })[0];
     var allow = {}; (pick ? [pick] : shown).forEach(function (g) { allow[g.label] = 1; });
-    /* flights whose email lists no names (check-in notices, added by hand) show for everyone */
-    return all.filter(function (f) { return !f.names || !f.names.length || f.names.some(function (n) { var g = personOf(n); return g && allow[g.label]; }); });
+    /* flights whose email lists no real names show for everyone: check-in notices, flights added by hand, and
+       emails where only a surname or a greeting was read ("Dear Mr Smith Smith"), which belong to no one in the list */
+    return all.filter(function (f) {
+      var gs = (f.names || []).map(personOf).filter(Boolean);
+      return !gs.length || gs.some(function (g) { return allow[g.label]; });
+    });
   }
   function setFlights(list) {
     if (state.demo || !state.conn) { LS.set('localFlights', list); return; }
@@ -213,7 +217,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 19;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 20;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {

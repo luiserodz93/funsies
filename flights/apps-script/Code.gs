@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 19;
+var VERSION = 20;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -112,8 +112,8 @@ function noteDeviceTz_(tz) {
 /** Once after the update to version 7: read every email again so flights get their passenger names and bookings
     that were skipped for other people come in (they stay hidden until you tick those names in the app). */
 function namesUpgrade_() {
-  if (prop_('NAMES_V') === '6') return;   // 2: the reader learned more email layouts, so every email is read again once
-  PROPS.setProperty('NAMES_V', '6');
+  if (prop_('NAMES_V') === '7') return;   // 2: the reader learned more email layouts, so every email is read again once
+  PROPS.setProperty('NAMES_V', '7');
   try { repairTimes_(); } catch (e) { Logger.log('Times: ' + e); }
   var sh = book_().getSheetByName('Seen');
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
@@ -1156,6 +1156,9 @@ var NAMED_AIRLINES_ = [['american airlines', 'AA'], ['delta', 'DL'], ['united ai
     "FLIGHT / TERMINAL / 2030", "WN / #244", "DELTA 1693") with the date, airports and times around each one. */
 function textSegments_(flat, mailDate, defCode) {
   var anchors = [], m;
+  /* Some emails set each cell flush against the next ("ParisAF1234Rome", "Rome10:05FCO"): pull them apart. */
+  flat = flat.replace(/([a-z])([A-Z][A-Z0-9]\d{2,4})(?=[A-Z][a-z])/g, '$1\n$2\n')
+    .replace(/([A-Za-z])([0-2]?\d:[0-5]\d)(?![\d:])/g, '$1 $2').replace(/(\d:[0-5]\d)([A-Z]{3})(?![A-Za-z])/g, '$1 $2');
   DAY_FIRST_ = dayFirst_(flat, defCode);
   var codeRe = /(^|[^A-Za-z0-9])([A-Z][A-Z0-9]|[0-9][A-Z])(?:[ \t]?#?|\s*\n\s*#?)(\d{1,4})(?!\d|[:\/.,]\d|[A-Za-z]|\s?(?:min|kg|cm|h\b|hr|lb|%))/g;
   while ((m = codeRe.exec(flat))) {
