@@ -230,7 +230,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 24;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 25;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1538,8 +1538,8 @@
         (st.version >= 24 ? '<div class="kv"><div class="k">Gates and bag belts (SkyLink)</div><div class="v">' + (st.skylink ? (st.skylinkError ? 'Error ' + esc(st.skylinkError) : esc(st.skylinkUsed + ' of ' + st.skylinkLimit)) + '<small>' + (st.skylinkError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') + '</div>';
       if (st.version >= 23) h += st.gateService
         ? '<div class="btns"><button class="btn ghost" data-act="faOff">Remove FlightAware key</button></div>'
-        : '<div class="card stack"><div class="sub">Gates come from FlightAware. Make a free <a href="https://www.flightaware.com/aeroapi/portal/" target="_blank" rel="noopener">AeroAPI Personal</a> account ($5 of free use each month, no monthly fee), create an API key, and paste it here. It stays in your Google helper.</div>' +
-          '<label class="f">FlightAware API key<input type="text" id="faKey" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="btns"><button class="btn solid" data-act="faSave">Save key</button></div></div>';
+        : (st.skylink ? '<details class="card"><summary>Add FlightAware too (optional)</summary><div class="stack" style="margin-top:10px">' : '<div class="card stack">') + '<div class="sub">Gates come from FlightAware. Make a free <a href="https://www.flightaware.com/aeroapi/portal/" target="_blank" rel="noopener">AeroAPI Personal</a> account ($5 of free use each month, no monthly fee), create an API key, and paste it here. It stays in your Google helper.</div>' +
+          '<label class="f">FlightAware API key<input type="text" id="faKey" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="btns"><button class="btn solid" data-act="faSave">Save key</button></div></div>' + (st.skylink ? '</details>' : '');
       if (st.version >= 24) h += st.skylink
         ? '<div class="btns"><button class="btn ghost" data-act="slOff">Remove SkyLink key</button></div>'
         : '<div class="card stack"><div class="sub">A second gate source. Apply for SkyLink\'s <a href="https://skylinkapi.com/apply/" target="_blank" rel="noopener">free trial</a> (1,000 lookups a month), then paste the API key from your SkyLink account here. It stays in your Google helper.</div>' +
