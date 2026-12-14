@@ -217,7 +217,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 20;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 21;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1498,7 +1498,7 @@
     }
     if (a === 'refresh' && f) {
       b.disabled = true; b.textContent = 'Checking…';
-      api('status', { id: f.id }).then(function (j) { if (j.flight) upsert(j.flight); render(); toast('Status updated'); }).catch(function (e) { toast(e.message); b.disabled = false; });
+      api('status', { id: f.id }).then(function (j) { if (j.flight) upsert(j.flight); render(); toast(j.live === false ? 'No live status yet. Your airline emails were checked too.' : 'Status updated'); }).catch(function (e) { toast(e.message); b.disabled = false; });
     }
     if (a === 'scan') {
       b.disabled = true; b.textContent = 'Checking Gmail…';

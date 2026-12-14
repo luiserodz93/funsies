@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 20;
+var VERSION = 21;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -518,7 +518,11 @@ function handle_(p, body) {
       try { ensureWatch_(); } catch (e) {}
       return out_(listPayload_());
     }
-    if (a === 'status') return out_({ ok: true, flight: refreshOne_(p.id, true) });
+    if (a === 'status') {
+      try { recentMail_(); } catch (e) { Logger.log('recent mail: ' + e); }
+      var rf = refreshOne_(p.id, true);
+      return out_({ ok: true, flight: rf, live: !!(rf && rf.statusAt && Date.now() - new Date(rf.statusAt).getTime() < 10 * 60e3), service: !!prop_('AERODATABOX_KEY') });
+    }
     /* The app saw a newer helper on GitHub: install it now instead of at the next 6 AM run (at most every 10 min). */
     if (a === 'update') {
       if (Date.now() - Number(prop_('UPDATE_CHECKED') || 0) > 10 * 60e3) { PROPS.setProperty('UPDATE_CHECKED', String(Date.now())); dropLatest_(); }   // the next request loads it
@@ -607,6 +611,16 @@ var QUERY_ = '{category:reservations ' +
   'subject:"schedule change" subject:cambio subject:cancel subject:cancelado subject:recibo subject:purchase subject:compra} ' +
   '{flight vuelo airline aerolínea "boarding pass" "flight number" "número de vuelo" departs departure salida})} -in:spam -in:trash -in:sent -in:drafts';
 
+/* The last two days of flight emails (delay and gate notices), at most every 5 minutes: used near travel time. */
+function recentMail_() {
+  var c = CacheService.getScriptCache();
+  if (c.get('RECENT_MAIL')) return;
+  c.put('RECENT_MAIL', '1', 5 * 60);
+  /* read again even if seen before (a notice may have come in before the flight it updates), oldest first so the newest time wins */
+  var msgs = gmailList_(QUERY_ + ' newer_than:2d', 25).msgs.sort(function (a, b) { return a.getDate() - b.getDate(); });
+  msgs.forEach(function (msg) { try { handleMessage_(msg, { again: true }); } catch (e) { Logger.log('Email ' + msg.getId() + ': ' + e); } });
+}
+
 /** Runs once a day, when the app asks (Check Gmail now, or on open after 12 hours). */
 function scanMail() {
   processMessages_(gmailList_(QUERY_ + ' newer_than:9d', 100).msgs, {});
@@ -644,6 +658,7 @@ function handleMessage_(msg, opt) {
   /* delay, gate and boarding notices only update flights already found in the booking email */
   var notice = !found.segments.some(function (s) { return s.structured; }) && /delay|retras|gate|puerta|boarding now|abordando|now boarding|flight status|^flight\s+\w*\s*\d+\s+update|actualizaci[oó]n de(l)? vuelo/i.test(subject);
   var cancelled = /cancel(l)?ed|cancellation|has been cancel|cancelaci[oó]n|vuelo cancelado|fue cancelado/i.test(subject) && !/refund only|seat|bag|upgrade/i.test(subject);
+  if (notice && delayNotice_(text, found, msg.getDate(), opt)) return 0;
   if (!found.segments.length && !(cancelled && found.conf)) {
     if (found.strong && BOOKING_SUBJECT_.test(subject)) addReview_(msg, { conf: found.conf });
     return 0;
@@ -1304,6 +1319,39 @@ function buildFlight_(seg, opt) {
   return f;
 }
 
+/* "The new estimated departure time is March 3, 09:45 PM": the airline's own delay notice moves the flight's
+   expected departure (and arrival by the same amount). Returns true when it matched a flight. */
+function delayNotice_(text, found, mailDate, opt) {
+  var t = String(text || '').replace(/\s+/g, ' ');
+  var m = /new (?:estimated )?(?:departure|departing) time(?: is)?:? ?(?:[a-z]+day,? )?([a-z]+)\.? (\d{1,2})(?:,? (\d{4}))?,? (?:at )?(\d{1,2}):(\d{2}) ?([ap])\.? ?m/i.exec(t) ||
+          /nueva hora (?:estimada )?de salida(?: es)?:? ?(?:[a-z]+,? )?(\d{1,2}) de ([a-z]+)(?: de (\d{4}))?,? (?:a las )?(\d{1,2}):(\d{2}) ?([ap])?/i.exec(t);
+  var num = /\bflight\s*#?\s*(\d{1,4})\b|\bvuelo\s*#?\s*(\d{1,4})\b/i.exec(t);
+  if (!m || !num) return false;
+  var es = /nueva/i.test(m[0]);
+  var mon = mon_(es ? m[2] : m[1]), day = Number(es ? m[1] : m[2]);
+  if (!mon || !day) return false;
+  var year = Number(m[3]) || mailDate.getUTCFullYear();
+  if (!m[3] && mon < mailDate.getUTCMonth() + 1 - 6) year++;
+  var h = Number(m[4]) % 12; if (m[6] && /p/i.test(m[6])) h += 12; if (!m[6] && Number(m[4]) >= 12) h = Number(m[4]);
+  var local = year + '-' + pad_(mon) + '-' + pad_(day) + 'T' + pad_(h) + ':' + m[5], digits = num[1] || num[2], hit = false;
+  withLock_(function () {
+    var list = loadFlights_();
+    list.forEach(function (f) {
+      if (Number((/(\d{1,4})\s*$/.exec(String(f.number)) || [])[1]) !== Number(digits) || (found.conf && f.conf && f.conf !== found.conf) || f.status === 'Cancelled') return;
+      var sched = new Date(f.dep.sched).getTime(), rev = new Date(localToUtc_(local, f.from)).getTime();
+      if (!sched || isNaN(rev) || Math.abs(rev - sched) > 36 * 3600e3 || f.arr.act || f.dep.act) return;
+      hit = true;
+      if (f.statusAt && new Date(f.statusAt) > mailDate && f.dep.rev && !f.dep.fromMail) return;   // live status is newer
+      var prev = JSON.parse(JSON.stringify(f));
+      f.dep.rev = new Date(rev).toISOString(); f.dep.fromMail = true;
+      if (f.arr.sched) { f.arr.rev = new Date(new Date(f.arr.sched).getTime() + rev - sched).toISOString(); f.arr.fromMail = true; }
+      if (!opt.old && isFuture_(f)) alertChanges_(prev, f);
+    });
+    if (hit) saveFlights_(list);
+  });
+  return hit;
+}
+
 function localToUtc_(local, code) {
   if (!local) return '';
   if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(local)) return new Date(local).toISOString();
@@ -1416,7 +1464,7 @@ function t_(x) {
 
 function applyStatus_(f, st, first) {
   var d = st.departure || {}, a = st.arrival || {};
-  var da = d.airport || {}, aa = a.airport || {};
+  var da = d.airport || {}, aa = a.airport || {}, prevDep = f.dep || {}, prevArr = f.arr || {};
   if (da.iata) f.from = da.iata;
   if (aa.iata) f.to = aa.iata;
   f.dep = {
@@ -1425,12 +1473,14 @@ function applyStatus_(f, st, first) {
     act: t_(d.runwayTime || d.actualTime),
     terminal: d.terminal || '', gate: d.gate || ''
   };
+  if (!f.dep.rev && prevDep.fromMail && prevDep.rev) { f.dep.rev = prevDep.rev; f.dep.fromMail = true; }
   f.arr = {
     sched: t_(a.scheduledTime || a.scheduledTimeUtc) || f.arr.sched || '',
     rev: t_(a.revisedTime || a.actualTimeUtc || a.predictedTime),
     act: t_(a.runwayTime || a.actualTime),
     terminal: a.terminal || '', gate: a.gate || '', belt: a.baggageBelt || ''
   };
+  if (!f.arr.rev && prevArr.fromMail && prevArr.rev) { f.arr.rev = prevArr.rev; f.arr.fromMail = true; }
   if (st.airline) f.airline = { iata: st.airline.iata || f.airline.iata, icao: st.airline.icao || '', name: st.airline.name || f.airline.name };
   if (st.aircraft) {
     var old = f.aircraft || {}, img = st.aircraft.image;
@@ -1469,6 +1519,8 @@ function refreshOne_(id, fromApp) {
 /** Runs once a day, and every 10 minutes around a trip: keeps near-term flights up to date and saves flown paths. */
 function watchFlights() {
   PROPS.setProperty('WATCH_AT', String(Date.now()));
+  var soon = loadFlights_().some(function (f) { var d = new Date(f.dep.rev || f.dep.sched).getTime() - Date.now(); return f.status !== 'Cancelled' && mine_(f) && d < 26 * 3600e3 && d > -12 * 3600e3; });
+  if (soon) { try { recentMail_(); } catch (e) { Logger.log('recent mail: ' + e); } }   // airline delay and gate emails
   var list = loadFlights_(), now = Date.now(), dirty = false;
   list.forEach(function (f) {
     if (f.status === 'Cancelled' || !mine_(f)) return;
