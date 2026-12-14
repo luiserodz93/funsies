@@ -470,10 +470,7 @@
     if (v === 'countries') {
       var cl = countryFlights(state.cyear), cs = countryStats(cl);
       setSrc('flown', lines(cl));
-      loadCountries().then(function (geo) {
-        if (!geo || state.view !== 'countries') return;
-        setSrc('visited', { type: 'FeatureCollection', features: geo.features.filter(function (ft) { return cs[ft.properties.c]; }) });
-      });
+      visitedShapes(cs).then(function (fc) { if (state.view === 'countries') setSrc('visited', fc); });
       var seen = {};
       cl.forEach(function (f) { [f.from, f.to].forEach(function (c) { var a = AP(c); if (!a || seen[c]) return; seen[c] = 1; coords.push([a.lon, a.lat]); var d = document.createElement('div'); d.className = 'dot small-dot'; markers.push(new maplibregl.Marker({ element: d }).setLngLat([a.lon, a.lat]).addTo(map)); }); });
       fitTo(coords);
@@ -943,11 +940,45 @@
   }
 
   /* ---------------------------------------------------------- countries you've flown to */
-  var countriesGeo = null, countriesP = null;
-  function loadCountries() {
-    if (countriesGeo) return Promise.resolve(countriesGeo);
-    if (!countriesP) countriesP = fetch('countries.json').then(function (r) { return r.json(); }).then(function (j) { countriesGeo = j; return j; }).catch(function () { countriesP = null; return null; });
-    return countriesP;
+  /* One small file per country (Natural Earth 1:50m), fetched only for countries you've been to. Only the parts of a
+     country that hold one of your airports are shaded: flying to Paris lights up mainland France, not Corsica or
+     French Guiana. */
+  var countryParts = {};
+  function loadCountry(cc) {
+    if (!countryParts[cc]) countryParts[cc] = fetch('countries/' + cc + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { delete countryParts[cc]; return []; });
+    return countryParts[cc];
+  }
+  function inRing(pt, ring) {
+    var x = pt[0], y = pt[1], inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  function ringDist(pt, ring) {
+    var best = Infinity;
+    for (var i = 0; i < ring.length; i++) best = Math.min(best, Math.max(Math.abs(ring[i][0] - pt[0]), Math.abs(ring[i][1] - pt[1])));
+    return best;
+  }
+  function visitedShapes(cs) {
+    var codes = Object.keys(cs);
+    return Promise.all(codes.map(loadCountry)).then(function (all) {
+      var feats = [];
+      codes.forEach(function (cc, k) {
+        var parts = all[k] || [], pts = cs[cc].pts;
+        var pick = parts.filter(function (poly) { return pts.some(function (p) { return inRing(p, poly[0]); }); });
+        /* an airport on a small island can sit just off the simplified coastline */
+        pts.forEach(function (p) {
+          if (pick.some(function (poly) { return inRing(p, poly[0]); })) return;
+          var near = null, d = 0.35;
+          parts.forEach(function (poly) { var x = ringDist(p, poly[0]); if (x < d) { d = x; near = poly; } });
+          if (near && pick.indexOf(near) < 0) pick.push(near);
+        });
+        if (pick.length) feats.push({ type: 'Feature', properties: { c: cc }, geometry: { type: 'MultiPolygon', coordinates: pick } });
+      });
+      return { type: 'FeatureCollection', features: feats };
+    });
   }
   var regionNames = null;
   try { regionNames = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
@@ -960,8 +991,10 @@
     list.forEach(function (f) {
       var seen = {};
       [f.from, f.to].forEach(function (c) {
-        var a = AP(c); if (!a || !a.country || seen[a.country]) return; seen[a.country] = 1;
-        var o = out[a.country] || (out[a.country] = { n: 0, first: Infinity, last: 0, cities: {} });
+        var a = AP(c); if (!a || !a.country) return;
+        var o = out[a.country] || (out[a.country] = { n: 0, first: Infinity, last: 0, cities: {}, pts: [] });
+        o.pts.push([a.lon, a.lat]); o.cities[a.city] = 1;
+        if (seen[a.country]) return; seen[a.country] = 1;
         o.n++; o.first = Math.min(o.first, depT(f)); o.last = Math.max(o.last, depT(f)); o.cities[a.city] = 1;
       });
     });
