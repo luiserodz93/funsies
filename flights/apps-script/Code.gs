@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 25;
+var VERSION = 26;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -26,7 +26,6 @@ var VERSION = 25;
 function setup() {
   if (!prop_('TOKEN')) PROPS.setProperty('TOKEN', Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().slice(0, 8));
   if (!prop_('ALERTS')) PROPS.setProperty('ALERTS', JSON.stringify({ added: true, gate: true, delay: true, cancel: true, dayBefore: false, landed: false, leave: true }));
-  if (!prop_('ADB_LIMIT')) PROPS.setProperty('ADB_LIMIT', '250');
   book_();
   photoFolder_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
@@ -520,7 +519,7 @@ function handle_(p, body) {
     }
     if (a === 'status') {
       try { recentMail_(); } catch (e) { Logger.log('recent mail: ' + e); }
-      var rf = refreshOne_(p.id, true);
+      var rf = refreshOne_(p.id, p.manual ? 10 : 45);   // a tap on Update status now, or the open flight screen's timer
       return out_({ ok: true, flight: rf, live: !!(rf && rf.statusAt && Date.now() - new Date(rf.statusAt).getTime() < 10 * 60e3), service: !!prop_('AERODATABOX_KEY') });
     }
     /* The app saw a newer helper on GitHub: install it now instead of at the next 6 AM run (at most every 10 min). */
@@ -599,7 +598,9 @@ function settings_() {
     push: pushInfo_(),
     statusService: !!prop_('AERODATABOX_KEY'),
     statusUsed: Number(prop_('ADB_USED_' + monthKey_()) || 0),
-    statusLimit: Number(prop_('ADB_LIMIT') || 250),
+    statusLimit: adbLimit_(),
+    statusLeft: (JSON.parse(prop_('ADB_LEFT') || 'null') || {}).left,
+    statusPaused: adbStopped_(),
     opensky: !!prop_('OPENSKY_CLIENT_ID'),
     gateService: !!prop_('FA_KEY'),
     gateUsed: Number(prop_('FA_USED_' + monthKey_()) || 0),
@@ -1331,7 +1332,8 @@ function buildFlight_(seg, opt) {
   if (seg.depLocal) f.dep.sched = localToUtc_(seg.depLocal, f.from);
   if (seg.arrLocal) f.arr.sched = localToUtc_(seg.arrLocal, f.to);
   var recent = new Date(seg.date).getTime() > Date.now() - 20 * 864e5;
-  if (!opt.old || recent) {
+  var whole = f.from && f.to && f.dep.sched && f.arr.sched;   // the email had the times: the watcher checks status near the day
+  if ((!opt.old || recent) && !whole) {
     var st = lookup_(seg.number, seg.date);
     if (st) applyStatus_(f, st, true);
   }
@@ -1481,17 +1483,45 @@ function monthKey_() { return Utilities.formatDate(new Date(), 'UTC', 'yyyyMM');
 function lookup_(number, date) {
   var key = prop_('AERODATABOX_KEY');
   if (!key) return null;
-  var used = Number(prop_('ADB_USED_' + monthKey_()) || 0), limit = Number(prop_('ADB_LIMIT') || 250);
-  if (used >= limit) return null;
+  var used = Number(prop_('ADB_USED_' + monthKey_()) || 0), limit = adbLimit_();
+  if (used >= limit || adbStopped_()) return null;
   PROPS.setProperty('ADB_USED_' + monthKey_(), String(used + 1));
   var host = prop_('AERODATABOX_HOST') || 'aerodatabox.p.rapidapi.com';
   var url = 'https://' + host + '/flights/number/' + encodeURIComponent(String(number).replace(/\s+/g, '')) + '/' + date + '?withAircraftImage=false&withLocation=false&dateLocalRole=Departure';
   var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host, 'Accept': 'application/json' } });
+  adbHeaders_(r);
   if (r.getResponseCode() !== 200) { Logger.log('Status lookup ' + number + ' ' + date + ': ' + r.getResponseCode()); return null; }
   var arr = [];
   try { arr = JSON.parse(r.getContentText()); } catch (e) { return null; }
   if (!Array.isArray(arr)) arr = [arr];
   return arr.filter(function (x) { return x && x.departure && x.arrival; })[0] || null;
+}
+
+/* A flight lookup costs ADB_UNITS (3) of the plan's ADB_PLAN units (600 on the free BASIC plan), and RapidAPI bills
+   anything past the plan. So the monthly cap is 90% of the plan in lookups (180), never more than ADB_LIMIT if that
+   is lower, and lookups also stop when RapidAPI's own counter (response headers, which follow its billing cycle,
+   not the calendar month) says little is left. */
+function adbLimit_() {
+  var units = Number(prop_('ADB_UNITS') || 3), plan = Number(prop_('ADB_PLAN') || 600);
+  var cap = Math.floor(plan * 0.9 / units), set = Number(prop_('ADB_LIMIT') || 0);
+  return set > 0 && set < cap ? set : cap;
+}
+function adbStopped_() {
+  var s = JSON.parse(prop_('ADB_LEFT') || 'null');
+  if (!s) return false;
+  if (Date.now() - s.at > 3 * 864e5) return false;   // look again after 3 days, in case the cycle has renewed
+  return s.left < 3 * Number(prop_('ADB_UNITS') || 3) + 30;
+}
+function adbHeaders_(r) {
+  try {
+    var h = r.getAllHeaders(), left = null;
+    Object.keys(h).forEach(function (k) {
+      if (!/ratelimit.*remaining/i.test(k) || /second|minute|hour/i.test(k)) return;
+      var v = Number(String(h[k]).split(',')[0]);
+      if (!isNaN(v) && (left === null || v < left)) left = v;
+    });
+    if (left !== null) PROPS.setProperty('ADB_LEFT', JSON.stringify({ left: left, at: Date.now() }));
+  } catch (e) {}
 }
 
 function t_(x) {
@@ -1548,9 +1578,8 @@ function refreshOne_(id, fromApp) {
     var list = loadFlights_(), f = find_(list, id);
     if (!f) return null;
     var age = f.statusAt ? Date.now() - new Date(f.statusAt).getTime() : 1e12;
-    if (fromApp && age < 8 * 60 * 1000) return f;
     var prev = JSON.parse(JSON.stringify(f));
-    var st = lookup_(f.number, f.date);
+    var st = fromApp && age < fromApp * 60e3 ? null : lookup_(f.number, f.date);   // fromApp: minutes between lookups
     if (st) applyStatus_(f, st);
     try { gateFill_(f); } catch (e) { Logger.log('gates: ' + e); }
     alertChanges_(prev, f);
@@ -1657,9 +1686,10 @@ function watchFlights() {
     var last = f.statusAt ? new Date(f.statusAt).getTime() : 0;
     var h = (dep - now) / 3600e3;
     var every = 0;
-    if (h <= 26 && h > 6) every = 6 * 60;
-    else if (h <= 6 && h > 1) every = 60;
-    else if (h <= 1 && now < arr + 30 * 60e3) every = 20;
+    var sl = !!prop_('SL_KEY');   // SkyLink covers gates near the flight, so AeroDataBox is asked less often
+    if (h <= 26 && h > 6) every = 10 * 60;
+    else if (h <= 6 && h > 1) every = sl ? 180 : 120;
+    else if (h <= 1 && now < arr + 30 * 60e3) every = sl ? 90 : 45;
     var prev = JSON.parse(JSON.stringify(f)), changed = false;
     if (every && now - last >= every * 60e3) {
       var st = lookup_(f.number, f.date);

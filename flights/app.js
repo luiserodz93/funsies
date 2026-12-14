@@ -230,7 +230,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 25;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 26;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1532,7 +1532,7 @@
         '<div class="small">The next-flight card shows when to leave, and with notifications on you get a nudge then. It follows delays.</div>';
       h += '<div class="label">Notifications</div>' + pushCard(st);
       h += '<div class="label">Services</div><div class="card" style="padding:4px 16px">' +
-        '<div class="kv"><div class="k">Flight status (gates, delays)</div><div class="v">' + (st.statusService ? esc((st.statusUsed || 0) + ' of ' + (st.statusLimit || 250)) + '<small>lookups this month</small>' : 'Off<small>Setup step 5</small>') + '</div></div>' +
+        '<div class="kv"><div class="k">Flight status (gates, delays)</div><div class="v">' + (st.statusService ? (st.statusPaused ? 'Paused<small>Plan almost used up</small>' : esc((st.statusUsed || 0) + ' of ' + (st.statusLimit || 180)) + '<small>lookups this month' + (st.statusLeft != null ? ' · ' + esc(st.statusLeft) + ' units left on plan' : '') + '</small>') : 'Off<small>Setup step 5</small>') + '</div></div>' +
         '<div class="kv"><div class="k">Live position (OpenSky)</div><div class="v">' + (st.opensky ? 'On' : 'Basic') + '<small>' + (st.opensky ? 'Your OpenSky account' : 'Works, fewer lookups') + '</small></div></div>' +
         (st.version >= 23 ? '<div class="kv"><div class="k">Gates and bag belts (FlightAware)</div><div class="v">' + (st.gateService ? (st.gateError ? 'Error ' + esc(st.gateError) : esc(st.gateUsed + ' of ' + st.gateLimit)) + '<small>' + (st.gateError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') +
         (st.version >= 24 ? '<div class="kv"><div class="k">Gates and bag belts (SkyLink)</div><div class="v">' + (st.skylink ? (st.skylinkError ? 'Error ' + esc(st.skylinkError) : esc(st.skylinkUsed + ' of ' + st.skylinkLimit)) + '<small>' + (st.skylinkError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') + '</div>';
@@ -1780,7 +1780,7 @@
     }
     if (a === 'refresh' && f) {
       b.disabled = true; b.textContent = 'Checking…';
-      api('status', { id: f.id }).then(function (j) { if (j.flight) upsert(j.flight); render(); toast(j.live === false ? 'No live status yet. Your airline emails were checked too.' : 'Status updated'); }).catch(function (e) { toast(e.message); b.disabled = false; });
+      api('status', { id: f.id, manual: 1 }).then(function (j) { if (j.flight) upsert(j.flight); render(); toast(j.live === false ? 'No live status yet. Your airline emails were checked too.' : 'Status updated'); }).catch(function (e) { toast(e.message); b.disabled = false; });
     }
     if (a === 'scan') {
       b.disabled = true; b.textContent = 'Checking Gmail…';
