@@ -56,7 +56,7 @@ That's enough for flights to add themselves. The next steps are optional extras.
 2. Copy your **X-RapidAPI-Key**.
 3. In the Apps Script editor, click **Project Settings** (gear on the left) → **Script properties** → **Add script property**. Name `AERODATABOX_KEY`, value: your key. Save.
 
-The helper counts every lookup and stops at 250 a month (change `ADB_LIMIT` to raise or lower that). It looks a flight up once when it's added, then a few times on travel day, about 15 to 20 lookups per flight. Settings in the app shows how many you've used.
+Each lookup costs 3 of the free plan's 600 monthly units, and RapidAPI charges for anything past the plan. The helper stops at 90% of the plan (180 lookups a month), and also pauses when RapidAPI reports that little is left. On a paid plan, set `ADB_PLAN` to its unit count (and `ADB_UNITS` if a lookup costs a different amount); `ADB_LIMIT` can set a lower cap. It looks a flight up when it's added only if the email lacked times, then a few times on travel day, about 8 to 10 lookups per flight. With a SkyLink key, SkyLink keeps gates, times and status current on travel day and AeroDataBox is asked about 4 times per flight. Settings in the app shows how many you've used.
 
 Without this key, flights still add themselves and show on the map from the email details. You just don't get gates, delays or the plane, and a flight in the air moves by schedule (marked "Estimated") because the helper doesn't know which plane to follow.
 
