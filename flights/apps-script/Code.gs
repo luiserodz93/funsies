@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 27;
+var VERSION = 28;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -1571,6 +1571,7 @@ function applyStatus_(f, st, first) {
   if (st.status === 'Canceled' || st.status === 'Cancelled' || st.status === 'CanceledUncertain') f.status = 'Cancelled';
   if (st.greatCircleDistance && st.greatCircleDistance.mile) f.miles = Math.round(st.greatCircleDistance.mile);
   f.statusAt = new Date().toISOString();
+  fixArr_(f);
 }
 
 function refreshOne_(id, fromApp, manual) {
@@ -1637,8 +1638,12 @@ function faFill_(f) {
 function slFill_(f, quick) {
   var key = prop_('SL_KEY');
   if (!key || !f || f.status === 'Cancelled' || !f.number || !f.dep) return false;
+  fixArr_(f);
   var dep = new Date(f.dep.rev || f.dep.sched).getTime(), arr = new Date(f.arr.act || f.arr.rev || f.arr.sched).getTime(), now = Date.now();
-  if (!(dep - now < 12 * 3600e3 && now < arr + 30 * 60e3)) return false;
+  /* Until landing is confirmed, keep asking for 2 hours past the expected arrival (an early estimate isn't a landing);
+     a repair pass after a flight may ask once more within 2 days. */
+  var end = arr + (f.arr.act ? 30 : quick === 'repair' ? 48 * 60 : 120) * 60e3;
+  if (!(dep - now < 12 * 3600e3 && now < end)) return false;
   var gap = quick ? 5 : dep - now > 3 * 3600e3 ? 90 : 30;   // minutes between lookups: closer together from 3 hours before departure
   if (f.slAt && now - new Date(f.slAt).getTime() < gap * 60e3) return false;
   var mk = 'SL_USED_' + monthKey_(), used = Number(prop_(mk) || 0), limit = Number(prop_('SL_LIMIT') || 900);
@@ -1690,10 +1695,24 @@ function slFill_(f, quick) {
   if (arrEst && !f.arr.act) f.arr.rev = arrEst;
   if (arrAct) f.arr.act = arrAct;
   f.slStatus = String(x.status || '').slice(0, 30);
+  fixArr_(f);
   if (/cancel/i.test(f.slStatus)) f.status = 'Cancelled';
-  else if (/landed|arrived/i.test(f.slStatus)) f.status = 'Arrived';
+  else if (/landed|arrived/i.test(f.slStatus)) { f.status = 'Arrived'; if (!f.arr.act && arrEst && f.arr.rev === arrEst) f.arr.act = arrEst; }
   else if (/en ?route|airborne|departed|in air/i.test(f.slStatus) && !/Arrived|Landed/i.test(f.status || '')) f.status = 'EnRoute';
   return true;
+}
+
+/* An arrival estimate can't beat the plan by much: a flight that left late lands late. Whenever an estimate (not an
+   actual landing) is earlier than the departure plus 85% of the planned time, or is missing while the departure is
+   late, it becomes the departure plus the planned time. */
+function fixArr_(f) {
+  if (!f || !f.dep || !f.arr || f.arr.act) return;
+  var d0 = new Date(f.dep.sched).getTime(), a0 = new Date(f.arr.sched).getTime(), d1 = new Date(f.dep.act || f.dep.rev || f.dep.sched).getTime();
+  if (!(d0 && a0 && d1) || !(a0 > d0)) return;
+  var plan = a0 - d0, a1 = f.arr.rev ? new Date(f.arr.rev).getTime() : 0;
+  if (a1 && a1 - d1 >= 0.85 * plan) return;
+  if (!a1 && d1 - d0 < 15 * 60e3) return;
+  f.arr.rev = new Date(d1 + plan).toISOString();
 }
 
 /* ---------------------------------------------- watcher + alerts */
@@ -1718,7 +1737,7 @@ function watchFlights() {
       if (h <= 26 && h > 6) every = 24 * 60;
       else if (h <= 3 && h > 0) every = 4 * 60;
       else if (h <= 0 && h > -1) every = 60;
-      else if (now > arr && now < arr + 3 * 3600e3) every = 4 * 60;
+      else if (now > arr && now < arr + 3 * 3600e3) every = f.arr.act ? 4 * 60 : 60;
       if (/delay/i.test(f.slStatus || '') && !f.dep.rev && now < dep + 3600e3) every = 60;
       if (every && f.statusAt && h <= 0 && new Date(f.statusAt).getTime() > dep - 10 * 60e3 && now < arr) every = 0;   // already asked after takeoff
     } else {
@@ -1732,6 +1751,12 @@ function watchFlights() {
       if (st) { applyStatus_(f, st); changed = true; }
     }
     try { if (gateFill_(f)) changed = true; } catch (e) { Logger.log('gates: ' + e); }
+    /* Landed in the last 2 days without a confirmed landing time: ask once more for the actual times. */
+    if (!f.arr.act && !f.repairAt && now > arr + 30 * 60e3 && now < arr + 48 * 3600e3) {
+      f.repairAt = new Date().toISOString(); changed = true;
+      try { slFill_(f, 'repair'); } catch (e) { Logger.log('repair: ' + e); }
+      if (!f.arr.act) { var st2 = lookup_(f.number, f.date); if (st2) applyStatus_(f, st2); }
+    }
     if (changed) { alertChanges_(prev, f); dirty = true; }
     var alerts = JSON.parse(prop_('ALERTS') || '{}');
     var lv = leaveAt_(f);
