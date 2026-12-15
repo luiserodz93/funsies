@@ -196,7 +196,12 @@
     var d0 = ms(f.dep.sched), a0 = ms(f.arr.sched);
     if (d0 && a0 && !okSpan(mi, a0 - d0)) { f.arr = { sched: new Date(d0 + (mi / 480 + 0.5) * HOUR).toISOString() }; f.arrGuessed = true; return; }
     var d1 = ms(f.dep.act || f.dep.rev || f.dep.sched), a1 = ms(f.arr.act || f.arr.rev);
-    if (d1 && a1 && !okSpan(mi, a1 - d1)) { f.arr = { sched: f.arr.sched, terminal: f.arr.terminal, gate: f.arr.gate }; }
+    if (d1 && a1 && !okSpan(mi, a1 - d1)) { f.arr = { sched: f.arr.sched, terminal: f.arr.terminal, gate: f.arr.gate }; a1 = 0; }
+    /* An estimate (not a landing) can't beat the plan by much: a late departure lands late. Same rule as the helper. */
+    if (!f.arr.act && d0 && a0 > d0 && d1) {
+      var plan = a0 - d0;
+      if ((a1 && a1 - d1 < 0.85 * plan) || (!a1 && d1 - d0 >= 15 * 60000)) f.arr = Object.assign({}, f.arr, { rev: new Date(d1 + plan).toISOString() });
+    }
   }
   function flights() {
     var all = allFlights().filter(function (f) { return !(f.source && f.source.type === 'gmail' && (NOT_AIRPORTS.indexOf(f.from) >= 0 || NOT_AIRPORTS.indexOf(f.to) >= 0)); });
@@ -230,7 +235,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 27;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 28;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -675,7 +680,7 @@
   }
 
 
-  function currentFlight() { var id = state.fid; return allFlights().filter(function (f) { return f.id === id; })[0]; }
+  function currentFlight() { var id = state.fid, f = allFlights().filter(function (x) { return x.id === id; })[0]; if (f && state.airports) fixTimes(f); return f; }
 
   function render() {
     var v = state.view, p = $('#panel');
@@ -1327,12 +1332,12 @@
     var tzA = tzOffsetMin(tzOf(f.from), depT(f)), tzB = tzOffsetMin(tzOf(f.to), arrT(f)), dz = (tzB - tzA) / 60;
     var tiles = [];
     tiles.push(tile('Distance', mi.toLocaleString() + ' mi', false, Math.max(1, Math.round(mi / EARTH_MI * 100)) + '% of the way around Earth'));
-    tiles.push(tile('In the air', dur(air), false, f.arrGuessed ? 'Estimated from the distance' : planned > 0 && Math.abs(air - planned) >= 3 * 60000 ? dur(Math.abs(air - planned)) + (air < planned ? ' faster' : ' longer') + ' than planned' : 'Right on plan'));
+    tiles.push(tile('In the air', dur(air), false, f.arrGuessed ? 'Estimated from the distance' : !f.arr.act ? 'Estimated, landing time not in yet' : planned > 0 && Math.abs(air - planned) >= 3 * 60000 ? dur(Math.abs(air - planned)) + (air < planned ? ' faster' : ' longer') + ' than planned' : 'Right on plan'));
     if (ts && ts.top) tiles.push(tile('Top speed', ts.top + ' mph', false, ts.top > 600 ? 'Big tailwind' : 'Over the ground'));
     else if (air > 0) tiles.push(tile('Average speed', Math.round(mi / (air / HOUR)) + ' mph', false, 'Over the ground'));
     if (ts && ts.alt) tiles.push(tile('Cruised at', ts.alt.toLocaleString() + ' ft', false, 'About ' + Math.round(ts.alt / 5280) + ' miles up'));
     else if (f.plan && f.plan.altFt) tiles.push(tile('Cruise plan', f.plan.altFt.toLocaleString() + ' ft', false, f.plan.mph ? 'At about ' + f.plan.mph + ' mph' : 'About ' + Math.round(f.plan.altFt / 5280) + ' miles up'));
-    if (arrLate != null) tiles.push(tile('Landed', Math.abs(arrLate) < 5 ? 'On time' : Math.abs(arrLate) + ' min ' + (arrLate < 0 ? 'early' : 'late'), false, 'At ' + hm(f.arr.act || f.arr.rev, f.to)));
+    if (arrLate != null) tiles.push(tile('Landed', (f.arr.act ? '' : 'About ') + (Math.abs(arrLate) < 5 ? 'on time' : Math.abs(arrLate) + ' min ' + (arrLate < 0 ? 'early' : 'late')).replace(/^o/, f.arr.act ? 'O' : 'o'), false, (f.arr.act ? 'At ' : 'Estimated ') + hm(f.arr.act || f.arr.rev, f.to)));
     tiles.push(tile('Time zones', dz === 0 ? 'Same' : (dz > 0 ? '+' : '−') + Math.abs(dz) + ' h', false, dz === 0 ? 'No jet lag' : Math.abs(dz) >= 4 ? 'Jet lag ahead' : 'Clocks ' + (dz > 0 ? 'ahead' : 'back')));
     var h = '<div class="label">The flight in numbers</div><div class="grid3">' + tiles.join('') + '</div>';
     var facts = funFacts(f);
