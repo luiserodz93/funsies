@@ -361,7 +361,7 @@ if hungry and has_money:
 elif hungry and not has_money:
     print("Make a sandwich")
 ~~~`,
-    task: `Read an age, then whether the person has a ticket (\`yes\` or \`no\`). Print \`Welcome in\` if they're 18 or older **and** the answer is \`yes\`. Otherwise print \`Sorry\`.`,
+    task: `Read an age, then whether the person has a ticket (\`yes\` or \`no\`). Print \`Welcome in\` if they're 18 or older **and** the answer is \`yes\`. Otherwise print \`Sorry\`.\n\nText has to match exactly: \`ticket == "yes"\` is False for \`Yes\` or for \`yes \` with a space after it. Type \`yes\` in lowercase, with no space, in the Input box.`,
     starter: `age = int(input("Age: "))\nticket = input("Ticket? ")\n`,
     inputs: ["21", "yes"],
     test: `expect(uses("BoolOp") or "and" in src, "Use and to join the two conditions.")

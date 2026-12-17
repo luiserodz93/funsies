@@ -213,6 +213,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 .verdict.fail{background:var(--warn-bg); border:1px solid var(--panel-line)}
 .verdict.pass{background:var(--ok-bg); border:1px solid var(--panel-line)}
 .verdict b{display:block; font-size:17px; margin-bottom:4px}
+.space-note{margin-top:8px; padding:8px 12px; border-radius:10px; font-size:13.5px; background:var(--code-bg); border:1px solid var(--code-line)}
 .verdict .v-note{display:block; margin-top:8px; font-size:13.5px; opacity:.8}
 .verdict .btn{margin-top:12px; width:100%}
 @keyframes pop{from{transform:scale(.97); opacity:0}}
@@ -394,7 +395,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     </div>
     <div class="panel inputs" id="inputsBox">
       <label for="inputsText">Input <span>one answer per line, for input()</span></label>
-      <textarea id="inputsText" rows="2" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <textarea id="inputsText" rows="2" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>
     </div>
     <div class="actions">
       <button class="btn" id="runBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>Run</button>
@@ -781,10 +782,34 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     $("errBox").innerHTML = "";
   }
   $("clearBtn").addEventListener("click", function () { clearOutput(); $("verdict").innerHTML = ""; });
-  function showResult(r) {
+  /* Phone keyboards often add a space after a word picked from the suggestions. Python keeps it, so
+     "yes " == "yes" is False and the program takes the other branch. Point it out after a run, except
+     in lessons whose own sample answers have spaces on purpose (like the strip() lesson). */
+  function spaceNote(inputs) {
+    if (cur && (cur.inputs || []).some(function (x) { return x !== x.trim(); })) return "";
+    var bad = inputs.filter(function (x) { return x.trim() !== "" && x !== x.trim(); });
+    if (!bad.length) return "";
+    var w = bad[0], where = w !== w.replace(/^\s+/, "") && w !== w.replace(/\s+$/, "") ? "starts and ends" : w !== w.replace(/^\s+/, "") ? "starts" : "ends";
+    return '<div class="space-note">Heads up: your answer \u201c' + esc(w) + '\u201d ' + where + ' with a space (phone keyboards add one after a suggested word). Python keeps that space, so \u201c' + esc(w) + '\u201d is not equal to \u201c' + esc(w.trim()) + '\u201d. Delete the space in the Input box and run again.</div>';
+  }
+  /* A typed answer that matches a text value in the code except for capitals ("Yes" vs "yes"):
+     == compares letter by letter, so the program takes the other branch. */
+  function caseNote(inputs, code) {
+    if (/\.(lower|upper|casefold|title|capitalize|swapcase)\(/.test(code || "")) return "";
+    var lits = [], m, re = /(["'])((?:\\.|(?!\1).)*)\1/g;
+    while ((m = re.exec(code || ""))) lits.push(m[2]);
+    for (var i = 0; i < inputs.length; i++) {
+      var w = inputs[i].trim();
+      if (!w || lits.indexOf(w) >= 0) continue;
+      for (var j = 0; j < lits.length; j++) if (lits[j] !== w && lits[j].toLowerCase() === w.toLowerCase())
+        return '<div class="space-note">Heads up: you typed \u201c' + esc(w) + '\u201d but your code compares with \u201c' + esc(lits[j]) + '\u201d. Python counts capital letters, so they are not equal. Type \u201c' + esc(lits[j]) + '\u201d in the Input box and run again.</div>';
+    }
+    return "";
+  }
+  function showResult(r, inputs) {
     var o = r.out || "";
     $("outText").innerHTML = o ? esc(o) : '<span class="empty">(nothing was printed)</span>';
-    $("errBox").innerHTML = r.error ? '<div class="err"><pre>' + esc(r.error.text) + "</pre>" + (r.error.tip ? "<p>" + esc(r.error.tip) + "</p>" : "") + "</div>" : "";
+    $("errBox").innerHTML = (r.error ? '<div class="err"><pre>' + esc(r.error.text) + "</pre>" + (r.error.tip ? "<p>" + esc(r.error.tip) + "</p>" : "") + "</div>" : "") + (inputs ? spaceNote(inputs) || caseNote(inputs, ed.get()) : "");
   }
   function busy(btn, on) {
     if (on) { btn.dataset.html = btn.innerHTML; btn.innerHTML = '<span class="spin"></span>' + (pyReady ? "Running" : "Loading Python"); btn.disabled = true; }
@@ -795,14 +820,16 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   $("runBtn").addEventListener("click", function () {
     if (running) return; running = true;
     var b = this; busy(b, true); $("verdict").innerHTML = "";
-    py("run", ed.get(), "", getInputs(), ctxFor(cur)).then(function (r) { busy(b, false); running = false; showResult(r); scrollToOut(); });
+    var ins = getInputs();
+    py("run", ed.get(), "", ins, ctxFor(cur)).then(function (r) { busy(b, false); running = false; showResult(r, ins); scrollToOut(); });
   });
   $("checkBtn").addEventListener("click", function () {
     if (running || !cur) return; running = true;
     var b = this, L = cur; busy(b, true);
     var ctx = ctxFor(L);
-    py("run", ed.get(), "", getInputs(), ctx).then(function (r1) {
-      showResult(r1);
+    var ins = getInputs();
+    py("run", ed.get(), "", ins, ctx).then(function (r1) {
+      showResult(r1, ins);
       return py("check", ed.get(), L.test, L.inputs || [], ctx);
     }).then(function (r) {
       busy(b, false); running = false;
