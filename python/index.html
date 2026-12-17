@@ -792,10 +792,24 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     var w = bad[0], where = w !== w.replace(/^\s+/, "") && w !== w.replace(/\s+$/, "") ? "starts and ends" : w !== w.replace(/^\s+/, "") ? "starts" : "ends";
     return '<div class="space-note">Heads up: your answer \u201c' + esc(w) + '\u201d ' + where + ' with a space (phone keyboards add one after a suggested word). Python keeps that space, so \u201c' + esc(w) + '\u201d is not equal to \u201c' + esc(w.trim()) + '\u201d. Delete the space in the Input box and run again.</div>';
   }
+  /* A typed answer that matches a text value in the code except for capitals ("Yes" vs "yes"):
+     == compares letter by letter, so the program takes the other branch. */
+  function caseNote(inputs, code) {
+    if (/\.(lower|upper|casefold|title|capitalize|swapcase)\(/.test(code || "")) return "";
+    var lits = [], m, re = /(["'])((?:\\.|(?!\1).)*)\1/g;
+    while ((m = re.exec(code || ""))) lits.push(m[2]);
+    for (var i = 0; i < inputs.length; i++) {
+      var w = inputs[i].trim();
+      if (!w || lits.indexOf(w) >= 0) continue;
+      for (var j = 0; j < lits.length; j++) if (lits[j] !== w && lits[j].toLowerCase() === w.toLowerCase())
+        return '<div class="space-note">Heads up: you typed \u201c' + esc(w) + '\u201d but your code compares with \u201c' + esc(lits[j]) + '\u201d. Python counts capital letters, so they are not equal. Type \u201c' + esc(lits[j]) + '\u201d in the Input box and run again.</div>';
+    }
+    return "";
+  }
   function showResult(r, inputs) {
     var o = r.out || "";
     $("outText").innerHTML = o ? esc(o) : '<span class="empty">(nothing was printed)</span>';
-    $("errBox").innerHTML = (r.error ? '<div class="err"><pre>' + esc(r.error.text) + "</pre>" + (r.error.tip ? "<p>" + esc(r.error.tip) + "</p>" : "") + "</div>" : "") + (inputs ? spaceNote(inputs) : "");
+    $("errBox").innerHTML = (r.error ? '<div class="err"><pre>' + esc(r.error.text) + "</pre>" + (r.error.tip ? "<p>" + esc(r.error.tip) + "</p>" : "") + "</div>" : "") + (inputs ? spaceNote(inputs) || caseNote(inputs, ed.get()) : "");
   }
   function busy(btn, on) {
     if (on) { btn.dataset.html = btn.innerHTML; btn.innerHTML = '<span class="spin"></span>' + (pyReady ? "Running" : "Loading Python"); btn.disabled = true; }
