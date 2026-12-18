@@ -40,7 +40,7 @@ for (const ch of COURSE) for (const L of ch.lessons) {
     if (st.pass) fail(L.id, "starter passes");
     if (!L.hints || L.hints.length !== 3) fail(L.id, "needs 3 hints");
     const ex = [...L.body.matchAll(/^~~~[^\n]*\n([\s\S]*?)^~~~\s*$/gm)].map(m => m[1]);
-    for (const e of ex) { n.ex++; const r = run(e, []); if (r.error) fail(L.id, "example error", r.error.text); else if (process.env.SHOW) console.log("--", L.id, "\n" + r.out); }
+    for (const e of ex) { n.ex++; const r = run(e, []); if (r.error && L.kind !== "fix") fail(L.id, "example error", r.error.text); else if (process.env.SHOW) console.log("--", L.id, "\n" + r.out); }
     const BB = (ctx.window.EXTRAS_BONUS || []).find(b => b.id === L.id) || {};
     for (const bad of (BB.wrong || [])) { const r = check(bad, L.test, L.inputs || []); if (r.pass) fail(L.id, "wrong answer passes:", bad); else if (process.env.SHOW) console.log("  wrong ->", r.message); }
   }

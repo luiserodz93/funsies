@@ -1063,6 +1063,7 @@
    "source": "NASA: a Mars solar day lasts 24 hours, 39 minutes and 35 seconds.",
    "ch": "c1",
    "bonus": true,
+   "kind": "real",
    "inputs": []
   },
   {
@@ -1086,7 +1087,8 @@
    ],
    "source": "NOAA National Hurricane Center, Saffir-Simpson Hurricane Wind Scale; NHC report on Hurricane Maria (2017).",
    "ch": "c2",
-   "bonus": true
+   "bonus": true,
+   "kind": "real"
   },
   {
    "id": "3.8",
@@ -1109,7 +1111,8 @@
    ],
    "source": "Collatz conjecture (Lothar Collatz, 1937), still unproved; 27 takes 111 steps and peaks at 9232.",
    "ch": "c3",
-   "bonus": true
+   "bonus": true,
+   "kind": "real"
   },
   {
    "id": "4.9",
@@ -1133,7 +1136,8 @@
    ],
    "source": "Classic English palindromes; tattarrattat (James Joyce, Ulysses).",
    "ch": "c4",
-   "bonus": true
+   "bonus": true,
+   "kind": "real"
   },
   {
    "id": "5.9",
@@ -1156,7 +1160,8 @@
    ],
    "source": "Standard English-language Scrabble letter values (Hasbro/Mattel).",
    "ch": "c5",
-   "bonus": true
+   "bonus": true,
+   "kind": "real"
   },
   {
    "id": "6.9",
@@ -1178,6 +1183,7 @@
    "source": "Luhn algorithm, H. P. Luhn, US patent 2,950,048 (1960); ISO/IEC 7812 card numbers.",
    "ch": "c6",
    "bonus": true,
+   "kind": "real",
    "inputs": []
   },
   {
@@ -1205,7 +1211,8 @@
     "good = []\nskipped = 0\nwhile True:\n    line = input()\n    if line == \"end\":\n        break\n    try:\n        good.append(float(line))\n    except ValueError:\n        skipped += 1\nprint(f\"Average: {sum(good) / len(good):.1f}\")\nprint(f\"Skipped: {skipped}\")\n"
    ],
    "ch": "c7",
-   "bonus": true
+   "bonus": true,
+   "kind": "real"
   },
   {
    "id": "8.9",
@@ -1226,6 +1233,7 @@
    "source": "Paris 2024 final medal table (IOC; NPR, Aug 11 2024).",
    "ch": "c8",
    "bonus": true,
+   "kind": "real",
    "inputs": []
   },
   {
@@ -1246,6 +1254,7 @@
    ],
    "ch": "c9",
    "bonus": true,
+   "kind": "real",
    "inputs": []
   },
   {
@@ -1269,7 +1278,8 @@
    ],
    "source": "Apollo 11 landing: Sunday, July 20, 1969 (NASA).",
    "ch": "c10",
-   "bonus": true
+   "bonus": true,
+   "kind": "real"
   },
   {
    "id": "11.9",
@@ -1290,6 +1300,7 @@
    "source": "Fibonacci, Liber Abaci (1202); golden ratio (1 + sqrt 5) / 2.",
    "ch": "c11",
    "bonus": true,
+   "kind": "real",
    "inputs": []
   },
   {
@@ -1309,6 +1320,375 @@
     "def hanoi(n, start, spare, end):\n    if n == 0:\n        return 0\n    moves = hanoi(n - 1, start, spare, end)\n    print(f\"{start} -> {end}\")\n    moves += 1\n    moves += hanoi(n - 1, spare, start, end)\n    return moves\n\n\ntotal = hanoi(3, \"A\", \"B\", \"C\")\nprint(f\"Moves: {total}\")\n"
    ],
    "source": "Édouard Lucas, 1883 (as N. Claus de Siam); minimum moves 2^n - 1.",
+   "ch": "c12",
+   "bonus": true,
+   "kind": "real",
+   "inputs": []
+  },
+  {
+   "id": "2.9",
+   "kind": "topic",
+   "title": "match and case",
+   "body": "When one value can be many different things, a long chain of `elif x == ...` gets hard to read. Python 3.10 (October 2021) added `match`, which compares one value against a list of **patterns**:\n\n~~~\nlight = \"yellow\"\nmatch light:\n    case \"green\":\n        print(\"Go\")\n    case \"yellow\":\n        print(\"Slow down\")\n    case \"red\":\n        print(\"Stop\")\n~~~\n\nHow it works, step by step:\n\n- `match light:` names the value to look at. It ends with a colon, and the `case` lines are indented under it.\n- Each `case` gives one pattern, ends with a colon, and has its own indented block.\n- Python tries the cases **from top to bottom** and runs only the **first** one that matches. Then it skips the rest, just like `elif`.\n\nTwo more tricks:\n\n- `|` means \"or\" inside a pattern: `case \"yellow\" | \"amber\":` matches either word.\n- `case _:` matches **anything**, so it works like `else`. Put it last, because a case after it could never be reached.\n\n~~~\nfor word in [\"amber\", \"purple\"]:\n    match word:\n        case \"yellow\" | \"amber\":\n            print(word, \"means slow down\")\n        case _:\n            print(word, \"is not a traffic light color\")\n~~~\n\nIf no case matches and there's no `case _:`, nothing happens and the program carries on.",
+   "task": "Build a voice command reader for a music player. Read one command with `input()` and use `match` to print the right reply:\n\n- `play` prints `Playing`\n- `pause` or `stop` prints `Paused` (use `|` so both share one case)\n- `next` or `skip` prints `Next song`\n- `back` prints `Previous song`\n- anything else prints `Sorry, I didn't catch that`\n\nSteps:\n\n1. Store the command: `command = input(\"Command: \")`.\n2. Write `match command:` and one `case` for each reply above.\n3. Finish with `case _:` for everything else.\n\nCommands are lowercase, so `Play` with a capital P counts as \"anything else\". Check tries every command, plus a few it doesn't know.",
+   "starter": "command = input(\"Command: \")\n",
+   "inputs": [
+    "skip"
+   ],
+   "test": "expect(uses(\"Match\"), \"Use a match statement with case lines, not if and elif.\")\nwant = {\"play\": \"Playing\", \"pause\": \"Paused\", \"stop\": \"Paused\", \"next\": \"Next song\", \"skip\": \"Next song\", \"back\": \"Previous song\",\n        \"rewind\": \"Sorry, I didn't catch that\", \"Play\": \"Sorry, I didn't catch that\", \"\": \"Sorry, I didn't catch that\"}\nfor c, w in want.items():\n    got = lines(run([c]))\n    expect(got == [w], \"For the command \" + repr(c) + \" it should print \" + w + \". Yours printed \" + (\" / \".join(got) or \"nothing\"))",
+   "hints": [
+    "Start with match command: and under it case \"play\": with print(\"Playing\") indented one more level.",
+    "Two words can share a case: case \"pause\" | \"stop\":",
+    "The last case is case _: print(\"Sorry, I didn't catch that\") (double quotes outside, because of the apostrophe)."
+   ],
+   "solution": "command = input(\"Command: \")\nmatch command:\n    case \"play\":\n        print(\"Playing\")\n    case \"pause\" | \"stop\":\n        print(\"Paused\")\n    case \"next\" | \"skip\":\n        print(\"Next song\")\n    case \"back\":\n        print(\"Previous song\")\n    case _:\n        print(\"Sorry, I didn't catch that\")\n",
+   "wrong": [
+    "command = input()\nif command == \"play\":\n    print(\"Playing\")\nelif command in (\"pause\", \"stop\"):\n    print(\"Paused\")\nelif command in (\"next\", \"skip\"):\n    print(\"Next song\")\nelif command == \"back\":\n    print(\"Previous song\")\nelse:\n    print(\"Sorry, I didn't catch that\")\n",
+    "command = input()\nmatch command:\n    case \"play\":\n        print(\"Playing\")\n    case \"pause\":\n        print(\"Paused\")\n    case \"next\" | \"skip\":\n        print(\"Next song\")\n    case \"back\":\n        print(\"Previous song\")\n    case _:\n        print(\"Sorry, I didn't catch that\")\n"
+   ],
+   "source": "PEP 634/636, Python 3.10 (released October 4, 2021).",
+   "ch": "c2",
+   "bonus": true
+  },
+  {
+   "id": "10.10",
+   "kind": "topic",
+   "title": "Why 0.1 + 0.2 isn't 0.3",
+   "body": "Try this, and be surprised:\n\n~~~\nprint(0.1 + 0.2)\nprint(0.1 + 0.2 == 0.3)\n~~~\n\nThis isn't a Python bug. Almost every language (JavaScript, Java, C and more) prints the same thing, because they all store decimals the same way, as **binary floating point** (the IEEE 754 standard).\n\n**Why it happens.** Computers count in binary, powers of 2. Some fractions can't be written exactly in a number system: in normal decimal, 1/3 is 0.3333... forever. In binary, 1/10 is one of those never-ending numbers. So `0.1` is stored as the closest binary number, which is a tiny bit off. The tiny errors usually hide, but adding can make them show.\n\n**Money is where it hurts.** Add a dime ten times and you don't quite get a dollar:\n\n~~~\ntotal = 0\nfor i in range(10):\n    total += 0.1\nprint(total)\nprint(total == 1.0)\n~~~\n\n**The fix: Decimal.** The `decimal` module stores numbers in base 10, exactly like you write them. Three rules make it work:\n\n- Make a Decimal from **text**: `Decimal(\"0.1\")`. `Decimal(0.1)` copies the float's error.\n- Decimals add, subtract and compare exactly.\n- `quantize(Decimal(\"0.01\"))` rounds to cents, and `ROUND_HALF_UP` rounds halves up, the way stores do. (`round()` rounds exact halves to the nearest even digit.)\n\n~~~\nfrom decimal import Decimal, ROUND_HALF_UP\nprint(Decimal(\"0.1\") + Decimal(\"0.2\"))\nprint(Decimal(\"0.1\") + Decimal(\"0.2\") == Decimal(\"0.3\"))\nprint(Decimal(0.1))\nprint(Decimal(\"2.675\").quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP))\n~~~\n\nFor floats that only need to be close, like measurements, `math.isclose(a, b)` asks \"close enough?\" instead of `==`.",
+   "task": "Write a register that adds up prices exactly. Read prices like `0.10` until the line `done`. Then print the total in dollars and cents, then a 7% tax rounded half up to the cent, then the grand total:\n\n~~~\nTotal: $0.30\nTax: $0.02\nGrand total: $0.32\n~~~\n\nThat's for the prices `0.10` and `0.20`. Steps:\n\n1. Import `Decimal` and `ROUND_HALF_UP` from `decimal`.\n2. Start `total = Decimal(\"0\")`. In a `while True` loop, read a line, `break` on `done`, and otherwise add `Decimal(line)`.\n3. Work out `tax = (total * Decimal(\"0.07\")).quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)`.\n4. Print each amount with `quantize(Decimal(\"0.01\"))`, so whole dollars still show two decimals: `$5.00`, not `$5`.\n\nCheck tries lists where floats go wrong, like ten dimes. If `done` comes first, every amount is `$0.00`.",
+   "starter": "from decimal import Decimal, ROUND_HALF_UP\n\ntotal = Decimal(\"0\")\n",
+   "inputs": [
+    "0.10",
+    "0.20",
+    "done"
+   ],
+   "test": "from decimal import Decimal as _D, ROUND_HALF_UP as _H\nexpect(\"Decimal(\" in src, \"Add the prices as Decimal values, like Decimal(line).\")\ndef want(ps):\n    t = sum((_D(p) for p in ps), _D(\"0\")); c = _D(\"0.01\")\n    tax = (t * _D(\"0.07\")).quantize(c, rounding=_H)\n    return [\"Total: $\" + str(t.quantize(c)), \"Tax: $\" + str(tax), \"Grand total: $\" + str((t + tax).quantize(c))]\nfor ps in [[\"0.10\", \"0.20\"], [\"0.10\"] * 10, [\"19.99\", \"5.01\"], [\"2.50\"], [\"1.50\"], [], [\"0.07\", \"0.07\", \"0.07\"], [\"1.10\", \"2.20\", \"3.30\"]]:\n    got = lines(run(ps + [\"done\"]))\n    expect(got == want(ps), \"With the prices \" + (\", \".join(ps) or \"none\") + \" it should print \" + \" / \".join(want(ps)) + \". Yours printed \" + (\" / \".join(got) or \"nothing\"))",
+   "hints": [
+    "Loop: while True: line = input(), if line == \"done\": break, else total += Decimal(line)",
+    "tax = (total * Decimal(\"0.07\")).quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)",
+    "cents = Decimal(\"0.01\"), then print(f\"Total: ${total.quantize(cents)}\"), print(f\"Tax: ${tax}\") and print(f\"Grand total: ${(total + tax).quantize(cents)}\")"
+   ],
+   "solution": "from decimal import Decimal, ROUND_HALF_UP\n\ntotal = Decimal(\"0\")\nwhile True:\n    line = input(\"Price: \")\n    if line == \"done\":\n        break\n    total += Decimal(line)\ncents = Decimal(\"0.01\")\ntax = (total * Decimal(\"0.07\")).quantize(cents, rounding=ROUND_HALF_UP)\nprint(f\"Total: ${total.quantize(cents)}\")\nprint(f\"Tax: ${tax}\")\nprint(f\"Grand total: ${(total + tax).quantize(cents)}\")\n",
+   "wrong": [
+    "total = 0\nwhile True:\n    line = input()\n    if line == \"done\":\n        break\n    total += float(line)\ntax = round(total * 0.07, 2)\nprint(f\"Total: ${total:.2f}\")\nprint(f\"Tax: ${tax:.2f}\")\nprint(f\"Grand total: ${total + tax:.2f}\")\n",
+    "from decimal import Decimal, ROUND_HALF_UP\n\ntotal = Decimal(\"0\")\nwhile True:\n    line = input()\n    if line == \"done\":\n        break\n    total += Decimal(line)\ncents = Decimal(\"0.01\")\ntax = (total * Decimal(\"0.07\")).quantize(cents)\nprint(f\"Total: ${total.quantize(cents)}\")\nprint(f\"Tax: ${tax}\")\nprint(f\"Grand total: ${(total + tax).quantize(cents)}\")\n"
+   ],
+   "source": "IEEE 754 binary floating point; Python docs, Floating-Point Arithmetic: Issues and Limitations; decimal module.",
+   "ch": "c10",
+   "bonus": true
+  },
+  {
+   "id": "10.11",
+   "kind": "topic",
+   "title": "Finding patterns with regex",
+   "body": "`find()` and `in` look for one exact piece of text. A **regular expression** (regex) describes a **pattern** instead, like \"five digits in a row\" or \"a word that starts with #\". The `re` module handles them, and the same pattern language works in JavaScript, text editors, spreadsheets and the command line.\n\nThe building blocks you need most:\n\n- `\\d` is any digit, 0 to 9. `\\w` is any letter, digit or underscore. `.` is any character at all.\n- `+` means \"one or more of the thing before\". `{5}` means \"exactly 5 of it\". `?` means \"maybe one\".\n- `\\b` is a **word boundary**, the edge of a word, so `\\b\\d{5}\\b` won't grab 5 digits out of the middle of a longer number.\n- Write patterns as **raw strings**, `r\"...\"`, so Python leaves the backslashes alone.\n\nThe three functions to start with:\n\n- `re.findall(pattern, text)` gives a list of every match.\n- `re.search(pattern, text)` finds the first match, or `None`. `.group()` gives the matched text.\n- `re.sub(pattern, new, text)` replaces every match.\n\n~~~\nimport re\npost = \"Beach day! #sun #PuertoRico costs $12.50, call 787-555-0100\"\nprint(re.findall(r\"#\\w+\", post))\nprint(re.findall(r\"\\d+\", post))\nprint(re.search(r\"\\d{3}-\\d{3}-\\d{4}\", post).group())\nprint(re.sub(r\"\\d\", \"*\", \"PIN 1234\"))\n~~~\n\nNotice that `\\d+` grabbed `12` and `50` separately: `.` isn't a digit, so the match stops there.",
+   "task": "US ZIP codes are 5 digits, and Puerto Rico's begin with `006`, `007` or `009` (the US Virgin Islands use `008`). Read a line of text, then:\n\n1. Use `re.findall(r\"\\b\\d{5}\\b\", text)` to find every 5-digit ZIP code.\n2. Print each one on its own line, in the order they appear.\n3. Print `Puerto Rico: ` and how many of them start with `006`, `007` or `009`. `zip_code.startswith((\"006\", \"007\", \"009\"))` checks all three at once.\n\nFor `Ship to 00901 San Juan, or 10001 New York, or 00680 Mayagüez` it prints:\n\n~~~\n00901\n10001\n00680\nPuerto Rico: 2\n~~~\n\nLonger numbers like the phone number `7875550100` must not count, which is what `\\b` takes care of. If there are no ZIP codes, it prints only `Puerto Rico: 0`.",
+   "starter": "import re\n\ntext = input(\"Text: \")\n",
+   "inputs": [
+    "Ship to 00901 San Juan, or 10001 New York, or 00680 Mayagüez"
+   ],
+   "test": "import re as _re\nexpect(calls(\"findall\"), \"Use re.findall() to find the ZIP codes.\")\nfor t in [\"Ship to 00901 San Juan, or 10001 New York, or 00680 Mayagüez\", \"No codes here\", \"Call 7875550100 or mail 00725 Caguas\",\n          \"St. Thomas 00802 and Ponce 00731\", \"90210, 00936.\", \"1234 is too short\"]:\n    zs = _re.findall(r\"\\b\\d{5}\\b\", t)\n    want = zs + [\"Puerto Rico: \" + str(sum(z.startswith((\"006\", \"007\", \"009\")) for z in zs))]\n    got = lines(run([t]))\n    expect(got == want, \"For \" + repr(t) + \" it should print \" + \" / \".join(want) + \". Yours printed \" + (\" / \".join(got) or \"nothing\"))",
+   "hints": [
+    "zips = re.findall(r\"\\b\\d{5}\\b\", text) gives a list of strings.",
+    "Loop over zips and print each one. Count the Puerto Rico ones as you go.",
+    "if z.startswith((\"006\", \"007\", \"009\")): count += 1, then print(f\"Puerto Rico: {count}\") after the loop."
+   ],
+   "solution": "import re\n\ntext = input(\"Text: \")\nzips = re.findall(r\"\\b\\d{5}\\b\", text)\ncount = 0\nfor z in zips:\n    print(z)\n    if z.startswith((\"006\", \"007\", \"009\")):\n        count += 1\nprint(f\"Puerto Rico: {count}\")\n",
+   "wrong": [
+    "import re\n\ntext = input()\nzips = re.findall(r\"\\d{5}\", text)\ncount = 0\nfor z in zips:\n    print(z)\n    if z.startswith((\"006\", \"007\", \"009\")):\n        count += 1\nprint(f\"Puerto Rico: {count}\")\n",
+    "import re\n\ntext = input()\nzips = re.findall(r\"\\b\\d{5}\\b\", text)\ncount = 0\nfor z in zips:\n    print(z)\n    if z.startswith(\"00\"):\n        count += 1\nprint(f\"Puerto Rico: {count}\")\n"
+   ],
+   "source": "USPS: ZIP codes 006-007 and 009 serve Puerto Rico, 008 the US Virgin Islands.",
+   "ch": "c10",
+   "bonus": true
+  },
+  {
+   "id": "10.12",
+   "kind": "topic",
+   "title": "Reading CSV files",
+   "body": "**CSV** (comma-separated values) is the plain-text format spreadsheets use to share tables. Excel, Google Sheets and Numbers all export it. Each line is a row and commas split the columns. The first line is usually the **header**, the column names:\n\n~~~\nprint(\"item,qty,price\")\nprint(\"Café con leche,2,3.50\")\nprint('\"Quesito, guava\",3,1.75')\n~~~\n\nWhy not just `split(\",\")`? Look at row 3. When a value contains a comma, CSV wraps it in quotes, and `split` cuts it in the wrong place:\n\n~~~\nprint('\"Quesito, guava\",3,1.75'.split(\",\"))\n~~~\n\nThe `csv` module understands the quotes. `csv.DictReader` reads the header for you and gives each row as a dictionary keyed by column name:\n\n~~~\nimport csv\nwith open(\"sales.csv\", \"w\") as f:\n    f.write('item,qty,price\\nCafé con leche,2,3.50\\n\"Quesito, guava\",3,1.75\\n')\nwith open(\"sales.csv\", newline=\"\") as f:\n    for row in csv.DictReader(f):\n        print(row[\"item\"], \"|\", row[\"qty\"], \"|\", row[\"price\"])\n~~~\n\nTwo things to remember:\n\n- Open CSV files with `newline=\"\"`. The csv module handles line endings itself.\n- Every value comes back as **text**. Convert with `int()` or `float()` (or `Decimal()` for money) before doing math.\n\n`csv.writer(f).writerow([...])` writes a row and adds the quotes where they're needed.",
+   "task": "The starter writes a bakery's sales log to `sales.csv`. Read it back with `csv.DictReader` and work out the money each item brought in (`qty` times `price`). Then:\n\n1. Print each item and its revenue with 2 decimals, highest revenue first, like `Pan sobao: $18.00`.\n2. Print `Total: ` and the whole day's revenue with 2 decimals.\n\nAn item can appear on more than one row, so add its rows together (a dictionary with `get(item, 0)` works well). It should print:\n\n~~~\nQuesito, guava: $26.25\nPan sobao: $18.00\nCafé con leche: $14.00\nMallorca: $11.25\nTotal: $69.50\n~~~\n\nDon't change how the file is written, and read it with `csv`, not `split()`.",
+   "starter": "import csv\n\nwith open(\"sales.csv\", \"w\", newline=\"\") as f:\n    f.write(\"item,qty,price\\n\")\n    f.write(\"Café con leche,2,3.50\\n\")\n    f.write('\"Quesito, guava\",5,1.75\\n')\n    f.write(\"Pan sobao,4,4.50\\n\")\n    f.write(\"Mallorca,3,3.75\\n\")\n    f.write('\"Quesito, guava\",10,1.75\\n')\n    f.write(\"Café con leche,2,3.50\\n\")\n\n# Read sales.csv below\n",
+   "test": "expect(calls(\"DictReader\") or calls(\"reader\"), \"Read the file with csv.DictReader (or csv.reader).\")\nexpect(lines() == [\"Quesito, guava: $26.25\", \"Pan sobao: $18.00\", \"Café con leche: $14.00\", \"Mallorca: $11.25\", \"Total: $69.50\"],\n       \"It should print the four items, highest revenue first, then Total: $69.50. Yours printed \" + (\" / \".join(lines()) or \"nothing\"))",
+   "hints": [
+    "with open(\"sales.csv\", newline=\"\") as f: and loop for row in csv.DictReader(f):",
+    "money = int(row[\"qty\"]) * float(row[\"price\"]), then revenue[row[\"item\"]] = revenue.get(row[\"item\"], 0) + money",
+    "for item, amount in sorted(revenue.items(), key=lambda p: -p[1]): print(f\"{item}: ${amount:.2f}\"), then print(f\"Total: ${sum(revenue.values()):.2f}\")"
+   ],
+   "solution": "import csv\n\nwith open(\"sales.csv\", \"w\", newline=\"\") as f:\n    f.write(\"item,qty,price\\n\")\n    f.write(\"Café con leche,2,3.50\\n\")\n    f.write('\"Quesito, guava\",5,1.75\\n')\n    f.write(\"Pan sobao,4,4.50\\n\")\n    f.write(\"Mallorca,3,3.75\\n\")\n    f.write('\"Quesito, guava\",10,1.75\\n')\n    f.write(\"Café con leche,2,3.50\\n\")\n\nrevenue = {}\nwith open(\"sales.csv\", newline=\"\") as f:\n    for row in csv.DictReader(f):\n        money = int(row[\"qty\"]) * float(row[\"price\"])\n        revenue[row[\"item\"]] = revenue.get(row[\"item\"], 0) + money\nfor item, amount in sorted(revenue.items(), key=lambda p: -p[1]):\n    print(f\"{item}: ${amount:.2f}\")\nprint(f\"Total: ${sum(revenue.values()):.2f}\")\n",
+   "wrong": [
+    "import csv\n\nwith open(\"sales.csv\", \"w\", newline=\"\") as f:\n    f.write(\"item,qty,price\\n\")\n    f.write(\"Café con leche,2,3.50\\n\")\n    f.write('\"Quesito, guava\",5,1.75\\n')\n    f.write(\"Pan sobao,4,4.50\\n\")\n    f.write(\"Mallorca,3,3.75\\n\")\n    f.write('\"Quesito, guava\",10,1.75\\n')\n    f.write(\"Café con leche,2,3.50\\n\")\n\nrevenue = {}\nwith open(\"sales.csv\", newline=\"\") as f:\n    for row in csv.DictReader(f):\n        revenue[row[\"item\"]] = int(row[\"qty\"]) * float(row[\"price\"])\nfor item, amount in sorted(revenue.items(), key=lambda p: -p[1]):\n    print(f\"{item}: ${amount:.2f}\")\nprint(f\"Total: ${sum(revenue.values()):.2f}\")\n"
+   ],
+   "source": "RFC 4180 (CSV); Python csv module docs.",
+   "ch": "c10",
+   "bonus": true,
+   "inputs": []
+  },
+  {
+   "id": "1.10",
+   "kind": "fix",
+   "title": "Pizza party",
+   "body": "This program plans a pizza party: it asks how many people are coming and works out how many slices to order, at 3 slices each. Somebody tested it with 4 people and got a very strange answer.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nA clue: remember what `input()` always gives back, and what `*` does to text.\n\n~~~\nprint(\"4\" * 3)\nprint(int(\"4\") * 3)\n~~~",
+   "task": "Fix the program so that for 4 people it prints:\n\n~~~\nSlices: 12\nPizzas: 2\n~~~\n\nA pizza has 8 slices, and you can't order part of a pizza, so the starter rounds up with `(slices + 7) // 8`. Leave that line alone. There's **one** bug, and it's a small one. Check tries other numbers of people too.",
+   "starter": "people = input(\"How many people? \")\nslices = people * 3\npizzas = (slices + 7) // 8\nprint(f\"Slices: {slices}\")\nprint(f\"Pizzas: {pizzas}\")\n",
+   "inputs": [
+    "4"
+   ],
+   "test": "for n in [4, 1, 8, 10, 3]:\n    s = n * 3\n    want = [\"Slices: \" + str(s), \"Pizzas: \" + str((s + 7) // 8)]\n    got = lines(run([str(n)]))\n    expect(got == want, \"For \" + str(n) + \" people it should print \" + \" / \".join(want) + \". Yours printed \" + (\" / \".join(got) or \"nothing\"))",
+   "hints": [
+    "Run it with 4. Slices should be 12, but what does it print?",
+    "people is the text \"4\", and \"4\" * 3 is \"444\".",
+    "Convert the answer: people = int(input(\"How many people? \"))"
+   ],
+   "solution": "people = int(input(\"How many people? \"))\nslices = people * 3\npizzas = (slices + 7) // 8\nprint(f\"Slices: {slices}\")\nprint(f\"Pizzas: {pizzas}\")\n",
+   "wrong": [
+    "people = int(input())\nslices = people * 3\npizzas = slices // 8\nprint(f\"Slices: {slices}\")\nprint(f\"Pizzas: {pizzas}\")\n"
+   ],
+   "ch": "c1",
+   "bonus": true
+  },
+  {
+   "id": "2.10",
+   "kind": "fix",
+   "title": "Sunscreen warning",
+   "body": "Weather apps show the **UV index**, a measure of how strong the sun's burning rays are. The World Health Organization's scale is:\n\n- 0 to 2: Low\n- 3 to 5: Moderate\n- 6 to 7: High\n- 8 to 10: Very high\n- 11 or more: Extreme\n\nIn Puerto Rico the midday UV index regularly reaches the very high and extreme range, which is why this app matters. But it says a UV index of 9 is only Moderate.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nA clue: with `elif`, the **first** true condition wins, and Python never looks at the rest.",
+   "task": "Fix the program so it prints the right level for every UV index from 0 to 15. For 9 it prints `Very high`, for 6 `High`, for 11 `Extreme`.\n\nThere are **two** bugs:\n\n- One is about the **order** of the checks.\n- One is about a single **edge**: try 8, which is the first Very high number.\n\nKeep the same messages. Check tries every whole number from 0 to 15.",
+   "starter": "uv = int(input(\"UV index: \"))\nif uv >= 3:\n    print(\"Moderate\")\nelif uv >= 6:\n    print(\"High\")\nelif uv > 8:\n    print(\"Very high\")\nelif uv >= 11:\n    print(\"Extreme\")\nelse:\n    print(\"Low\")\n",
+   "inputs": [
+    "9"
+   ],
+   "test": "def want(u):\n    return \"Extreme\" if u >= 11 else \"Very high\" if u >= 8 else \"High\" if u >= 6 else \"Moderate\" if u >= 3 else \"Low\"\nfor u in range(16):\n    got = lines(run([str(u)]))\n    expect(got == [want(u)], \"For a UV index of \" + str(u) + \" it should print \" + want(u) + \". Yours printed \" + (\" / \".join(got) or \"nothing\"))",
+   "hints": [
+    "Run it with 9. uv >= 3 is already True, so Moderate wins before the others get a turn.",
+    "Put the strongest check first: Extreme (>= 11), then Very high, then High, then Moderate.",
+    "Very high starts at 8, so it needs uv >= 8, not uv > 8."
+   ],
+   "solution": "uv = int(input(\"UV index: \"))\nif uv >= 11:\n    print(\"Extreme\")\nelif uv >= 8:\n    print(\"Very high\")\nelif uv >= 6:\n    print(\"High\")\nelif uv >= 3:\n    print(\"Moderate\")\nelse:\n    print(\"Low\")\n",
+   "wrong": [
+    "uv = int(input())\nif uv >= 11:\n    print(\"Extreme\")\nelif uv > 8:\n    print(\"Very high\")\nelif uv >= 6:\n    print(\"High\")\nelif uv >= 3:\n    print(\"Moderate\")\nelse:\n    print(\"Low\")\n"
+   ],
+   "source": "WHO Global Solar UV Index: A Practical Guide (2002) exposure categories.",
+   "ch": "c2",
+   "bonus": true
+  },
+  {
+   "id": "3.9",
+   "kind": "fix",
+   "title": "Weekly step average",
+   "body": "A fitness tracker stores your step counts for the 7 days of the week, and this program should print the total and the daily average. Health guides often mention 10,000 steps a day, which started as a 1960s Japanese pedometer ad. Studies since have found real benefits starting well below that.\n\nSomething's off: the total is far too small, and one day seems to be missing.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nA clue: put `print(day, total)` inside the loop, run it, and watch how `total` changes each time around.",
+   "task": "Fix the program so that it prints:\n\n~~~\nTotal: 58835\nAverage: 8405\n~~~\n\nThere are **two** bugs:\n\n1. The total is reset at the wrong moment. An accumulator should start **once**, before the loop.\n2. The loop skips one day. Remember that `range` stops **before** its end number, and that list positions start at 0.\n\nThe average is rounded down with `//`. Keep that. Check also tries a different week.",
+   "starter": "steps = [8432, 12010, 6580, 9945, 7120, 4388, 10360]\nfor day in range(1, 7):\n    total = 0\n    total += steps[day]\nprint(f\"Total: {total}\")\nprint(f\"Average: {total // 7}\")\n",
+   "test": "expect(lines() == [\"Total: 58835\", \"Average: 8405\"], \"It should print Total: 58835 and Average: 8405. Yours printed \" + (\" / \".join(lines()) or \"nothing\"))\nns2 = src.replace(\"[8432, 12010, 6580, 9945, 7120, 4388, 10360]\", \"[1000, 2000, 3000, 4000, 5000, 6000, 7000]\")\nexpect(ns2 != src, \"Keep the steps list as it is, so Check can try another week too.\")\no = capture(exec, ns2, {\"__builtins__\": __builtins__})[0]\nexpect(lines(o) == [\"Total: 28000\", \"Average: 4000\"], \"With another week, 1000 to 7000 steps, it should print Total: 28000 and Average: 4000. Yours printed \" + (\" / \".join(lines(o)) or \"nothing\"))",
+   "hints": [
+    "Add print(day, total) in the loop. total goes back to 0 every turn, so only the last day survives.",
+    "Move total = 0 above the for line.",
+    "range(1, 7) gives 1 to 6, so steps[0] is never added. Use range(7), or loop for s in steps: directly."
+   ],
+   "solution": "steps = [8432, 12010, 6580, 9945, 7120, 4388, 10360]\ntotal = 0\nfor day in range(7):\n    total += steps[day]\nprint(f\"Total: {total}\")\nprint(f\"Average: {total // 7}\")\n",
+   "wrong": [
+    "steps = [8432, 12010, 6580, 9945, 7120, 4388, 10360]\ntotal = 0\nfor day in range(1, 7):\n    total += steps[day]\nprint(f\"Total: {total}\")\nprint(f\"Average: {total // 7}\")\n"
+   ],
+   "source": "Tudor-Locke et al. and Lee et al. (JAMA Intern Med 2019) on step counts; 'manpo-kei' pedometer marketing, Japan 1965.",
+   "ch": "c3",
+   "bonus": true,
+   "inputs": []
+  },
+  {
+   "id": "4.10",
+   "kind": "fix",
+   "title": "Hashtag maker",
+   "body": "This program turns an event name into a hashtag: all lowercase, an underscore `_` between words, and `#` in front. Typed as `  Puerto Rico Day Parade  `, it should give `#puerto_rico_day_parade`.\n\nInstead it prints something long and strange that mentions a \"built-in method\".\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nTwo clues:\n\n~~~\nname = \"  Hi  \"\nname.strip()\nprint(\"[\" + name + \"]\")\nprint(\"Hi\".lower)\nprint(\"Hi\".lower())\n~~~\n\nA string method gives back a **new** string, and a method needs its brackets `()` to actually run.",
+   "task": "Fix the program so that `  Puerto Rico Day Parade  ` prints `#puerto_rico_day_parade`, with no underscores at the ends.\n\nThere are **two** bugs, and both are about how methods work:\n\n1. One method's result is thrown away instead of stored.\n2. One method is never called.\n\nKeep the program's steps in the same order. Check tries other names too, with extra spaces and capitals.",
+   "starter": "name = input(\"Event name: \")\nname.strip()\ntag = name.replace(\" \", \"_\")\nprint(\"#\" + tag.lower)\n",
+   "inputs": [
+    "  Puerto Rico Day Parade  "
+   ],
+   "test": "for t in [\"  Puerto Rico Day Parade  \", \"Fiestas de la Calle San Sebastián\", \"PYTHON\", \" a b c \", \"Noche\"]:\n    want = \"#\" + t.strip().replace(\" \", \"_\").lower()\n    got = lines(run([t]))\n    expect(got == [want], \"For \" + repr(t) + \" it should print \" + want + \". Yours printed \" + (\" / \".join(got) or \"nothing\"))",
+   "hints": [
+    "Run it: the message about a built-in method means a method was used without its brackets.",
+    "tag.lower has no (), so Python prints the method itself. Write tag.lower()",
+    "Without strip, the spaces at the ends become underscores. name.strip() on its own line does nothing lasting. Store it: name = name.strip()"
+   ],
+   "solution": "name = input(\"Event name: \")\nname = name.strip()\ntag = name.replace(\" \", \"_\")\nprint(\"#\" + tag.lower())\n",
+   "wrong": [
+    "name = input()\nname.strip()\ntag = name.replace(\" \", \"_\")\nprint(\"#\" + tag.lower())\n"
+   ],
+   "ch": "c4",
+   "bonus": true
+  },
+  {
+   "id": "5.10",
+   "kind": "fix",
+   "title": "Most played song",
+   "body": "A music app keeps a list with one entry for every time a song was played. This program should count the plays per song and name the most played one. Instead every song shows 0 plays, and the \"most played\" song isn't the right one.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nTwo clues:\n\n~~~\ncounts = {}\ncounts[\"a\"] = counts.get(\"a\", 0)\nprint(counts)\nprint(max({\"zebra\": 1, \"apple\": 50}))\n~~~\n\n`max()` on a dictionary compares its **keys**, alphabetically for text. To compare by value, give it a key function: `max(counts, key=counts.get)`.",
+   "task": "Fix the program so it prints each song's plays in the order the songs first appear, then the most played one:\n\n~~~\nDespacito: 3\nGasolina: 2\nVivir Mi Vida: 1\nMost played: Despacito\n~~~\n\nThere are **two** bugs:\n\n1. The counting line never actually adds a play.\n2. `max()` picks the wrong song.\n\nCheck also tries a different play list.",
+   "starter": "plays = [\"Despacito\", \"Gasolina\", \"Despacito\", \"Vivir Mi Vida\", \"Gasolina\", \"Despacito\"]\ncounts = {}\nfor song in plays:\n    counts[song] = counts.get(song, 0)\nfor song, n in counts.items():\n    print(f\"{song}: {n}\")\nprint(f\"Most played: {max(counts)}\")\n",
+   "test": "expect(lines() == [\"Despacito: 3\", \"Gasolina: 2\", \"Vivir Mi Vida: 1\", \"Most played: Despacito\"], \"It should print Despacito: 3, Gasolina: 2, Vivir Mi Vida: 1, then Most played: Despacito. Yours printed \" + (\" / \".join(lines()) or \"nothing\"))\nold = '[\"Despacito\", \"Gasolina\", \"Despacito\", \"Vivir Mi Vida\", \"Gasolina\", \"Despacito\"]'\nexpect(old in src, \"Keep the plays list as it is, so Check can try another one too.\")\no = capture(exec, src.replace(old, '[\"Azul\", \"Ojitos Lindos\", \"Ojitos Lindos\"]'), {\"__builtins__\": __builtins__})[0]\nexpect(lines(o) == [\"Azul: 1\", \"Ojitos Lindos: 2\", \"Most played: Ojitos Lindos\"], \"With another list (Azul once, Ojitos Lindos twice) it should print Azul: 1, Ojitos Lindos: 2, Most played: Ojitos Lindos. Yours printed \" + (\" / \".join(lines(o)) or \"nothing\"))",
+   "hints": [
+    "counts.get(song, 0) reads the old count, but nothing adds 1 to it.",
+    "counts[song] = counts.get(song, 0) + 1",
+    "max(counts) compares the names alphabetically. Use max(counts, key=counts.get)."
+   ],
+   "solution": "plays = [\"Despacito\", \"Gasolina\", \"Despacito\", \"Vivir Mi Vida\", \"Gasolina\", \"Despacito\"]\ncounts = {}\nfor song in plays:\n    counts[song] = counts.get(song, 0) + 1\nfor song, n in counts.items():\n    print(f\"{song}: {n}\")\nprint(f\"Most played: {max(counts, key=counts.get)}\")\n",
+   "wrong": [
+    "plays = [\"Despacito\", \"Gasolina\", \"Despacito\", \"Vivir Mi Vida\", \"Gasolina\", \"Despacito\"]\ncounts = {}\nfor song in plays:\n    counts[song] = counts.get(song, 0) + 1\nfor song, n in counts.items():\n    print(f\"{song}: {n}\")\nprint(f\"Most played: {max(counts)}\")\n"
+   ],
+   "ch": "c5",
+   "bonus": true,
+   "inputs": []
+  },
+  {
+   "id": "6.10",
+   "kind": "fix",
+   "title": "Shopping carts",
+   "body": "An online store gives each shopper a cart. This code should make two separate carts, but items added to Ana's cart also show up in Luis's, and the total comes out as `None`.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nThe first bug is one of Python's most famous traps, mentioned back in 6.3: a **default value is made once**, when the function is defined, not each time it's called. So a list as a default is one shared list:\n\n~~~\ndef add(item, bag=[]):\n    bag.append(item)\n    return bag\nprint(add(\"a\"))\nprint(add(\"b\"))\n~~~\n\nThe usual fix is `bag=None`, then `if bag is None: bag = []` inside, which makes a fresh list on every call.",
+   "task": "Fix the program so that it prints:\n\n~~~\nAna: ['rice', 'beans']\nLuis: ['coffee']\nTotal: 9.75\n~~~\n\nThere are **two** bugs:\n\n1. In `new_cart`, the default list is shared between calls. Use `None` as the default and make a new list inside.\n2. `total()` works the answer out but never hands it back.\n\nKeep the function names and parameters. Check also calls `new_cart()` on its own and `total()` with other prices.",
+   "starter": "PRICES = {\"rice\": 2.50, \"beans\": 1.75, \"coffee\": 5.50}\n\n\ndef new_cart(items=[]):\n    return items\n\n\ndef add(cart, item):\n    cart.append(item)\n\n\ndef total(cart):\n    amount = 0\n    for item in cart:\n        amount += PRICES[item]\n\n\nana = new_cart()\nluis = new_cart()\nadd(ana, \"rice\")\nadd(ana, \"beans\")\nadd(luis, \"coffee\")\nprint(\"Ana:\", ana)\nprint(\"Luis:\", luis)\nprint(\"Total:\", total(ana) + total(luis))\n",
+   "test": "nc = need(\"new_cart\", \"function\"); tot = need(\"total\", \"function\")\nexpect(lines() == [\"Ana: ['rice', 'beans']\", \"Luis: ['coffee']\", \"Total: 9.75\"], \"It should print Ana: ['rice', 'beans'], Luis: ['coffee'] and Total: 9.75. Yours printed \" + (\" / \".join(lines()) or \"nothing\"))\na = nc(); a.append(\"rice\"); b = nc()\nexpect(b == [] and a is not b, \"Every call to new_cart() should give a brand new empty list.\")\nexpect(nc([\"coffee\"]) == [\"coffee\"], \"new_cart([\\\"coffee\\\"]) should still start with coffee in it.\")\nexpect(tot([\"coffee\", \"coffee\"]) == 11.0, \"total([\\\"coffee\\\", \\\"coffee\\\"]) should return 11.0.\")\nexpect(tot([]) == 0, \"total([]) should return 0.\")",
+   "hints": [
+    "Run it: Ana's items appear for Luis too, because both carts are the very same default list.",
+    "def new_cart(items=None): then if items is None: items = [] before return items",
+    "total() needs return amount at the end, after the loop (lined up with for, not inside it)."
+   ],
+   "solution": "PRICES = {\"rice\": 2.50, \"beans\": 1.75, \"coffee\": 5.50}\n\n\ndef new_cart(items=None):\n    if items is None:\n        items = []\n    return items\n\n\ndef add(cart, item):\n    cart.append(item)\n\n\ndef total(cart):\n    amount = 0\n    for item in cart:\n        amount += PRICES[item]\n    return amount\n\n\nana = new_cart()\nluis = new_cart()\nadd(ana, \"rice\")\nadd(ana, \"beans\")\nadd(luis, \"coffee\")\nprint(\"Ana:\", ana)\nprint(\"Luis:\", luis)\nprint(\"Total:\", total(ana) + total(luis))\n",
+   "wrong": [
+    "PRICES = {\"rice\": 2.50, \"beans\": 1.75, \"coffee\": 5.50}\n\n\ndef new_cart(items=[]):\n    return items\n\n\ndef add(cart, item):\n    cart.append(item)\n\n\ndef total(cart):\n    amount = 0\n    for item in cart:\n        amount += PRICES[item]\n    return amount\n\n\nana = new_cart()\nluis = new_cart()\nadd(ana, \"rice\")\nadd(ana, \"beans\")\nadd(luis, \"coffee\")\nprint(\"Ana:\", ana)\nprint(\"Luis:\", luis)\nprint(\"Total:\", total(ana) + total(luis))\n"
+   ],
+   "ch": "c6",
+   "bonus": true,
+   "inputs": []
+  },
+  {
+   "id": "7.10",
+   "kind": "fix",
+   "title": "5K race times",
+   "body": "A running club logs 5K finishing times as `minutes:seconds`, like `24:30`. This program reads the times, skips any line that isn't a valid time, and prints the fastest. One runner typed `twenty` by mistake, and the whole program crashed.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nA clue: an `except` only catches the error **type** it names. Run this and read the last line of the error:\n\n~~~\ntry:\n    int(\"twenty\")\nexcept TypeError:\n    print(\"caught it\")\n~~~\n\nThe real error is a `ValueError`, so `except TypeError` lets it straight through.",
+   "task": "Fix the program so that, for the sample input, it prints:\n\n~~~\nSkipped: twenty\nSkipped: 25\nFastest: 22:05\n~~~\n\nThere are **two** bugs:\n\n1. The `except` names the wrong error type.\n2. A line with no colon, like `25`, should be skipped too. Splitting it gives only one piece, and unpacking one piece into two names also raises a `ValueError`, so once bug 1 is fixed, think about which line raises it and whether it's inside the `try`.\n\nTimes stay as written, so `22:05` prints with its zero. Check tries other lists too. If no time is valid, print `Fastest: none`.",
+   "starter": "best = None\nbest_text = \"\"\nwhile True:\n    line = input()\n    if line == \"end\":\n        break\n    parts = line.split(\":\")\n    minutes, seconds = parts\n    try:\n        total = int(minutes) * 60 + int(seconds)\n    except TypeError:\n        print(f\"Skipped: {line}\")\n        continue\n    if best is None or total < best:\n        best = total\n        best_text = line\nprint(f\"Fastest: {best_text if best is not None else 'none'}\")\n",
+   "inputs": [
+    "24:30",
+    "twenty",
+    "22:05",
+    "25",
+    "23:59",
+    "end"
+   ],
+   "test": "def want(ls):\n    best, bt, out = None, \"\", []\n    for l in ls:\n        try:\n            m, s = l.split(\":\"); t = int(m) * 60 + int(s)\n        except ValueError:\n            out.append(\"Skipped: \" + l); continue\n        if best is None or t < best: best, bt = t, l\n    return out + [\"Fastest: \" + (bt if best is not None else \"none\")]\nfor ls in [[\"24:30\", \"twenty\", \"22:05\", \"25\", \"23:59\"], [\"30:00\", \"29:59\"], [\"x\", \"1:2:3\"], [], [\"19:07\", \"19:7\", \"nope\"]]:\n    got = lines(run(ls + [\"end\"]))\n    expect(got == want(ls), \"With \" + (\", \".join(ls) or \"no times\") + \" it should print \" + \" / \".join(want(ls)) + \". Yours printed \" + (\" / \".join(got) or \"nothing\"))",
+   "hints": [
+    "int(\"twenty\") raises ValueError, so change except TypeError to except ValueError.",
+    "minutes, seconds = parts can fail too (for 25 or 1:2:3), but it sits above the try.",
+    "Move parts = line.split(\":\") and minutes, seconds = parts inside the try block, above the total line."
+   ],
+   "solution": "best = None\nbest_text = \"\"\nwhile True:\n    line = input()\n    if line == \"end\":\n        break\n    try:\n        parts = line.split(\":\")\n        minutes, seconds = parts\n        total = int(minutes) * 60 + int(seconds)\n    except ValueError:\n        print(f\"Skipped: {line}\")\n        continue\n    if best is None or total < best:\n        best = total\n        best_text = line\nprint(f\"Fastest: {best_text if best is not None else 'none'}\")\n",
+   "wrong": [
+    "best = None\nbest_text = \"\"\nwhile True:\n    line = input()\n    if line == \"end\":\n        break\n    parts = line.split(\":\")\n    minutes, seconds = parts\n    try:\n        total = int(minutes) * 60 + int(seconds)\n    except ValueError:\n        print(f\"Skipped: {line}\")\n        continue\n    if best is None or total < best:\n        best = total\n        best_text = line\nprint(f\"Fastest: {best_text if best is not None else 'none'}\")\n"
+   ],
+   "ch": "c7",
+   "bonus": true
+  },
+  {
+   "id": "8.10",
+   "kind": "fix",
+   "title": "Tic-tac-toe board",
+   "body": "This program makes an empty 3 by 3 tic-tac-toe board and places one `X` in the middle. But the X appears in **every** row.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nThe clue is lesson 8.7, names and copies. `[row] * 3` doesn't make three rows. It makes a list holding the **same** row three times, so changing one changes them all. `is` proves it:\n\n~~~\nboard = [[\".\"] * 3] * 3\nprint(board[0] is board[1])\n~~~\n\nA list comprehension runs its expression again for each item, so each row is a brand new list:\n\n~~~\nboard = [[\".\"] * 3 for _ in range(3)]\nprint(board[0] is board[1])\n~~~\n\n(`[\".\"] * 3` on its own is fine: the dots are strings, which can't change, so sharing them is harmless.)",
+   "task": "Fix the line that builds `board`, so the program prints:\n\n~~~\n. . .\n. X .\n. . .\n~~~\n\nThere's **one** bug. Use a list comprehension for the rows, and keep the rest of the program as it is. Check also places marks on its own to make sure each row is separate.",
+   "starter": "board = [[\".\"] * 3] * 3\nboard[1][1] = \"X\"\nfor row in board:\n    print(\" \".join(row))\n",
+   "test": "b = need(\"board\")\nexpect(lines() == [\". . .\", \". X .\", \". . .\"], \"It should print the board with one X in the middle. Yours printed \" + (\" / \".join(lines()) or \"nothing\"))\nexpect(b[0] is not b[1] and b[1] is not b[2] and b[0] is not b[2], \"Each row should be its own list.\")\nexpect(uses(\"ListComp\"), \"Build the rows with a list comprehension.\")\nb[0][0] = \"O\"\nexpect(b[2][0] == \".\", \"Putting O in the top-left corner also changed another row, so the rows are still shared.\")",
+   "hints": [
+    "print(board[0] is board[1]) shows True: all three rows are one list.",
+    "Make a new row each time with a list comprehension.",
+    "board = [[\".\"] * 3 for _ in range(3)]"
+   ],
+   "solution": "board = [[\".\"] * 3 for _ in range(3)]\nboard[1][1] = \"X\"\nfor row in board:\n    print(\" \".join(row))\n",
+   "wrong": [
+    "board = [[\".\"] * 3] * 3\nboard[1][1] = \"X\"\nboard[0][1] = \".\"\nboard[2][1] = \".\"\nfor row in board:\n    print(\" \".join(row))\n"
+   ],
+   "ch": "c8",
+   "bonus": true,
+   "inputs": []
+  },
+  {
+   "id": "9.10",
+   "kind": "fix",
+   "title": "Shared team roster",
+   "body": "A sports app has a `Team` class. The Cangrejeros get one player and the Criollos get another, yet both teams end up with both players. And asking for the roster size crashes.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nThe clue is lesson 9.4, class attributes. A value written in the **class body** belongs to the class and is shared by every object. That's fine for something that never changes, but a list in the class body is **one** list for all teams:\n\n~~~\nclass Box:\n    items = []\na = Box()\nb = Box()\na.items.append(\"x\")\nprint(b.items)\n~~~\n\nEach object's own data belongs in `__init__`, on `self`.",
+   "task": "Fix `Team` so the program prints:\n\n~~~\nCangrejeros: ['Rivera'] (1 players)\nCriollos: ['Ortiz'] (1 players)\n~~~\n\nThere are **two** bugs:\n\n1. `players` is shared by every team. Give each team its own list in `__init__`.\n2. `size()` crashes when it's called. Read the error message: Python passes the object in automatically, so the method needs a parameter to receive it.\n\nKeep the method names. Check also makes new teams of its own.",
+   "starter": "class Team:\n    players = []\n\n    def __init__(self, name):\n        self.name = name\n\n    def sign(self, player):\n        self.players.append(player)\n\n    def size():\n        return len(self.players)\n\n\nsanturce = Team(\"Cangrejeros\")\ncaguas = Team(\"Criollos\")\nsanturce.sign(\"Rivera\")\ncaguas.sign(\"Ortiz\")\nfor team in [santurce, caguas]:\n    print(f\"{team.name}: {team.players} ({team.size()} players)\")\n",
+   "test": "T = need(\"Team\", \"class\")\nexpect(lines() == [\"Cangrejeros: ['Rivera'] (1 players)\", \"Criollos: ['Ortiz'] (1 players)\"], \"It should print each team with only its own player. Yours printed \" + (\" / \".join(lines()) or \"nothing\"))\na = T(\"A\"); b = T(\"B\"); a.sign(\"x\"); a.sign(\"y\")\nexpect(b.players == [] and a.players == [\"x\", \"y\"], \"A new team should start with its own empty list.\")\nexpect(a.size() == 2 and b.size() == 0, \"size() should give how many players the team has.\")\nexpect(\"players\" in vars(a), \"Store the list on self in __init__: self.players = []\")",
+   "hints": [
+    "The list in the class body is shared. Move it into __init__ as self.players = []",
+    "The error says size() takes 0 positional arguments but 1 was given: that 1 is the object itself.",
+    "def size(self): return len(self.players)"
+   ],
+   "solution": "class Team:\n    def __init__(self, name):\n        self.name = name\n        self.players = []\n\n    def sign(self, player):\n        self.players.append(player)\n\n    def size(self):\n        return len(self.players)\n\n\nsanturce = Team(\"Cangrejeros\")\ncaguas = Team(\"Criollos\")\nsanturce.sign(\"Rivera\")\ncaguas.sign(\"Ortiz\")\nfor team in [santurce, caguas]:\n    print(f\"{team.name}: {team.players} ({team.size()} players)\")\n",
+   "wrong": [
+    "class Team:\n    players = []\n\n    def __init__(self, name):\n        self.name = name\n\n    def sign(self, player):\n        self.players.append(player)\n\n    def size(self):\n        return len(self.players)\n\n\nsanturce = Team(\"Cangrejeros\")\ncaguas = Team(\"Criollos\")\nsanturce.sign(\"Rivera\")\ncaguas.sign(\"Ortiz\")\nfor team in [santurce, caguas]:\n    print(f\"{team.name}: {team.players} ({team.size()} players)\")\n"
+   ],
+   "ch": "c9",
+   "bonus": true,
+   "inputs": []
+  },
+  {
+   "id": "10.13",
+   "kind": "fix",
+   "title": "Trip countdown",
+   "body": "This program shows a trip's date in a friendly format and counts the days left. Leaving on 2027-03-14, counting from 2027-01-01, it should say `Sunday 14/03/2027` and `72 days to go`. Instead the month shows as `00`, and the count is negative.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nClues, from lesson 10.5:\n\n- `strftime` codes are case sensitive. `%m` is the **month** number, but `%M` is the **minutes**, and a plain date has 0 minutes.\n- Subtracting dates is like subtracting numbers: `later - earlier` is positive.\n\n~~~\nfrom datetime import date\nd = date(2027, 3, 14)\nprint(d.strftime(\"%d/%m/%Y\"), d.strftime(\"%d/%M/%Y\"))\n~~~",
+   "task": "Fix the program so it prints:\n\n~~~\nTrip day: Sunday 14/03/2027\n72 days to go\n~~~\n\nThere are **two** bugs: one letter in the format, and the order of a subtraction. Keep `today` fixed at 2027-01-01, so the answer doesn't change each day. Check also tries other trip dates.",
+   "starter": "from datetime import date\n\ntoday = date(2027, 1, 1)\ntrip = date.fromisoformat(input(\"Trip date: \"))\nprint(\"Trip day:\", trip.strftime(\"%A %d/%M/%Y\"))\nprint(f\"{(today - trip).days} days to go\")\n",
+   "inputs": [
+    "2027-03-14"
+   ],
+   "test": "from datetime import date as _d\nfor s in [\"2027-03-14\", \"2027-12-25\", \"2027-01-02\", \"2028-02-29\"]:\n    t = _d.fromisoformat(s)\n    want = [\"Trip day: \" + t.strftime(\"%A %d/%m/%Y\"), str((t - _d(2027, 1, 1)).days) + \" days to go\"]\n    got = lines(run([s]))\n    expect(got == want, \"For \" + s + \" it should print \" + \" / \".join(want) + \". Yours printed \" + (\" / \".join(got) or \"nothing\"))",
+   "hints": [
+    "The month shows as 00, so look at the strftime codes: which one is the month?",
+    "Use %m (month) instead of %M (minutes).",
+    "Days left is trip - today, not today - trip."
+   ],
+   "solution": "from datetime import date\n\ntoday = date(2027, 1, 1)\ntrip = date.fromisoformat(input(\"Trip date: \"))\nprint(\"Trip day:\", trip.strftime(\"%A %d/%m/%Y\"))\nprint(f\"{(trip - today).days} days to go\")\n",
+   "wrong": [
+    "from datetime import date\n\ntoday = date(2027, 1, 1)\ntrip = date.fromisoformat(input())\nprint(\"Trip day:\", trip.strftime(\"%A %d/%m/%Y\"))\nprint(f\"{abs((today - trip).days) + 1} days to go\")\n"
+   ],
+   "ch": "c10",
+   "bonus": true
+  },
+  {
+   "id": "11.10",
+   "kind": "fix",
+   "title": "Sensor average",
+   "body": "A home weather sensor sends temperature lines, some of them blank. This pipeline cleans them up with generator expressions, then prints how many readings there were and their average. But the count comes out as 0, and then the program crashes with `ZeroDivisionError`.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nThe clue is lesson 11.1: an iterator, including a generator, can be used **only once**. After `sum()` reads every value, nothing is left for the next step:\n\n~~~\ng = (n for n in [1, 2, 3])\nprint(sum(g))\nprint(list(g))\n~~~\n\nWhen you need the values more than once, keep them in a **list**: `values = list(g)` or a list comprehension.",
+   "task": "Fix the program so it prints:\n\n~~~\nReadings: 4\nAverage: 28.4\n~~~\n\nThere's **one** bug: `temps` is used up by `sum()` before `len(list(temps))` runs. Turn `temps` into a list (keep the cleaning steps as generator expressions), so it can be counted and summed. Check also tries other readings.",
+   "starter": "raw = [\"27.5\\n\", \"\", \"29.0\\n\", \"  \", \"28.1\\n\", \"29.0\\n\"]\ncleaned = (line.strip() for line in raw)\nfilled = (line for line in cleaned if line)\ntemps = (float(line) for line in filled)\ntotal = sum(temps)\ncount = len(list(temps))\nprint(f\"Readings: {count}\")\nprint(f\"Average: {total / count:.1f}\")\n",
+   "test": "expect(lines() == [\"Readings: 4\", \"Average: 28.4\"], \"It should print Readings: 4 and Average: 28.4. Yours printed \" + (\" / \".join(lines()) or \"nothing\"))\nold = '[\"27.5\\\\n\", \"\", \"29.0\\\\n\", \"  \", \"28.1\\\\n\", \"29.0\\\\n\"]'\nexpect(old in src, \"Keep the raw list as it is, so Check can try other readings too.\")\no = capture(exec, src.replace(old, '[\"10\\\\n\", \"\", \"20\\\\n\"]'), {\"__builtins__\": __builtins__})[0]\nexpect(lines(o) == [\"Readings: 2\", \"Average: 15.0\"], \"With other readings (10 and 20) it should print Readings: 2 and Average: 15.0. Yours printed \" + (\" / \".join(lines(o)) or \"nothing\"))",
+   "hints": [
+    "print(list(temps)) right after total = sum(temps) shows an empty list.",
+    "Make temps a list, so it can be read more than once.",
+    "temps = [float(line) for line in filled], then count = len(temps)"
+   ],
+   "solution": "raw = [\"27.5\\n\", \"\", \"29.0\\n\", \"  \", \"28.1\\n\", \"29.0\\n\"]\ncleaned = (line.strip() for line in raw)\nfilled = (line for line in cleaned if line)\ntemps = [float(line) for line in filled]\ntotal = sum(temps)\ncount = len(temps)\nprint(f\"Readings: {count}\")\nprint(f\"Average: {total / count:.1f}\")\n",
+   "wrong": [
+    "raw = [\"27.5\\n\", \"\", \"29.0\\n\", \"  \", \"28.1\\n\", \"29.0\\n\"]\ncleaned = (line.strip() for line in raw)\nfilled = (line for line in cleaned if line)\ntemps = (float(line) for line in filled)\ntotal = sum(temps)\ncount = 4\nprint(f\"Readings: {count}\")\nprint(f\"Average: {total / count:.1f}\")\n"
+   ],
+   "ch": "c11",
+   "bonus": true,
+   "inputs": []
+  },
+  {
+   "id": "12.10",
+   "kind": "fix",
+   "title": "Folder sizes",
+   "body": "Folders hold files and other folders, which hold more files and folders, as deep as you like. That's a natural fit for recursion (lesson 12.3). Here a folder is a list. A number is a file's size in MB, and a nested list is a subfolder.\n\nThis function should add up every file at every depth. For the photo folder below the answer is 30 MB, but it says 14, and on an empty folder deep inside it would crash.\n\n**How to fix a bug**, the same way every time:\n\n1. **Run** the code and read what it prints (or the error's last line).\n2. **Compare** it with what it should print. Where does it first go wrong?\n3. **Find** the line responsible. Add a `print()` to look at a value if you're not sure.\n4. **Change as little as you can**, then run again.\n\nA clue: `isinstance(x, list)` is True when `x` is a list. Trace by hand what happens to the value the recursive call returns:\n\n~~~\nprint(isinstance([1, 2], list), isinstance(5, list))\n~~~",
+   "task": "Fix `folder_size(folder)` so it returns the total size of every file inside, at any depth. The program should print:\n\n~~~\nPhotos: 30 MB\n~~~\n\nThere's **one** bug, on the line with the recursive call: what the call returns has to be **added** to the running total. Check also tries empty folders, folders inside folders inside folders, and a folder with no subfolders.",
+   "starter": "def folder_size(folder):\n    total = 0\n    for item in folder:\n        if isinstance(item, list):\n            folder_size(item)\n        else:\n            total += item\n    return total\n\n\nphotos = [4, [3, 5, [2, 6]], 10, [], [[0, 0]]]\nprint(f\"Photos: {folder_size(photos)} MB\")\n",
+   "test": "f = need(\"folder_size\", \"function\")\nexpect(lines() == [\"Photos: 30 MB\"], \"It should print Photos: 30 MB. Yours printed \" + (\" / \".join(lines()) or \"nothing\"))\nfor fo, w in [([], 0), ([[[]]], 0), ([1, 2, 3], 6), ([[[[7]]], 1], 8), ([[1, [2, [3, [4]]]]], 10)]:\n    expect(f(fo) == w, \"folder_size(\" + repr(fo) + \") should be \" + str(w) + \", not \" + show(f(fo)) + \".\")\nexpect(\"folder_size(\" in src.split(\"def folder_size\", 1)[1].split(\"photos =\")[0], \"Keep folder_size recursive: it should call itself for subfolders.\")",
+   "hints": [
+    "folder_size(item) works out the subfolder's size, but the answer is thrown away.",
+    "Add it to the running total, like you do for a file.",
+    "total += folder_size(item)"
+   ],
+   "solution": "def folder_size(folder):\n    total = 0\n    for item in folder:\n        if isinstance(item, list):\n            total += folder_size(item)\n        else:\n            total += item\n    return total\n\n\nphotos = [4, [3, 5, [2, 6]], 10, [], [[0, 0]]]\nprint(f\"Photos: {folder_size(photos)} MB\")\n",
+   "wrong": [
+    "def folder_size(folder):\n    total = 0\n    for item in folder:\n        if isinstance(item, list):\n            total = folder_size(item)\n        else:\n            total += item\n    return total\n\n\nphotos = [4, [3, 5, [2, 6]], 10, [], [[0, 0]]]\nprint(f\"Photos: {folder_size(photos)} MB\")\n"
+   ],
    "ch": "c12",
    "bonus": true,
    "inputs": []
