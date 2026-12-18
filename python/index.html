@@ -164,7 +164,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 .lesson-grid{display:block}
 .prose{font-size:16px; line-height:1.55}
 .prose p{margin:0 0 12px}
-.prose ul{margin:0 0 12px; padding-left:22px}
+.prose ul, .prose ol{margin:0 0 12px; padding-left:22px}
 .prose li{margin:4px 0}
 .prose code, .task code{font-family:var(--font-code); font-size:.88em; background:var(--code-bg); border:1px solid var(--code-line); border-radius:6px; padding:1px 5px; white-space:pre-wrap; overflow-wrap:anywhere}
 .ex{margin:0 0 14px; border-radius:14px; border:1px solid var(--code-line); background:var(--code-bg); overflow:hidden}
@@ -621,6 +621,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
         block = block.trim(); if (!block) return;
         var ls = block.split("\n");
         if (ls.every(function (l) { return /^- /.test(l); })) html += "<ul>" + ls.map(function (l) { return "<li>" + inline(l.slice(2)) + "</li>"; }).join("") + "</ul>";
+        else if (ls.every(function (l) { return /^\d+\. /.test(l); })) html += "<ol>" + ls.map(function (l) { return "<li>" + inline(l.replace(/^\d+\. /, "")) + "</li>"; }).join("") + "</ol>";
         else html += "<p>" + inline(block) + "</p>";
       });
     }
@@ -646,6 +647,9 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     var n = list.filter(function (L) { return S.done[L.id]; }).length;
     return { n: n, total: list.length, next: list.filter(function (L) { return !S.done[L.id]; })[0] || null };
   }
+  /* Extra lessons from extras.js: real-world bonus practice, new topics and fix-the-bug lessons. */
+  var EXTRA_HEAD = { real: "Bonus: real-world practice", topic: "New topics", fix: "Fix the bug" };
+  var EXTRA_TAG = { real: "Bonus", topic: "New", fix: "Debug" };
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function renderHome() {
     var p = progress();
@@ -665,11 +669,11 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       html += '<button class="ch-head" data-ch="' + ch.id + '"' + (ch.soon ? " disabled" : ' aria-expanded="' + !!open + '"') + '><span class="ch-num">' + (all && done === all ? CHECK : ci + 1) + '</span><span class="ch-txt"><b>' + esc(ch.title) + "</b><span>" + esc(ch.blurb) + '</span></span><span class="ch-count">' + (ch.soon ? "Coming soon" : done + "/" + all) + "</span></button>";
       if (open) {
         html += '<div class="ch-list">';
-        var bonusHead = false;
+        var kindHead = "";
         ch.lessons.forEach(function (L) {
           var d = S.done[L.id];
-          if (L.bonus && !bonusHead) { bonusHead = true; html += '<div class="lsec-b">Bonus: real-world practice</div>'; }
-          html += '<button class="lrow' + (d ? " done" : "") + (L.bonus ? " bonus" : "") + (resume === L ? " next" : "") + '" data-go="' + L.id + '"><span class="dot">' + (d ? CHECK : "") + '</span><span class="id">' + L.id + "</span><span>" + esc(L.title) + "</span>" + (L.boss ? '<span class="tag">Challenge</span>' : L.bonus ? '<span class="tag">Bonus</span>' : "") + "</button>";
+          if (L.bonus && L.kind !== kindHead) { kindHead = L.kind; html += '<div class="lsec-b">' + (EXTRA_HEAD[L.kind] || EXTRA_HEAD.real) + "</div>"; }
+          html += '<button class="lrow' + (d ? " done" : "") + (L.bonus ? " bonus" : "") + (resume === L ? " next" : "") + '" data-go="' + L.id + '"><span class="dot">' + (d ? CHECK : "") + '</span><span class="id">' + L.id + "</span><span>" + esc(L.title) + "</span>" + (L.boss ? '<span class="tag">Challenge</span>' : L.bonus ? '<span class="tag">' + (EXTRA_TAG[L.kind] || EXTRA_TAG.real) + "</span>" : "") + "</button>";
         });
         html += "</div>";
       }
@@ -743,7 +747,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       $("lsBody").innerHTML = md(L.body, true) + warmHtml(L) + (L.fact ? '<div class="fact"><h4>Did you know?</h4><p>' + inline(L.fact) + "</p></div>" : "");
       $("lsTask").hidden = false;
       $("lsTask").classList.toggle("boss", !!L.boss);
-      $("lsTaskTitle").textContent = S.done[L.id] ? "Your task · done" : L.boss ? "Chapter challenge" : L.bonus ? "Bonus task" : "Your task";
+      $("lsTaskTitle").textContent = S.done[L.id] ? "Your task · done" : L.boss ? "Chapter challenge" : L.bonus ? (L.kind === "fix" ? "Fix the bug" : L.kind === "topic" ? "Your task" : "Bonus task") : "Your task";
       $("lsTaskText").innerHTML = md(L.task, false);
       ed.set(L.part ? Project.openCode(L, S) : S.code[L.id] != null ? S.code[L.id] : L.starter);
       if (L.part) { setEntry("parts", "p", L.part, ed.get()); save(); }
@@ -863,8 +867,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
         var nx = ALL[L.idx + 1], p = progress(L.ch.project ? L.ch.lessons : null);
         if (nx && nx.ch !== L.ch && (L.ch.project || nx.ch.project)) nx = null;
         var lastOfProject = !!(L.ch.project && L.ship);
-        var msg = lastOfProject ? (L.shipMsg || (L.extra ? "Your version is finished." : "Your app is finished.")) : L.boss && !L.ch.project ? "Chapter " + (L.ci + 1) + " complete." : L.bonus ? "Bonus done." : PRAISE[Math.floor(Math.random() * PRAISE.length)];
-        $("verdict").innerHTML = '<div class="verdict pass"><b>' + esc(msg) + "</b>" + (lastOfProject ? (L.extra ? "Export it again and push the new version to GitHub. " : "Export it and put it on GitHub. ") : "") + (L.bonus ? (first ? "Bonus lessons are extra practice and don't change your lesson count." : "Still correct.") : first ? p.n + " of " + p.total + (L.ch.project ? " project lessons done." : " lessons done.") : "Still correct.") +
+        var msg = lastOfProject ? (L.shipMsg || (L.extra ? "Your version is finished." : "Your app is finished.")) : L.boss && !L.ch.project ? "Chapter " + (L.ci + 1) + " complete." : L.bonus ? (L.kind === "fix" ? "Bug fixed." : L.kind === "topic" ? "Nicely done." : "Bonus done.") : PRAISE[Math.floor(Math.random() * PRAISE.length)];
+        $("verdict").innerHTML = '<div class="verdict pass"><b>' + esc(msg) + "</b>" + (lastOfProject ? (L.extra ? "Export it again and push the new version to GitHub. " : "Export it and put it on GitHub. ") : "") + (L.bonus ? (first ? "Extra lessons are practice on top of the chapters and don't change your lesson count." : "Still correct.") : first ? p.n + " of " + p.total + (L.ch.project ? " project lessons done." : " lessons done.") : "Still correct.") +
           (lastOfProject ? '<button class="btn ok" id="goFiles">' + FOLDER + "Export project</button>" : "") +
           (nx ? '<button class="btn ok" id="goNext">Next: ' + esc(nx.id + " " + nx.title) + "</button>" : '<button class="btn' + (lastOfProject ? "" : " ok") + '" id="goHome">' + (L.ch.project ? "Back to projects" : "Back to chapters") + "</button>") + "</div>";
         if ($("goFiles")) $("goFiles").onclick = function () { openFiles(L.ch); };
