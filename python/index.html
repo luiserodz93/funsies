@@ -173,6 +173,22 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 .ex .ex-out{border-top:1px dashed var(--code-line); background:var(--panel)}
 .ex .ex-out pre{white-space:pre-wrap; overflow-wrap:anywhere}
 .k{color:var(--c-kw); font-weight:600} .s{color:var(--c-str)} .n{color:var(--c-num)} .c{color:var(--c-com); font-style:italic} .f{color:var(--c-fn)}
+/* Quick check (What does this print?) and Did you know: extras.js. Nothing in them is saved or required. */
+.warm{margin:4px 0 14px; padding:12px 14px 14px; border-radius:14px; border:1px dashed var(--code-line); background:var(--panel)}
+.warm h4, .fact h4{margin:0 0 8px; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2)}
+.warm .ex{margin-bottom:10px}
+.warm .choices{display:grid; gap:8px}
+.warm .choice{display:block; width:100%; text-align:left; border:1px solid var(--panel-line); border-radius:12px; background:var(--code-bg); padding:9px 12px; color:var(--ink)}
+.warm .choice pre{margin:0; font-family:var(--font-code); font-size:14px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere}
+.warm .choice.right{border-color:var(--ok); background:var(--ok-bg)}
+.warm .choice.wrong{border-color:var(--bad); background:var(--bad-bg)}
+.warm .choice:disabled{opacity:1; cursor:default}
+.warm .why{margin:10px 0 0; font-size:15px; line-height:1.5}
+.warm .why b{color:var(--ok)} .warm .why b.no{color:var(--bad)}
+.fact{margin:4px 0 14px; padding:12px 14px; border-radius:14px; background:var(--warn-bg); font-size:15px; line-height:1.5}
+.fact p{margin:0}
+.lrow.bonus .tag{color:var(--vine)}
+.lsec-b{font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); padding:10px 10px 2px}
 .task{padding:16px; margin:6px 0 14px; border-left:4px solid var(--accent)}
 .task h3{margin:0 0 8px; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--accent)}
 .task .prose p:last-child{margin-bottom:0}
@@ -426,6 +442,7 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
 
 <script src="vendor/editor.js"></script>
 <script src="lessons.js"></script>
+<script src="extras.js"></script>
 <script src="projects.js"></script>
 <script src="project.js"></script>
 <script src="cloud.js"></script>
@@ -440,7 +457,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
   var BY_ID = {}; ALL.forEach(function (L) { BY_ID[L.id] = L; });
   var Project = window.Project;
   Project.setup(COURSE);
-  var COURSE_LESSONS = ALL.filter(function (L) { return !L.ch.project; });
+  /* Bonus lessons (extras.js) never count toward totals, so finished chapters stay finished. */
+  var COURSE_LESSONS = ALL.filter(function (L) { return !L.ch.project && !L.bonus; });
   var PART_IDS = {}; COURSE.forEach(function (ch) { if (ch.parts) ch.parts.forEach(function (p) { PART_IDS[p.id] = 1; }); });
 
   /* ---------- saved state ---------- */
@@ -640,15 +658,18 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     var html = "", phtml = "";
     COURSE.forEach(function (ch, ci) {
       if (ch.project) { phtml += projectCard(ch); return; }
-      var done = ch.lessons.filter(function (L) { return S.done[L.id]; }).length, all = ch.lessons.length;
+      var core = ch.lessons.filter(function (L) { return !L.bonus; });
+      var done = core.filter(function (L) { return S.done[L.id]; }).length, all = core.length;
       var open = !ch.soon && (S.open[ch.id] != null ? S.open[ch.id] : (resume && resume.ch === ch));
       html += '<div class="panel ch' + (ch.soon ? " soon" : "") + (all && done === all ? " done" : "") + '">';
       html += '<button class="ch-head" data-ch="' + ch.id + '"' + (ch.soon ? " disabled" : ' aria-expanded="' + !!open + '"') + '><span class="ch-num">' + (all && done === all ? CHECK : ci + 1) + '</span><span class="ch-txt"><b>' + esc(ch.title) + "</b><span>" + esc(ch.blurb) + '</span></span><span class="ch-count">' + (ch.soon ? "Coming soon" : done + "/" + all) + "</span></button>";
       if (open) {
         html += '<div class="ch-list">';
+        var bonusHead = false;
         ch.lessons.forEach(function (L) {
           var d = S.done[L.id];
-          html += '<button class="lrow' + (d ? " done" : "") + (resume === L ? " next" : "") + '" data-go="' + L.id + '"><span class="dot">' + (d ? CHECK : "") + '</span><span class="id">' + L.id + "</span><span>" + esc(L.title) + "</span>" + (L.boss ? '<span class="tag">Challenge</span>' : "") + "</button>";
+          if (L.bonus && !bonusHead) { bonusHead = true; html += '<div class="lsec-b">Bonus: real-world practice</div>'; }
+          html += '<button class="lrow' + (d ? " done" : "") + (L.bonus ? " bonus" : "") + (resume === L ? " next" : "") + '" data-go="' + L.id + '"><span class="dot">' + (d ? CHECK : "") + '</span><span class="id">' + L.id + "</span><span>" + esc(L.title) + "</span>" + (L.boss ? '<span class="tag">Challenge</span>' : L.bonus ? '<span class="tag">Bonus</span>' : "") + "</button>";
         });
         html += "</div>";
       }
@@ -719,10 +740,10 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
       $("backBtn").setAttribute("aria-label", L.ch.project ? "Back to projects" : "Back to chapters");
       $("lsChapter").textContent = L.ch.project ? "Project · " + L.ch.title : "Chapter " + (L.ci + 1) + " · " + L.ch.title;
       $("lsTitle").textContent = L.id + " " + L.title;
-      $("lsBody").innerHTML = md(L.body, true);
+      $("lsBody").innerHTML = md(L.body, true) + warmHtml(L) + (L.fact ? '<div class="fact"><h4>Did you know?</h4><p>' + inline(L.fact) + "</p></div>" : "");
       $("lsTask").hidden = false;
       $("lsTask").classList.toggle("boss", !!L.boss);
-      $("lsTaskTitle").textContent = S.done[L.id] ? "Your task · done" : L.boss ? "Chapter challenge" : "Your task";
+      $("lsTaskTitle").textContent = S.done[L.id] ? "Your task · done" : L.boss ? "Chapter challenge" : L.bonus ? "Bonus task" : "Your task";
       $("lsTaskText").innerHTML = md(L.task, false);
       ed.set(L.part ? Project.openCode(L, S) : S.code[L.id] != null ? S.code[L.id] : L.starter);
       if (L.part) { setEntry("parts", "p", L.part, ed.get()); save(); }
@@ -842,8 +863,8 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
         var nx = ALL[L.idx + 1], p = progress(L.ch.project ? L.ch.lessons : null);
         if (nx && nx.ch !== L.ch && (L.ch.project || nx.ch.project)) nx = null;
         var lastOfProject = !!(L.ch.project && L.ship);
-        var msg = lastOfProject ? (L.shipMsg || (L.extra ? "Your version is finished." : "Your app is finished.")) : L.boss && !L.ch.project ? "Chapter " + (L.ci + 1) + " complete." : PRAISE[Math.floor(Math.random() * PRAISE.length)];
-        $("verdict").innerHTML = '<div class="verdict pass"><b>' + esc(msg) + "</b>" + (lastOfProject ? (L.extra ? "Export it again and push the new version to GitHub. " : "Export it and put it on GitHub. ") : "") + (first ? p.n + " of " + p.total + (L.ch.project ? " project lessons done." : " lessons done.") : "Still correct.") +
+        var msg = lastOfProject ? (L.shipMsg || (L.extra ? "Your version is finished." : "Your app is finished.")) : L.boss && !L.ch.project ? "Chapter " + (L.ci + 1) + " complete." : L.bonus ? "Bonus done." : PRAISE[Math.floor(Math.random() * PRAISE.length)];
+        $("verdict").innerHTML = '<div class="verdict pass"><b>' + esc(msg) + "</b>" + (lastOfProject ? (L.extra ? "Export it again and push the new version to GitHub. " : "Export it and put it on GitHub. ") : "") + (L.bonus ? (first ? "Bonus lessons are extra practice and don't change your lesson count." : "Still correct.") : first ? p.n + " of " + p.total + (L.ch.project ? " project lessons done." : " lessons done.") : "Still correct.") +
           (lastOfProject ? '<button class="btn ok" id="goFiles">' + FOLDER + "Export project</button>" : "") +
           (nx ? '<button class="btn ok" id="goNext">Next: ' + esc(nx.id + " " + nx.title) + "</button>" : '<button class="btn' + (lastOfProject ? "" : " ok") + '" id="goHome">' + (L.ch.project ? "Back to projects" : "Back to chapters") + "</button>") + "</div>";
         if ($("goFiles")) $("goFiles").onclick = function () { openFiles(L.ch); };
@@ -935,6 +956,28 @@ button:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px
     setTimeout(function () { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 60);
   }
   var PRAISE = ["Correct.", "Nailed it.", "That works.", "Well done.", "Exactly right."];
+
+  /* ---------- Quick check: "What does this print?" (extras.js) ----------
+     One tap shows the right answer and why. Nothing is saved and it never blocks the task. */
+  function warmHtml(L) {
+    var w = L.warm; if (!w) return "";
+    var h = '<div class="warm" data-warm="' + esc(L.id) + '"><h4>Quick check: ' + (w.error ? "what happens?" : "what does this print?") + '</h4><div class="ex"><pre>' + hl(w.code) + '</pre></div><div class="choices">';
+    w.choices.forEach(function (c, i) { h += '<button class="choice" data-choice="' + i + '"><pre>' + esc(c) + "</pre></button>"; });
+    return h + '</div><p class="why" hidden></p></div>';
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-choice]"); if (!b) return;
+    var box = b.closest("[data-warm]"), L = BY_ID[box.dataset.warm], w = L && L.warm; if (!w) return;
+    var pick = +b.dataset.choice, right = pick === w.answer;
+    box.querySelectorAll("[data-choice]").forEach(function (c) {
+      c.disabled = true;
+      if (+c.dataset.choice === w.answer) c.classList.add("right"); else if (c === b) c.classList.add("wrong");
+    });
+    var why = box.querySelector(".why");
+    why.innerHTML = (right ? "<b>Right.</b> " : '<b class="no">Not quite.</b> ') + inline(w.why);
+    why.hidden = false;
+    if (right) sfx.tap();
+  });
 
   /* examples in the lesson text */
   document.addEventListener("click", function (e) {
