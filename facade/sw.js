@@ -1,6 +1,6 @@
 /* Offline support. The page itself comes from the network first, so a new version shows on the next open (the cached copy
    is used when offline or the network is slow); icons and fonts come from cache and refresh in the background. */
-const CACHE = "brick-blueprint-v50";
+const CACHE = "brick-blueprint-v51";
 const FILES = ["./", "../update.js", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png"];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 /* Tap to update (shared with ../update.js): when a newer copy of the app's own code turns up, tell the open pages,
