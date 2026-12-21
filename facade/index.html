@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.firebaseio.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#f3f1ec">
+<meta name="theme-color" content="#f6f7f7">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Design house elevations and floor plans with drafting precision.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,17 +18,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: a quiet drafting studio. The header and the tool tray sit inside the safe areas
    (Dynamic Island, home bar); the drawing board fills everything between them. */
 :root{
-  --bg1:#f3f1ec; --bg2:#e9e6df; --ink:#1d1e20; --ink2:#6b6a66; --ink3:#9a9892;
-  --panel:rgba(252,251,248,.86); --panel-line:rgba(29,30,32,.12); --panel-solid:#fbfaf7; --hover:rgba(29,30,32,.05);
+  --bg1:#f6f7f7; --bg2:#eceeee; --ink:#1b1d1f; --ink2:#63676a; --ink3:#92979a;
+  --panel:rgba(255,255,255,.9); --panel-line:rgba(27,29,31,.1); --panel-solid:#ffffff; --hover:rgba(27,29,31,.05);
   --accent:#2f5f8f; --accent-ink:#ffffff; --sel:#2f5f8f; --link:#3d7a86;
-  --check:#b4432f; --shadow:rgba(20,20,18,.18);
-  --paper:#f7f6f2; --sky1:#e9edef; --sky2:#f6f5f1;
-  --font-display:"Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --check:#b4432f; --shadow:rgba(20,24,26,.2);
+  --paper:#fafbfb; --sky1:#e9edef; --sky2:#f7f8f8;
+  --font-display:"Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-ui:"Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   color-scheme:light;
@@ -70,9 +70,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent); outlin
 header.top{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 10px 6px 14px; flex:none}
 .brand{display:flex; align-items:center; gap:10px; min-width:0; border:0; background:none; padding:0; cursor:pointer; text-align:left}
 .brand svg{width:26px; height:26px; flex:none}
-.brand h1{margin:0; font-family:var(--font-ui); font-weight:600; font-size:16.5px; letter-spacing:-.015em; line-height:1.1; white-space:nowrap; color:var(--ink)}
-.brand h1 em{font-family:var(--font-display); font-style:italic; font-weight:400; font-size:18px; color:var(--accent); padding:0 1px}
-.brand small{display:block; font-family:var(--font-mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink2); margin-top:3px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:46vw}
+.brand h1{margin:0; font-family:var(--font-ui); font-weight:700; font-size:17px; letter-spacing:-.02em; line-height:1.1; white-space:nowrap; color:var(--ink)}
+.brand h1 span{font-weight:300}
+.brand small{display:block; font-size:12px; letter-spacing:0; color:var(--ink2); margin-top:3px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:46vw}
 .brand > div{min-width:0}
 .hbtns{display:flex; gap:2px; flex:none}
 .iconbtn{position:relative; width:38px; height:38px; border-radius:10px; border:0; background:transparent; display:grid; place-items:center; cursor:pointer; flex:none; padding:0}
@@ -81,23 +81,24 @@ header.top{display:flex; align-items:center; justify-content:space-between; gap:
 .iconbtn:disabled{opacity:.3; cursor:default}
 
 /* The drawing board */
-#stage{position:relative; flex:1; min-height:0; margin:0 8px; border-radius:6px; overflow:hidden; touch-action:none;
+#stage{position:relative; flex:1; min-height:0; margin:0 8px; border-radius:16px; overflow:hidden; touch-action:none;
   box-shadow:0 0 0 1px var(--panel-line), 0 18px 40px -28px var(--shadow);
   background:linear-gradient(180deg,var(--sky1),var(--sky2))}
 #stage[data-sky="dusk"]{background:linear-gradient(180deg,#5f6577,#d9c3b0)}
 #stage[data-sky="night"]{background:linear-gradient(180deg,#14181f,#262c36)}
 #stage[data-sky="plan"]{background:var(--paper)}
+#stage[data-look="arch"]{background:#dcefd0}
 #stage[data-sky="day-r"]{background:linear-gradient(180deg,#9fbad0,#e6ecee 70%)}
 #stage[data-sky="dusk-r"]{background:linear-gradient(180deg,#4a5470,#e0b796 75%)}
 #stage[data-sky="night-r"]{background:linear-gradient(180deg,#0a0f18,#1f2a3a)}
-.viewseg{position:absolute; left:8px; top:8px; z-index:2; display:flex; gap:0; padding:2px; border-radius:8px; background:var(--panel); border:1px solid var(--panel-line); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px)}
-.viewseg button{border:0; background:transparent; padding:9px 11px; border-radius:6px; font-family:var(--font-mono); font-weight:500; font-size:10px; letter-spacing:.12em; text-transform:uppercase; cursor:pointer; color:var(--ink2)}
+.viewseg{position:absolute; left:8px; top:8px; z-index:2; display:flex; gap:0; padding:3px; border-radius:12px; background:var(--panel); border:1px solid var(--panel-line); box-shadow:0 4px 14px -8px var(--shadow); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px)}
+.viewseg button{border:0; background:transparent; padding:7px 12px; border-radius:9px; font-weight:500; font-size:13px; line-height:18px; cursor:pointer; color:var(--ink2)}
 .viewseg button[aria-pressed="true"]{background:var(--ink); color:var(--panel-solid)}
 .lvlseg{left:auto; right:56px; align-items:center}
-.lvlseg span{font-family:var(--font-mono); font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink2); padding:0 4px 0 7px}
-.lvlseg button{padding:9px 10px; min-width:30px}
-.lvlseg button.roofbtn{margin-left:4px; border-left:1px solid var(--line, rgba(0,0,0,.12)); padding:9px 11px; font-family:var(--font-mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase}
-@media (max-width:400px){ .lvlseg span{display:none} .lvlseg button{padding:9px 8px; min-width:26px} .lvlseg button.roofbtn{padding:9px 9px} }
+.lvlseg span{font-size:12px; color:var(--ink2); padding:0 4px 0 8px}
+.lvlseg button{padding:7px 9px; min-width:30px}
+.lvlseg button.roofbtn{margin-left:4px; border-left:1px solid var(--line, rgba(0,0,0,.12)); border-radius:0 9px 9px 0; padding:7px 11px}
+@media (max-width:400px){ .lvlseg span{display:none} .lvlseg button{padding:7px 8px; min-width:26px} .lvlseg button.roofbtn{padding:7px 9px} }
 .pbar{position:absolute; left:10px; right:10px; bottom:50px; z-index:3; max-width:560px; margin:0 auto; padding:10px 12px; border-radius:10px; background:var(--panel-solid); border:1px solid var(--panel-line); box-shadow:0 10px 28px -16px var(--shadow)}
 .pbar[hidden]{display:none}
 #stage:has(#ctx:not([hidden])) .pbar{bottom:108px}
@@ -107,8 +108,8 @@ header.top{display:flex; align-items:center; justify-content:space-between; gap:
 .pbar:has(.pline){padding:6px 6px 6px 12px}
 .lvlseg[hidden], body.is3d #lvlSeg{display:none}
 #fl3{right:8px; top:8px}
-#fl3 button.all{padding:9px 10px; font-size:10px; letter-spacing:.1em}
-.apill{position:absolute; left:8px; top:52px; z-index:2; cursor:pointer; text-align:left; border:1px solid var(--panel-line); background:var(--panel); border-radius:6px; padding:8px 10px; font-family:var(--font-mono); font-size:10.5px; font-weight:500; letter-spacing:.04em; color:var(--ink2); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); font-variant-numeric:tabular-nums}
+#fl3 button.all{padding:7px 10px}
+.apill{position:absolute; left:8px; top:52px; z-index:2; cursor:pointer; text-align:left; border:1px solid var(--panel-line); background:var(--panel); border-radius:10px; padding:7px 11px; font-size:12.5px; font-weight:500; color:var(--ink2); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); font-variant-numeric:tabular-nums}
 .nudge{display:grid; grid-template-columns:repeat(3, 48px); grid-template-rows:repeat(2, 40px); gap:6px; justify-content:center}
 .nudge button{border:1px solid var(--panel-line); background:transparent; border-radius:8px; font-weight:500; font-size:16px; cursor:pointer}
 .nudge .up{grid-column:2} .nudge .lf{grid-column:1; grid-row:2} .nudge .dn{grid-column:2; grid-row:2} .nudge .rt{grid-column:3; grid-row:2}
@@ -170,13 +171,13 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 .lenrow .lenhint{margin:0 0 0 2px}
 @media (max-width:389px){ .lenrow .lenhint{display:none} }
 @media (max-height:520px){ .bar3{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 8px; bottom:50px} .bar3 b{margin:0 4px 0 2px} .b3row{gap:5px} .b3row button{padding:7px 9px} }
-.corner{position:absolute; right:8px; top:8px; z-index:2; display:grid; gap:0; border-radius:8px; border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); overflow:hidden}
+.corner{position:absolute; right:8px; top:8px; z-index:2; display:grid; gap:0; border-radius:12px; border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); overflow:hidden; box-shadow:0 4px 14px -8px var(--shadow)}
 .mini{width:36px; height:36px; border-radius:0; border:0; border-bottom:1px solid var(--panel-line); background:transparent; display:grid; place-items:center; cursor:pointer; padding:0}
 .corner .mini:last-child, .corner .mini:nth-last-child(2):has(+ [hidden]){border-bottom:0}
 .mini:active{background:var(--hover)}
 .mini svg{width:18px; height:18px; stroke-width:1.6}
-.snaps{position:absolute; left:8px; bottom:8px; z-index:2; display:flex; gap:0; flex-wrap:wrap; max-width:calc(100% - 20px); border-radius:8px; border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); overflow:hidden}
-.chip{border:0; border-right:1px solid var(--panel-line); background:transparent; border-radius:0; padding:9px 9px; font-family:var(--font-mono); font-size:9.5px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; color:var(--ink3); position:relative}
+.snaps{position:absolute; left:8px; bottom:8px; z-index:2; display:flex; gap:0; flex-wrap:wrap; max-width:calc(100% - 16px); border-radius:12px; box-shadow:0 4px 14px -8px var(--shadow); border:1px solid var(--panel-line); background:var(--panel); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); overflow:hidden}
+.chip{border:0; border-right:1px solid var(--panel-line); background:transparent; border-radius:0; padding:9px 8px; font-size:12px; line-height:15px; font-weight:500; cursor:pointer; color:var(--ink3); position:relative}
 .chip:last-child{border-right:0}
 .chip[aria-pressed="true"]{color:var(--ink)}
 .chip[aria-pressed="true"]::before{content:""; display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--accent); margin-right:6px; vertical-align:1px}
@@ -196,7 +197,7 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 .ctxbtns button:active{background:var(--hover)}
 .ctxbtns svg{width:19px; height:19px; stroke-width:1.6}
 .ctxbtns .danger{color:var(--check)}
-.tools{display:grid; grid-template-columns:repeat(7, 1fr); gap:0; border-radius:10px; border:1px solid var(--panel-line); background:var(--panel-solid); overflow:hidden}
+.tools{display:grid; grid-template-columns:repeat(7, 1fr); gap:0; border-radius:16px; box-shadow:0 10px 26px -20px var(--shadow); border:1px solid var(--panel-line); background:var(--panel-solid); overflow:hidden}
 .tool{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; height:46px; padding:0 1px; border-radius:0; border:0; border-right:1px solid var(--panel-line); border-bottom:1px solid var(--panel-line); background:transparent; cursor:pointer; font-size:9.5px; font-weight:500; letter-spacing:.01em; color:var(--ink2); min-width:0}
 .tool:nth-child(7n){border-right:0}
 .tool:nth-last-child(-n+7){border-bottom:0}
@@ -226,14 +227,14 @@ body.is3d .tool:not([data-t="select"]):not([data-t="window"]):not([data-t="door"
 .scrim{position:fixed; inset:0; bottom:calc(-1 * var(--gapB, 0px)); background:rgba(12,12,11,.32); z-index:40; animation:fade .2s}
 @keyframes fade{from{opacity:0}}
 .sheet{position:fixed; left:0; right:0; bottom:calc(-1 * var(--gapB, 0px)); z-index:50; margin:0 auto; width:min(100%, 520px); max-height:calc(100% - 8px - env(safe-area-inset-top, 0px)); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
-  background:var(--panel-solid); color:var(--ink); border-radius:14px 14px 0 0; box-shadow:0 0 0 1px var(--panel-line), 0 -16px 40px -16px var(--shadow);
+  background:var(--panel-solid); color:var(--ink); border-radius:20px 20px 0 0; box-shadow:0 0 0 1px var(--panel-line), 0 -16px 40px -16px var(--shadow);
   padding:10px max(20px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-right, 0px));
   animation:rise .28s cubic-bezier(.2,.8,.3,1); -webkit-user-select:none; user-select:none}
 @keyframes rise{from{transform:translateY(40px); opacity:0}}
 .sheet .grab{width:36px; height:4px; border-radius:2px; background:var(--panel-line); margin:0 auto 14px}
-.sheet h2{font-family:var(--font-display); font-weight:400; font-size:30px; margin:0 0 4px; letter-spacing:0; line-height:1.1; text-wrap:balance}
+.sheet h2{font-weight:600; font-size:24px; margin:0 0 4px; letter-spacing:-.02em; line-height:1.15; text-wrap:balance}
 .sheet .lede{color:var(--ink2); margin:0 0 14px; font-size:14px; line-height:1.5}
-.sheet h3{font-family:var(--font-mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink2); margin:22px 0 8px; font-weight:500; padding-top:12px; border-top:1px solid var(--panel-line)}
+.sheet h3{font-size:13px; letter-spacing:0; color:var(--ink); margin:20px 0 8px; font-weight:600; padding-top:12px; border-top:1px solid var(--panel-line)}
 .seg{display:flex; border:1px solid var(--panel-line); border-radius:8px; padding:2px; gap:2px}
 .seg button{flex:1; border:0; background:transparent; padding:8px 4px; border-radius:6px; font-weight:500; font-size:13px; cursor:pointer; line-height:1.2; min-width:0; color:var(--ink2)}
 .seg button[aria-pressed="true"]{background:var(--ink); color:var(--panel-solid)}
@@ -401,7 +402,7 @@ body.rec3 #rec3{color:#c0392b}
   padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 10px)}
 .cmp[hidden]{display:none}
 .cmphead{display:flex; align-items:center; justify-content:space-between}
-.cmphead h2{font-family:var(--font-display); font-weight:400; font-size:26px; margin:0; line-height:1}
+.cmphead h2{font-weight:600; font-size:20px; letter-spacing:-.02em; margin:0; line-height:1}
 .cmphead .shx{display:grid; place-items:center; width:34px; height:34px; border:1px solid var(--panel-line); border-radius:8px; background:var(--panel-solid); color:var(--ink)}
 .cmppick{display:flex; align-items:center; gap:6px}
 .cmppick label{flex:1; min-width:0; display:flex; align-items:center; gap:6px; border:1px solid var(--panel-line); border-radius:8px; background:var(--panel-solid); padding:0 0 0 8px}
@@ -454,7 +455,7 @@ body.rec3 #rec3{color:#c0392b}
   <header class="top">
     <button class="brand" id="brandBtn" aria-label="Open menu">
       <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M7 33V18L20 8l13 10v15"/><path d="M4 33h32"/><path d="M17 33v-9h6v9"/><path d="M11 21h4v4h-4zM25 21h4v4h-4z" stroke-width="1.1"/><path d="M20 8v-3" stroke-width="1.1" stroke-dasharray="1.5 1.5"/></svg>
-      <div><h1>Brick <em>&amp;</em> Blueprint</h1><small id="dname">My first house</small></div>
+      <div><h1><span>Brick &amp;</span> Blueprint</h1><small id="dname">My first house</small></div>
     </button>
     <div class="hbtns">
       <button class="iconbtn" id="undoBtn" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -494,6 +495,7 @@ body.rec3 #rec3{color:#c0392b}
       <button class="chip" id="gravChip" aria-pressed="true">Gravity</button>
       <button class="chip" id="labelChip" aria-pressed="true">Labels</button>
       <button class="chip" id="dimsChip" aria-pressed="false" hidden>Dims</button>
+      <button class="chip" id="matChip" aria-pressed="false" aria-label="Show materials and colors" hidden>Colors</button>
       <button class="chip" id="shapeChip" aria-pressed="false" hidden>Any shape</button>
     </div>
     <div id="readout" class="readout" hidden></div>
@@ -727,7 +729,7 @@ body.rec3 #rec3{color:#c0392b}
 
   /* ---------- state ---------- */
   const STORE = "brick-blueprint-v1";
-  const DEF_SETTINGS = { units: "ft", grid: 15.24, snap: true, osnap: true, ortho: true, sizes: true, sound: true, stats: true, link: true, render: "real", gravity: true, figure: false, figv: 2, labels: true, dims: false };
+  const DEF_SETTINGS = { units: "ft", grid: 15.24, snap: true, osnap: true, ortho: true, sizes: true, sound: true, stats: true, link: true, render: "real", gravity: true, figure: false, figv: 2, labels: true, dims: false, plook: "arch", ptrees: true };
   let store = null, D = null, sel = null, tool = "select", outline = null, multi = [], clip = null, pickColor = false, multiMode = false;
   let undoStack = [], redoStack = [];
   const view = { s: 0.4, tx: 0, ty: 0 };
@@ -859,8 +861,9 @@ body.rec3 #rec3{color:#c0392b}
       const s = d.settings || {}, st = store.settings;
       st.units = s.units === "m" ? "m" : "ft";
       st.render = s.render === "draft" ? "draft" : "real";
+      st.plook = s.plook === "mat" ? "mat" : "arch";
       st.grid = GRIDS[st.units].find(g => Math.abs(g - s.grid) < 0.01) || GRIDS[st.units][st.units === "ft" ? 2 : 1];
-      ["snap", "osnap", "ortho", "sizes", "sound", "stats", "link", "gravity", "labels", "dims"].forEach(k => { if (typeof s[k] === "boolean") st[k] = s[k]; });
+      ["snap", "osnap", "ortho", "sizes", "sound", "stats", "link", "gravity", "labels", "dims", "ptrees"].forEach(k => { if (typeof s[k] === "boolean") st[k] = s[k]; });
       if (["basic", "std", "high"].indexOf(s.finish) >= 0) st.finish = s.finish;
       if (s.pr && typeof s.pr === "object") { const o = st.pr = {}; if (typeof s.pr.paper === "string" && /^[a-z0-9]{2,8}$/.test(s.pr.paper)) o.paper = s.pr.paper; ["plans", "front", "dims", "furn", "site"].forEach(k => { if (typeof s.pr[k] === "boolean") o[k] = s.pr[k]; }); }
       if (s.cost && typeof s.cost === "object") { st.cost = {}; ["pr", "us"].forEach(rg => { const o = s.cost[rg], c = st.cost[rg] = {}; if (o && typeof o === "object") Object.keys(o).slice(0, 40).forEach(k => { const v = o[k]; if (/^[a-z]{2,8}$/.test(k) && typeof v === "number" && isFinite(v) && v >= 0 && v < 1e7) c[k] = v; }); }); }
@@ -1599,7 +1602,12 @@ body.rec3 #rec3{color:#c0392b}
     const clear = o.dims && lead === p && !p._ghost ? roomClear(all, (o.all || []).filter(q => q.t === "room" && !q._ghost && lvOf(q) === lvOf(p))) : null;
     if (lead === p && !p._ghost && S().labels !== false) {
       const name = (p.text || "Room").toUpperCase(), fs = clamp(Math.min(W / (name.length * 0.78 + 2), H / (clear ? 7.5 : 6)), 9, 30), cx = X + W / 2, cy = T + H / 2 - (clear ? fs * 0.45 : 0), halo = `stroke="${shade(p.color, 0.55)}" stroke-width="${f(fs * 0.3)}" paint-order="stroke" stroke-linejoin="round"`;
-      o.top += `<text x="${f(cx)}" y="${f(cy - fs * 0.05)}" text-anchor="middle" font-size="${f(fs)}" font-family="Inter Tight, system-ui, sans-serif" font-weight="600" letter-spacing="${f(fs * 0.12)}" fill="${INK}" ${halo}>${esc(name)}</text>` +
+      if (o.arch) {
+        /* a lighter name with its size under it, set clear of the furniture */
+        const fz = clamp(fs * 0.86, 9, 24), fa = fz * 0.76, l2 = clear ? fmtLen(clear.w) + " × " + fmtLen(clear.h) : "", l3 = fmtArea(area), bw = Math.max(name.length * fz * 0.7, l2.length * fa * 0.56, l3.length * fa * 0.56), bh = fz * 1.1 + fa * 1.35 * (clear ? 2 : 1);
+        const at = labelSpot(p, o.all || [], bw, bh), ax = f(at[0]), y0 = -at[1] - bh / 2 + fz * 0.9, t = (y, z, c, wt, ls, txt) => `<text x="${ax}" y="${f(y)}" text-anchor="middle" font-size="${f(z)}" font-family="${UI_FONT}" font-weight="${wt}" letter-spacing="${f(z * ls)}" fill="${c}" ${halo}>${esc(txt)}</text>`;
+        o.top += t(y0, fz, AINK, 600, 0.07, name) + (clear ? t(y0 + fa * 1.4, fa, "#41586b", 500, 0, l2) : "") + t(y0 + fa * 1.4 * (clear ? 2 : 1), fa, "#74787b", 400, 0, l3);
+      } else o.top += `<text x="${f(cx)}" y="${f(cy - fs * 0.05)}" text-anchor="middle" font-size="${f(fs)}" font-family="Inter Tight, system-ui, sans-serif" font-weight="600" letter-spacing="${f(fs * 0.12)}" fill="${INK}" ${halo}>${esc(name)}</text>` +
         (clear ? `<text x="${f(cx)}" y="${f(cy + fs * 1.1)}" text-anchor="middle" font-size="${f(fs * 0.78)}" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="500" fill="${DIM_INK}" ${halo}>${esc(fmtLen(clear.w) + " × " + fmtLen(clear.h))}</text>` : "") +
         `<text x="${f(cx)}" y="${f(cy + fs * (clear ? 2.05 : 1.1))}" text-anchor="middle" font-size="${f(fs * 0.78)}" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="400" fill="#5e5c57" ${halo}>${esc(fmtArea(area))}</text>`;
     } else if (clear) {
@@ -1608,7 +1616,7 @@ body.rec3 #rec3{color:#c0392b}
     }
     const same = (o.all || []).filter(q => q.t === "room" && q !== p && !!q._ghost === !!p._ghost && lvOf(q) === lvOf(p)), open = same.filter(q => noWall(p, q));
     /* an open room (carport, porch, terraza, balcony) has no walls of its own: the slab's edge is a fine line, drawn under the house walls it meets */
-    if (isOpenRoom(p)) return R(X, T, W, H, o.pat(p.tex, p.color)) + R(X, T, W, H, "none", stk(INK, 2.5));
+    if (isOpenRoom(p)) return R(X, T, W, H, o.pat(p.tex, p.color)) + R(X, T, W, H, "none", stk(INK, o.arch ? 1.2 : 2.5));
     /* a room with cut corners or a bay: its floor follows the outline */
     const sg = shapeGeo(p);
     if (sg) return `<path d="M${sg.pts.map(q => f(q[0]) + " " + f(-q[1])).join("L")}Z" fill="${o.pat(p.tex, p.color)}"/>`;
@@ -1743,7 +1751,7 @@ body.rec3 #rec3{color:#c0392b}
   const dimsReach = ts => ts * 0.8 * (2.6 + 2 * 2.4 + 1.2);
   function pwallSVG(p, o) { return o.sky === "plan" && straightWall(p) ? "" : lineSVG(p); }
   function pdoorSVG(p, o, L, Dp) {
-    const c = p.color, arc = `fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"`;
+    const c = p.color, arc = o.arch ? `fill="none" stroke="${c}" stroke-width=".9"` : `fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"`, lw = o.arch ? 2.6 : 4;
     const gh = (o.wt || WT0) + 0.4, g2 = gh / 2;
     if (p.style === "sliding" && isGarage(p.fs)) return R(0, Dp / 2 - g2, L, gh, PAPER) + R(0, Dp / 2 - 2, L, 4, c) + `<path d="M0 ${f(Dp / 2 + 9)}H${f(L)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 4"/>` + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
     if (p.style === "open") {
@@ -1764,8 +1772,8 @@ body.rec3 #rec3{color:#c0392b}
     if (p.style === "sliding") return R(0, Dp / 2 - g2, L, gh, PAPER) + R(0, Dp / 2 - 5, L * 0.55, 4, c) + R(L * 0.45, Dp / 2 + 1, L * 0.55, 4, c) + R(-2, Dp / 2 - g2, 4, gh, INK) + R(L - 2, Dp / 2 - g2, 4, gh, INK);
     const gap = R(0, Dp - g2, L, gh, PAPER) + R(-2, Dp - g2, 4, gh, INK) + R(L - 2, Dp - g2, 4, gh, INK);
     if (p.style === "bifold") { const q = L / 4; return gap + `<path d="M2 ${f(Dp)}L${f(q)} ${f(Dp * 0.12)}L${f(2 * q - 1.5)} ${f(Dp)}M${f(L - 2)} ${f(Dp)}L${f(L - q)} ${f(Dp * 0.12)}L${f(2 * q + 1.5)} ${f(Dp)}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`; }
-    if (p.style === "pair") { const h = L / 2; return gap + `<path d="M2 ${f(Dp)}V0M${f(L - 2)} ${f(Dp)}V0" stroke="${c}" stroke-width="4"/><path d="M2 0A${f(h - 2)} ${f(Dp)} 0 0 1 ${f(h)} ${f(Dp)}M${f(L - 2)} 0A${f(h - 2)} ${f(Dp)} 0 0 0 ${f(h)} ${f(Dp)}" ${arc}/>`; }
-    return gap + `<path d="M2 ${f(Dp)}V0" stroke="${c}" stroke-width="4"/><path d="M2 0A${f(L - 2)} ${f(Dp)} 0 0 1 ${f(L)} ${f(Dp)}" ${arc}/>`;
+    if (p.style === "pair") { const h = L / 2; return gap + `<path d="M2 ${f(Dp)}V0M${f(L - 2)} ${f(Dp)}V0" stroke="${c}" stroke-width="${lw}"/><path d="M2 0A${f(h - 2)} ${f(Dp)} 0 0 1 ${f(h)} ${f(Dp)}M${f(L - 2)} 0A${f(h - 2)} ${f(Dp)} 0 0 0 ${f(h)} ${f(Dp)}" ${arc}/>`; }
+    return gap + `<path d="M2 ${f(Dp)}V0" stroke="${c}" stroke-width="${lw}"/><path d="M2 0A${f(L - 2)} ${f(Dp)} 0 0 1 ${f(L)} ${f(Dp)}" ${arc}/>`;
   }
   function pwindowSVG(p, o, L, Dp) {
     const t = Math.max(Dp, (o.wt || 0) + 1), y = (Dp - t) / 2;
@@ -2911,15 +2919,239 @@ body.rec3 #rec3{color:#c0392b}
   const SHADOWED = { furn: 1, fixture: 1, cabinet: 1, closet: 1 }, NOSHADOW = { bar: 1, corner: 1, ucorner: 1, rug: 1, upper: 1, ofridge: 1, shelf: 1, shower: 1, table: 1, rtable: 1, desk: 1, toilet: 1, island: 1, sectional: 1, lounger: 1, grill: 1, fan: 1, hood: 1, car: 1, suv: 1, pickup: 1, grand: 1 }, ROUNDISH = { rtable: 1, sidetbl: 1, stool: 1, person: 1, fsbath: 1, wheater: 1 };
   /* the steps down from a raised floor, drawn in the plan under the doors and walls (set around each plan drawing) */
   let PLAN_FOOT = "";
+  /* ---------- architect look ----------
+     The plan drawn the way an architect presents one: white floors, dark walls, furniture in line, pale lawns, foliage and
+     water from above. It only changes how the plan is drawn: every part keeps its own color and material, which show with
+     the Materials chip, while painting, and while a part's color is being picked (MATPEEK). */
+  const GRASS = "#dcefd0", AINK = "#2b2d2f", SLABG = "#e4e5e5", UI_FONT = "Inter Tight, system-ui, sans-serif";
+  let MATPEEK = false;
+  const archOn = () => S().plook !== "mat" && !MATPEEK;
+  const ARCH_WHITE = { furn: 1, fixture: 1, cabinet: 1, closet: 1, stairs: 1 }, ARCH_GREEN = { tree: 1, flamboyan: 1, shrub: 1, hibiscus: 1, bougain: 1, croton: 1, hedge: 1, bamboo: 1 }, VEHICLE = { car: 1, suv: 1, pickup: 1 };
+  const greyOf = (c, up) => { const n = parseInt(c.slice(1), 16), v = Math.round(255 - (255 - (((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11)) * up); return "#" + ((1 << 24) | (v << 16) | (v << 8) | v).toString(16).slice(1); };
+  /* a part as the architect look draws it: a copy with a quiet color, so the design itself is never touched */
+  function archPart(p) {
+    let color = p.color, tex = p.tex, ct = p.ct;
+    if (p.t === "room") { color = isOpenRoom(p) ? SLABG : "#ffffff"; tex = "plain"; }
+    else if (ARCH_WHITE[p.t] && !VEHICLE[p.style] && p.style !== "person") { color = p.style === "rug" ? "#eeeeec" : "#ffffff"; ct = undefined; }
+    else if (p.t === "column") color = AINK;
+    else if (p.t === "pdoor") color = AINK;
+    else if (p.t === "pplant") color = mix(p.color, "#b4c4ae", 0.6);
+    else if (p.t === "pave" || p.t === "yard" || p.t === "fence") color = greyOf(p.color, 0.45);
+    else return p;
+    return Object.assign({}, p, { color, tex, ct });
+  }
+  /* line-drawing tones for the symbols' own fixed colors: dark stays dark, everything else goes to near white, wet areas pale blue */
+  const TONES = new Map([["#e8eef0", "#dbeaf8"], ["#c9d3d7", "#c3d8ec"], ["#d3dcdf", "#c9dcee"], ["#dfe6e8", "#eef5fb"], ["#7f97a8", "#7f9ab5"], ["#b8466a", "#7f9ab5"]]);
+  function tone(hex) {
+    hex = hex.toLowerCase(); let v = TONES.get(hex); if (v) return v;
+    const n = parseInt(hex.slice(1), 16), L = (((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
+    v = L < 0.27 ? hex : greyOf("#" + [1, 1, 1].map(() => Math.round(L * 255).toString(16).padStart(2, "0")).join(""), 0.55);
+    TONES.set(hex, v); return v;
+  }
+  const toned = s => s.replace(/#[0-9a-f]{6}\b/gi, tone);
+  /* foliage from above, lit from the upper left: a crisp leafy edge in shade with the lit crown over it */
+  function leafyPath(cx, cy, rx, ry, rnd, n, rough) {
+    const lobes = 5 + Math.floor(rnd() * 3), ph = rnd() * 6.28; let d = "";
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, k = 0.9 + 0.055 * Math.sin(a * lobes + ph) + 0.03 * Math.sin(a * (lobes * 2 + 1) + ph * 2) + (rnd() - 0.5) * rough, q = a + Math.PI / n, kq = k + rough * 0.9;
+      d += (i ? "L" : "M") + f(cx + Math.cos(a) * rx * k) + " " + f(cy + Math.sin(a) * ry * k) + "Q" + f(cx + Math.cos(q) * rx * kq) + " " + f(cy + Math.sin(q) * ry * kq) + " " + f(cx + Math.cos(a + Math.PI * 1.5 / n) * rx * (k - rough * 0.3)) + " " + f(cy + Math.sin(a + Math.PI * 1.5 / n) * ry * (k - rough * 0.3));
+    }
+    return d + "Z";
+  }
+  function treeTop(cx, cy, rx, ry, c, rnd, small) {
+    const n = small ? 16 : 34, dk = mix(shade(c, -0.12), "#7f988a", 0.4), md = shade(c, 0.12), lt = shade(c, 0.34);
+    let s = `<ellipse cx="${f(cx + rx * 0.13)}" cy="${f(cy + ry * 0.16)}" rx="${f(rx * 0.93)}" ry="${f(ry * 0.93)}" fill="#3b4a3c" opacity=".13"/>`;
+    s += `<path d="${leafyPath(cx, cy, rx, ry, rnd, n, 0.07)}" fill="${dk}"/>`;
+    if (small) return s + `<path d="${leafyPath(cx - rx * 0.09, cy - ry * 0.1, rx * 0.86, ry * 0.86, rnd, 14, 0.1)}" fill="${lt}"/>`;
+    s += `<path d="${leafyPath(cx - rx * 0.06, cy - ry * 0.07, rx * 0.93, ry * 0.92, rnd, 26, 0.12)}" fill="${md}"/>`;
+    s += `<path d="${leafyPath(cx - rx * 0.13, cy - ry * 0.15, rx * 0.8, ry * 0.78, rnd, 22, 0.15)}" fill="${lt}"/>`;
+    /* loose sprays of leaves across the shaded side, so the crown doesn't end in one clean line */
+    let a = "", b = "";
+    for (let i = 0; i < 26; i++) {
+      const t = -0.5 + rnd() * 2.6, k = 0.5 + rnd() * 0.36, x = cx + Math.cos(t) * rx * k, y = cy + Math.sin(t) * ry * k, r = rx * (0.035 + rnd() * 0.035), u = rnd() * 6.28, lx = Math.cos(u) * r * 1.7, ly = Math.sin(u) * r * 1.7, nx = -Math.sin(u) * r, ny = Math.cos(u) * r;
+      const leaf = `M${f(x - lx)} ${f(y - ly)}Q${f(x + nx)} ${f(y + ny)} ${f(x + lx)} ${f(y + ly)}Q${f(x - nx)} ${f(y - ny)} ${f(x - lx)} ${f(y - ly)}Z`;
+      if (i % 2) a += leaf; else b += leaf;
+    }
+    return s + `<path d="${a}" fill="${dk}" opacity=".75"/><path d="${b}" fill="${lt}"/>`;
+  }
+  function archPlant(p, L, Dp) {
+    const rnd = mulberry(p.id * 131 + 7), c = p.color, m = Math.min(L, Dp);
+    if (p.style === "hedge") {
+      const along = L >= Dp, len = Math.max(L, Dp), n = Math.max(2, Math.round(len / (m * 0.8))), st = len / n; let s = "";
+      for (let i = 0; i < n; i++) { const t = (i + 0.5) * st; s += treeTop(along ? t : L / 2, along ? Dp / 2 : t, along ? st * 0.72 : L * 0.5, along ? Dp * 0.5 : st * 0.72, c, rnd, true); }
+      return s;
+    }
+    let s = treeTop(L / 2, Dp / 2, L * 0.5, Dp * 0.5, c, rnd, m < 70);
+    const fl = { flamboyan: "#d98873", hibiscus: "#dd9a9f", bougain: "#cf8fb0", croton: "#d8b277" }[p.style];
+    if (fl) for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * 0.4; s += circ(L * (0.5 + Math.cos(a) * d), Dp * (0.5 + Math.sin(a) * d), m * (0.018 + rnd() * 0.016), fl); }
+    return s;
+  }
+  /* sunlit water: a seamless tile of soft cells (Voronoi, wrapped at the edges) with bright lines of light between them */
+  let WATER = "";
+  function waterPat() {
+    if (WATER) return WATER;
+    const N = 260, rnd = mulberry(41), pts = []; let guard = 0;
+    while (pts.length < 15 && guard++ < 900) { const q = [rnd() * N, rnd() * N]; if (pts.every(o => Math.hypot(Math.min(Math.abs(o[0] - q[0]), N - Math.abs(o[0] - q[0])), Math.min(Math.abs(o[1] - q[1]), N - Math.abs(o[1] - q[1]))) > 46)) pts.push(q); }
+    const all = []; pts.forEach(q => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) all.push([q[0] + i * N, q[1] + j * N]); });
+    let d = "";
+    all.forEach(q => {
+      if (q[0] < -90 || q[0] > N + 90 || q[1] < -90 || q[1] > N + 90) return;
+      let P0 = [[q[0] - 130, q[1] - 130], [q[0] + 130, q[1] - 130], [q[0] + 130, q[1] + 130], [q[0] - 130, q[1] + 130]];
+      all.forEach(o => {
+        if (o === q) return; const nx = o[0] - q[0], ny = o[1] - q[1], D0 = Math.hypot(nx, ny); if (D0 > 260) return;
+        const lim = D0 / 2 - 2.2, side = v => ((v[0] - q[0]) * nx + (v[1] - q[1]) * ny) / D0 - lim, out = [];
+        P0.forEach((v, i) => { const w = P0[(i + 1) % P0.length], a = side(v), b = side(w); if (a <= 0) out.push(v); if ((a < 0 && b > 0) || (a > 0 && b < 0)) { const t = a / (a - b); out.push([v[0] + (w[0] - v[0]) * t, v[1] + (w[1] - v[1]) * t]); } });
+        P0 = out;
+      });
+      if (P0.length < 3) return;
+      const mid = P0.map((v, i) => { const w = P0[(i + 1) % P0.length]; return [(v[0] + w[0]) / 2, (v[1] + w[1]) / 2]; });
+      /* corners rounded toward the middle of each edge */
+      const cut = (v, w, t) => [v[0] + (w[0] - v[0]) * t, v[1] + (w[1] - v[1]) * t];
+      P0.forEach((v, i) => { const a = cut(v, mid[(i + P0.length - 1) % P0.length], 0.7), b = cut(v, mid[i], 0.7); d += (i ? "L" : "M") + f(a[0]) + " " + f(a[1]) + "Q" + f(v[0]) + " " + f(v[1]) + " " + f(b[0]) + " " + f(b[1]); });
+      d += "Z";
+    });
+    return (WATER = `<pattern id="water" patternUnits="userSpaceOnUse" width="${N}" height="${N}"><rect width="${N}" height="${N}" fill="#f1f7fd"/><path d="${d}" fill="#cfe1f4"/></pattern>`);
+  }
+  function archPool(p, L, Dp) {
+    const P0 = poolSpec(p), cp = poolCope(L, Dp), wd = ptsD(poolPts(P0.ps, L, Dp, cp)), id = "pl" + p.id + P0.ps, fs = clamp(Math.min(L, Dp) * 0.05, 8, 20);
+    let k = "";
+    if (P0.pst === "wide") for (let i = 1; i <= 3; i++) k += R(0, 0, cp + i * 30, Dp, "#ffffff", 'opacity=".2"') + ln(`M${f(cp + i * 30)} 0V${f(Dp)}`, "#8fabc6", 0.8);
+    else if (P0.pst === "corner") for (let i = 1; i <= 3; i++) k += `<path d="M${f(cp + i * 32)} ${f(cp)}A${f(i * 32)} ${f(i * 32)} 0 0 1 ${f(cp)} ${f(cp + i * 32)}L${f(cp)} ${f(cp)}Z" fill="#fff" fill-opacity=".2" stroke="#8fabc6" stroke-width=".8"/>`;
+    k += ln(`M${f(L * 0.42)} 0V${f(Dp)}`, "#8fabc6", 0.7, 'stroke-dasharray="6 5"');
+    /* the coping's shadow on the water, along the sides the light comes from */
+    k += `<path d="${wd}" fill="none" stroke="#6f8fb0" stroke-width="16" opacity=".16" transform="translate(3 4)"/>`;
+    let s = `<defs><clipPath id="${id}c"><path d="${wd}"/></clipPath></defs><path d="${ptsD(poolPts(P0.ps, L, Dp, 0))}" fill="#ececea" stroke="${AINK}" stroke-width=".9"/><path d="${wd}" fill="url(#water)"/><g clip-path="url(#${id}c)">${k}</g><path d="${wd}" fill="none" stroke="${AINK}" stroke-width="1"/>`;
+    if (P0.pst === "none") { const u = L * 0.8; s += ln(`M${f(u - 12)} ${f(cp - 8)}V${f(cp + 16)}M${f(u + 12)} ${f(cp - 8)}V${f(cp + 16)}M${f(u - 12)} ${f(cp + 4)}H${f(u + 12)}`, "#8b9299", 1.6); }
+    const lbl = (t, x, y) => S().labels === false ? "" : `<text x="${f(x)}" y="${f(y || Dp / 2)}" text-anchor="middle" dominant-baseline="middle" font-size="${f(fs)}" font-family="${UI_FONT}" font-weight="500" fill="#4d6a87">${esc(t)}</text>`;
+    if (L > 120 && Dp > 60) s += lbl(fmtLen(P0.dsh) + " deep", cp + Math.max(fs * 3, (L - 2 * cp) * 0.26)) + lbl(fmtLen(P0.ddp) + " deep", L - cp - Math.max(fs * 3, (L - 2 * cp) * 0.14), P0.ps === "lshape" ? Dp * 0.725 : null);
+    return s;
+  }
+  /* cars from above, front at the top: dark paint, tinted glass, lamps and a soft shadow */
+  function archCar(p, L, Dp) {
+    const c = mix(p.color, "#1b1d20", 0.88), hi = shade(c, 0.2), gl = "#4c5661", X = v => f(L * v), Y = v => f(Dp * v), pk = p.style === "pickup", suv = p.style === "suv";
+    const w0 = pk ? 0.27 : 0.27, r0 = w0 + 0.12, r1a = pk ? 0.5 : suv ? 0.84 : 0.7, w1 = pk ? 0.555 : suv ? 0.93 : 0.83, nose = suv || pk ? 0.05 : 0.09;
+    const body = `M${X(nose + 0.16)} ${Y(0.012)}Q${X(0.5)} ${Y(-0.012)} ${X(0.84 - nose)} ${Y(0.012)}Q${X(0.95)} ${Y(0.03)} ${X(0.965)} ${Y(0.15)}L${X(0.955)} ${Y(0.3)}L${X(0.965)} ${Y(0.8)}Q${X(0.965)} ${Y(0.96)} ${X(0.9)} ${Y(0.985)}Q${X(0.5)} ${Y(1.01)} ${X(0.1)} ${Y(0.985)}Q${X(0.035)} ${Y(0.96)} ${X(0.035)} ${Y(0.8)}L${X(0.045)} ${Y(0.3)}L${X(0.035)} ${Y(0.15)}Q${X(0.05)} ${Y(0.03)} ${X(nose + 0.16)} ${Y(0.012)}Z`;
+    let s = `<path d="${body}" fill="#1b1d20" opacity=".16" transform="translate(6 8)"/><path d="${body}" fill="#1b1d20" opacity=".14" transform="translate(3 4)"/>`;
+    [0.035, 0.965].forEach((u, i) => { s += `<path d="M${X(u)} ${Y(w0 + 0.035)}L${X(i ? 1.045 : -0.045)} ${Y(w0 + 0.045)}L${X(i ? 1.04 : -0.04)} ${Y(w0 + 0.075)}L${X(u)} ${Y(w0 + 0.065)}Z" fill="${c}"/>`; });
+    s += `<path d="${body}" fill="${c}" stroke="#101113" stroke-width=".8"/>`;
+    s += ln(`M${X(0.25)} ${Y(0.05)}Q${X(0.2)} ${Y(0.16)} ${X(0.17)} ${Y(w0)}M${X(0.75)} ${Y(0.05)}Q${X(0.8)} ${Y(0.16)} ${X(0.83)} ${Y(w0)}`, hi, 1.1) + ln(`M${X(0.075)} ${Y(0.2)}V${Y(0.88)}M${X(0.925)} ${Y(0.2)}V${Y(0.88)}`, hi, 0.9, 'opacity=".8"');
+    s += `<path d="M${X(0.13)} ${Y(w0 + 0.012)}Q${X(0.5)} ${Y(w0 - 0.045)} ${X(0.87)} ${Y(w0 + 0.012)}L${X(0.79)} ${Y(r0)}Q${X(0.5)} ${Y(r0 - 0.02)} ${X(0.21)} ${Y(r0)}Z" fill="${gl}"/><path d="M${X(0.21)} ${Y(r1a)}Q${X(0.5)} ${Y(r1a + 0.012)} ${X(0.79)} ${Y(r1a)}L${X(0.85)} ${Y(w1)}Q${X(0.5)} ${Y(w1 + 0.022)} ${X(0.15)} ${Y(w1)}Z" fill="${gl}"/>`;
+    s += `<path d="M${X(0.115)} ${Y(w0 + 0.045)}L${X(0.185)} ${Y(r0 + 0.01)}V${Y(r1a - 0.005)}L${X(0.125)} ${Y(w1 - 0.03)}ZM${X(0.885)} ${Y(w0 + 0.045)}L${X(0.815)} ${Y(r0 + 0.01)}V${Y(r1a - 0.005)}L${X(0.875)} ${Y(w1 - 0.03)}Z" fill="${gl}" opacity=".85"/>`;
+    s += rr(L * 0.25, Dp * (r0 + 0.02), L * 0.5, Dp * (r1a - r0 - 0.04), L * 0.05, shade(c, 0.07), stk(hi, 0.6));
+    if (pk) s += rr(L * 0.13, Dp * 0.6, L * 0.74, Dp * 0.35, 3, "#0f1011", stk(hi, 0.8)) + ln([0.3, 0.42, 0.54, 0.66].map(v => `M${X(v + 0.02)} ${Y(0.615)}V${Y(0.935)}`).join(""), "#34373b", 0.9);
+    s += `<path d="M${X(0.1)} ${Y(0.045)}L${X(0.25)} ${Y(0.016)}L${X(0.22)} ${Y(0.045)}L${X(0.085)} ${Y(0.085)}ZM${X(0.9)} ${Y(0.045)}L${X(0.75)} ${Y(0.016)}L${X(0.78)} ${Y(0.045)}L${X(0.915)} ${Y(0.085)}Z" fill="#e8edf1"/><path d="M${X(0.07)} ${Y(0.955)}L${X(0.24)} ${Y(0.982)}V${Y(0.994)}L${X(0.1)} ${Y(0.982)}ZM${X(0.93)} ${Y(0.955)}L${X(0.76)} ${Y(0.982)}V${Y(0.994)}L${X(0.9)} ${Y(0.982)}Z" fill="#c0392b"/>`;
+    return s;
+  }
+  /* a person from above, mid-step: a plain dark figure with its shadow */
+  function archPerson(L, Dp) {
+    const X = v => f(L * v), Y = v => f(Dp * v);
+    const b = `<ellipse cx="${X(0.36)}" cy="${Y(0.8)}" rx="${X(0.09)}" ry="${Y(0.17)}"/><ellipse cx="${X(0.64)}" cy="${Y(0.26)}" rx="${X(0.09)}" ry="${Y(0.17)}"/><path d="M${X(0.03)} ${Y(0.5)}Q${X(0.05)} ${Y(0.3)} ${X(0.32)} ${Y(0.32)}H${X(0.68)}Q${X(0.95)} ${Y(0.3)} ${X(0.97)} ${Y(0.5)}Q${X(0.97)} ${Y(0.72)} ${X(0.86)} ${Y(0.82)}Q${X(0.78)} ${Y(0.8)} ${X(0.8)} ${Y(0.66)}Q${X(0.5)} ${Y(0.78)} ${X(0.2)} ${Y(0.66)}Q${X(0.17)} ${Y(0.36)} ${X(0.12)} ${Y(0.66)}Q${X(0.03)} ${Y(0.64)} ${X(0.03)} ${Y(0.5)}Z"/>`;
+    return `<g fill="#1b1d20" opacity=".18" transform="translate(5 7)">${b}</g><g fill="#25272a">${b}</g>` + circ(L * 0.5, Dp * 0.52, Math.min(L, Dp) * 0.24, "#111214", stk("#4b4f54", 0.7));
+  }
+  /* beds: plain linen, two pillows, and a throw folded across the foot with a fine weave */
+  function archBed(p, L, Dp) {
+    const e = AINK, two = L > 115, hb = Math.min(8, Dp * 0.05), pw = two ? L * 0.4 : L * 0.66, ph = Math.min(42, Dp * 0.2), y0 = Dp * 0.6, y1 = Dp * 0.9;
+    let s = rr(0, 0, L, hb, 1.5, "#8d9195", stk(e, 0.8)) + rr(L * 0.01, hb, L * 0.98, Dp - hb, 5, "#ffffff", stk(e, 1));
+    (two ? [L * 0.07, L * 0.53] : [L * 0.17]).forEach(x => { s += rr(x, hb + 5, pw, ph, 6, "#ffffff", stk(e, 0.8)) + ln(`M${f(x + 5)} ${f(hb + ph)}Q${f(x + pw / 2)} ${f(hb + ph - 5)} ${f(x + pw - 5)} ${f(hb + ph)}`, "#b9bdc0", 0.7); });
+    s += ln(`M${f(L * 0.01)} ${f(Dp * 0.36)}H${f(L * 0.99)}M${f(L * 0.01)} ${f(Dp * 0.41)}H${f(L * 0.99)}`, e, 0.7);
+    s += `<path d="M${f(-L * 0.015)} ${f(y0)}H${f(L * 1.015)}V${f(y1)}H${f(-L * 0.015)}Z" fill="#f3f4f4" stroke="${e}" stroke-width=".9"/>`;
+    let w = ""; const st = 13, h = y1 - y0;
+    for (let x = st - h; x < L; x += st) { const a = Math.max(0, x), b = Math.min(L, x + h); if (b - a < 1) continue; w += `M${f(a)} ${f(y0 + a - x)}L${f(b)} ${f(y0 + b - x)}M${f(a)} ${f(y1 - a + x)}L${f(b)} ${f(y1 - b + x)}`; }
+    return s + ln(w, e, 0.6);
+  }
+  /* showers: a pale blue wet floor, a square drain and the glass the user picked */
+  function archShower(p, L, Dp) {
+    const q = Math.min(L, Dp) * 0.1, g = showerGlass(p), gl = d => ln(d, "#6f93bd", 2);
+    return R(0, 0, L, Dp, "#dbe9f8", stk(AINK, 0.9)) + R(L / 2 - q / 2, Dp / 2 - q / 2, q, q, "#ffffff", stk("#4f7fae", 1)) + circ(L / 2, Dp / 2, q * 0.16, "#4f7fae") + rr(L / 2 - 9, 1, 18, 3, 1, "#8b9299") + circ(L / 2, 7, 3.4, "#ffffff", stk(AINK, 0.7))
+      + (g === "box" ? gl(`M1 ${f(Dp - 1)}H${f(L - 1)}`) : g === "panel" ? gl(`M1 ${f(Dp - 1)}H${f(L * 0.5)}`) : g === "curtain" ? ln(`M2 ${f(Dp - 3)}H${f(L - 2)}`, "#6f93bd", 1.2, 'stroke-dasharray="3 2"') : "");
+  }
+  /* one part's symbol in the architect look; s0 draws the everyday one */
+  function archDraw(p, o, L, Dp, s0) {
+    if (p.t === "pplant" && ARCH_GREEN[p.style]) return archPlant(p, L, Dp);
+    if (p.t === "pave") {
+      if (p.style === "pool") return archPool(p, L, Dp);
+      if (p.style === "lawn") return R(0, 0, L, Dp, "#cfe6c0", stk("#a9c597", 0.8));
+      if (p.style === "concrete" || p.style === "asphalt") return R(0, 0, L, Dp, p.color, stk("#8b8f92", 1));
+      return s0();
+    }
+    if (p.t === "yard" && p.style === "spa") return rr(0, 0, L, Dp, Math.min(L, Dp) * 0.12, "#ececea", stk(AINK, 1)) + rr(L * 0.09, Dp * 0.09, L * 0.82, Dp * 0.82, Math.min(L, Dp) * 0.1, "url(#water)", stk(AINK, 0.9));
+    if (p.t === "furn") {
+      if (VEHICLE[p.style]) return archCar(p, L, Dp);
+      if (p.style === "person") return archPerson(L, Dp);
+      if (p.style === "bed") return archBed(p, L, Dp);
+    }
+    if (p.t === "pwindow") {
+      const t = Math.max(Dp, (o.wt || 0) + 1), y = (Dp - t) / 2, g = Math.min(5, t * 0.34);
+      return R(0, y, L, t, "#ffffff", stk(AINK, 1.1)) + R(2, Dp / 2 - g / 2, L - 4, g, "#cfe1f6", stk("#4f6fb0", 0.9));
+    }
+    if (!ARCH_WHITE[p.t]) return p.t === "pdoor" ? s0().split(PAPER).join("#ffffff") : s0();
+    if (p.t === "fixture" && (p.style === "shower" || p.style === "wshower")) return archShower(p, L, Dp);
+    if (p.style === "rug") return rr(0, 0, L, Dp, 2, "#f1f2f2", stk("#a3a8ab", 0.9)) + R(7, 7, L - 14, Dp - 14, "none", stk("#c2c6c8", 0.8));
+    return toned(s0());
+  }
+  /* the house's soft shadow on the ground, all its walls together */
+  function archShadow(rooms) {
+    if (!rooms.length) return "";
+    const at = (d, op) => `<g opacity="${op}" fill="#2b3a2c">` + rooms.map(r => R(r.x + d - 7, -(r.y + r.h) + d - 7, r.w + 14, r.h + 14, "#2b3a2c")).join("") + "</g>";
+    return at(9, 0.1) + at(18, 0.07) + at(27, 0.05);
+  }
+  /* the neighbors' trees: five drawn once and placed many times, so a big lot stays light to draw */
+  let NTREES = "";
+  const nTrees = () => NTREES || (NTREES = [0, 1, 2, 3, 4].map(i => { const q = mulberry(301 + i * 17); return `<g id="ntree${i}">${treeTop(0, 0, 100, 97, mix("#c3cfbf", "#b3c6ad", i / 4), q)}</g>`; }).join(""));
+  /* the lot in the architect look: open lawn, a pale street, thin property lines measured outside them, neighbors' trees around */
+  function archLot(site, oa) {
+    const L = site.lot, X0 = L.x, X1 = L.x + L.w, Y0 = L.y, Y1 = L.y + L.h, ext = Math.max(L.w * 0.5, 9000), fs = clamp(L.w / 34, 18, 70), bad = lotIssues(L, site.foot).length > 0, grey = "#7b8378";
+    const A = X0 - ext, W = L.w + 2 * ext, curb = Y0 - 300, w0 = Y0 - 30, w1 = w0 - 152.4, txt = (x, y, sz, c, ex, t) => S().labels === false ? "" : `<text x="${f(x)}" y="${f(y)}" font-size="${f(sz)}" font-family="${UI_FONT}" font-weight="500" fill="${c}" ${ex || ""}>${esc(t)}</text>`;
+    let s = R(A, -curb, W, 820, "#dadcdc") + R(A, -curb - 14, W, 14, "#f3f4f3", stk("#a9adab", 1.5)) + `<path d="M${f(A)} ${f(-(curb - 410))}H${f(A + W)}" stroke="#ffffff" stroke-width="9" stroke-dasharray="150 130"/>` + txt((X0 + X1) / 2, -(curb - 230), fs, "#8d9290", `text-anchor="middle" letter-spacing="${f(fs * 0.3)}"`, "STREET");
+    let j = ""; for (let x = Math.ceil(A / 152.4) * 152.4; x < A + W; x += 152.4) j += `M${f(x)} ${f(-w0)}V${f(-w1)}`;
+    s += R(A, -w0, W, 152.4, "#eeefee", stk("#b7bbb8", 1.5)) + `<path d="${j}" stroke="#cfd2cf" stroke-width="1.5"/>`;
+    const bx0 = X0 + L.ss, bx1 = X1 - L.ss, by0 = Y0 + L.sf, by1 = Y1 - L.sr, ln2 = bad ? "#b8466a" : "#93a08d";
+    if (bx1 > bx0 && by1 > by0) s += R(bx0, -by1, bx1 - bx0, by1 - by0, "none", `stroke="${ln2}" stroke-width="2" stroke-dasharray="16 12"`) + txt(bx0 + fs * 0.4, -(by1 - fs * 0.95), fs * 0.62, bad ? "#b8466a" : grey, "", "Setback");
+    s += R(X0 - 9, -Y1 - 9, L.w + 18, L.h + 18, "none", stk(AINK, 1.6)) + R(X0, -Y1, L.w, L.h, "none", stk(AINK, 3));
+    /* the lot's own measurements sit outside the house's dimension strings when those reach past the property line */
+    const F0 = oa.dims && site.foot, rch = F0 ? dimsReach(oa.ts) + fs : 0, oy = Math.max(fs * 1.5, F0 ? F0.y1 + rch - Y1 : 0), ox = Math.max(fs * 1.5, F0 ? X0 - F0.x0 + rch : 0), xt = Math.max(oy, ox) - fs * 1.5;
+    const tk = fs * 0.3, dim = (x1, y1, x2, y2, t, up) => {
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, g = t.length * fs * 0.32 + fs * 0.4;
+      const tick = (x, y) => `M${f(x - tk)} ${f(y + tk)}L${f(x + tk)} ${f(y - tk)}` + (up ? `M${f(x - tk)} ${f(y)}H${f(x + fs * 0.9)}` : `M${f(x)} ${f(y - tk)}V${f(y + fs * 0.9)}`);
+      return `<path d="${up ? `M${f(x1)} ${f(y1)}V${f(my - g)}M${f(x1)} ${f(my + g)}V${f(y2)}` : `M${f(x1)} ${f(y1)}H${f(mx - g)}M${f(mx + g)} ${f(y1)}H${f(x2)}`}${tick(x1, y1)}${tick(x2, y2)}" fill="none" stroke="${AINK}" stroke-width="2.2"/>` + txt(mx, my, fs * 1.05, AINK, `text-anchor="middle" dominant-baseline="central"${up ? ` transform="rotate(-90 ${f(mx)} ${f(my)})"` : ""}`, t);
+    };
+    let trees = "";
+    if (S().ptrees !== false) {
+      const rnd = mulberry(77), pt = (x, y) => { const r = 150 + rnd() * 95, i = Math.floor(rnd() * 5); trees += `<use href="#ntree${i}" transform="translate(${f(x)} ${f(-y)}) scale(${(r / 100).toFixed(3)})"/>`; };
+      const run = (a, b, put) => { for (let u = a; u < b; u += 270 + rnd() * 230) put(u); };
+      [X0, X1].forEach((x, i) => { const sg = i ? 1 : -1; run(Y0 + 180, Y1 + 420, y => { pt(x + sg * (xt + fs * 2.6 + 290 + rnd() * 90), y); if (rnd() < 0.45) pt(x + sg * (xt + fs * 2.6 + 640 + rnd() * 160), y + 130); }); });
+      run(X0 - 100, X1 + 150, x => pt(x, Y1 + xt + fs * 2.6 + 290 + rnd() * 90));
+    }
+    return s + trees + dim(X0, -Y1 - oy, X1, -Y1 - oy, fmtLen(L.w)) + dim(X0 - ox, -Y1, X0 - ox, -Y0, fmtLen(L.h), true) + txt(X0 + fs * 0.6, -Y1 - oy - fs * 0.45, fs * 0.62, grey, "", "Lot · " + lotArea(L));
+  }
+  /* where a room's name reads best: near its middle, off the furniture. w and h are the size of the text block. */
+  function labelSpot(p, all, w, h) {
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2, mx = (p.w - w) / 2 - 12, my = (p.h - h) / 2 - 12;
+    if (mx <= 0 && my <= 0) return [cx, cy];
+    const its = all.filter(q => !q._ghost && q.x < p.x + p.w && q.x + q.w > p.x && q.y < p.y + p.h && q.y + q.h > p.y && (ARCH_WHITE[q.t] || q.t === "pplant" || q.t === "pdoor") && !isFan(q) && !isRug(q));
+    if (!its.length) return [cx, cy];
+    let best = null; const nx = mx > 0 ? 6 : 0, ny = my > 0 ? 6 : 0;
+    for (let i = -nx; i <= nx; i++) for (let j = -ny; j <= ny; j++) {
+      const x = cx + (nx ? mx * i / nx : 0), y = cy + (ny ? my * j / ny : 0); let hit = 0;
+      its.forEach(q => { hit += Math.max(0, Math.min(x + w / 2 + 6, q.x + q.w) - Math.max(x - w / 2 - 6, q.x)) * Math.max(0, Math.min(y + h / 2 + 4, q.y + q.h) - Math.max(y - h / 2 - 4, q.y)); });
+      const c = hit / (w * h) + 0.12 * Math.hypot(x - cx, y - cy) / Math.hypot(p.w, p.h);
+      if (!best || c < best.c - 1e-6) best = { c, x, y };
+    }
+    return [best.x, best.y];
+  }
+
   function artSVG(parts, sky, layers, mode, noGround, style, site) {
+    const arch = mode === "plan" && archOn(); if (arch) parts = parts.map(archPart);
     const pats = new Map(), sk = SKY[sky] || SKY.day, real = mode !== "plan" && (style || S().render) === "real";
     const b = bounds(parts.filter(p => p.t !== "dim"));
     const o = {
-      top: "", sky: mode === "plan" ? "plan" : sky, halo: mode === "plan" ? "rgba(247,244,234,.9)" : sk.halo, glass: sk.glass,
-      real, shad: "", grd: "", clip: "", lf: {}, trunk: "#5b4636",
+      top: "", sky: mode === "plan" ? "plan" : sky, halo: arch ? "rgba(255,255,255,.85)" : mode === "plan" ? "rgba(247,244,234,.9)" : sk.halo, glass: sk.glass,
+      real, arch, shad: "", grd: "", clip: "", lf: {}, trunk: "#5b4636",
       ts: ART_TS || (b ? clamp(Math.max(b.x1 - b.x0, b.y1 - Math.min(b.y0, 0)) / 42, 10, 60) : 20), dims: dimsOn(mode),
       pat(tex, c) { if (!tex || tex === "plain") return c; const id = (real ? "r_" : "p_") + tex + "_" + c.slice(1); if (!pats.has(id)) pats.set(id, real ? realPat(tex, c, id) : patDef(tex, c, id)); return `url(#${id})`; }
     };
+    if (arch && parts.some(p => (p.t === "pave" && p.style === "pool") || (p.t === "yard" && p.style === "spa"))) pats.set("water", waterPat());
+    if (arch && site && site.lot && S().ptrees !== false) pats.set("ntrees", nTrees());
     let ground = "";
     if (real) {
       pats.set("realdefs", realDefs(sky));
@@ -2941,13 +3173,15 @@ body.rec3 #rec3{color:#c0392b}
     o.all = parts;
     const opSegs = mode === "plan" ? (() => { const vis = p => !p._ghost && !(layers && layers[p.layer] && layers[p.layer].hide), rs = parts.filter(p => p.t === "room" && vis(p)); return levelSegs(rs.filter(r => !isOpenRoom(r)), parts.filter(p => straightWall(p) && vis(p)), rs, null, parts.filter(p => isOpening(p) && vis(p))); })() : null;
     let gw = mode === "plan" ? planWallsSVG(parts, layers, true) : "", cw = mode === "plan" ? planWallsSVG(parts, layers, false) : "", foot = mode === "plan" ? PLAN_FOOT : "";
+    let cast = arch ? archShadow(parts.filter(p => p.t === "room" && !p._ghost && !isOpenRoom(p) && !(layers && layers[p.layer] && layers[p.layer].hide))) : "";
     parts.forEach(p => {
       /* the floor below's walls go under this floor's rooms, this floor's walls over them and under everything else */
       if (gw && !(p.t === "room" && (p._ghost || isOpenRoom(p))) && !isUnder(p)) { body += gw; gw = ""; }
+      if (cast && !isUnder(p)) { body += cast; cast = ""; }
       if (cw && p.t !== "room" && !isUnder(p)) { body += foot + cw; cw = foot = ""; }
       if (layers && layers[p.layer] && layers[p.layer].hide) return;
       if (p.t === "label" && S().labels === false) return;
-      const T = TYPES[p.t], draw = real && REAL[p.t] ? REAL[p.t] : DRAW[p.t]; let s;
+      const T = TYPES[p.t], draw0 = real && REAL[p.t] ? REAL[p.t] : DRAW[p.t], draw = arch && T.rot ? (q, o1, L, Dp) => archDraw(q, o1, L, Dp, () => draw0(q, o1, L, Dp)) : draw0; let s;
       const W = opSegs && (p.t === "pdoor" || p.t === "pwindow") && !p.ang ? opWallSpan(p, opSegs) : null;
       o.wt = mode === "plan" && (p.t === "pdoor" || p.t === "pwindow") ? (W ? W.t : opWallT(p, parts)) : 0;
       if (T.rot) {
@@ -2957,7 +3191,7 @@ body.rec3 #rec3{color:#c0392b}
         s = `<g transform="translate(${f(p.x + p.w / 2)} ${f(-(p.y + p.h / 2))}) rotate(${r * 90 + (p.ang || 0)})${p.fx ? " scale(-1 1)" : ""}${ly ? ` translate(0 ${f(ly)})` : ""} translate(${f(-L / 2)} ${f(-Dp / 2)})">${draw(p, o, L, Dp)}</g>`;
       } else s = draw(p, o);
       if (p.fx && !T.rot && kindOf(p) === "rect") s = `<g transform="translate(${f(2 * p.x + p.w)} 0) scale(-1 1)">${s}</g>`;
-      if (mode === "plan" && SHADOWED[p.t] && !NOSHADOW[p.style] && !p._ghost) s = (p.ang ? sh => `<g transform="rotate(${p.ang} ${f(p.x + p.w / 2 + 2.5)} ${f(-(p.y + p.h / 2) + 3.5)})">${sh}</g>` : sh => sh)(ROUNDISH[p.style] ? ell(p.x + p.w / 2 + 2.5, -(p.y + p.h / 2) + 3.5, p.w / 2, p.h / 2, "#2a2a28", 'opacity=".1"') : rr(p.x + 2.5, -(p.y + p.h) + 3.5, p.w, p.h, 4, "#2a2a28", 'opacity=".1"')) + s;
+      if (mode === "plan" && SHADOWED[p.t] && !NOSHADOW[p.style] && !p._ghost && !(arch && p.style === "person")) s = (p.ang ? sh => `<g transform="rotate(${p.ang} ${f(p.x + p.w / 2 + 2.5)} ${f(-(p.y + p.h / 2) + 3.5)})">${sh}</g>` : sh => sh)(ROUNDISH[p.style] ? ell(p.x + p.w / 2 + 2.5, -(p.y + p.h / 2) + 3.5, p.w / 2, p.h / 2, "#2a2a28", 'opacity=".1"') : rr(p.x + 2.5, -(p.y + p.h) + 3.5, p.w, p.h, 4, "#2a2a28", 'opacity=".1"')) + s;
       if (p._ghost) s = `<g opacity="${p.t === "stairs" ? 0.45 : 0.22}">${s}</g>`;
       if (mode !== "plan" && (p.t === "window" || p.t === "door") && p.style !== "gate") {
         const wl = parts.find(q => q.t === "wall" && q.x <= p.x + 1 && q.x + q.w >= p.x + p.w - 1 && q.y <= p.y + 1 && q.y + q.h >= p.y + p.h - 1);
@@ -2970,7 +3204,7 @@ body.rec3 #rec3{color:#c0392b}
     if (o.dims) body += planDimsSVG(parts, o);
     const shadows = real && o.shad && o.clip ? `<clipPath id="wallsClip">${o.clip}</clipPath><g clip-path="url(#wallsClip)">${o.shad}</g>` : "";
     const fig = mode !== "plan" && !noGround && S().figure ? figureSVG(parts.filter(p => !(layers && layers[p.layer] && layers[p.layer].hide)), o) : "";
-    const lotS = site && site.lot ? (mode === "plan" ? lotPlanSVG(site) : noGround ? "" : lotFrontSVG(site, b, sky, real)) : "";
+    const lotS = site && site.lot ? (mode === "plan" ? (arch ? archLot(site, o) : lotPlanSVG(site)) : noGround ? "" : lotFrontSVG(site, b, sky, real)) : "";
     return { defs: Array.from(pats.values()).join("") + Object.values(o.lf).join(""), body: ground + lotS + o.grd + body + shadows + after + fig + o.top };
   }
 
@@ -2986,20 +3220,20 @@ body.rec3 #rec3{color:#c0392b}
   function exportSVG(d, pad, mode, titled, fb) {
     mode = mode || d.mode;
     const plan = mode === "plan", vb = viewBounds(d, mode), parts = vb.parts, b = fb || vb.b;
-    pad = pad == null ? Math.max(60, (b.x1 - b.x0) * 0.06) : pad;
+    pad = pad == null ? Math.max(60, (b.x1 - b.x0) * (plan && archOn() && d.lot && S().ptrees !== false ? 0.24 : 0.06)) : pad;
     const x0 = b.x0 - pad, x1 = b.x1 + pad, top = b.y1 + pad; let bot = plan ? b.y0 - pad : Math.min(b.y0, 0) - Math.max(40, pad * 0.6);
     if (titled) bot -= clamp(Math.min(x1 - x0, top - bot) * 0.022, 9, 40) * 6;
     PLAN_FOOT = plan ? footPlanArt(d) : "";
     const W = x1 - x0, H = top - bot, sk = SKY[d.sky] || SKY.day, a = artSVG(parts, d.sky, null, mode, false, undefined, siteOf(d));
     PLAN_FOOT = "";
     a.body += hzArt(d, mode, false);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(x0)} ${f(-top)} ${f(W)} ${f(H)}" width="${f(W)}" height="${f(H)}"><defs>${STATIC_DEFS}<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S().render === "real" ? sk.rtop : sk.top}"/><stop offset="1" stop-color="${S().render === "real" ? sk.rbot : sk.bot}"/></linearGradient>${a.defs}</defs>${R(x0, -top, W, H, plan ? PAPER : "url(#sky)")}${a.body}${titled ? titleBlock(d, plan, x0, -top, W, H, sk) : ""}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(x0)} ${f(-top)} ${f(W)} ${f(H)}" width="${f(W)}" height="${f(H)}"><defs>${STATIC_DEFS}<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S().render === "real" ? sk.rtop : sk.top}"/><stop offset="1" stop-color="${S().render === "real" ? sk.rbot : sk.bot}"/></linearGradient>${a.defs}</defs>${R(x0, -top, W, H, plan ? (archOn() ? GRASS : PAPER) : "url(#sky)")}${a.body}${titled ? titleBlock(d, plan, x0, -top, W, H, sk) : ""}</svg>`;
     return { svg, W, H };
   }
   /* A small drafting title block in the lower right of saved pictures: design name, view and date. */
   function titleBlock(d, plan, X, Y, W, H, sk) {
     const fs = clamp(Math.min(W, H) * 0.022, 9, 40), bw = fs * 20, bh = fs * 4.2, bx0 = X + W - bw - fs, by = Y + H - bh - fs * 0.8;
-    const ink = plan || d.sky !== "night" ? "#2a2a28" : "#e6e3dc", bg = plan ? PAPER : d.sky === "night" ? "#14181f" : "#f6f5f1";
+    const ink = plan || d.sky !== "night" ? "#2a2a28" : "#e6e3dc", bg = plan ? (archOn() ? "#ffffff" : PAPER) : d.sky === "night" ? "#14181f" : "#f6f5f1";
     const date = new Date().toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }).toUpperCase();
     return `<g font-family="IBM Plex Mono, ui-monospace, monospace" fill="${ink}">${R(bx0, by, bw, bh, bg, `stroke="${ink}" stroke-width="${f(fs * 0.08)}"`)}<path d="M${f(bx0)} ${f(by + bh * 0.58)}H${f(bx0 + bw)}" stroke="${ink}" stroke-width="${f(fs * 0.05)}"/>` +
       `<text x="${f(bx0 + fs * 0.7)}" y="${f(by + bh * 0.4)}" font-size="${f(fs * 1.15)}" font-family="Inter Tight, system-ui, sans-serif" font-weight="600" letter-spacing="${f(fs * 0.08)}">${esc(d.name.toUpperCase())}</text>` +
@@ -3349,7 +3583,7 @@ body.rec3 #rec3{color:#c0392b}
        controls (a short, wide board in landscape). Whichever lets the house draw larger wins. Zoom buttons sit on the right. */
     let left = 0;
     ["viewSeg", "areaPill"].forEach(id => { const e = $(id); if (e && e.offsetParent) left = Math.max(left, e.getBoundingClientRect().right - sr.left); });
-    const pads = [{ t: pillText() ? 120 : 76, b: 56, l: 18, r: 56 }, { t: 18, b: 56, l: left + 14, r: 56 }];
+    const pads = [{ t: pillText() ? 120 : 76, b: 56, l: 18, r: 56 }, { t: stageH > 520 ? 66 : 18, b: 56, l: left + 14, r: 56 }];
     const frame = (b, P) => {
       let x0, x1, y0, y1;
       if (b) { x0 = b.x0; x1 = b.x1; y0 = plan ? b.y0 : Math.min(b.y0, 0); y1 = plan ? b.y1 : Math.max(b.y1, 100); }
@@ -3371,6 +3605,12 @@ body.rec3 #rec3{color:#c0392b}
   /* ---------- rendering ---------- */
   let preview = null; // a part being drawn
   function renderArt() {
+    if (D.mode === "plan") MATPEEK = tool === "paint" || matPick;
+    try { renderArt0(); } finally { MATPEEK = false; }
+  }
+  /* the plan shows its real materials while a part's color is being picked */
+  let matPick = false;
+  function renderArt0() {
     const lv = D.mode === "plan" ? D.lvl || 0 : 0;
     let parts = (preview ? D.parts.concat([preview]) : D.parts).filter(p => D.mode !== "plan" || lvOf(p) === lv);
     /* an upper floor shows the floor below faintly, with its stairs, so rooms and stairs line up */
@@ -3379,6 +3619,7 @@ body.rec3 #rec3{color:#c0392b}
     const a = artSVG(parts, D.sky, D.layers, D.mode, false, undefined, siteOf(D));
     PLAN_FOOT = "";
     $("defs").innerHTML = a.defs; $("artBody").innerHTML = a.body + hzArt(D, D.mode, true);
+    stage.dataset.look = D.mode === "plan" && archOn() ? "arch" : "";
     stage.dataset.sky = D.mode === "plan" ? "plan" : D.sky + (S().render === "real" ? "-r" : "");
   }
   function renderGrid() {
@@ -3392,7 +3633,7 @@ body.rec3 #rec3{color:#c0392b}
     if (yMax <= 0) { g.innerHTML = ""; return; }
     for (let x = Math.ceil(tl.x / step) * step; x <= br.x; x += step) { const sx = f(toS(x, 0).x); const isM = Math.abs(x / major - Math.round(x / major)) < 1e-6; (isM ? (s => { maj += s; }) : (s => { minor += s; }))(`M${sx} 0V${f(yMax)}`); }
     for (let y = plan ? Math.floor(br.y / step) * step : Math.max(0, Math.floor(br.y / step) * step); y <= tl.y; y += step) { const sy = toS(0, y).y; if (sy > yMax) continue; const isM = Math.abs(y / major - Math.round(y / major)) < 1e-6; const s = `M0 ${f(sy)}H${f(stageW)}`; if (isM) maj += s; else minor += s; }
-    const real = !plan && S().render === "real", c = plan ? "47,93,124" : sky || real ? "255,255,255" : "40,60,80", a1 = real ? 0.1 : sky ? 0.06 : 0.08, a2 = real ? 0.2 : sky ? 0.13 : 0.16;
+    const real = !plan && S().render === "real", c = plan ? (stage.dataset.look ? "60,84,66" : "47,93,124") : sky || real ? "255,255,255" : "40,60,80", a1 = plan && stage.dataset.look ? 0.05 : real ? 0.1 : sky ? 0.06 : 0.08, a2 = plan && stage.dataset.look ? 0.09 : real ? 0.2 : sky ? 0.13 : 0.16;
     /* while drawing in the plan the grid shows over the rooms too, so corners can be lined up with it */
     const onTop = plan && ["select", "paint", "lib"].indexOf(tool) < 0, html = `<path d="${minor}" stroke="rgba(${c},${a1})" stroke-width="1"/><path d="${maj}" stroke="rgba(${c},${onTop ? a2 + 0.04 : a2})" stroke-width="1"/>`;
     g.innerHTML = onTop ? "" : html; $("gridTop").innerHTML = onTop ? html : "";
@@ -3475,7 +3716,7 @@ body.rec3 #rec3{color:#c0392b}
       if ((tool !== "select" && p.t !== curType()) || fixedGen(p)) handles = []; // a drawing tool draws; only Select (or the same part tool) resizes; the house's own walls and roof follow the plan
       handles.forEach(h => { s += `<circle cx="${f(h[1])}" cy="${f(h[2])}" r="${h[0] === 2 && k === "dim" ? 8 : 7}" fill="var(--panel-solid)" stroke="var(--accent)" stroke-width="2.5"/>`; });
     }
-    if (!view3d) { const y = pillText() ? 104 : 64, dark = D.mode !== "plan" && D.sky === "night", len = scaleStep(view.s, 110)[0]; const paper = dark ? "#14181f" : "#fbfaf7"; s += `<rect x="8" y="${y - 16}" width="${f(len * view.s + 18)}" height="25" rx="6" fill="${paper}" fill-opacity=".82"/><g opacity=".9">${scaleBarSVG(17 + len * view.s, y, view.s, 110, dark ? "#e6e3dc" : "#2a2a28", paper, 10)}</g>`; }
+    if (!view3d) { const y = pillText() ? 104 : 64, dark = D.mode !== "plan" && D.sky === "night", len = scaleStep(view.s, 110)[0]; const paper = dark ? "#14181f" : "#ffffff"; s += `<rect x="8" y="${y - 16}" width="${f(len * view.s + 18)}" height="25" rx="6" fill="${paper}" fill-opacity=".82"/><g opacity=".9">${scaleBarSVG(17 + len * view.s, y, view.s, 110, dark ? "#e6e3dc" : "#2a2a28", paper, 10)}</g>`; }
     u.innerHTML = `<style>.szt{font:500 11px "IBM Plex Mono",ui-monospace,monospace;fill:var(--ink);paint-order:stroke;stroke:var(--panel-solid);stroke-width:4px;stroke-linejoin:round}</style>` + s;
   }
   function renderView() {
@@ -3504,7 +3745,7 @@ body.rec3 #rec3{color:#c0392b}
     $("shapeChip").hidden = !(D.mode === "plan" && tool === "room" && !view3d); $("multiChip").hidden = tool !== "select" && !multiMode; $("shapeChip").setAttribute("aria-pressed", polyOn());
     const grouped = many && list.every(q => q.g && q.g === list[0].g);
     $("cGroup").setAttribute("aria-label", grouped ? "Ungroup" : "Group"); $("cGroup").style.color = grouped ? "var(--accent)" : "";
-    $("multiChip").setAttribute("aria-pressed", multiMode); $("gravChip").setAttribute("aria-pressed", S().gravity); $("gravChip").hidden = D.mode === "plan"; $("dimsChip").hidden = D.mode !== "plan"; $("dimsChip").setAttribute("aria-pressed", !!S().dims);
+    $("multiChip").setAttribute("aria-pressed", multiMode); $("gravChip").setAttribute("aria-pressed", S().gravity); $("gravChip").hidden = D.mode === "plan"; $("dimsChip").hidden = D.mode !== "plan"; $("dimsChip").setAttribute("aria-pressed", !!S().dims); $("matChip").hidden = D.mode !== "plan"; $("matChip").setAttribute("aria-pressed", S().plook === "mat");
     $("pasteBtn").hidden = !clip;
     const fc = D.v2 && D.mode === "plan" && !view3d ? floorCount(D) : 0, ls = $("lvlSeg");
     if (!fc) ls.hidden = true;
@@ -4909,7 +5150,7 @@ body.rec3 #rec3{color:#c0392b}
     const xa = b.dataset.xa, grp = b.parentElement && b.parentElement.dataset.xk, v = b.dataset.v;
     if (xa === "colors") { SFX.tap(); renderColors(); openSheet("colorSheet"); return; }
     if (xa === "roof") { SFX.tap(); openHouse(); return; }
-    if (xa === "brush") { closeSheets(); if (view3d) { close3D(); render(); fit(); } pickColor = false; tool = "paint"; SFX.tap(); renderDock(); renderGrid(); queue(false); toast("Tap any part to paint it. Tap Paint again to change the brush's color."); return; }
+    if (xa === "brush") { closeSheets(); if (view3d) { close3D(); render(); fit(); } pickColor = false; tool = "paint"; SFX.tap(); renderDock(); renderGrid(); queue(true); toast("Tap any part to paint it. Tap Paint again to change the brush's color."); return; }
     if (xa === "reset") {
       withUndo(() => { const B = bldOf(D); if (extScope === "wall") { const r = D.plan.find(q => q.id === extWall.id); if (r && r.xf) { delete r.xf[extWall.s]; if (!Object.keys(r.xf).length) delete r.xf; } } else if (B.xs) { delete B.xs[extScope]; if (!Object.keys(B.xs).length) delete B.xs; } });
       SFX.tap(); extChanged(); return;
@@ -6542,7 +6783,7 @@ body.rec3 #rec3{color:#c0392b}
       else if (TYPES[t] && (TYPES[t].styles || TYPES[t].texs || TYPES[t].kind !== "label")) { renderToolSheet(t); openSheet("toolSheet"); }
       return;
     }
-    tool = t; if (t !== "room") outline = null; wallPick = null; wallSel = null; SFX.tap(); renderDock(); renderGrid(); queue(false);
+    tool = t; if (t !== "room") outline = null; wallPick = null; wallSel = null; SFX.tap(); renderDock(); renderGrid(); queue(D.mode === "plan" && S().plook !== "mat");
     if (!store.hinted[t]) { store.hinted[t] = true; save(); toast(HINTS[t]); }
   }
   $("tools").addEventListener("click", e => {
@@ -9800,7 +10041,8 @@ body.rec3 #rec3{color:#c0392b}
 
   /* ---------- sheets ---------- */
   function openSheet(id) { document.querySelectorAll(".sheet").forEach(s => { s.hidden = s.id !== id; }); $("scrim").hidden = false; const sh = $(id); sh.scrollTop = 0; document.body.classList.add("panel"); }
-  function closeSheets() { document.querySelectorAll(".sheet").forEach(s => { s.hidden = true; }); $("scrim").hidden = true; document.body.classList.remove("panel"); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+  const MATKEYS = '[data-k="color"],[data-k="tex"],[data-k="ct"],[data-k="ic"],[data-k="rc"]';
+  function closeSheets() { if (matPick) { matPick = false; queue(true); } document.querySelectorAll(".sheet").forEach(s => { s.hidden = true; }); $("scrim").hidden = true; document.body.classList.remove("panel"); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
   $("scrim").addEventListener("click", closeSheets);
   document.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheets(); });
   const chips = (k, list, cur) => `<div class="chips" data-k="${k}">${list.map(v => `<button data-v="${v}" aria-pressed="${v === cur}">${esc(NAMES[v] || v)}</button>`).join("")}</div>`;
@@ -9988,13 +10230,13 @@ body.rec3 #rec3{color:#c0392b}
     const rs = M.roofs.filter(q => q.lv > lv).map(q => { const L = q.es === "parapet" ? (q.lg > 0.5 ? q.wf + q.lg : 0) : q.ov; return L > 0.5 ? { x0: q.x0 - L, x1: q.x1 + L, y0: q.y0 - L, y1: q.y1 + L } : null; }).filter(Boolean);
     if (!rs.length) return "";
     const bb = bounds(d.plan.filter(p => lvOf(p) === lv && p.t !== "dim")), ts = ART_TS || (bb ? clamp(Math.max(bb.x1 - bb.x0, bb.y1 - Math.min(bb.y0, 0)) / 42, 10, 60) : 20);
-    const edges = parapetEdges(rs), sw = Math.max(1, ts * 0.11), dash = f(ts * 1.1) + " " + f(ts * 0.35) + " " + f(ts * 0.3) + " " + f(ts * 0.35), ink = "#9a5a32";
+    const edges = parapetEdges(rs), sw = Math.max(1, ts * 0.11), dash = f(ts * 1.1) + " " + f(ts * 0.35) + " " + f(ts * 0.3) + " " + f(ts * 0.35), ink = archOn() ? "#7c8288" : "#9a5a32";
     let path = "";
     edges.forEach(e => { path += e.h ? `M${f(e.a)} ${f(-e.c)}H${f(e.b)}` : `M${f(e.c)} ${f(-e.a)}V${f(-e.b)}`; });
     let s = `<path d="${path}" fill="none" stroke="${ink}" stroke-width="${f(sw)}" stroke-dasharray="${dash}" stroke-linecap="butt" opacity=".85" pointer-events="none"/>`;
     /* the label goes just inside the longest front edge */
     const fe = edges.filter(e => e.h && e.n < 0).sort((a, b) => (b.b - b.a) - (a.b - a.a))[0], ov = eaveOf(R), fs = ts * 0.85;
-    if (fe && fe.b - fe.a > fs * 14) s += `<text x="${f((fe.a + fe.b) / 2)}" y="${f(-fe.c + fs * 1.15)}" font-size="${f(fs)}" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" fill="${ink}" stroke="rgba(247,244,234,.9)" stroke-width="${f(fs * 0.3)}" paint-order="stroke" pointer-events="none">${R.style === "parapet" ? "LEDGE" : "ROOF EDGE"} · ${esc(fmtLen(ov))} PAST WALLS</text>`;
+    if (fe && fe.b - fe.a > fs * 14) s += `<text x="${f((fe.a + fe.b) / 2)}" y="${f(-fe.c + fs * 1.15)}" font-size="${f(fs)}" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" fill="${ink}" stroke="${archOn() ? "rgba(255,255,255,.75)" : "rgba(247,244,234,.9)"}" stroke-width="${f(fs * 0.3)}" paint-order="stroke" pointer-events="none">${R.style === "parapet" ? "LEDGE" : "ROOF EDGE"} · ${esc(fmtLen(ov))} PAST WALLS</text>`;
     return s;
   }
   /* The steps down from a raised floor, in the plan of the ground floor: treads with their edges, the way down marked. */
@@ -10004,7 +10246,7 @@ body.rec3 #rec3{color:#c0392b}
     let s = "";
     footSteps(M).forEach(S0 => {
       const bs = stepBoxes(S0, B.base).filter(q => q.x1 - q.x0 > 0.5 && q.y1 - q.y0 > 0.5);
-      bs.forEach((q, i) => { s += `<rect x="${f(q.x0)}" y="${f(-q.y1)}" width="${f(q.x1 - q.x0)}" height="${f(q.y1 - q.y0)}" fill="${i ? "#e7e3da" : "#efebe3"}" stroke="${INK}" stroke-width="1" pointer-events="none"/>`; });
+      bs.forEach((q, i) => { s += `<rect x="${f(q.x0)}" y="${f(-q.y1)}" width="${f(q.x1 - q.x0)}" height="${f(q.y1 - q.y0)}" fill="${archOn() ? (i ? "#ececeb" : "#f6f6f5") : i ? "#e7e3da" : "#efebe3"}" stroke="${INK}" stroke-width="1" pointer-events="none"/>`; });
       if (bs.length > 1) { const a = bs[S0.turn ? 1 : 0], z = bs[bs.length - 1], cx = (Math.min(a.x0, z.x0) + Math.max(a.x1, z.x1)) / 2, cy = (Math.min(a.y0, z.y0) + Math.max(a.y1, z.y1)) / 2;
         const ax = S0.turn ? (S0.h ? S0.turn : 0) : S0.h ? 0 : S0.sign, ay = S0.turn ? (S0.h ? 0 : S0.turn) : S0.h ? S0.sign : 0, Lr = S0.turn ? Math.max(12, (bs.length - 1) * S0.tr * 0.32) : S0.run * 0.32;
         s += `<path d="M${f(cx - ax * Lr)} ${f(-(cy - ay * Lr))}L${f(cx + ax * Lr)} ${f(-(cy + ay * Lr))}" stroke="${INK}" stroke-width="1.1" fill="none" marker-end="url(#dnArrow)" pointer-events="none" opacity=".7"/>`; }
@@ -10447,7 +10689,7 @@ body.rec3 #rec3{color:#c0392b}
   }
   $("paintSheet").addEventListener("click", e => {
     if (e.target.id === "extBtn") { SFX.tap(); openExt(); return; }
-    if (e.target.id === "pickBtn") { pickColor = true; tool = "paint"; closeSheets(); renderDock(); toast("Tap a part to pick up its color and texture."); return; }
+    if (e.target.id === "pickBtn") { pickColor = true; tool = "paint"; closeSheets(); renderDock(); queue(true); toast("Tap a part to pick up its color and texture."); return; }
     const b = e.target.closest("button"); if (!b || b.dataset.v == null || !b.parentElement.dataset.k) return;
     const k = b.parentElement.dataset.k;
     if (k === "color") store.paint.color = b.dataset.v; else if (k === "tex") store.paint.tex = b.dataset.v; else if (k === "pen") store.paint.pen = +b.dataset.v;
@@ -10473,7 +10715,7 @@ body.rec3 #rec3{color:#c0392b}
 
   function renderMenu() {
     const st = S();
-    let h = `<div class="grab"></div><h2>Brick <em style="color:var(--accent);font-weight:500">&amp;</em> Blueprint</h2>
+    let h = `<div class="grab"></div><h2>Brick &amp; Blueprint</h2>
       <div class="field"><label for="nameIn">Design name</label><input id="nameIn" maxlength="40" value="${esc(D.name)}" autocomplete="off" enterkeyhint="done"></div>
       <div class="links" style="margin-top:10px"><button data-m="designs">Your designs (${store.designs.length})</button><button data-m="new">New design</button><button data-m="hist">History${undoStack.length ? " (" + undoStack.length + ")" : ""}</button><button data-m="dupd">Duplicate to try an idea</button></div>
       <h3>Size and cost</h3><div class="links" style="grid-template-columns:1fr"><button data-m="size">${esc(costLine())}</button></div>
@@ -10486,6 +10728,8 @@ body.rec3 #rec3{color:#c0392b}
       <h3>Neighborhood and video</h3><div class="links"><button data-m="street">Neighborhood view</button><button data-m="rec">Record a video tour</button></div>
       <h3>Share</h3><div class="links three"><button data-m="link">Share link</button><button data-m="png">Save picture</button><button data-m="svg">Save SVG</button></div><div class="links" style="margin-top:6px"><button data-m="print">Print plans (PDF)</button><button data-m="cmp">Compare designs</button></div>
       <h3>Front view style</h3><div class="seg" data-s="render"><button data-v="real" aria-pressed="${st.render === "real"}">Realistic</button><button data-v="draft" aria-pressed="${st.render === "draft"}">Drafting</button></div>
+      <h3>Plan style</h3><div class="seg" data-s="plook"><button data-v="arch" aria-pressed="${st.plook !== "mat"}">Architect</button><button data-v="mat" aria-pressed="${st.plook === "mat"}">Colors and materials</button></div>
+      <div class="row"><div><label>Trees around the lot</label><small>Neighboring trees outside your property lines, in the Architect plan. They are scenery, not part of your design.</small></div><button class="switch" data-t="ptrees" role="switch" aria-checked="${st.ptrees !== false}" aria-label="Trees around the lot"></button></div>
       <h3>Sky</h3><div class="seg" data-s="sky">${[["day", "Day"], ["dusk", "Dusk"], ["night", "Night"]].map(q => `<button data-v="${q[0]}" aria-pressed="${D.sky === q[0]}">${q[1]}</button>`).join("")}</div>
       <h3>Units</h3><div class="seg" data-s="units"><button data-v="ft" aria-pressed="${st.units === "ft"}">Feet &amp; inches</button><button data-v="m" aria-pressed="${st.units === "m"}">Metres</button></div>
       <h3>Grid</h3><div class="seg" data-s="grid">${GRIDS[st.units].map((g, i) => `<button data-v="${g}" aria-pressed="${Math.abs(st.grid - g) < 0.01}">${GRID_NAMES[st.units][i]}</button>`).join("")}</div>
@@ -10508,6 +10752,7 @@ body.rec3 #rec3{color:#c0392b}
       if (grp === "sky") { D.sky = b.dataset.v; changed(); }
       else if (grp === "units") { const old = S().units, i = GRIDS[old].indexOf(S().grid); S().units = b.dataset.v; S().grid = GRIDS[S().units][Math.max(0, i)]; save(); render(); }
       else if (grp === "grid") { S().grid = +b.dataset.v; save(); render(); }
+      else if (grp === "plook") setLook(b.dataset.v === "mat" ? "mat" : "arch");
       else if (grp === "render") { S().render = b.dataset.v === "draft" ? "draft" : "real"; libThumbs = {}; save(); render(); }
       SFX.tap(); renderMenu(); return;
     }
@@ -11328,6 +11573,11 @@ body.rec3 #rec3{color:#c0392b}
     toast(m.poly ? "Tap each corner of the room, then tap the first corner to close it. Corners snap to the grid and to other rooms." : "Drag to draw a rectangular room.");
   });
   $("pasteBtn").addEventListener("click", paste);
+  function setLook(v) { S().plook = v; libThumbs = {}; matPick = false; save(); renderDock(); render(); }
+  $("matChip").addEventListener("click", () => { setLook(S().plook === "mat" ? "arch" : "mat"); SFX.tap(); toast(S().plook === "mat" ? "Plan in your colors and materials." : "Plan as an architect draws it."); });
+  /* picking a color or material on a plan part shows the plan in its real materials until the panel closes */
+  $("propSheet").addEventListener("click", e => { if (D.mode === "plan" && S().plook !== "mat" && !matPick && e.target.closest(MATKEYS)) matPick = true; }, true);
+  $("propSheet").addEventListener("input", e => { if (D.mode === "plan" && S().plook !== "mat" && e.target.type === "color") matPick = true; }, true);
   $("dimsChip").addEventListener("click", () => { S().dims = !S().dims; save(); SFX.tap(); renderDock(); render(); fit(); toast(S().dims ? "Dimensions on: outside walls, openings and room sizes, in pictures and prints too." : "Dimensions off."); });
   $("gravChip").addEventListener("click", () => { S().gravity = !S().gravity; save(); renderDock(); toast(S().gravity ? "Gravity on: walls, roofs, doors, steps and plants settle onto the ground or whatever holds them up." : "Gravity off: parts stay where you put them."); });
   $("multiChip").addEventListener("click", () => { multiMode = !multiMode; if (multiMode && tool !== "select") tool = "select"; renderDock(); toast(multiMode ? "Multi on: tap parts to add or remove them from the selection." : "Multi off."); });
