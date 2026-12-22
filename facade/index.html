@@ -595,7 +595,7 @@ body.rec3 #rec3{color:#c0392b}
     <li><b>Place parts.</b> Pick Window, Door or another part, then tap the board to drop one, or drag to draw it at any size. A window or door placed on the house's wall goes into the plan. A wall drawn beside the house adds a room, and a wall drawn on top adds a story.</li>
     <li><b>Select and adjust.</b> With Select, tap a part, drag it to move, and drag its round handles to resize. The turn button spins furniture and fixtures 90°, and the angle button turns them 15° at a time. Tap a part twice, or the sliders button, to type exact sizes, change its style, texture and color, repeat it, mirror it or add its dimensions.</li>
     <li><b>Select several.</b> With Select, drag across empty board to box-select, or turn on Multi and tap parts to add them. Then move them together, group them, align and distribute them, or copy and paste them into the other view or another design.</li>
-    <li><b>Snap.</b> Grid snaps to the grid size, and while you draw in Plan the grid shows over the rooms. Snap lines parts up with the corners, edges and centers of other parts and the ground (dashed guides show it, and a ring marks where a room starts). Ortho keeps lines and dimensions straight.</li>
+    <li><b>Snap.</b> Dragging and stretching go by the grid size, and in smaller even steps as you zoom in, down to 1 inch (1 cm in metres). While you draw in Plan the grid shows over the rooms. Snap lines parts up with the corners, edges and centers of other parts and the ground (dashed guides show it, and a ring marks where a room starts). Ortho keeps lines and dimensions straight.</li>
     <li><b>Sketch and paint.</b> Line and Pen draw freely in the current color. Paint recolors any part you tap. Tap Paint or Pen again to pick a color, texture or pen size.</li>
     <li><b>Front, Plan and 3D.</b> The switch at the top left flips between the front of the house, its floor plan and 3D. Each has its own tools, and rooms show their floor area as you size them. Each floor of the plan has its own rooms, windows, doors and furniture.</li>
     <li><b>Building style.</b> Menu, then Building style, picks how the house is built: in Puerto Rico a concrete house (stucco, flat roof with a parapet, jalousies, rejas, a marquesina), a criollo house or a wood casa de campo on posts; on the US mainland Craftsman, Colonial, Ranch, Modern farmhouse or Modern. New parts start in that style, Restyle this house changes what's drawn, and the Library and New design have parts and starter houses for each. Rooms named Marquesina, Balcón, Terraza, Porch or Carport start open, with a roof and no outside walls.</li>
@@ -1153,6 +1153,19 @@ body.rec3 #rec3{color:#c0392b}
     return { shade: R(iX, iT, iW * 0.25, iH, "#000", 'opacity=".18"') + R(iX + iW * 0.75, iT, iW * 0.25, iH, "#000", 'opacity=".1"'),
       out: P(`M${f(X - 8)} ${f(T)}L${f(X + W * 0.15)} ${f(T - 16)}H${f(X + W * 0.85)}L${f(X + W + 8)} ${f(T)}Z`, shade(fc, -0.25), stk(shade(fc, -0.5), 0.8)) + R(X - 8, B, W + 16, 10, shade(fc, -0.08), stk(shade(fc, -0.4), 0.8)) + P(`M${f(X - 4)} ${f(B + 10)}L${f(X + W * 0.15)} ${f(B + 22)}H${f(X + W * 0.85)}L${f(X + W + 4)} ${f(B + 10)}Z`, shade(fc, -0.18), stk(shade(fc, -0.45), 0.8)) };
   }
+  /* How far a window's sill reaches past its frame on each side: a short lip, less where another opening is close, and none
+     where windows stand side by side, so a pair or a row reads as one unit under one sill, as it does in 3D. */
+  const sillEnds = o => o.near || [6, 6];
+  /* Openings beside this one in the same wall and at the same height, as the room left for its sill on the left and right. */
+  function nearOf(p, all) {
+    const e = [6, 6];
+    all.forEach(q => {
+      if (q === p || (q.t !== "window" && q.t !== "door") || q.y > p.y + p.h - 1 || q.y + q.h < p.y - 5) return;
+      const l = p.x - (q.x + q.w), r = q.x - (p.x + p.w);
+      if (l > -1 && l < 12) e[0] = Math.min(e[0], Math.max(0, l / 2)); if (r > -1 && r < 12) e[1] = Math.min(e[1], Math.max(0, r / 2));
+    });
+    return e;
+  }
   function windowSVG(p, o) {
     if (p.style === "jalousie" || p.style === "louver") return slatWindow(p, o, false);
     let { X, T, W, H, B } = bx(p), st = p.style, out = "";
@@ -1169,7 +1182,7 @@ body.rec3 #rec3{color:#c0392b}
     }
     const fr = clamp(Math.min(W, H) * 0.07, 3, 9), shape = st === "round" ? "round" : st === "arched" ? "arched" : "rect";
     const iX = X + fr, iT = T + fr, iW = W - 2 * fr, iH = H - 2 * fr, inner = winPath(shape, iX, iT, iW, iH);
-    if (shape !== "round") out += R(X - fr * 0.8, B, W + fr * 1.6, fr * 1.1, shade(fc, -0.12), stk(shade(fc, -0.4), 0.8));
+    if (shape !== "round") { const e = p.style === "shutters" ? [6, 6] : sillEnds(o); out += R(X - e[0], B, W + e[0] + e[1], 5, shade(fc, -0.12), stk(shade(fc, -0.4), 0.8)); }
     out += P(winPath(shape, X, T, W, H), fc, stk(shade(fc, -0.38), 1)) + P(inner, o.glass) + (st === "frosted" ? P(inner, "#f4f6f6", 'opacity=".72"') + `<path d="M${f(iX)} ${f(iT + iH * 0.5)}h${f(iW)}" stroke="${fc}" stroke-width="${f(fr * 0.8)}"/>` : "");
     const mw = fr * 0.55; let m = "";
     if (st === "double") m = R(iX, iT + iH / 2 - fr / 2, iW, fr, fc) + R(iX + iW / 2 - mw / 2, iT, mw, iH, fc);
@@ -1190,13 +1203,13 @@ body.rec3 #rec3{color:#c0392b}
   const OPEN_LOOKS = ["cased", "opening", "archway", "passthru"], isOpenLook = st => OPEN_LOOKS.indexOf(st) >= 0;
   function isGarage(st) { return GARAGES.indexOf(st) >= 0; }
   /* Door looks drawn on the leaf: flush, Dutch, pivot, barn, louvered, bifold, bypass and mirrored closet doors.
-     K holds the painters of the view: pan (raised panel), mir (mirror), dark (hardware color), line (stroke color, opacity). */
+     K holds the painters of the view: pan (raised panel), set (handleset), mir (mirror), dark (hardware color), line (stroke color, opacity). */
   const LEAF_LOOKS = ["flush", "dutch", "pivot", "barn", "louvered", "bifold", "bypass", "mirror"];
   function doorLook(st, X, T, W, H, c, K) {
     const B = T + H, ln = (d, w, op) => `<path d="${d}" fill="none" stroke="${K.ink}" stroke-opacity="${op || 0.45}" stroke-width="${w || 1}"/>`, pull = (x, y, h) => R(x, y, Math.max(2, W * 0.02), h, K.dark);
-    if (st === "flush") return pull(X + W * 0.84, T + H * 0.42, H * 0.16);
+    if (st === "flush") return K.set(X + W - 9);
     if (st === "pivot") { let d = ""; for (let i = 1; i < 4; i++) d += `M${f(X + W * i / 4)} ${f(T)}V${f(B)}`; return ln(d, 0.9, 0.3) + R(X + W * 0.74, T + H * 0.25, Math.max(3, W * 0.025), H * 0.5, K.dark); }
-    if (st === "dutch") return K.pan(X + W * 0.14, T + H * 0.07, W * 0.72, H * 0.36) + K.pan(X + W * 0.14, T + H * 0.56, W * 0.72, H * 0.37) + R(X - 2, T + H * 0.495 - 2.5, W + 4, 5, shade(c, 0.12)) + ln(`M${f(X)} ${f(T + H * 0.5 + 2.5)}H${f(X + W)}`, 1, 0.5) + K.knob(X + W * 0.86, T + H * 0.56) + K.knob(X + W * 0.86, T + H * 0.42);
+    if (st === "dutch") return K.pan(X + W * 0.14, T + H * 0.07, W * 0.72, H * 0.36) + K.pan(X + W * 0.14, T + H * 0.56, W * 0.72, H * 0.37) + R(X - 2, T + H * 0.495 - 2.5, W + 4, 5, shade(c, 0.12)) + ln(`M${f(X)} ${f(T + H * 0.5 + 2.5)}H${f(X + W)}`, 1, 0.5) + K.set(X + W - 9);
     if (st === "barn") {
       let d = ""; for (let x = X + 11; x < X + W - 5; x += 11) d += `M${f(x)} ${f(T)}V${f(B)}`;
       const bw = Math.max(5, W * 0.07), fr = (x, y, w, h) => R(x, y, w, h, shade(c, 0.08)) + R(x, y + h - 1, w, 1, "#000", 'opacity=".25"');
@@ -1206,7 +1219,7 @@ body.rec3 #rec3{color:#c0392b}
     if (st === "louvered") {
       let out = ""; const sw = W * 0.14, sl = (y0, y1) => { let d = ""; for (let y = y0 + 3; y < y1 - 1; y += 4.5) d += `M${f(X + sw)} ${f(y)}H${f(X + W - sw)}`; return R(X + sw, y0, W - 2 * sw, y1 - y0, shade(c, -0.08)) + ln(d, 1.4, 0.5); };
       out += sl(T + H * 0.06, T + H * 0.46) + sl(T + H * 0.52, B - H * 0.06);
-      return out + K.knob(X + W * 0.9, T + H * 0.5);
+      return out + K.set(X + W - 9);
     }
     if (st === "bifold") {
       const n = W < 75 ? 2 : 4, pw = W / n; let out = "";
@@ -1225,9 +1238,35 @@ body.rec3 #rec3{color:#c0392b}
   }
   /* door casings take the window frame color of the house colors */
   const casingColor = () => D && D.bld && D.bld.pal ? palOf(D.bld).frame : "#eeebe4";
+  /* door trim is 3 1/2" wide on every door, whatever its size, as in 3D */
+  const CASING = 8.9;
+  /* How the panels and glass of a door leaf are laid out, the same in Front and 3D: stile width, top and bottom rails, the
+     rail between rows, then rows from the top down as [share of the height, "p" panel or "g" glass, columns, panes across, panes down]. */
+  const LEAVES = {
+    panel: { sw: 12, top: 12, bot: 22, rail: 12, rows: [[0.22, "p", 2], [0.42, "p", 2], [0.36, "p", 2]] },
+    glass: { sw: 12, top: 12, bot: 22, rail: 14, rows: [[0.5, "g", 1, 3, 2], [0.5, "p", 2]] },
+    double: { sw: 12, top: 12, bot: 22, rail: 12, rows: [[0.3, "p"], [0.32, "p"], [0.38, "p"]] },
+    french: { sw: 10, top: 10, bot: 24, rail: 10, rows: [[1, "g", 1, 2, 5]] }
+  };
+  /* Draws one leaf's panels and glass: pan and gl paint a box, bar a glazing bar. */
+  function leafArt(lay, X, T, W, H, pan, gl, bar) {
+    const sw = Math.min(lay.sw, W * 0.17), ih = H - lay.top - lay.bot - lay.rail * (lay.rows.length - 1); let y = T + lay.top, out = "";
+    lay.rows.forEach(r => {
+      const h = ih * r[0], n = r[2] || 1, mw = n > 1 ? 10 : 0, w = (W - 2 * sw - mw * (n - 1)) / n;
+      for (let c = 0; c < n; c++) {
+        const x = X + sw + c * (w + mw);
+        if (r[1] === "p") { out += pan(x, y, w, h); continue; }
+        out += gl(x, y, w, h);
+        for (let k = 1; k < (r[3] || 1); k++) out += bar(x + w * k / r[3] - 0.9, y, 1.8, h);
+        for (let k = 1; k < (r[4] || 1); k++) out += bar(x, y + h * k / r[4] - 0.9, w, 1.8);
+      }
+      y += h + lay.rail;
+    });
+    return out;
+  }
   /* A wall opening seen from the front: the dark room beyond, trim around it unless it is plain, a ledge under a pass-through. */
   function openingFront(p, o, real) {
-    const { X, T, W, H, B } = bx(p), st = p.style, cas = casingColor(), arch = st === "archway", fr = st === "opening" || arch ? 0 : clamp(W * 0.05, 3, 8);
+    const { X, T, W, H, B } = bx(p), st = p.style, cas = casingColor(), arch = st === "archway", fr = st === "opening" || arch ? 0 : CASING;
     const shape = arch ? winPath("arched", X, T, W, H) : `M${f(X)} ${f(T)}h${f(W)}v${f(H)}h${f(-W)}z`, id = "oc" + p.id;
     let out = "";
     if (fr) out += (real ? R(X - fr - 1.5, T - fr - 1.5, W + 2 * fr + 3, H + fr + 1.5, "#000", 'opacity=".16"') : "") + R(X - fr, T - fr, W + 2 * fr, H + fr, cas, real ? "" : stk(shade(cas, -0.35), 1));
@@ -1240,28 +1279,33 @@ body.rec3 #rec3{color:#c0392b}
     if (st === "passthru") out += R(X - fr - 4, B, W + 2 * fr + 8, 4, real ? shade(cas, -0.05) : cas, real ? "" : stk(shade(cas, -0.35), 1)) + (real ? R(X - fr - 4, B + 4, W + 2 * fr + 8, 4, "#000", 'opacity=".18"') : "");
     return out;
   }
-  function doorSVG(p, o) {
+  /* Seen from the street a door has its latch on the right unless the plan hangs it the other way (hl); then its leaf is turned over. */
+  const HANDED = { double: 1, french: 1, garage: 1, carriage: 1, gmodern: 1, rollup: 1, slider: 1, criollo: 1, gate: 1 };
+  const flipLeaf = (p, s) => p.hl && !HANDED[p.style] && !isOpenLook(p.style) ? `<g transform="translate(${f(2 * p.x + p.w)} 0) scale(-1 1)">${s}</g>` : s;
+  function doorSVG(p, o) { return flipLeaf(p, doorArt(p, o)); }
+  function doorArt(p, o) {
     if (isOpenLook(p.style)) return openingFront(p, o, false);
     if (p.style === "criollo" || p.style === "gate") return specialDoor(p, o, false);
-    const { X, T, W, H, B } = bx(p), c = p.color, e = shade(c, -0.38), lt = shade(c, 0.1), fr = clamp(W * 0.05, 3, 8), cas = casingColor(), ce = shade(cas, -0.35);
+    const { X, T, W, H, B } = bx(p), c = p.color, e = shade(c, -0.38), lt = shade(c, 0.1), fr = CASING, cas = casingColor(), ce = shade(cas, -0.35);
     const st = stk(e, 1), cst = stk(ce, 1);
     const knob = (x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(clamp(W * 0.035, 2.5, 5))}" fill="#b8a170" stroke="#6e5a33" stroke-width=".8"/>`;
     const pan = (x, y, w, h) => R(x, y, w, h, lt, st);
     const gl = (x, y, w, h) => R(x, y, w, h, o.glass, st);
+    const bar = (x, y, w, h) => R(x, y, w, h, c), pull = x => R(x - 2.2, B - 106, 4.4, 28, "#b8a170", stk("#6e5a33", 0.8));
     let out = "";
     if (p.style === "arched") {
       const d = winPath("arched", X, T, W, H); let ls = "";
       for (let i = 1; i < 5; i++) ls += `M${f(X + W * i / 5)} ${f(T)}V${f(B)}`;
       out += P(winPath("arched", X - fr, T - fr, W + 2 * fr, H + fr), cas, cst) + P(d, c, st);
-      out += `<clipPath id="k${p.id}"><path d="${d}"/></clipPath><g clip-path="url(#k${p.id})"><path d="${ls}" stroke="${e}" stroke-width="1.2"/>${R(X, T + H * 0.6, W * 0.75, H * 0.035, "#3b3330")}${R(X, T + H * 0.86, W * 0.75, H * 0.035, "#3b3330")}</g>` + knob(X + W * 0.82, T + H * 0.68);
+      out += `<clipPath id="k${p.id}"><path d="${d}"/></clipPath><g clip-path="url(#k${p.id})"><path d="${ls}" stroke="${e}" stroke-width="1.2"/>${R(X, T + H * 0.6, W * 0.75, H * 0.035, "#3b3330")}${R(X, T + H * 0.86, W * 0.75, H * 0.035, "#3b3330")}</g>` + pull(X + W - 9);
       return out;
     }
     out += R(X - fr, T - fr, W + 2 * fr, H + fr, cas, cst);
     if (p.style === "garage") {
       out += R(X, T, W, H, c, st);
       for (let i = 1; i < 4; i++) out += R(X, T + H * i / 4 - 1.5, W, 3, e);
-      const n = Math.max(2, Math.round(W / 70)), gw = W / n;
-      for (let i = 0; i < n; i++) out += gl(X + i * gw + gw * 0.12, T + H * 0.06, gw * 0.76, H * 0.13);
+      const n = Math.max(2, Math.round(W / 75)), gw = W / n;
+      for (let j = 0; j < 4; j++) for (let i = 0; i < n; i++) out += (j ? pan : gl)(X + i * gw + 5, T + H * j / 4 + 6.5, gw - 10, H / 4 - 13);
       return out;
     }
     if (p.style === "carriage") {
@@ -1300,32 +1344,12 @@ body.rec3 #rec3{color:#c0392b}
     }
     if (p.style === "double" || p.style === "french") {
       const lw = W / 2;
-      [0, 1].forEach(i => {
-        const lx = X + i * lw;
-        out += R(lx, T, lw, H, c, st);
-        if (p.style === "french") {
-          const ix = lx + lw * 0.12, iy = T + H * 0.06, iw = lw * 0.76, ih = H * 0.86;
-          out += gl(ix, iy, iw, ih);
-          out += R(ix + iw / 2 - 1, iy, 2, ih, c);
-          for (let k = 1; k < 4; k++) out += R(ix, iy + ih * k / 4 - 1, iw, 2, c);
-        } else {
-          out += pan(lx + lw * 0.16, T + H * 0.07, lw * 0.68, H * 0.4) + pan(lx + lw * 0.16, T + H * 0.53, lw * 0.68, H * 0.4);
-        }
-        out += knob(i ? lx + lw * 0.14 : lx + lw * 0.86, T + H * 0.52);
-      });
-      return out;
+      [0, 1].forEach(i => { out += R(X + i * lw, T, lw, H, c, st) + leafArt(LEAVES[p.style], X + i * lw, T, lw, H, pan, gl, bar); });
+      return out + pull(X + lw - 7) + pull(X + lw + 7);
     }
     out += R(X, T, W, H, c, st);
-    if (LEAF_LOOKS.indexOf(p.style) >= 0) return out + doorLook(p.style, X, T, W, H, c, { pan, knob, dark: "#2a2a28", ink: e, mir: (x, y, w, h) => R(x, y, w, h, "#dfe6ea", st) + `<path d="M${f(x + w * 0.2)} ${f(y + h * 0.5)}L${f(x + w * 0.6)} ${f(y + h * 0.2)}" stroke="#fff" stroke-width="2" opacity=".8"/>` });
-    if (p.style === "glass") {
-      const gx = X + W * 0.16, gy = T + H * 0.07, gw = W * 0.68, gh = H * 0.4;
-      out += gl(gx, gy, gw, gh) + R(gx + gw / 2 - 1, gy, 2, gh, c) + R(gx, gy + gh / 2 - 1, gw, 2, c);
-      out += pan(X + W * 0.16, T + H * 0.55, W * 0.3, H * 0.38) + pan(X + W * 0.54, T + H * 0.55, W * 0.3, H * 0.38);
-    } else {
-      out += pan(X + W * 0.13, T + H * 0.07, W * 0.32, H * 0.38) + pan(X + W * 0.55, T + H * 0.07, W * 0.32, H * 0.38);
-      out += pan(X + W * 0.13, T + H * 0.52, W * 0.32, H * 0.4) + pan(X + W * 0.55, T + H * 0.52, W * 0.32, H * 0.4);
-    }
-    return out + knob(X + W * 0.84, T + H * 0.5);
+    if (LEAF_LOOKS.indexOf(p.style) >= 0) return out + doorLook(p.style, X, T, W, H, c, { pan, knob, set: pull, dark: "#2a2a28", ink: e, mir: (x, y, w, h) => R(x, y, w, h, "#dfe6ea", st) + `<path d="M${f(x + w * 0.2)} ${f(y + h * 0.5)}L${f(x + w * 0.6)} ${f(y + h * 0.2)}" stroke="#fff" stroke-width="2" opacity=".8"/>` });
+    return out + leafArt(LEAVES[p.style] || LEAVES.panel, X, T, W, H, pan, gl, bar) + pull(X + W - 9);
   }
   function trimSVG(p) {
     const { X, T, W, H, B } = bx(p), c = p.color, e = shade(c, -0.35), lt = shade(c, 0.15), dk = shade(c, -0.15), st = stk(e, 1);
@@ -1366,7 +1390,7 @@ body.rec3 #rec3{color:#c0392b}
     const { X, T, W, H, B } = bx(p), fc = p.color, jal = p.style === "jalousie", fr = clamp(Math.min(W, H) * 0.05, 2.5, 6);
     const iX = X + fr, iT = T + fr, iW = W - 2 * fr, iH = H - 2 * fr, n = Math.max(4, Math.round(iH / (jal ? 10.5 : 8.5))), sh = iH / n;
     const two = W > 110, cols = two ? 2 : 1, cw = (iW - (two ? fr : 0)) / cols;
-    let s = real ? R(X - 2, T - 2, W + 4, H + 4, "#000", 'opacity=".22"') : "";
+    const e = sillEnds(o); let s = real ? seatShade(X, T, W, H, e) : "";
     s += R(X, T, W, H, fc, real ? "" : stk(shade(fc, -0.38), 1));
     for (let k = 0; k < cols; k++) {
       const cx = iX + k * (cw + fr);
@@ -1379,8 +1403,8 @@ body.rec3 #rec3{color:#c0392b}
       }
     }
     if (two) s += R(iX + cw, iT, fr, iH, fc);
-    s += R(X - fr, B, W + 2 * fr, Math.max(3.5, fr), shade(fc, -0.08), real ? "" : stk(shade(fc, -0.4), 0.8));
-    if (real) s += R(X - fr, B, W + 2 * fr, 7, "url(#gEave)") + R(X, T, W, H, "url(#gLight)");
+    if (real) s += realSill(X, B, W, e, fc) + R(X, T, W, H, "url(#gLight)") + R(X, T, W, Math.min(9, H * 0.08), "url(#gRevT)", 'opacity=".7"');
+    else s += R(X - e[0], B, W + e[0] + e[1], 5, shade(fc, -0.08), stk(shade(fc, -0.4), 0.8));
     return s;
   }
   /* A reja: the painted steel security grille over Puerto Rican windows, doors and carports. */
@@ -1422,7 +1446,7 @@ body.rec3 #rec3{color:#c0392b}
 
   /* Criollo double doors (tall louvered leaves under a transom) and a wood door behind a reja gate. */
   function specialDoor(p, o, real) {
-    const { X, T, W, H, B } = bx(p), c = p.color, fr = clamp(W * 0.05, 3, 8), cas = casingColor(), e = shade(c, -0.4), edge = real ? "" : stk(e, 1);
+    const { X, T, W, H, B } = bx(p), c = p.color, fr = CASING, cas = casingColor(), e = shade(c, -0.4), edge = real ? "" : stk(e, 1);
     let s = real ? R(X - fr - 1.5, T - fr - 1.5, W + 2 * fr + 3, H + fr + 1.5, "#000", 'opacity=".18"') : "";
     s += R(X - fr, T - fr, W + 2 * fr, H + fr, cas, real ? "" : stk(shade(cas, -0.35), 1));
     if (p.style === "criollo") {
@@ -1444,7 +1468,7 @@ body.rec3 #rec3{color:#c0392b}
       s += R(X + W * 0.14, T + H * 0.06, W * 0.72, H * 0.4, real ? shade(wood, -0.05) : shade(wood, 0.55), real ? 'stroke="#000" stroke-opacity=".3"' : stk(shade(wood, -0.2), 1)) + R(X + W * 0.14, T + H * 0.52, W * 0.72, H * 0.42, real ? shade(wood, -0.05) : shade(wood, 0.55), real ? 'stroke="#000" stroke-opacity=".3"' : stk(shade(wood, -0.2), 1));
       s += grilleSVG(X, T, W, H, c, real, true);
     }
-    if (real) { s += R(X - fr, T - fr, W + 2 * fr, H + fr, "url(#gLight)"); if (p.y < 5) groundShadow(o, X, W, 8); }
+    if (real) { s += R(X - fr, T - fr, W + 2 * fr, H + fr, "url(#gLight)"); }
     return s;
   }
   /* A coconut palm: a leaning ringed trunk and a crown of drooping fronds. */
@@ -2613,6 +2637,9 @@ body.rec3 #rec3{color:#c0392b}
       grad("gRevT", 0, 1, [[0, "#000", 0.5], [1, "#000", 0]]) +
       grad("gRevL", 1, 0, [[0, "#000", 0.32], [1, "#000", 0]]) +
       grad("gGround", 0, 1, [[0, "#000", 0.3], [1, "#000", 0]]) +
+      `<radialGradient id="gGrEnd" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>` +
+      grad("gStep", 1, 0, [[0, "#000", 0.26], [1, "#000", 0]]) +
+      grad("gWall", 0, 1, [[0, "#fff", 0.05], [0.5, "#fff", 0], [1, "#000", 0.06]]) +
       grad("gCyl", 1, 0, [[0, "#000", 0.2], [0.3, "#fff", 0.14], [0.55, "#fff", 0.04], [1, "#000", 0.28]]) +
       grad("gRoofSh", 0, 1, [[0, "#fff", 0.06], [1, "#000", 0.22]]) +
       grad("gSheen", 1, 1, [[0, "#fff", 0.16], [0.45, "#fff", 0.04], [1, "#fff", 0]]) +
@@ -2709,11 +2736,25 @@ body.rec3 #rec3{color:#c0392b}
   }
   const grain = (x, y, w, h, op) => NOISE ? R(x, y, w, h, "url(#noise)", `opacity="${op == null ? 1 : op}"`) : "";
   const groundShadow = (o, x, w, d) => { o.grd += `<ellipse cx="${f(x + w / 2)}" cy="${f(Math.min(12, d) / 3)}" rx="${f(w * 0.6)}" ry="${f(Math.max(4, Math.min(14, d)))}" fill="url(#gShadowEl)"/>`; };
+  /* The walls' shadow along the ground: one soft band under each unbroken stretch of house, however many walls stand in it,
+     fading out past its ends. */
+  function wallGround(L) {
+    const m = []; L.slice().sort((a, b) => a[0] - b[0]).forEach(v => { const l = m[m.length - 1]; if (l && v[0] <= l[1] + 40) l[1] = Math.max(l[1], v[1]); else m.push(v.slice()); });
+    const D = 22, E = 26;
+    return m.map(([a, b]) => R(a, 0, b - a, D, "url(#gGround)") + [[a, -1], [b, 1]].map(([x, k]) => `<rect x="0" y="0" width="1" height="1" fill="url(#gGrEnd)" transform="translate(${f(x)} 0) scale(${k * E} ${D})"/>`).join("")).join("");
+  }
+  /* A wall standing in front of another drops a soft shadow on the one behind, on the side away from the light. */
+  function stepShade(p, o) {
+    if (p.z == null || p.jr) return "";
+    const x = p.x + p.w, q = (o.all || []).filter(q => q.t === "wall" && q.z > p.z + 10 && q.x < x + 1 && q.x + q.w > x + 5 && q.y < p.y + p.h - 5 && q.y + q.h > p.y + 5).sort((a, b) => a.z - b.z)[0]; if (!q) return "";
+    const y1 = Math.min(p.y + p.h, q.y + q.h), y0 = Math.max(p.y, q.y);
+    return R(x, -y1, Math.min(q.x + q.w - x, 60, (q.z - p.z) * 0.3), y1 - y0, "url(#gStep)");
+  }
   const wallBelowAt = (p, all) => (all || []).some(q => q !== p && q.t === "wall" && Math.abs(q.y + q.h - p.y) < 3 && q.x < p.x + p.w - 5 && q.x + q.w > p.x + 5);
   function realWall(p, o) {
     const { X, T, W, H, B } = bx(p), c = p.color;
-    let s = R(X, T, W, H, o.pat(p.tex, c)) + grain(X, T, W, H, 0.9) + R(X, T, W, H, "url(#gLight)");
-    if (p.y < 5 && p.y > -1) { const fh = Math.min(22, H * 0.1); s += R(X, B - 45, W, 45, "url(#gAO)") + R(X - 2, B - fh, W + 4, fh, "#9d988f") + grain(X - 2, B - fh, W + 4, fh) + R(X - 2, B - fh, W + 4, 1.5, "#c9c4ba"); o.grd += R(X - 30, 0, W + 60, 22, "url(#gGround)"); }
+    let s = stepShade(p, o) + R(X, T, W, H, o.pat(p.tex, c)) + grain(X, T, W, H, 0.9) + R(X, T, W, H, "url(#gWall)");
+    if (p.y < 5 && p.y > -1) { const fh = Math.min(22, H * 0.1); s += R(X, B - 45, W, 45, "url(#gAO)") + R(X - 2, B - fh, W + 4, fh, "#9d988f") + grain(X - 2, B - fh, W + 4, fh) + R(X - 2, B - fh, W + 4, 1.5, "#c9c4ba"); o.gsh.push([X, X + W]); }
     /* corner shading only where the wall really ends: none where it runs on in the same plane, up to the neighbor's top */
     const el = p.jl ? Math.max(0, p.y + p.h - p.jl) : H, er = p.jr ? Math.max(0, p.y + p.h - p.jr) : H;
     if (el > 0.5) s += R(X, T, 3, el, "#fff", 'opacity=".1"');
@@ -2727,7 +2768,7 @@ body.rec3 #rec3{color:#c0392b}
       /* a raised house (on posts) sits on a floor beam that the posts hold up */
       const bh = clamp(H * 0.07, 14, 22), bc = mix(c, "#e9e4da", 0.8);
       s += R(X - 6, B, W + 12, bh, bc) + R(X - 6, B, W + 12, 1.4, "#fff", 'opacity=".45"') + R(X - 6, B + bh - 2, W + 12, 2, "#000", 'opacity=".3"') + grain(X - 6, B, W + 12, bh, 0.6);
-      o.grd += R(X - 20, 0, W + 40, 26, "url(#gGround)");
+      o.gsh.push([X, X + W]);
     }
     o.clip += `<rect x="${f(X)}" y="${f(T)}" width="${f(W)}" height="${f(H)}"/>`;
     return s;
@@ -2784,6 +2825,11 @@ body.rec3 #rec3{color:#c0392b}
     if (sheet) o.shad += R(X, B, W, 16, "#000", 'opacity=".12"');
     return s;
   }
+  /* An opening's frame sits a little back in the wall: a thin shadow line where it meets the wall, and none between windows
+     that stand side by side. The wall itself keeps its color right up to the frame. */
+  const seatShade = (X, T, W, H, e) => { const l = Math.min(1.5, e[0]), r = Math.min(1.5, e[1]); return R(X - l, T - 1.5, W + l + r, H + 1.5, "#000", 'opacity=".28"'); };
+  /* a sill 2" thick with its shadow on the wall below */
+  const realSill = (X, B, W, e, fc) => { const x = X - e[0], w = W + e[0] + e[1]; return R(x, B + 5, w, 5, "url(#gEave)", 'opacity=".6"') + R(x, B, w, 5, shade(fc, -0.06)) + R(x, B, w, 1, "#fff", 'opacity=".5"') + R(x, B + 4.2, w, 0.8, "#000", 'opacity=".25"'); };
   function realWindow(p, o) {
     if (p.style === "jalousie" || p.style === "louver") return slatWindow(p, o, true);
     let { X, T, W, H, B } = bx(p), st = p.style, out = "", fc = p.color;
@@ -2797,9 +2843,9 @@ body.rec3 #rec3{color:#c0392b}
       });
       X += sw + 2; W -= 2 * sw + 4; st = "double"; fc = "#f1efe9";
     }
-    const fr = clamp(Math.min(W, H) * 0.06, 3, 8), shape = st === "round" ? "round" : st === "arched" ? "arched" : "rect";
+    const e = p.style === "shutters" ? [6, 6] : sillEnds(o), fr = clamp(Math.min(W, H) * 0.12, 3, 5.5), shape = st === "round" ? "round" : st === "arched" ? "arched" : "rect";
     const iX = X + fr, iT = T + fr, iW = W - 2 * fr, iH = H - 2 * fr, inner = winPath(shape, iX, iT, iW, iH), outer = winPath(shape, X, T, W, H), id = "wc" + p.id;
-    out += P(winPath(shape, X - 2, T - 2, W + 4, H + 4), "#000", 'opacity=".22"');
+    out += shape === "rect" ? seatShade(X, T, W, H, e) : P(winPath(shape, X - 1.5, T - 1.5, W + 3, H + 3), "#000", 'opacity=".28"');
     out += P(outer, fc) + P(outer, "url(#gLight)") + P(outer, "none", `stroke="${shade(fc, -0.45)}" stroke-width=".8"`);
     let g = R(iX, iT, iW, iH, "url(#gGlassR)");
     if (o.sky !== "night") g += P(`M${f(iX + iW * 0.15)} ${f(iT + iH)}L${f(iX + iW * 0.55)} ${f(iT)}L${f(iX + iW * 0.78)} ${f(iT)}L${f(iX + iW * 0.38)} ${f(iT + iH)}Z`, "#fff", 'opacity=".13"') + P(`M${f(iX + iW * 0.5)} ${f(iT + iH)}L${f(iX + iW * 0.9)} ${f(iT)}L${f(iX + iW)} ${f(iT)}L${f(iX + iW)} ${f(iT + iH * 0.1)}L${f(iX + iW * 0.6)} ${f(iT + iH)}Z`, "#fff", 'opacity=".07"');
@@ -2814,26 +2860,29 @@ body.rec3 #rec3{color:#c0392b}
     g += R(iX, iT, iW, Math.min(14, iH * 0.14), "url(#gRevT)") + R(iX, iT, Math.min(9, iW * 0.08), iH, "url(#gRevL)");
     out += `<clipPath id="${id}"><path d="${inner}"/></clipPath><g clip-path="url(#${id})">${g}</g>` + P(inner, "none", `stroke="#000" stroke-opacity=".35" stroke-width=".8"`);
     if (st === "bay") return out + bayParts(X, T, W, H, fc, iX, iT, iW, iH).out;
-    if (shape !== "round") { const sh = Math.max(3.5, fr * 0.9); out += R(X - fr, B, W + 2 * fr, 7, "url(#gEave)") + R(X - fr, B, W + 2 * fr, sh, shade(fc, -0.06)) + R(X - fr, B, W + 2 * fr, 1, "#fff", 'opacity=".5"') + R(X - fr, B + sh - 0.8, W + 2 * fr, 0.8, "#000", 'opacity=".3"'); }
+    if (shape !== "round") out += realSill(X, B, W, e, fc);
     return out;
   }
   function realDoor(p, o) {
     if (isOpenLook(p.style)) return openingFront(p, o, true);
     if (p.style === "criollo" || p.style === "gate") return specialDoor(p, o, true);
-    const { X, T, W, H, B } = bx(p), c = p.color, fr = clamp(W * 0.05, 3, 8), cas = casingColor(), id = "dc" + p.id;
+    const { X, T, W, H, B } = bx(p), c = p.color, fr = CASING, cas = casingColor(), id = "dc" + p.id;
     const knob = (x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(clamp(W * 0.035, 2.5, 5))}" fill="url(#gKnob)"/>`;
     const panel = (x, y, w, h) => R(x, y, w, h, shade(c, 0.04)) + `<path d="M${f(x)} ${f(y + h)}V${f(y)}H${f(x + w)}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.1"/><path d="M${f(x + w)} ${f(y)}V${f(y + h)}H${f(x)}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.1"/>` + R(x + 3, y + 3, w - 6, h - 6, "none", `stroke="#000" stroke-opacity=".12" stroke-width=".8"`);
     const glass = (x, y, w, h) => R(x, y, w, h, "url(#gGlassR)") + P(`M${f(x + w * 0.2)} ${f(y + h)}L${f(x + w * 0.6)} ${f(y)}L${f(x + w * 0.8)} ${f(y)}L${f(x + w * 0.4)} ${f(y + h)}Z`, "#fff", 'opacity=".12"') + R(x, y, w, Math.min(8, h * 0.12), "url(#gRevT)") + R(x, y, w, h, "none", `stroke="#000" stroke-opacity=".4" stroke-width=".8"`);
+    const bar = (x, y, w, h) => R(x, y, w, h, c);
+    /* a handleset: plate, grip and deadbolt, at the height it has in 3D */
+    const pull = x => R(x - 3, B - 106, 6, 28, "#8a7350") + R(x - 1.1, B - 103, 2.2, 20, "#d3bd8c") + R(x - 2.7, B - 120, 5.4, 5.4, "#8a7350") + R(x + 3, B - 105, 1, 28, "#000", 'opacity=".25"');
     const shape = p.style === "arched" ? winPath("arched", X, T, W, H) : `M${f(X)} ${f(T)}h${f(W)}v${f(H)}h${f(-W)}z`;
-    let out = R(X - fr - 1.5, T - fr - 1.5, W + 2 * fr + 3, H + fr + 1.5, "#000", 'opacity=".18"');
-    out += p.style === "arched" ? P(winPath("arched", X - fr, T - fr, W + 2 * fr, H + fr), cas) : R(X - fr, T - fr, W + 2 * fr, H + fr, cas);
-    out += R(X - fr, T - fr, W + 2 * fr, H + fr, "url(#gLight)") + P(shape, "#1c1c1b");
+    const around = m => p.style === "arched" ? winPath("arched", X - m, T - m, W + 2 * m, H + m) : `M${f(X - m)} ${f(T - m)}h${f(W + 2 * m)}v${f(H + m)}h${f(-W - 2 * m)}z`;
+    let out = P(around(fr + 1.5), "#000", 'opacity=".18"') + P(around(fr), cas) + P(around(fr), "url(#gLight)") + P(shape, "#1c1c1b");
     let leaf = R(X, T, W, H, c) + grain(X, T, W, H, 0.5);
     if (p.style === "garage") {
       const n = 4;
       for (let i = 0; i < n; i++) { const y = T + H * i / n; leaf += R(X, y + H / n - 2.5, W, 2.5, "#000", 'opacity=".3"') + R(X, y, W, 1.2, "#fff", 'opacity=".18"'); }
-      const k = Math.max(2, Math.round(W / 70)), gw = W / k;
-      for (let i = 0; i < k; i++) leaf += glass(X + i * gw + gw * 0.12, T + H * 0.05, gw * 0.76, H * 0.14);
+      /* raised panels in each section, the top row glazed, as in 3D */
+      const k = Math.max(2, Math.round(W / 75)), gw = W / k;
+      for (let j = 0; j < n; j++) for (let i = 0; i < k; i++) leaf += (j ? panel : glass)(X + i * gw + 5, T + H * j / n + 6.5, gw - 10, H / n - 13);
     } else if (p.style === "carriage") {
       let ln = ""; for (let x = X + 12; x < X + W - 6; x += 12) ln += `M${f(x)} ${f(T + H * 0.3)}V${f(B)}`;
       leaf += `<path d="${ln}" stroke="#000" stroke-opacity=".22" stroke-width="1"/>`;
@@ -2855,25 +2904,16 @@ body.rec3 #rec3{color:#c0392b}
       leaf += glass(X + fw, T + fw, W / 2 - fw * 1.5, H - fw * 2.6) + glass(m + fw / 2, T + fw, W / 2 - fw * 1.5, H - fw * 2.6) + R(m - fw * 0.5, T, fw, H, "#000", 'opacity=".25"') + R(X + W - fw * 2.2, T + H * 0.42, fw * 0.7, H * 0.16, "#1e1e1c");
     } else if (p.style === "double" || p.style === "french") {
       const lw = W / 2;
-      [0, 1].forEach(i => {
-        const lx = X + i * lw;
-        if (p.style === "french") { const ix = lx + lw * 0.13, iy = T + H * 0.06, iw = lw * 0.74, ih = H * 0.86; leaf += glass(ix, iy, iw, ih); for (let k = 1; k < 4; k++) leaf += R(ix, iy + ih * k / 4 - 1, iw, 2, c); leaf += R(ix + iw / 2 - 1, iy, 2, ih, c); }
-        else leaf += panel(lx + lw * 0.16, T + H * 0.07, lw * 0.68, H * 0.4) + panel(lx + lw * 0.16, T + H * 0.53, lw * 0.68, H * 0.4);
-        leaf += knob(i ? lx + lw * 0.14 : lx + lw * 0.86, T + H * 0.52);
-      });
-      leaf += R(X + lw - 0.6, T, 1.2, H, "#000", 'opacity=".4"');
+      [0, 1].forEach(i => { leaf += leafArt(LEAVES[p.style], X + i * lw, T, lw, H, panel, glass, bar); });
+      leaf += R(X + lw - 0.6, T, 1.2, H, "#000", 'opacity=".4"') + pull(X + lw - 7) + pull(X + lw + 7);
     } else if (p.style === "arched") {
       let ls = ""; for (let i = 1; i < 5; i++) ls += `M${f(X + W * i / 5)} ${f(T)}V${f(B)}`;
-      leaf += `<path d="${ls}" stroke="#000" stroke-opacity=".3" stroke-width="1.2"/>` + R(X, T + H * 0.6, W * 0.75, H * 0.03, "#2a2622") + R(X, T + H * 0.86, W * 0.75, H * 0.03, "#2a2622") + knob(X + W * 0.82, T + H * 0.68);
+      leaf += `<path d="${ls}" stroke="#000" stroke-opacity=".3" stroke-width="1.2"/>` + R(X, T + H * 0.6, W * 0.75, H * 0.03, "#2a2622") + R(X, T + H * 0.86, W * 0.75, H * 0.03, "#2a2622") + pull(X + W - 9);
     } else if (LEAF_LOOKS.indexOf(p.style) >= 0) {
-      leaf += doorLook(p.style, X, T, W, H, c, { pan: panel, knob, dark: "#1e1e1c", ink: "#000", mir: (x, y, w, h) => R(x, y, w, h, "#d9e1e5") + P(`M${f(x + w * 0.1)} ${f(y + h)}L${f(x + w * 0.7)} ${f(y)}L${f(x + w * 0.9)} ${f(y)}L${f(x + w * 0.3)} ${f(y + h)}Z`, "#fff", 'opacity=".35"') + R(x, y, w, h, "none", `stroke="#000" stroke-opacity=".3" stroke-width=".8"`) });
-    } else if (p.style === "glass") {
-      const gx = X + W * 0.16, gy = T + H * 0.07, gw = W * 0.68, gh = H * 0.4;
-      leaf += glass(gx, gy, gw, gh) + R(gx + gw / 2 - 1, gy, 2, gh, c) + R(gx, gy + gh / 2 - 1, gw, 2, c) + panel(X + W * 0.16, T + H * 0.55, W * 0.3, H * 0.38) + panel(X + W * 0.54, T + H * 0.55, W * 0.3, H * 0.38) + knob(X + W * 0.84, T + H * 0.5);
-    } else leaf += panel(X + W * 0.13, T + H * 0.07, W * 0.32, H * 0.38) + panel(X + W * 0.55, T + H * 0.07, W * 0.32, H * 0.38) + panel(X + W * 0.13, T + H * 0.52, W * 0.32, H * 0.4) + panel(X + W * 0.55, T + H * 0.52, W * 0.32, H * 0.4) + knob(X + W * 0.84, T + H * 0.5);
-    leaf += R(X, T, W, H, "url(#gLight)") + R(X, T, W, Math.min(16, H * 0.07), "url(#gRevT)") + R(X, T, Math.min(8, W * 0.07), H, "url(#gRevL)");
-    out += `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${leaf}</g>`;
-    if (p.y < 5) groundShadow(o, X, W, 8);
+      leaf += doorLook(p.style, X, T, W, H, c, { pan: panel, knob, set: pull, dark: "#1e1e1c", ink: "#000", mir: (x, y, w, h) => R(x, y, w, h, "#d9e1e5") + P(`M${f(x + w * 0.1)} ${f(y + h)}L${f(x + w * 0.7)} ${f(y)}L${f(x + w * 0.9)} ${f(y)}L${f(x + w * 0.3)} ${f(y + h)}Z`, "#fff", 'opacity=".35"') + R(x, y, w, h, "none", `stroke="#000" stroke-opacity=".3" stroke-width=".8"`) });
+    } else leaf += leafArt(LEAVES[p.style] || LEAVES.panel, X, T, W, H, panel, glass, bar) + pull(X + W - 9);
+    const lit = R(X, T, W, H, "url(#gLight)") + R(X, T, W, Math.min(16, H * 0.07), "url(#gRevT)") + R(X, T, Math.min(8, W * 0.07), H, "url(#gRevL)");
+    out += `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${flipLeaf(p, leaf)}${lit}</g>`;
     return out;
   }
   function realSteps(p, o) {
@@ -2896,7 +2936,12 @@ body.rec3 #rec3{color:#c0392b}
     if (p.style === "reja") return grilleSVG(X, T, W, H, p.color, true, false);
     if (p.style === "railing") return railingSVG(p, true);
     let s = trimSVG(p);
-    if (p.style === "column" || p.style === "pilaster" || p.style === "quoins" || p.style === "post") s += R(X, T, W, H, "url(#gCyl)", 'opacity=".8"');
+    if (p.style === "column" || p.style === "post") {
+      /* only the shaft and its caps are shaded, never the wall showing beside the slimmer shaft */
+      const k = p.style === "post" ? [0.1, 0.04, 0.04] : [0.15, 0.1, 0.07], sx = X + W * k[0], sw = W * (1 - 2 * k[0]), t = H * k[1], b = H * k[2];
+      return s + [[X, T, W, t], [sx, T + t, sw, H - t - b], [X, B - b, W, b]].map(q => R(q[0], q[1], q[2], q[3], "url(#gCyl)", 'opacity=".8"') + grain(q[0], q[1], q[2], q[3], 0.6)).join("");
+    }
+    if (p.style === "pilaster" || p.style === "quoins") s += R(X, T, W, H, "url(#gCyl)", 'opacity=".8"');
     if (p.style === "tapered") { s += R(X, B - H * 0.4, W, H * 0.4, "url(#gCyl)", 'opacity=".6"'); if (p.y < 5) groundShadow(o, X, W, 10); return s; }
     if (p.style === "band" || p.style === "cornice") o.shad += R(X, B, W, Math.max(8, H * 0.5), "url(#gEave)");
     return s + grain(X, T, W, H, 0.6);
@@ -2972,12 +3017,6 @@ body.rec3 #rec3{color:#c0392b}
     dusk: { rtop: "#4a5470", rbot: "#e0b796", lawn: "#626a52", top: "#5f6577", bot: "#d9c3b0", soil: "#c9bcb0", line: "#2b2a2e", hatch: "rgba(43,42,46,.3)", halo: "rgba(240,230,220,.85)", glass: "url(#gDusk)" },
     night: { rtop: "#0a0f18", rbot: "#1f2a3a", lawn: "#1c2420", top: "#14181f", bot: "#262c36", soil: "#1b1f25", line: "#9aa3ad", hatch: "rgba(154,163,173,.25)", halo: "rgba(20,24,31,.85)", glass: "url(#gNight)" }
   };
-  /* Windows and doors sit back in the wall: the masonry opening around the frame shows the wall's depth, lit on one side
-     and in shade on the other, with the head casting a shadow onto the frame. */
-  function revealSVG(p, wc) {
-    const { X, T, W, H } = bx(p), rv = clamp(Math.min(W, H) * 0.07, 4, 9);
-    return R(X - rv, T - rv, W + 2 * rv, H + rv, shade(wc, -0.45)) + R(X - rv, T - rv, rv, H + rv, shade(wc, -0.1)) + R(X + W, T - rv, rv, H + rv, shade(wc, -0.32)) + R(X - rv, T - rv, W + 2 * rv, rv, shade(wc, -0.52));
-  }
   const SHADOWED = { furn: 1, fixture: 1, cabinet: 1, closet: 1 }, NOSHADOW = { workst: 1, pod4: 1, conf: 1, recep: 1, ochair: 1, bar: 1, corner: 1, ucorner: 1, rug: 1, upper: 1, ofridge: 1, shelf: 1, shower: 1, table: 1, rtable: 1, desk: 1, toilet: 1, island: 1, sectional: 1, lounger: 1, grill: 1, fan: 1, hood: 1, car: 1, suv: 1, pickup: 1, grand: 1 }, ROUNDISH = { rtable: 1, sidetbl: 1, stool: 1, person: 1, fsbath: 1, wheater: 1 };
   /* the steps down from a raised floor, drawn in the plan under the doors and walls (set around each plan drawing) */
   let PLAN_FOOT = "";
@@ -3146,6 +3185,11 @@ body.rec3 #rec3{color:#c0392b}
       const t = Math.max(Dp, (o.wt || 0) + 1), y = (Dp - t) / 2, g = Math.min(5, t * 0.34);
       return R(0, y, L, t, "#ffffff", stk(AINK, 1.1)) + R(2, Dp / 2 - g / 2, L - 4, g, "#cfe1f6", stk("#4f6fb0", 0.9));
     }
+    if (p.t === "pdoor" && p.style === "sliding" && (!p.fs || p.fs === "slider")) {
+      /* a sliding glass door reads as glass, like the windows beside it: two panes, one behind the other */
+      const t = (o.wt || WT0) + 0.4, y = Dp / 2 - t / 2, g = Math.min(4, t * 0.26), gl = stk("#4f6fb0", 0.9);
+      return R(0, y, L, t, "#ffffff", stk(AINK, 1.1)) + R(2, Dp / 2 - g - 0.6, L * 0.53 - 2, g, "#cfe1f6", gl) + R(L * 0.47, Dp / 2 + 0.6, L * 0.53 - 2, g, "#cfe1f6", gl) + R(-2, y, 4, t, AINK) + R(L - 2, y, 4, t, AINK);
+    }
     if (!ARCH_WHITE[p.t]) return p.t === "pdoor" ? s0().split(PAPER).join("#ffffff") : s0();
     if (p.t === "fixture" && (p.style === "shower" || p.style === "wshower")) return archShower(p, L, Dp);
     if (p.style === "rug") return rr(0, 0, L, Dp, 2, "#f1f2f2", stk("#a3a8ab", 0.9)) + R(7, 7, L - 14, Dp - 14, "none", stk("#c2c6c8", 0.8));
@@ -3155,7 +3199,7 @@ body.rec3 #rec3{color:#c0392b}
   function archShadow(rooms) {
     if (!rooms.length) return "";
     const at = (d, op) => `<g opacity="${op}" fill="#2b3a2c">` + rooms.map(r => R(r.x + d - 7, -(r.y + r.h) + d - 7, r.w + 14, r.h + 14, "#2b3a2c")).join("") + "</g>";
-    return at(9, 0.1) + at(18, 0.07) + at(27, 0.05);
+    return [6, 10, 14, 18, 22, 26, 30].map(d => at(d, 0.034)).join("");
   }
   /* the neighbors' trees: five drawn once and placed many times, so a big lot stays light to draw */
   let NTREES = "";
@@ -3209,7 +3253,7 @@ body.rec3 #rec3{color:#c0392b}
     const b = bounds(parts.filter(p => p.t !== "dim"));
     const o = {
       top: "", sky: mode === "plan" ? "plan" : sky, halo: arch ? "rgba(255,255,255,.85)" : mode === "plan" ? "rgba(247,244,234,.9)" : sk.halo, glass: sk.glass,
-      real, arch, shad: "", grd: "", clip: "", lf: {}, trunk: "#5b4636",
+      real, arch, shad: "", grd: "", gsh: [], clip: "", lf: {}, trunk: "#5b4636",
       ts: ART_TS || (b ? clamp(Math.max(b.x1 - b.x0, b.y1 - Math.min(b.y0, 0)) / 42, 10, 60) : 20), dims: dimsOn(mode),
       pat(tex, c) { if (!tex || tex === "plain") return c; const id = (real ? "r_" : "p_") + tex + "_" + c.slice(1); if (!pats.has(id)) pats.set(id, real ? realPat(tex, c, id) : patDef(tex, c, id)); return `url(#${id})`; }
     };
@@ -3261,6 +3305,7 @@ body.rec3 #rec3{color:#c0392b}
       if (p.t === "label" && S().labels === false) return;
       const T = TYPES[p.t], draw0 = real && REAL[p.t] ? REAL[p.t] : DRAW[p.t], draw = arch && T.rot ? (q, o1, L, Dp) => archDraw(q, o1, L, Dp, () => draw0(q, o1, L, Dp)) : draw0; let s;
       const W = opSegs && (p.t === "pdoor" || p.t === "pwindow") && !p.ang ? opWallSpan(p, opSegs) : null;
+      o.near = mode !== "plan" && p.t === "window" ? nearOf(p, parts) : null;
       o.wt = mode === "plan" && (p.t === "pdoor" || p.t === "pwindow") ? (W ? W.t : opWallT(p, parts)) : 0;
       if (T.rot) {
         const r = p.rot || 0, L = r % 2 ? p.h : p.w, Dp = r % 2 ? p.w : p.h;
@@ -3271,10 +3316,6 @@ body.rec3 #rec3{color:#c0392b}
       if (p.fx && !T.rot && kindOf(p) === "rect") s = `<g transform="translate(${f(2 * p.x + p.w)} 0) scale(-1 1)">${s}</g>`;
       if (mode === "plan" && SHADOWED[p.t] && !NOSHADOW[p.style] && !p._ghost && !(arch && p.style === "person")) s = (p.ang ? sh => `<g transform="rotate(${p.ang} ${f(p.x + p.w / 2 + 2.5)} ${f(-(p.y + p.h / 2) + 3.5)})">${sh}</g>` : sh => sh)(ROUNDISH[p.style] ? ell(p.x + p.w / 2 + 2.5, -(p.y + p.h / 2) + 3.5, p.w / 2, p.h / 2, "#2a2a28", 'opacity=".1"') : rr(p.x + 2.5, -(p.y + p.h) + 3.5, p.w, p.h, 4, "#2a2a28", 'opacity=".1"')) + s;
       if (p._ghost) s = `<g opacity="${p.t === "stairs" ? 0.45 : 0.22}">${s}</g>`;
-      if (mode !== "plan" && (p.t === "window" || p.t === "door") && p.style !== "gate") {
-        const wl = parts.find(q => q.t === "wall" && q.x <= p.x + 1 && q.x + q.w >= p.x + p.w - 1 && q.y <= p.y + 1 && q.y + q.h >= p.y + p.h - 1);
-        if (wl) s = revealSVG(p, wl.color) + s + R(p.x, -(p.y + p.h), p.w, Math.min(p.h * 0.12, 14), "#000", 'opacity=".16"');
-      }
       /* In the realistic view plants stand in front of the eave shadows. */
       if (real && p.t === "plant") after += s; else body += s;
     });
@@ -3283,7 +3324,7 @@ body.rec3 #rec3{color:#c0392b}
     const shadows = real && o.shad && o.clip ? `<clipPath id="wallsClip">${o.clip}</clipPath><g clip-path="url(#wallsClip)">${o.shad}</g>` : "";
     const fig = mode !== "plan" && !noGround && S().figure ? figureSVG(parts.filter(p => !(layers && layers[p.layer] && layers[p.layer].hide)), o) : "";
     const lotS = site && site.lot ? (mode === "plan" ? (arch ? archLot(site, o) : lotPlanSVG(site)) + contourSVG(site.d) : noGround ? "" : lotFrontSVG(site, b, sky, real)) : "";
-    return { defs: Array.from(pats.values()).join("") + Object.values(o.lf).join(""), body: ground + lotS + o.grd + body + shadows + after + fig + o.top };
+    return { defs: Array.from(pats.values()).join("") + Object.values(o.lf).join(""), body: ground + lotS + wallGround(o.gsh) + o.grd + body + shadows + after + fig + o.top };
   }
 
   /* ---------- export ---------- */
@@ -5038,7 +5079,7 @@ body.rec3 #rec3{color:#c0392b}
     for (let i = stacks.length - 1; i > 0; i--) { const p = stacks[i - 1], q = stacks[i]; if (Math.abs(p.c - q.c) < 0.5 && Math.abs(p.y0 - q.y0) < 0.5 && Math.abs(p.y1 - q.y1) < 0.5 && Math.abs(p.b - q.a) < 0.5 && p.f === q.f) { p.b = q.b; stacks.splice(i, 1); } }
     /* where a wall runs on in the same plane (a taller or shorter part, or another finish), its end gets no corner shading up to the neighbor's top */
     const joinTop = (s, u) => stacks.filter(q => q !== s && Math.abs(q.c - s.c) < 0.5 && (Math.abs(q.a - u) < 0.5 || Math.abs(q.b - u) < 0.5) && q.y0 < s.y1 && q.y1 > s.y0).reduce((m, q) => Math.max(m, Math.min(q.y1, s.y1)), 0);
-    stacks.forEach((s, i) => { const jl = joinTop(s, s.a), jr = joinTop(s, s.b), pr = { x: r1(s.a), y: r1(s.y0), w: r1(s.b - s.a), h: r1(s.y1 - s.y0), color: s.f.color, tex: s.f.tex }; if (jl) pr.jl = r1(jl); if (jr) pr.jr = r1(jr); add(s.c, GEN + i, "w:" + i, "wall", pr); });
+    stacks.forEach((s, i) => { const jl = joinTop(s, s.a), jr = joinTop(s, s.b), pr = { x: r1(s.a), y: r1(s.y0), w: r1(s.b - s.a), h: r1(s.y1 - s.y0), color: s.f.color, tex: s.f.tex, z: r1(s.c) }; if (jl) pr.jl = r1(jl); if (jr) pr.jr = r1(jr); add(s.c, GEN + i, "w:" + i, "wall", pr); });
     /* the foundation under the raised ground floor as the street sees it, the steps down from street-facing doors and
        porches, and concrete patio slabs standing out of the ground */
     if (B.base > 1 || M.H) {
@@ -5090,7 +5131,7 @@ body.rec3 #rec3{color:#c0392b}
     });
     M.ops.forEach(o => {
       if (!o.seg || !o.seg.ext || !o.seg.h || o.seg.sign > 0) return;
-      add(o.seg.c - 0.1, GEN * 2 + o.p.id, "o:" + o.p.id, o.door ? "door" : "window", { x: r1(o.u0), y: r1(o.y0), w: r1(o.u1 - o.u0), h: r1(o.y1 - o.y0), color: o.fc, style: o.fs });
+      add(o.seg.c - (o.door ? 0.12 : 0.1), GEN * 2 + o.p.id, "o:" + o.p.id, o.door ? "door" : "window", Object.assign({ x: r1(o.u0), y: r1(o.y0), w: r1(o.u1 - o.u0), h: r1(o.y1 - o.y0), color: o.fc, style: o.fs }, o.door && doorAxes(o.p, true).sg < 0 ? { hl: 1 } : {}));
     });
     /* a flat or parapet roof is one slab: pieces at the same height that touch or overlap across draw as one */
     const fr = [];
@@ -6185,8 +6226,18 @@ body.rec3 #rec3{color:#c0392b}
   /* ---------- snapping ---------- */
   let act = null;
   const tol = () => 12 / view.s;
+  /* How far one step of a drag goes: an even step that suits the zoom (1", 3", 6"...), never more than the grid size, so
+     zooming in always reaches every inch. */
+  const STEPS = { m: [1, 5, 10, 25, 50, 100], ft: [2.54, 7.62, 15.24, 30.48, 60.96] };
+  const dragStep = () => STEPS[S().units].find(v => v * view.s >= 3 && v < S().grid) || S().grid;
+  const toStep = (v, base) => { if (!S().snap) return r1(v); const g = dragStep(); return r1((base || 0) + Math.round((v - (base || 0)) / g) * g); };
+  /* While something is moved or stretched, another part's edge pulls only within half a step. So lining up works, and the
+     sizes on either side of that edge can still be reached. New parts being placed get the wider pull. */
+  const pull = () => act && (act.k === "move" || act.k === "handle" || act.k === "draw") ? Math.min(tol(), (S().snap ? dragStep() : 5.08) / 2) : tol();
   function snapTargets(skip, forType) {
-    const xs = [], ys = [], pts = [], segs = [];
+    const xs = [], ys = [], xc = [], yc = [], pts = [], segs = [], by = [];
+    /* by: each part's own edges and middles, so what is dragged in the plan can line up with its neighbors only */
+    const put = (p, X, Y, Xc, Yc) => { xs.push(...X); ys.push(...Y); xc.push(...Xc); yc.push(...Yc); by.push({ b: box(p), xs: X, ys: Y, xc: Xc, yc: Yc }); };
     const one = Array.isArray(skip) ? skip : skip ? [skip] : [], item = D.mode === "plan" && (forType ? ITEM_T[forType] || forType === "pave" : one.length && one.every(q => ITEM_T[q.t] || q.t === "pave"));
     const lvRooms = item ? D.plan.filter(q => q.t === "room" && lvOf(q) === (D.lvl || 0)) : [];
     if (S().osnap) {
@@ -6199,11 +6250,12 @@ body.rec3 #rec3{color:#c0392b}
         const k = kindOf(p);
         if (item && p.t === "room") {
           /* furniture and cabinets snap to the faces of the walls, not their middles, so they never sit inside a wall */
-          [[true, -1], [true, 1], [false, -1], [false, 1]].forEach(([h, sign]) => { const c = h ? (sign < 0 ? p.y : p.y + p.h) : (sign < 0 ? p.x : p.x + p.w), t = wallTOf(p, h, sign, h ? p.x + p.w / 2 : p.y + p.h / 2, lvRooms); (h ? ys : xs).push(c - t / 2, c + t / 2); });
-          return;
+          const X = [], Y = [];
+          [[true, -1], [true, 1], [false, -1], [false, 1]].forEach(([h, sign]) => { const c = h ? (sign < 0 ? p.y : p.y + p.h) : (sign < 0 ? p.x : p.x + p.w), t = wallTOf(p, h, sign, h ? p.x + p.w / 2 : p.y + p.h / 2, lvRooms); (h ? Y : X).push(c - t / 2, c + t / 2); });
+          put(p, X, Y, [], []); return;
         }
         if (k === "rect" || k === "label") {
-          xs.push(p.x, p.x + p.w / 2, p.x + p.w); ys.push(p.y, p.y + p.h / 2, p.y + p.h);
+          put(p, [p.x, p.x + p.w], [p.y, p.y + p.h], [p.x + p.w / 2], [p.y + p.h / 2]);
           (p.t === "stairs" && D.v2 && p.style !== "spiral" ? [] : [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]]).concat([[p.x + p.w / 2, p.y], [p.x + p.w / 2, p.y + p.h], [p.x, p.y + p.h / 2], [p.x + p.w, p.y + p.h / 2]]).forEach(q => pts.push({ x: q[0], y: q[1] }));
           if (p.t === "roof" && p.style !== "flat" && p.style !== "parapet") pts.push({ x: p.x + p.w / 2, y: p.y + p.h });
           /* the corners of L and U stairs' outlines, and of stairs turned at an angle */
@@ -6211,24 +6263,36 @@ body.rec3 #rec3{color:#c0392b}
         } else if (k === "line" || k === "dim") { pts.push({ x: p.x1, y: p.y1, e: 1 }, { x: p.x2, y: p.y2, e: 1 }); xs.push(p.x1, p.x2); ys.push(p.y1, p.y2); if (p.t === "pwall") segs.push(p); }
       });
     }
-    return { xs, ys, pts, segs };
+    const own = D.mode === "plan" && one.length && one.every(q => q.t !== "room" && kindOf(q) === "rect" && q.t !== "column");
+    return { xs, ys, xc, yc, pts, segs, by: own ? by : null };
   }
-  function snap1(raw, cands, axis) {
-    let best = null, bd = tol();
+  /* The lines a dragged part can line up with where it is now: in the plan, furniture, doors and windows look only at walls and
+     parts within 3 ft, so something across the house never tugs at them. */
+  function targetsAt(tg, x, y, w, h) {
+    if (!tg.by) return tg;
+    const o = { xs: [], ys: [], xc: [], yc: [] }, m = 91.4;
+    tg.by.forEach(q => { const b = q.b; if (b.x > x + w + m || b.x + b.w < x - m || b.y > y + h + m || b.y + b.h < y - m) return; ["xs", "ys", "xc", "yc"].forEach(k => o[k].push(...q[k])); });
+    return o;
+  }
+  /* base: where even steps are counted from, such as the side that stays put, so a stretched size grows by whole steps */
+  function snap1(raw, cands, axis, base) {
+    let best = null, bd = pull();
     cands.forEach(c => { const d = Math.abs(raw - c); if (d < bd) { bd = d; best = c; } });
     if (best != null) { guides[axis].push(best); return best; }
-    return gsnap(raw);
+    return toStep(raw, base);
   }
-  function snapEdge(raw, size, cands, axis) {
-    let best = null, bd = tol(), g = 0;
-    [0, size / 2, size].forEach(off => cands.forEach(c => { const d = Math.abs(raw + off - c); if (d < bd) { bd = d; best = c - off; g = c; } }));
+  /* from: where the part was when the drag began; a drag straight across leaves its height alone, on the grid or not */
+  function snapEdge(raw, size, cands, mids, axis, from) {
+    let best = null, bd = pull(), g = 0;
+    [[0, cands], [size, cands], [size / 2, mids]].forEach(([off, L]) => L.forEach(c => { const d = Math.abs(raw + off - c); if (d < bd) { bd = d; best = c - off; g = c; } }));
+    if (from != null && Math.abs(raw - from) < Math.min(bd, pull())) return from;
     if (best != null) { guides[axis].push(g); return r1(best); }
-    return gsnap(raw);
+    return toStep(raw);
   }
   /* A point snaps to a corner or the end of a wall when it comes near one (walls reach a little further, so they join
      corner to corner), then onto the side of a wall it touches; a corner it lands on wins over Ortho. */
   function snapPoint(w, ref) {
-    let x, y, hit = null, bd = tol() * (tool === "pwall" ? 1.8 : 1.2);
+    const dragging = act && (act.k === "move" || act.k === "handle"); let x, y, hit = null, bd = dragging ? pull() : tol() * (tool === "pwall" ? 1.8 : 1.2);
     act.tg.pts.forEach(q => { const d = Math.hypot(q.x - w.x, q.y - w.y) - (q.e && tool === "pwall" ? tol() * 0.4 : 0); if (d < bd) { bd = d; hit = q; } });
     if (hit) {
       x = hit.x; y = hit.y;
@@ -6238,14 +6302,15 @@ body.rec3 #rec3{color:#c0392b}
       if (ref && S().ortho) { const dx = Math.abs(x - ref.x), dy = Math.abs(y - ref.y); if (Math.min(dx, dy) < tol() * 1.8) { if (dx >= dy) y = ref.y; else x = ref.x; } }
       guides.x.push(x); guides.y.push(y); return { x: r1(x), y: r1(y) };
     }
-    x = snap1(w.x, act.tg.xs, "x"); y = snap1(w.y, act.tg.ys, "y");
+    const run = ref && S().ortho;
+    x = snap1(w.x, act.tg.xs.concat(act.tg.xc), "x", run ? ref.x : 0); y = snap1(w.y, act.tg.ys.concat(act.tg.yc), "y", run ? ref.y : 0);
     if (ref && S().ortho) {
       if (Math.abs(x - ref.x) >= Math.abs(y - ref.y)) y = ref.y; else x = ref.x;
       guides = { x: [], y: [] };
     }
     if (tool === "pwall" && act.tg.segs) {
       /* onto a wall it reaches, for a T: along the wall when Ortho holds the other direction */
-      let best = null, bs = tol();
+      let best = null, bs = dragging ? pull() : tol();
       act.tg.segs.forEach(q => {
         const vx = q.x2 - q.x1, vy = q.y2 - q.y1, L2 = vx * vx + vy * vy; if (L2 < 1) return;
         const t = clamp(((x - q.x1) * vx + (y - q.y1) * vy) / L2, 0, 1), px = q.x1 + vx * t, py = q.y1 + vy * t, d = Math.hypot(px - x, py - y);
@@ -6608,7 +6673,12 @@ body.rec3 #rec3{color:#c0392b}
     view.s = clamp(pinch.s0 * d / pinch.d0, 0.02, 8); view.tx = mid.x - pinch.w.x * view.s; view.ty = mid.y + pinch.w.y * view.s;
     renderView();
   }
-  function hitHandle(sp) { let best = null, bd = 24; handles.forEach(h => { const d = Math.hypot(h[1] - sp.x, h[2] - sp.y); if (d < bd) { bd = d; best = h[0]; } }); return best; }
+  function hitHandle(sp) {
+    /* pressing inside a small part moves it: its handles only reach a quarter of the way in, so they don't cover it */
+    const p = selPart(); let best = null, bd = 24;
+    if (p && kindOf(p) === "rect" && !p.ang) { const a = toS(p.x, p.y + p.h), b = toS(p.x + p.w, p.y); if (sp.x > a.x && sp.x < b.x && sp.y > a.y && sp.y < b.y) bd = clamp(Math.min(b.x - a.x, b.y - a.y) * 0.3, 7, 24); }
+    handles.forEach(h => { const d = Math.hypot(h[1] - sp.x, h[2] - sp.y); if (d < bd) { bd = d; best = h[0]; } }); return best;
+  }
   const DRAW_TOOLS = ["wall", "roof", "window", "door", "trim", "plant", "steps", "chimney", "label", "room", "pdoor", "pwindow", "stairs", "furn", "fixture", "pplant", "lib"];
   let libItem = null, libFrom = null;
   const curType = () => tool === "lib" ? (libItem ? libItem.t : "select") : tool;
@@ -6677,6 +6747,8 @@ body.rec3 #rec3{color:#c0392b}
     if (!act.moved) {
       if (Math.hypot(sp.x - act.sp0.x, sp.y - act.sp0.y) < 6) return;
       act.moved = true; act.before = snapshot();
+      /* the part starts from where it is, without jumping by the little distance that told a drag from a tap */
+      if (act.k === "move" || act.k === "handle" || act.k === "wend") act.w0 = toW(sp.x, sp.y);
     }
     const w = toW(sp.x, sp.y), dx = w.x - act.w0.x, dy = w.y - act.w0.y;
     guides = { x: [], y: [] };
@@ -6686,10 +6758,10 @@ body.rec3 #rec3{color:#c0392b}
       case "box": act.bx = { a: act.w0, b: w }; queue(false); return;
       case "wend": {
         /* dragging an end of a tapped wall along it: cut it back, or bring it back out as far as its full length */
-        const W = act.ws, u = gsnap(W.h ? w.x : w.y), st = act.st;
+        const W = act.ws, st = act.st, du = W.h ? dx : dy, mg = Math.min(8 / view.s, (S().snap ? dragStep() : 5.08) / 2);
         let s0 = st.s0, s1 = st.s1;
-        if (act.end === 0) s0 = clamp(u, W.u0, s1 - WALL_MIN); else s1 = clamp(u, s0 + WALL_MIN, W.u1);
-        if (Math.abs(s0 - W.u0) < 8 / view.s) s0 = W.u0; if (Math.abs(s1 - W.u1) < 8 / view.s) s1 = W.u1;
+        if (act.end === 0) { const u = s0 + du; s0 = u - W.u0 < mg ? W.u0 : clamp(toStep(u, s1), W.u0, s1 - WALL_MIN); }
+        else { const u = s1 + du; s1 = W.u1 - u < mg ? W.u1 : clamp(toStep(u, s0), s0 + WALL_MIN, W.u1); }
         setStanding(W, s0, s1); act.fit = fitWallOps(W, act.ops, s0, s1); wallEnd = act.end;
         showReadout(sp, fmtLen(s1 - s0) + (s1 - s0 >= W.u1 - W.u0 - 0.5 ? " · full length" : ""));
         renderPlanBar(); queue(true); return;
@@ -6698,11 +6770,12 @@ body.rec3 #rec3{color:#c0392b}
       case "move": {
         const p = selPart(), o = act.orig, k = kindOf(p); let ddx, ddy;
         if (k === "rect" || k === "label") {
-          p.x = snapEdge(o.x + dx, o.w, act.tg.xs, "x"); p.y = snapEdge(o.y + dy, o.h, act.tg.ys, "y");
+          const tg = targetsAt(act.tg, o.x + dx, o.y + dy, o.w || 0, o.h || 0);
+          p.x = snapEdge(o.x + dx, o.w, tg.xs, tg.xc, "x", o.x); p.y = snapEdge(o.y + dy, o.h, tg.ys, tg.yc, "y", o.y);
           ddx = p.x - o.x; ddy = p.y - o.y;
           showReadout(sp, act.group.length ? "Moved " + fmtLen(ddx) + " across, " + fmtLen(ddy) + " up" : "X " + fmtLen(p.x) + "   Y " + fmtLen(p.y));
         } else {
-          if (k === "pen") { ddx = gsnap(dx); ddy = gsnap(dy); }
+          if (k === "pen") { ddx = toStep(dx); ddy = toStep(dy); }
           else {
             const a = { x: o.x1 + dx, y: o.y1 + dy }, b = { x: o.x2 + dx, y: o.y2 + dy }, near = v => Math.min(Infinity, ...act.tg.pts.map(q => Math.hypot(q.x - v.x, q.y - v.y)));
             if (near(b) < near(a)) { const q = snapPoint(b); ddx = q.x - o.x2; ddy = q.y - o.y2; } else { const q = snapPoint(a); ddx = q.x - o.x1; ddy = q.y - o.y1; }
@@ -6719,8 +6792,11 @@ body.rec3 #rec3{color:#c0392b}
         if (k === "rect") {
           let L = o.x, Rr = o.x + o.w, Bo = o.y, To = o.y + o.h; const h = act.h, c0 = { x: o.x + o.w / 2, y: o.y + o.h / 2 };
           /* a turned item is resized in its own frame, so the opposite side stays put */
-          const lw = o.ang ? (q => ({ x: c0.x + q.x, y: c0.y + q.y }))(rotCW(w.x - c0.x, w.y - c0.y, -o.ang)) : null;
-          const vx = lw ? lw.x : snap1(w.x, act.tg.xs, "x"), vy = lw ? lw.y : snap1(w.y, act.tg.ys, "y");
+          const lw = o.ang ? rotCW(dx, dy, -o.ang) : null, left = h === 0 || h === 3 || h === 7, low = h === 2 || h === 3 || h === 6;
+          /* the grabbed side follows the finger from where it was; the size counts from the side that stays put */
+          const ex = (left ? L : Rr) + (lw ? lw.x : dx), ey = (low ? Bo : To) + (lw ? lw.y : dy);
+          const tg = targetsAt(act.tg, Math.min(ex, L), Math.min(ey, Bo), Rr - L, To - Bo);
+          const vx = snap1(ex, lw ? [] : tg.xs, "x", left ? Rr : L), vy = snap1(ey, lw ? [] : tg.ys, "y", low ? To : Bo);
           if (h === 0 || h === 3 || h === 7) L = Math.min(vx, Rr - 5);
           if (h === 1 || h === 2 || h === 5) Rr = Math.max(vx, L + 5);
           if (h === 0 || h === 1 || h === 4) To = Math.max(vy, Bo + 5);
@@ -6730,11 +6806,11 @@ body.rec3 #rec3{color:#c0392b}
           if (lw) { guides = { x: [], y: [] }; const q = rotCW(p.x + p.w / 2 - c0.x, p.y + p.h / 2 - c0.y, o.ang); p.x = r1(c0.x + q.x - p.w / 2); p.y = r1(c0.y + q.y - p.h / 2); }
           showReadout(sp, fmtLen(p.w) + " × " + fmtLen(p.h));
         } else if (act.h === 2) {
-          const g = dimGeom(o); p.off = gsnap((w.x - o.x1) * g.nx + (w.y - o.y1) * g.ny);
+          const g = dimGeom(o); p.off = toStep((o.off || 0) + dx * g.nx + dy * g.ny);
           showReadout(sp, "Offset " + fmtLen(p.off));
         } else {
           const other = act.h === 0 ? { x: o.x2, y: o.y2 } : { x: o.x1, y: o.y1 };
-          const q = snapPoint(w, other);
+          const q = snapPoint(act.h === 0 ? { x: o.x1 + dx, y: o.y1 + dy } : { x: o.x2 + dx, y: o.y2 + dy }, other);
           if (act.h === 0) { p.x1 = q.x; p.y1 = q.y; } else { p.x2 = q.x; p.y2 = q.y; }
           showReadout(sp, lineText(p));
         }
@@ -6897,8 +6973,8 @@ body.rec3 #rec3{color:#c0392b}
     }
     const tg = snapTargets(null, type);
     act = { tg }; // snapping helpers read act.tg
-    if (!fixed) { x = snapEdge(x, ww, tg.xs, "x"); }
-    if (!fixed || type === "trim") { if (!(type === "door" || ((type === "steps" || type === "plant" || type === "wall" || type === "trim") && y === 0))) y = snapEdge(y, hh, tg.ys, "y"); }
+    if (!fixed) { x = snapEdge(x, ww, tg.xs, tg.xc, "x"); }
+    if (!fixed || type === "trim") { if (!(type === "door" || ((type === "steps" || type === "plant" || type === "wall" || type === "trim") && y === 0))) y = snapEdge(y, hh, tg.ys, tg.yc, "y"); }
     act = null; guides = { x: [], y: [] };
     const props = type === "label" ? { x: r1(w.x), y: r1(w.y) } : { x: r1(x), y: r1(y), w: r1(ww), h: r1(hh) };
     let drop = null; withUndo(() => { const p = mk(type, props); D.parts.push(p); selectPart(p); sess.moves++; unhideFor(p); drop = settle(p); linkNew(p); abutRoom(p); centerFan(p); });
@@ -9242,12 +9318,12 @@ body.rec3 #rec3{color:#c0392b}
               pull(i ? la + 6 : lb - 6, e0 - 0.8, e0); pull(i ? la + 6 : lb - 6, e1, e1 + 0.8);
             }); return;
           }
-          const L6 = { sw: 12, top: 12, bot: 22, rail: 12, rows: inside ? [[0.3, "s"], [0.32, "s"], [0.38, "s"]] : [[0.22, "p", 2], [0.42, "p", 2], [0.36, "p", 2]] };
+          const L6 = inside ? { sw: 12, top: 12, bot: 22, rail: 12, rows: [[0.3, "s"], [0.32, "s"], [0.38, "s"]] } : LEAVES.panel;
           if (st === "panel") { leaf(a, b, d0, d1, L6); hard(LU, LD); return; }
-          if (st === "glass") { leaf(a, b, d0, d1, { sw: 12, top: 12, bot: 22, rail: 14, rows: [[0.5, "g", 1, 3, 2], [0.5, inside ? "s" : "p", 2]] }); hard(LU, LD); return; }
+          if (st === "glass") { leaf(a, b, d0, d1, inside ? { sw: 12, top: 12, bot: 22, rail: 14, rows: [[0.5, "g", 1, 3, 2], [0.5, "s", 2]] } : LEAVES.glass); hard(LU, LD); return; }
           const m = (a + b) / 2;
           if (st === "double" || st === "french") {
-            const lay = st === "french" ? { sw: 10, top: 10, bot: 24, rail: 10, rows: [[1, "g", 1, 2, 5]] } : { sw: 12, top: 12, bot: 22, rail: 12, rows: inside ? [[0.3, "s"], [0.32, "s"], [0.38, "s"]] : [[0.3, "p"], [0.32, "p"], [0.38, "p"]] };
+            const lay = st === "french" ? LEAVES.french : inside ? { sw: 12, top: 12, bot: 22, rail: 12, rows: [[0.3, "s"], [0.32, "s"], [0.38, "s"]] } : LEAVES.double;
             leaf(a, m - 0.3, d0, d1, lay); leaf(m + 0.3, b, d0, d1, lay);
             put(m - 2.2, m + 2.2, y0, y1, d0 - 0.8, d0, dm); // astragal over the meeting stiles
             hard(m - 7, -1); hard(m + 7, 1); return;
