@@ -174,7 +174,7 @@ The database URL is not a secret. It is meant to appear in public web pages, and
 
 ## Play stats
 
-The games send anonymous play stats unless the player turns off **Share anonymous play stats** in the menu:
+Chess, hangman, Brick & Blueprint and La Mesa send anonymous play stats unless the player turns off **Share anonymous play stats** in the menu:
 
 - **Google Analytics** (one property, `G-K2XD82086T`, with each game reporting its own app name): city-level location, device type, sessions and game events. Google signals and ad personalization are off.
 - **Firebase logs**, which the rules make write-only:
@@ -183,7 +183,7 @@ The games send anonymous play stats unless the player turns off **Share anonymou
   - `logs/words`: one record per finished or abandoned hangman round: mode, level, result, word length, guesses, misses, dug-up letters and time. The word itself is recorded only for words the computer picked, never for words friends hide.
   - `logs/errors`: up to five script errors per visit, to diagnose problems on real phones.
 
-Flight Log sends no stats.
+Flight Log sends no play stats.
 
 ## Security notes
 
