@@ -1,6 +1,6 @@
 # funsies
 
-Five games set in the same stone courtyard garden, built to play on an iPhone, plus Flight Log, a flight tracker (setup in [`flights/README.md`](flights/README.md)). Each game is a single HTML file with no build step and no dependencies, and all share one look: carved stone being slowly taken over by plants, four seasons, frosted panels and synthesized sounds.
+Five games set in the same stone courtyard garden, built to play on an iPhone, plus Flight Log, a [flight tracker](#flight-log-flight-tracker). Each game is a single HTML file with no build step and no dependencies, and all share one look: carved stone being slowly taken over by plants, four seasons, frosted panels and synthesized sounds.
 
 | Game | What it is | Folder | Play it |
 | ---- | ---------- | ------ | ------- |
@@ -119,11 +119,33 @@ With two people on one phone, your tiles turn face down after you play, and the 
 - Tap a tile to play it; when it fits both ends, tap the glowing spot you want. The table snakes the line of tiles to fit the screen.
 - A hand summary shows every hand left, the points and the prizes. The game auto-saves, works offline once installed, and fits any iPhone in portrait or landscape.
 
+## Flight Log (flight tracker)
+
+Your flights on a map, added on their own from the airline emails in your Gmail. Not a game, but it lives here with them. It works on the iPhone Home Screen and on a computer.
+
+**How it works.** The app is a web page in [`flights/`](flights/). A small helper (a Google Apps Script) runs in your own Google account, reads airline emails with read-only access, and keeps your flights in a Google Sheet in your Drive. A private connect link joins the two. Nothing about your trips is stored in this repo.
+
+**Setup** takes about 10 minutes on a computer: follow the steps in [`flights/README.md`](flights/README.md). Anyone can use it with their own Gmail and their own helper. Without the helper you can still add flights by hand, and they stay on that device.
+
+**Features**
+
+- **Adds flights by itself:** reads booking, change and cancellation emails from airlines and travel sites, in English or Spanish, once a day and when you open the app after 12 hours. The first import goes through every year of your email. Emails it can't read fully wait in Settings with a **Fix and add** button
+- **Map:** real map tiles with each route along its great-circle path, filters for upcoming flights, flown flights or one year, and search by city, country, airline, flight or year
+- **Travel day:** a card with a countdown, terminal, gate, delays, bag belt, when to leave for the airport and the weather where you land
+- **Live flight:** the plane's position, altitude and speed while it's in the air, marked "Estimated" where nothing receives its signal
+- **Past flights:** distance, time in the air, how early or late you landed, fun facts, and your own stars, tags, remarks and photos
+- **Your year and countries:** miles, hours, airports, airlines, records and a map of the places you've been, plus a year picture to share
+- **Notifications (optional):** new flights, gate changes, delays, cancellations, time to leave and landings, sent by Flight Log itself
+- **Whose flights:** show your own flights, or a travel partner's too
+- Light and dark mode
+
+Gates, delays and live positions need a free AeroDataBox key. SkyLink, FlightAware and OpenSky accounts are optional extras. The setup guide covers the keys and their monthly limits.
+
 ## Put it online with GitHub Pages
 
 1. On GitHub, open the repo, then **Settings → Pages**.
 2. Under **Build and deployment**, set Source to **Deploy from a branch**, pick `main` and `/ (root)`, then click **Save**.
-3. After a minute or two all four games are live at the addresses in the table above.
+3. After a minute or two everything is live at the addresses in the table above.
 
 GitHub Pages on a free account requires the repository to be public.
 
@@ -152,7 +174,7 @@ The database URL is not a secret. It is meant to appear in public web pages, and
 
 ## Play stats
 
-All four games send anonymous play stats unless the player turns off **Share anonymous play stats** in the menu:
+The games send anonymous play stats unless the player turns off **Share anonymous play stats** in the menu:
 
 - **Google Analytics** (one property, `G-K2XD82086T`, with each game reporting its own app name): city-level location, device type, sessions and game events. Google signals and ad personalization are off.
 - **Firebase logs**, which the rules make write-only:
@@ -160,6 +182,8 @@ All four games send anonymous play stats unless the player turns off **Share ano
   - `logs/games`: one record per finished or abandoned chess game.
   - `logs/words`: one record per finished or abandoned hangman round: mode, level, result, word length, guesses, misses, dug-up letters and time. The word itself is recorded only for words the computer picked, never for words friends hide.
   - `logs/errors`: up to five script errors per visit, to diagnose problems on real phones.
+
+Flight Log sends no stats.
 
 ## Security notes
 

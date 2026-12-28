@@ -13,9 +13,14 @@ It only shows your own flights. Until it's connected to your Gmail helper, it sh
 - **Adds flights by itself.** A small helper in your own Google account checks Gmail once a day (and when you open the app, if the last check is over 12 hours old) for booking, change and cancellation emails from airlines and travel sites, in English or Spanish. Changes update the trip and cancellations mark it cancelled. If it can't read an email fully, the email shows up under Settings with a **Fix and add** button.
 - **Map.** Real map tiles with each route drawn along its great-circle path, the way planes actually fly. The filters show upcoming flights, flown flights, or one year.
 - **Live flight.** Only around a trip, from about a day before until you land, the helper runs every 10 minutes and keeps the gate, delays and assigned plane up to date. In the air, the plane's real position, altitude and speed come from OpenSky about every 15 seconds. Over the ocean, where nothing receives the signal, the plane moves along its route by schedule and is marked "Estimated".
+- **Travel day.** From the day before, a card on the home screen counts down to departure and shows the terminal, gate, delay, seat, when to leave for the airport and the weather where you land.
 - **Past flights.** Distance, time in the air, top speed and cruising height (from the path it really flew), how early or late you landed, time zones crossed, the weather when you landed, fun facts (longest of the year, how many times you've flown the route, your first flight on an airline, overnight flights, the same plane as before), and **your notes**: stars, tags, remarks and photos.
 - **Your year.** Total miles (and how far around the Earth that is), hours in the air, airports, countries, airlines, on-time rate, top route, longest and shortest flights, favorite seat, worst delay and best-rated flight.
-- **Alerts** (optional) for new flights, gate changes, delays, cancellations, a day-before reminder, and landing with the bag belt.
+  **Share my year** makes a picture of it to send or save.
+- **Countries.** A map of the places you've flown to, for all years or one.
+- **Search** by city, country, airline, flight or year.
+- **Light and dark mode**, following the phone or set under Settings.
+- **Alerts** (optional) for new flights, gate changes, delays, cancellations, a day-before reminder, time to leave, and landing with the bag belt.
 
 Your flights live in a Google Sheet called **Flight Log data** in your Drive, and photos in a Drive folder called **Flight Log photos**. Nothing about your trips is stored on GitHub.
 
@@ -59,6 +64,11 @@ That's enough for flights to add themselves. The next steps are optional extras.
 Each lookup costs 3 of the free plan's 600 monthly units, and RapidAPI charges for anything past the plan. The helper stops at 90% of the plan (180 lookups a month), and also pauses when RapidAPI reports that little is left. On a paid plan, set `ADB_PLAN` to its unit count (and `ADB_UNITS` if a lookup costs a different amount); `ADB_LIMIT` can set a lower cap. It looks a flight up when it's added only if the email lacked times, then a few times on travel day, about 8 to 10 lookups per flight. With a SkyLink key, SkyLink keeps gates, times and status current on travel day and AeroDataBox is asked about 4 times per flight. Settings in the app shows how many you've used.
 
 Without this key, flights still add themselves and show on the map from the email details. You just don't get gates, delays or the plane, and a flight in the air moves by schedule (marked "Estimated") because the helper doesn't know which plane to follow.
+
+**More gates and bag belts (optional).** Some airports don't share gates with AeroDataBox. In the app, **Settings** → **Services** takes a key for either of these, or both. Keys are kept in your helper.
+
+- **SkyLink:** apply for the [free trial](https://skylinkapi.com/apply/) (1,000 lookups a month). The helper stops at 900 (`SL_LIMIT` changes that).
+- **FlightAware:** make an [AeroAPI Personal](https://www.flightaware.com/aeroapi/portal/) account ($5 of free use a month). The helper stops at 60 lookups a month (`FA_LIMIT` changes that).
 
 ### 6. Better live tracking (optional, free)
 
@@ -111,6 +121,7 @@ To update by hand (helpers older than version 10, or with auto-update off): past
 | `index.html`, `style.css`, `app.js` | The app |
 | `airports.json` | About 7,900 airports with codes, cities, locations and time zones, from [mwgg/Airports](https://github.com/mwgg/Airports) (MIT) |
 | `land.json` | A simple world outline, used only if the map tiles can't load |
+| `countries/` | Country outlines for the Countries map, one file per country |
 | `vendor/` | [MapLibre GL JS](https://maplibre.org) 5 (BSD-3-Clause) |
 | `apps-script/` | The Gmail helper that runs in your Google account |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Home Screen app and offline support |
