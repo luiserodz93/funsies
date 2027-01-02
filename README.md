@@ -130,7 +130,7 @@ Your flights on a map, added on their own from the airline emails in your Gmail.
 **Features**
 
 - **Adds flights by itself:** reads booking, change and cancellation emails from airlines and travel sites, in English or Spanish, once a day and when you open the app after 12 hours. The first import goes through every year of your email. Emails it can't read fully wait in Settings with a **Fix and add** button
-- **Map:** real map tiles with each route along its great-circle path, filters for upcoming flights, flown flights or one year, and search by city, country, airline, flight or year
+- **Upcoming, Past and Stats:** your next flight as a boarding pass over a globe with your routes, past flights as ticket stubs, and your miles and countries by year, with search by city, country, airline, flight or year
 - **Travel day:** a card with a countdown, terminal, gate, delays, bag belt, when to leave for the airport and the weather where you land
 - **Live flight:** the plane's position, altitude and speed while it's in the air, marked "Estimated" where nothing receives its signal
 - **Past flights:** distance, time in the air, how early or late you landed, fun facts, and your own stars, tags, remarks and photos

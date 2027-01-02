@@ -19,7 +19,6 @@
     conn: LS.get('conn', null),          // { url, token }
     data: LS.get('data', null),          // { flights, review, settings, at }
     demo: LS.get('demo', false),
-    filter: LS.get('filter', 'upcoming'),
     who: LS.get('who', 'all'),
     airports: null,
     view: 'home'
@@ -232,7 +231,7 @@
     if (importBusy || !state.conn || state.demo) return;
     importBusy = true;
     api('import').then(function (j) {
-      if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
+      if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year' || state.view === 'countries') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
   var HELPER_VERSION = 29;   // the newest Code.gs; older helpers get a banner asking for an update
@@ -375,7 +374,8 @@
     if (ag || bg) bits.push(ag && bg ? 'Arrive ' + ag + ', leave ' + bg : ag ? 'Arrive ' + ag : 'Leave from ' + bg);
     if (!past && c.entry) bits.push('Passport control' + (c.min < 1440 ? ' and bags before the next flight' : ''));
     if (!past && c.apart) bits.push('Separate bookings, so the airlines won\'t wait or rebook you');
-    return '<' + (link ? 'a href="#f=' + esc(link.id) + '"' : 'div') + ' class="conn ' + lv + '"><b>' + esc(head) + '</b><span>' + esc(bits.concat(link ? [(link === b ? 'Then ' : 'After ') + link.number + ' ' + link.from + ' → ' + link.to] : []).join(' · ')) + '</span></' + (link ? 'a' : 'div') + '>';
+    if (link) bits.unshift((link === b ? 'Then ' : 'After ') + link.number + (link === b ? ' to ' + cityName(link.to) : ' from ' + cityName(link.from)));
+    return detailLine('link', head, bits.join(' · '), { href: '#f=' + encodeURIComponent((link || b).id), level: lv });
   }
 
   /* ---- where your plane is coming from. Same rule as the helper (inboundDep_): about 45 minutes on the ground,
@@ -386,22 +386,22 @@
     var can = land + (/330|340|350|380|747|767|777|787/.test(f.aircraft && f.aircraft.model || '') ? 75 : 45) * 60000;
     return can - dep >= 600000 ? can : 0;
   }
-  function inboundCard(f) {
-    var st = (state.data && state.data.settings) || {};
-    if (isLive(f) || isFlown(f) || isCancelled(f) || depT(f) - Date.now() > DAY || !(state.conn && st.statusService) || !(st.version >= 29)) return '';
-    var b = f.inbound, h = '<div class="label">Where\'s my plane</div><div class="card inb">';
+  function inboundLine(f) {
+    var st = (state.data && state.data.settings) || {}, a = f.aircraft || {}, plane = [a.model, a.reg].filter(Boolean).join(' · ');
+    var card = planeCard(f, 'Your plane for this flight.');
+    if (isLive(f) || isFlown(f) || isCancelled(f) || depT(f) - Date.now() > DAY || !(state.conn && st.statusService) || !(st.version >= 29)) return card ? detailLine('plane', 'Your plane', plane, { more: card }) : '';
+    var b = f.inbound;
     if (!b || !b.number) {
-      return h + '<div class="sub">' + (b ? 'No earlier flight found for ' + esc(b.reg) + '. It may already be at ' + esc(f.from) + '.'
-        : f.aircraft && f.aircraft.reg ? 'Your plane is ' + esc(f.aircraft.reg) + '. Its earlier flight shows up here from 5 hours before departure.'
-        : 'The airline hasn\'t said which plane yet. This usually shows up a few hours before departure.') + '</div></div>';
+      return detailLine('plane', 'Where\'s my plane', plane || 'Not announced yet', { more: '<div class="sub">' + (b ? 'No earlier flight found for ' + esc(b.reg) + '. It may already be at ' + esc(f.from) + '.'
+        : a.reg ? 'Your plane is ' + esc(a.reg) + '. Its earlier flight shows up here from 5 hours before departure.'
+        : 'The airline hasn\'t said which plane yet. This usually shows up a few hours before departure.') + '</div>' + card });
     }
     var late = minsLate(b.arr.sched, b.arr.act || b.arr.rev), at = hm(b.arr.act || b.arr.rev || b.arr.sched, f.from), can = inboundDep(f), here = !!b.arr.act || /arrived|landed/i.test(b.status || '');
     var gone = here || b.dep.act || /enroute|departed|approaching/i.test(b.status || '');
-    h += '<div class="head"><div style="flex:1"><b>' + esc(here ? 'At ' + cityName(f.from) + ' already' : (gone ? 'On its way from ' : 'Still in ') + cityName(b.from)) + '</b><div class="small"><span class="mono">' + esc(b.number) + '</span> · ' + esc(b.from + ' → ' + b.to) + (b.reg ? ' · ' + esc(b.reg) : '') + '</div></div>' +
-      '<span class="pill ' + (late >= 15 ? 'warn' : 'live') + '">' + (late >= 15 ? esc(layText(late)) + ' late' : 'On time') + '</span></div>' +
-      '<div class="sub">' + (here ? 'Landed ' : 'Lands ') + esc(at) + '<span id="inbPos"></span></div>';
-    if (can) h += '<div class="conn tight"><b>Your flight may leave about ' + esc(hm(new Date(can).toISOString(), f.from)) + '</b><span>Our estimate from when the plane lands. Go by the airline\'s time, and don\'t arrive later because of it.</span></div>';
-    return h + '</div>';
+    return detailLine('plane', here ? 'Your plane is at ' + cityName(f.from) + ' already' : gone ? 'Your plane is on its way from ' + cityName(b.from) : 'Your plane is still in ' + cityName(b.from),
+      (here ? 'Landed ' : 'Lands ') + at + (late >= 15 ? ' · ' + layText(late) + ' late' : ' · on time'), { level: can ? 'tight' : '', more:
+        '<div class="sub">' + esc(b.number + ', ' + cityName(b.from) + ' to ' + cityName(b.to) + (b.reg ? ' · ' + b.reg : '')) + '<span id="inbPos"></span></div>' +
+        (can ? '<div class="sub"><b>Your flight may leave about ' + esc(hm(new Date(can).toISOString(), f.from)) + '.</b> Our estimate from when the plane lands. Go by the airline\'s time, and don\'t arrive later because of it.</div>' : '') + card });
   }
   function loadInboundPos(f) {
     var b = f.inbound, el = $('#inbPos'); if (!el || !b || !b.number || b.arr.act || !(b.dep.act || /enroute|departed|approaching/i.test(b.status || ''))) return;
@@ -452,8 +452,8 @@
   function fallbackStyle() {
     var n = isNight();
     return { version: 8, sources: { land: { type: 'geojson', data: 'land.json' } },
-      layers: [{ id: 'sea', type: 'background', paint: { 'background-color': n ? '#0E1B2C' : '#CFE0EE' } },
-        { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': n ? '#1F2D42' : '#F4F1EA', 'fill-outline-color': n ? '#34465F' : '#A9BCCD' } }] };
+      layers: [{ id: 'sea', type: 'background', paint: { 'background-color': n ? '#12263F' : '#C5D8E4' } },
+        { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': n ? '#2B4360' : '#F8F7F2', 'fill-antialias': false } }] };
   }
   function restyleMap() {
     mapNight = isNight(); mapReady = false;
@@ -462,7 +462,7 @@
   function initMap() {
     try { maplibregl.setWorkerUrl('vendor/maplibre-gl-csp-worker.js'); } catch (e) {}
     map = new maplibregl.Map({
-      container: 'map', style: isNight() ? MAP_STYLE_DARK : MAP_STYLE, center: [-66, 22], zoom: 3, minZoom: 1.2, maxZoom: 14,
+      container: 'map', style: isNight() ? MAP_STYLE_DARK : MAP_STYLE, center: [-66, 22], zoom: 1.6, minZoom: 0.4, maxZoom: 14,
       attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, renderWorldCopies: true, fadeDuration: 0
     });
     map.touchZoomRotate.disableRotation();
@@ -477,7 +477,27 @@
       map.setStyle(fallbackStyle(), { diff: false });
     }
     map.on('error', function (e) { if (!mapReady && e && e.error && /style|Failed to fetch|NetworkError/i.test(String(e.error.message || e.error))) useFallback(); });
-    map.on('style.load', function () { if (!fellBack) realLoaded = true; clearTimeout(fallback); addRouteLayers(); mapReady = true; drawMap(); });
+    map.on('moveend', placeLabels);
+    map.on('style.load', function () { if (!fellBack) realLoaded = true; clearTimeout(fallback); globeLook(); addRouteLayers(); mapReady = true; drawMap(); });
+  }
+  /* The Earth as a globe, in the app's colors. City names come from our own labels while the globe is in view, so the
+     map's city names wait until you zoom in and never print on top of them. */
+  function globeLook() {
+    var n = isNight();
+    try { map.setProjection({ type: 'globe' }); } catch (e) {}
+    try { map.setSky({ 'atmosphere-blend': 0 }); } catch (e) {}
+    (map.getStyle().layers || []).forEach(function (l) {
+      var src = l['source-layer'];
+      try {
+        if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', fellBack ? (n ? '#12263F' : '#C5D8E4') : (n ? '#2B4360' : '#F8F7F2'));
+        else if (src === 'water' && l.type === 'fill') map.setPaintProperty(l.id, 'fill-color', n ? '#12263F' : '#C5D8E4');
+        else if (src === 'waterway' && l.type === 'line') map.setPaintProperty(l.id, 'line-color', n ? '#12263F' : '#C5D8E4');
+        else if (n && l.type === 'fill' && /^(landcover|landuse)$/.test(src || '')) map.setPaintProperty(l.id, 'fill-color', '#304A69');
+        else if (n && src === 'boundary') map.setPaintProperty(l.id, 'line-color', '#4A6484');
+        else if (src === 'place' && !/country/.test(l.id)) map.setLayerZoomRange(l.id, Math.max(l.minzoom || 0, 5.5), l.maxzoom || 24);
+        else if (src === 'water_name') map.setLayerZoomRange(l.id, Math.max(l.minzoom || 0, 4), l.maxzoom || 24);
+      } catch (e) {}
+    });
   }
   function addRouteLayers() {
     var empty = { type: 'FeatureCollection', features: [] };
@@ -505,55 +525,82 @@
     }).filter(Boolean) };
   }
   function setSrc(id, data) { var s = map.getSource(id); if (s) s.setData(data); }
-  function clearMarkers() { stopFly(); markers.forEach(function (m) { m.remove(); }); markers = []; if (planeMarker) { planeMarker.remove(); planeMarker = null; } }
-  function pill(code, withCity) {
-    var el = document.createElement('div'); el.className = 'ap';
-    el.innerHTML = '<b>' + esc(code) + '</b>' + (withCity ? '<span>' + esc(cityName(code)) + '</span>' : '');
-    return el;
-  }
-  function addAirport(code, withCity, side) {
+  function clearMarkers() { stopFly(); markers.forEach(function (m) { m.remove(); }); markers = []; labels = []; if (planeMarker) { planeMarker.remove(); planeMarker = null; } }
+  /* Airports: a dot and the city's name. Each name goes on the side where it covers no other name or dot; the busiest
+     airports choose first, and a name with no room waits until you zoom in. */
+  var labels = [];
+  function addAirport(code) {
     var a = AP(code); if (!a) return;
-    var dot = document.createElement('div'); dot.className = 'dot';
-    markers.push(new maplibregl.Marker({ element: dot }).setLngLat([a.lon, a.lat]).addTo(map));
-    var p = pill(code, withCity);
-    var anchor = side === 'below' ? 'top' : 'bottom';
-    markers.push(new maplibregl.Marker({ element: p, anchor: anchor, offset: [0, anchor === 'top' ? 12 : -12] }).setLngLat([a.lon, a.lat]).addTo(map));
+    var el = document.createElement('div'); el.className = 'dot';
+    el.innerHTML = '<span class="city">' + esc(a.city) + '</span>';
+    markers.push(new maplibregl.Marker({ element: el, opacityWhenCovered: '0' }).setLngLat([a.lon, a.lat]).addTo(map));
+    labels.push({ at: [a.lon, a.lat], el: el.firstChild, w: 0 });
+  }
+  function placeLabels() {
+    if (!labels.length) return;
+    var pts = labels.map(function (l) { return map.project(l.at); });
+    var boxes = pts.map(function (p) { return [p.x - 9, p.y - 9, 18, 18]; });
+    var right = map.getContainer().clientWidth, cx = 0, cy = 0;
+    pts.forEach(function (p) { cx += p.x / pts.length; cy += p.y / pts.length; });   // names point away from the middle, off the routes
+    labels.forEach(function (l, i) {
+      if (!l.w) l.w = l.el.offsetWidth;
+      var p = pts[i], w = l.w, tries = { t: [p.x - w / 2, p.y - 31, w, 20], b: [p.x - w / 2, p.y + 11, w, 20], r: [p.x + 12, p.y - 10, w, 20], l: [p.x - 12 - w, p.y - 10, w, 20] }, up = p.y < cy, left = p.x < cx;
+      var side = [up ? 't' : 'b', left ? 'l' : 'r', up ? 'b' : 't', left ? 'r' : 'l'].filter(function (k) {
+        var b = tries[k];
+        return b[0] >= 4 && b[0] + b[2] <= right - 4 && !boxes.some(function (o, j) { return j !== i && b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3]; });
+      })[0];
+      l.el.className = 'city ' + (side || 'none');
+      if (side) boxes.push(tries[side]);
+    });
   }
   function padding() {
     var w = window.innerWidth, h = window.innerHeight, side = w >= 900;
     var panel = $('#panel'), top = 70;
-    if (side) return { top: 150, bottom: 70, left: 90, right: 90 };
-    if (state.view === 'home' || state.view === 'flight' || state.view === 'year') {
+    if (side) return { top: 90, bottom: 90, left: 90, right: 90 };
+    if (state.view === 'home' || state.view === 'flight' || state.view === 'year' || state.view === 'countries') {
       var shown = Math.max(60, h - panel.getBoundingClientRect().top);
-      return { top: state.view === 'home' ? 170 : 110, bottom: Math.min(h * 0.75, shown) + 40, left: 70, right: 70 };
+      return { top: 100, bottom: Math.min(h * 0.75, shown) + 24, left: 56, right: 56 };
     }
     return { top: top, bottom: 40, left: 40, right: 40 };
   }
+  /* Turns the globe so the routes face you, in the space the tickets leave free. It never goes so close that the
+     Earth looks flat. */
   function fitTo(coords) {
     if (!coords.length) return;
-    var b = new maplibregl.LngLatBounds(coords[0], coords[0]);
-    coords.forEach(function (c) { b.extend(c); });
-    var pad = padding();
-    try { map.fitBounds(b, { padding: pad, maxZoom: 7.5, duration: map.loaded() ? 600 : 0 }); } catch (e) {}
+    var pad = padding(), box = map.getContainer(), W = box.clientWidth, H = box.clientHeight;
+    var w = Math.max(80, W - pad.left - pad.right), h = Math.max(80, H - pad.top - pad.bottom);
+    var v = coords.map(function (c) { var o = c[0] * R, a = c[1] * R; return [Math.cos(a) * Math.cos(o), Math.cos(a) * Math.sin(o), Math.sin(a)]; });
+    var m = v.reduce(function (t, p) { return [t[0] + p[0], t[1] + p[1], t[2] + p[2]]; }, [0, 0, 0]);
+    var lon = Math.atan2(m[1], m[0]), lat = Math.atan2(m[2], Math.hypot(m[0], m[1])), hx = 0, hy = 0;
+    for (var n = 0; n < 4; n++) {   // seen from above lon/lat: how far the routes reach each way, then move to their middle
+      var x0 = 1, x1 = -1, y0 = 1, y1 = -1;
+      v.forEach(function (p) {
+        var e = -Math.sin(lon) * p[0] + Math.cos(lon) * p[1], f = Math.cos(lon) * p[0] + Math.sin(lon) * p[1];
+        var u = Math.cos(lat) * p[2] - Math.sin(lat) * f;
+        x0 = Math.min(x0, e); x1 = Math.max(x1, e); y0 = Math.min(y0, u); y1 = Math.max(y1, u);
+      });
+      hx = Math.max(Math.abs(x0), Math.abs(x1)); hy = Math.max(Math.abs(y0), Math.abs(y1));
+      if (n < 3) { lat = Math.max(-1.1, Math.min(1.1, lat + Math.asin(Math.max(-0.9, Math.min(0.9, (y0 + y1) / 2))))); lon += Math.asin(Math.max(-0.9, Math.min(0.9, (x0 + x1) / 2))) / Math.cos(lat); }
+    }
+    var side = window.innerWidth >= 900, most = side ? Math.min(W, H) * 0.75 : W * (state.view === 'flight' ? 0.8 : 0.56);
+    var rad = Math.max(Math.min(w, h) * 0.45, Math.min(most, w / 2 / Math.max(hx, 0.01), h / 2 / Math.max(hy, 0.01)));
+    var zoom = Math.log(rad * 2 * Math.PI * Math.cos(lat) / 512) / Math.LN2;
+    try { map.easeTo({ center: [lon / R, lat / R], zoom: zoom, padding: pad, duration: reduceMotion() || !map.loaded() ? 0 : 700 }); } catch (e) {}
+    placeLabels();
   }
-  function homeList() {
-    var all = flights().filter(function (f) { return !isCancelled(f); });
-    if (state.filter === 'flown') return all.filter(isFlown);
-    if (/^\d{4}$/.test(state.filter)) return all.filter(function (f) { return yearOf(f) === Number(state.filter); });
-    var up = all.filter(isUpcoming);
-    return up;
-  }
+  function homeList() { return flights().filter(isUpcoming); }
+  function inYear(f, y) { return isFlown(f) && (y === 'all' || yearOf(f) === y); }
   function drawMap() {
     if (!mapReady || !state.airports) return;
     clearMarkers();
     ['flown', 'upcoming', 'focus', 'focusRest', 'track', 'visited'].forEach(function (id) { setSrc(id, { type: 'FeatureCollection', features: [] }); });
     var v = state.view, coords = [];
     if (v === 'countries') {
-      var cl = countryFlights(state.cyear), cs = countryStats(cl);
+      var cl = countryFlights(state.cyear), cs = countryStats(cl), nAt = {};
       setSrc('flown', lines(cl));
       visitedShapes(cs).then(function (fc) { if (state.view === 'countries') setSrc('visited', fc); });
-      var seen = {};
-      cl.forEach(function (f) { [f.from, f.to].forEach(function (c) { var a = AP(c); if (!a || seen[c]) return; seen[c] = 1; coords.push([a.lon, a.lat]); var d = document.createElement('div'); d.className = 'dot small-dot'; markers.push(new maplibregl.Marker({ element: d }).setLngLat([a.lon, a.lat]).addTo(map)); }); });
+      cl.forEach(function (f) { nAt[f.from] = (nAt[f.from] || 0) + 1; nAt[f.to] = (nAt[f.to] || 0) + 1; });
+      Object.keys(nAt).sort(function (a, b) { return nAt[b] - nAt[a]; }).forEach(function (c) { var a = AP(c); if (!a) return; coords.push([a.lon, a.lat]); addAirport(c); });
       fitTo(coords);
       return;
     }
@@ -572,23 +619,21 @@
       }
       var tr = (f.track && f.track.length > 3) ? f.track : LS.get('track.' + f.id, []);
       if (tr.length > 3) setSrc('track', { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: tr.map(function (p) { return [p[1], p[2]]; }) } }] });
-      var southFirst = a.lat < b.lat;
-      addAirport(f.from, true, southFirst ? 'below' : 'above');
-      addAirport(f.to, true, southFirst ? 'above' : 'below');
+      addAirport(f.from); addAirport(f.to);
       coords = g;
       if (isLive(f)) placePlane(f);
     } else {
       fly = null;
-      var list = v === 'year' ? flights().filter(function (x) { return isFlown(x) && yearOf(x) === state.year; }) : homeList();
-      var up = list.filter(isUpcoming), fl = list.filter(isFlown);
-      setSrc('upcoming', lines(up));
-      setSrc('flown', v === 'year' ? { type: 'FeatureCollection', features: [] } : lines(fl));
-      if (v === 'year') setSrc('upcoming', lines(fl));
+      var list = v === 'year' ? flights().filter(function (x) { return inYear(x, state.year); }) : v === 'list' ? flights().filter(isFlown) : homeList();
+      var gray = v === 'list' || (v === 'home' && !list.length);   // nothing booked: the globe shows where you've been
+      if (v === 'home' && !list.length) list = flights().filter(isFlown);
+      setSrc('upcoming', lines(gray ? [] : list));
+      setSrc('flown', lines(gray ? list : []));
+      if (v === 'year') visitedShapes(countryStats(list)).then(function (fc) { if (state.view === 'year') setSrc('visited', fc); });
       var codes = {};
-      list.forEach(function (f) { codes[f.from] = 1; codes[f.to] = 1; });
-      var keys = Object.keys(codes), many = keys.length > 6;
-      keys.forEach(function (c) { var a = AP(c); if (!a) return; coords.push([a.lon, a.lat]); addAirport(c, !many, 'above'); });
-      var lc = lines(list).features; lc.forEach(function (ft) { coords = coords.concat(ft.geometry.coordinates); });
+      list.forEach(function (f) { codes[f.from] = (codes[f.from] || 0) + 1; codes[f.to] = (codes[f.to] || 0) + 1; });
+      Object.keys(codes).sort(function (a, b) { return codes[b] - codes[a]; }).forEach(function (c) { var a = AP(c); if (!a) return; coords.push([a.lon, a.lat]); addAirport(c); });
+      lines(list).features.forEach(function (ft) { coords = coords.concat(ft.geometry.coordinates); });
     }
     fitTo(coords);
   }
@@ -656,10 +701,12 @@
     if (h.indexOf('f=') === 0) { state.view = 'flight'; state.fid = h.slice(2); }
     else if (h.indexOf('countries') === 0) { state.view = 'countries'; state.cyear = h.split('=')[1] || 'all'; }
     else if (h.indexOf('q=') === 0) { state.view = 'list'; state.q = h.slice(2); }
-    else if (h.indexOf('year') === 0) { state.view = 'year'; state.year = Number(h.split('=')[1]) || state.year || new Date().getFullYear(); }
+    else if (h.indexOf('year') === 0) { state.view = 'year'; state.year = h === 'year=all' ? 'all' : Number(h.split('=')[1]) || state.year || new Date().getFullYear(); }
     else if (h.indexOf('mail=') === 0) { state.view = 'mail'; state.mailId = h.slice(5); }
     else if (h === 'list' || h === 'settings' || h === 'add') state.view = h;
     else state.view = 'home';
+    if (/^(home|list|year|countries)$/.test(state.view)) state.from = '#' + h;   // where Back goes from a flight
+    if (state.view !== 'flight' || state.openFor !== state.fid) { state.open = {}; state.openFor = state.view === 'flight' ? state.fid : null; }
     stopLive(); if (state.view !== 'flight') fly = null;
     render();
     $('#panel').scrollTop = 0;
@@ -669,7 +716,7 @@
   function sheetLayout() { var c = $('#panel').className; return /\bhome\b/.test(c) ? 'home' : /\bhalf\b/.test(c) ? 'half' : 'full'; }
   function sheetSnaps(layout) {
     var h = window.innerHeight;
-    return [Math.max(h * 0.12, 120), layout === 'home' ? h - Math.min(h * 0.56, 520) : h * 0.4, h - 96];
+    return [Math.max(h * 0.12, 120), layout === 'home' ? h - Math.min(h * 0.64, 610) : h * (state.view === 'flight' ? 0.3 : 0.4), h - (layout === 'home' ? 170 : 96)];
   }
   function applySheet(p, layout) {
     var t = sheet[layout];
@@ -761,10 +808,13 @@
   function render() {
     var v = state.view, p = $('#panel');
     var layout = v === 'home' ? 'home' : (v === 'flight' || v === 'year' || v === 'countries') ? 'half' : 'full';
-    p.className = 'panel ' + layout;
-    document.body.className = 'v-' + layout;
+    var tab = { home: 'home', list: 'past', year: 'stats', countries: 'stats' }[v] || '';
+    p.className = 'panel ' + layout + (v === 'flight' ? ' flight' : '');
+    document.body.className = 'v-' + layout + (tab ? ' tabbed' : '');
+    $$('#tabs a').forEach(function (a) { if (a.getAttribute('data-tab') === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     applySheet(p, layout);
-    $('#back').setAttribute('href', v === 'flight' ? (state.from || '#list') : '#list');
+    $('#back').setAttribute('href', v === 'flight' ? (state.from || '#') : '#year' + (state.cyear && state.cyear !== 'all' ? '=' + state.cyear : '=all'));
+    $('#back').hidden = v === 'year';
     var html = '';
     if (v === 'home') html = viewHome();
     else if (v === 'list') html = viewList();
@@ -775,7 +825,7 @@
     else if (v === 'add') html = viewAdd();
     else if (v === 'mail') html = viewMail();
     p.innerHTML = html;
-    renderChips();
+    $('#who').innerHTML = v === 'home' ? whoPicker() : '';
     bindView();
     requestAnimationFrame(function () { mapBottom(); drawMap(); });
     if (v === 'flight') afterFlight();
@@ -783,26 +833,15 @@
     if (v === 'home' && $('#todayCount')) { loadArrivalWx(); homeTimer = setInterval(homeTick, 20000); }
   }
 
-  function renderChips() {
-    var all = flights().filter(function (f) { return !isCancelled(f); });
-    var nUp = all.filter(isUpcoming).length, nFl = all.filter(isFlown).length;
-    var years = {}; all.forEach(function (f) { years[yearOf(f)] = 1; });
-    var ys = Object.keys(years).sort().reverse();   // every year, the row scrolls sideways
-    if (/^\d{4}$/.test(state.filter) && !years[state.filter]) { state.filter = 'upcoming'; LS.set('filter', state.filter); }
-    var opts = [['upcoming', 'Upcoming · ' + nUp], ['flown', 'Flown · ' + nFl]].concat(ys.map(function (y) { return [y, y]; }));
-    var ppl = state.conn && !state.demo ? shownPeople().map(function (g) { return g.label; }) : [], sel = '';
-    if (ppl.length > 1) {
-      if (state.who !== 'all' && ppl.indexOf(state.who) < 0) { state.who = 'all'; LS.set('who', 'all'); }
-      sel = '<label class="whosel"><select id="whoSel" aria-label="Whose flights">' +
-        [['all', 'Everyone']].concat(ppl.map(function (n) { var sh = n.split(' ')[0] + ' ' + n.split(' ').slice(-1)[0]; return [n, ppl.filter(function (m) { return m.split(' ')[0] + ' ' + m.split(' ').slice(-1)[0] === sh; }).length > 1 ? n : sh]; })).map(function (o) {
-          return '<option value="' + esc(o[0]) + '"' + (state.who === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
-        }).join('') + '</select></label>';
-    }
-    $('#chips').innerHTML = sel + opts.map(function (o) {
-      return '<button class="chip" role="tab" data-filter="' + o[0] + '" aria-selected="' + (state.filter === o[0]) + '">' + esc(o[1]) + '</button>';
-    }).join('');
-    var ws = $('#whoSel');
-    if (ws) ws.onchange = function () { state.who = ws.value; LS.set('who', state.who); render(); };
+  /* Whose flights, when more than one person is shown. On every tab, since it changes the lists and the numbers. */
+  function whoPicker() {
+    var ppl = state.conn && !state.demo ? shownPeople().map(function (g) { return g.label; }) : [];
+    if (ppl.length < 2) return '';
+    if (state.who !== 'all' && ppl.indexOf(state.who) < 0) { state.who = 'all'; LS.set('who', 'all'); }
+    var short = function (n) { var t = n.split(' '); return t[0] + ' ' + t.slice(-1)[0]; };
+    return '<label class="whosel"><select data-who aria-label="Whose flights">' + [['all', 'Everyone']].concat(ppl.map(function (n) {
+      return [n, ppl.filter(function (m) { return short(m) === short(n); }).length > 1 ? n : short(n)];
+    })).map(function (o) { return '<option value="' + esc(o[0]) + '"' + (state.who === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>';
   }
 
   /* ------------------------------------------------------------ views */
@@ -854,8 +893,25 @@
     return h + '<div class="card">' + mailBody(m) + '</div></div>';
   }
 
+  var IC = {
+    back: '<path d="M13.5 5l-6 6 6 6"/>', chev: '<path d="M8.500 5l6 6-6 6"/>', clock: '<circle cx="11" cy="11" r="8"/><path d="M11 6.500V11l3 2"/>',
+    share: '<path d="M11 14V3.500M7 7l4-3.800L15 7M5 11v6.500h12V11"/>', note: '<path d="M4 18l1-4L14.500 4.500l3 3L8 17z"/>', mail: '<rect x="3" y="5" width="16" height="12" rx="2"/><path d="M3.500 6l7.500 6 7.500-6"/>',
+    link: '<path d="M5 6v4a4 4 0 0 0 4 4h8M13.500 10.500L17 14l-3.500 3.500"/>', sun: '<circle cx="11" cy="11" r="3.800"/><path d="M11 3v1.500M11 17.500V19M3 11h1.500M17.500 11H19M5.300 5.300l1 1M15.700 15.700l1 1M5.300 16.700l1-1M15.700 6.300l1-1"/>',
+    info: '<circle cx="11" cy="11" r="8"/><path d="M11 10.500v4M11 7.500v.2"/>'
+  };
+  IC.plane = '<path d="M2.500 13.200l2.200-.5 2 1.600 4-1.200-5-6.600 2-.5 6.600 5 3.600-1c1.300-.4 2.400 0 2.600.8.2.8-.7 1.500-1.900 1.800L5.500 16.200z"/>';
+  function icon(n) { return '<svg class="ic" viewBox="0 0 22 22" aria-hidden="true">' + IC[n] + '</svg>'; }
+  /* One line of a flight's details: icon, what it is, a quieter second line. A link, or opens to show more. */
+  function detailLine(ic, t, sub, opt) {
+    opt = opt || {};
+    var body = icon(ic) + '<span class="lt"><b>' + esc(t) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</span>';
+    var cls = 'line' + (opt.level === 'risk' ? ' risk' : opt.level === 'tight' ? ' tight' : '');
+    if (opt.href) return '<a class="' + cls + '" href="' + esc(opt.href) + '">' + body + icon('chev') + '</a>';
+    if (opt.more) return '<details class="' + cls + '-d"><summary class="' + cls + '">' + body + icon('chev') + '</summary><div class="more">' + opt.more + '</div></details>';
+    return '<div class="' + cls + '"' + (opt.id ? ' id="' + opt.id + '" hidden' : '') + (opt.data ? ' data-id="' + esc(opt.data) + '"' : '') + '>' + body + '</div>';
+  }
+
   var ICON_MAIL = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="5" width="18" height="13" rx="2"/><path d="M2.5 6l8.5 6 8.5-6"/></svg>';
-  var ICON_INFO = '<svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8.5"/><path d="M11 10v5M11 7v.5"/></svg>';
 
   function sortUp(list) { return list.slice().sort(function (a, b) { return depT(a) - depT(b); }); }
   function sortDown(list) { return list.slice().sort(function (a, b) { return depT(b) - depT(a); }); }
@@ -882,7 +938,7 @@
   function viewHome() {
     var all = flights().filter(function (f) { return !isCancelled(f); });
     var up = sortUp(all.filter(isUpcoming)), live = all.filter(isLive)[0];
-    var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">' + sampleBanner();
+    var h = '';
     var rev = state.conn && !state.demo && reviewList().length;
     var st0 = (state.data && state.data.settings) || {};
     var upd = st0.update || {};
@@ -898,42 +954,27 @@
     if (notes.length) h += '<a class="banner notes' + (act ? '' : ' info') + '" href="#settings">' + ICON_MAIL + '<div>' + notes.map(function (n) { return '<div>' + n + '</div>'; }).join('') + '</div></a>';
     var fresh = sortDown(all.filter(function (f) { return f.source && f.source.type === 'gmail' && f.added && Date.now() - ms(f.added) < 3 * DAY && isUpcoming(f); }))[0];
     if (fresh && (!up[0] || fresh.id !== up[0].id)) h += '<a class="banner" href="#f=' + esc(fresh.id) + '">' + ICON_MAIL + '<div><b>Added from Gmail:</b> ' + esc(fresh.number) + ', ' + esc(cityName(fresh.from)) + ' to ' + esc(cityName(fresh.to)) + ', ' + esc(dayLabel(fresh)) + '</div></a>';
-    var f = live || up[0];
-    if (!state.conn || state.demo) { if (!all.length) return h + '</div>'; }
-    if (state.filter && state.filter !== 'upcoming') {
-      var isYear = /^\d{4}$/.test(state.filter), picked = sortDown(homeList());
-      h += '<div class="label" style="margin:0">' + (isYear ? esc(state.filter) + ' · ' + picked.length + ' flight' + (picked.length === 1 ? '' : 's') : 'Flown · ' + picked.length) + '</div>';
-      h += picked.length ? '<div class="rows">' + picked.map(rowHtml).join('') + '</div>' : '<div class="empty">No flights here yet.</div>';
-      h += '<div class="btns">' + (isYear ? '<a class="btn" href="#year=' + esc(state.filter) + '">Your ' + esc(state.filter) + ' in the air</a>' : '<a class="btn" href="#year">Your year</a>') + '<a class="btn" href="#countries' + (isYear ? '=' + esc(state.filter) : '') + '">Countries</a><a class="btn" href="#list">All flights</a></div>';
-      return h + '</div>';
-    }
-    if (f && (live || depT(f) - Date.now() < 24 * HOUR)) {
-      h += todayCard(f, live);
-      if (up.length > 1) h += '<div class="label" style="margin:0">Next</div><div class="rows">' + up.slice(0, 3).filter(function (x) { return x !== f; }).slice(0, 2).map(rowHtml).join('') + '</div>';
-    } else if (f) {
-      var lbl = live ? 'IN THE AIR NOW' : 'NEXT FLIGHT · ' + inDays(depT(f)).toUpperCase();
-      h += '<a href="#f=' + esc(f.id) + '" class="stack" style="gap:8px;text-decoration:none;color:inherit">' +
-        '<div class="label" style="margin:0">' + esc(lbl) + '</div>' +
-        '<div class="route big-route">' + esc(f.from) + ' → ' + esc(f.to) + '</div>' +
-        '<div class="sub">' + esc(cityName(f.from)) + ' to ' + esc(cityName(f.to)) + (airlineName(f) ? ' · ' + esc(airlineName(f)) : '') + '</div>' +
-        (live ? '<div class="bar"><i style="width:' + Math.round(progress(f) * 100) + '%"></i></div>' : '') +
-        '<div class="grid3">' +
-        tile('Date', dayLabel(f)) + tile(live ? 'Lands' : 'Departs', live ? hm(f.arr.rev || f.arr.sched, f.to) : hm(f.dep.rev || f.dep.sched, f.from)) +
-        tile('Flight', '<span class="mono">' + esc(f.number) + '</span>', true) + '</div>';
-      var lv = !live && leaveAt(f);
-      if (lv && lv.t - Date.now() < 36 * 3600e3 && ms(f.dep.rev || f.dep.sched) > Date.now() && !isCancelled(f)) {
-        var gone = Date.now() >= lv.t;
-        h += '<div class="leave' + (gone ? ' now' : '') + '"><b>' + (gone ? 'Time to leave' : 'Leave by ' + esc(hm(new Date(lv.t).toISOString(), f.from))) + '</b><span>' +
-          esc(durText(lv.at)) + ' at the airport + ' + esc(durText(lv.trip)) + ' to get there' + (f.dep.gate ? ' · Gate ' + esc(f.dep.gate) : '') + '</span></div>';
-      }
-      var nx0 = connNext(f); if (nx0) h += connStrip(f, nx0);
-      h += '</a>';
-      if (up.length > 1) h += '<div class="rows">' + up.slice(live ? 0 : 1, 3).filter(function (x) { return x !== f; }).map(rowHtml).join('') + '</div>';
-    } else {
-      h += '<div class="empty">No upcoming flights yet. When a booking email lands in Gmail, the flight shows up here.</div>';
-    }
-    h += '<div class="btns"><a class="btn" href="#list">All flights</a><a class="btn" href="#year">Your year</a><a class="btn" href="#countries">Countries</a></div>';
-    return h + '</div>';
+    var f = live || up[0], top = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">' + sampleBanner();
+    if ((!state.conn || state.demo) && !all.length) return top + h + '</div>';
+    if (f) {
+      var near = live || depT(f) - Date.now() < 24 * HOUR;
+      top += '<a class="tk-a" href="#f=' + esc(f.id) + '">' + ticket(f, true) + '</a>';
+      var can = !live && inboundDep(f), nx = connNext(f), ci = nx && connInfo(f, nx), lines = '';
+      if (can) lines += detailLine('plane', 'Your plane is running late', 'You may leave about ' + hm(new Date(can).toISOString(), f.from) + ' (our estimate)', { href: '#f=' + encodeURIComponent(f.id), level: 'tight' });
+      if (nx && ci.level !== 'ok') lines += connStrip(f, nx);
+      if (near) lines += detailLine('sun', '', '', { id: 'todayWx', data: f.id });
+      if (lines) top += '<div class="card lines"' + (near && !can && !(nx && ci.level !== 'ok') ? ' id="wxCard" hidden' : '') + '>' + lines + '</div>';
+    } else top += '<div class="card empty">No upcoming flights yet. When a booking email lands in Gmail, the flight shows up here.</div>';
+    /* Everything after the ticket, in order; a cancelled flight stays listed until its day has passed. */
+    var rest = sortUp(flights().filter(function (x) { return x !== f && (isUpcoming(x) || (isCancelled(x) && depT(x) > Date.now())); }));
+    return top + h + (rest.length ? '<div class="rows">' + upRows(f ? [f].concat(rest) : rest, f ? 1 : 0) + '</div>' : '') + '</div>';
+  }
+  /* Tickets in order, with the time between two connecting flights. */
+  function upRows(list, from) {
+    return list.map(function (f, i) {
+      var n = connNext(f), c = n && list[i + 1] === n && connInfo(f, n);
+      return (i < from ? '' : rowHtml(f)) + (c ? '<div class="lay ' + c.level + '">' + esc(c.min > 0 ? layText(c.min) + ' in ' + cityName(n.from) + (c.level === 'ok' ? '' : c.level === 'tight' ? ' · tight' : ' · you may miss it') : 'Connection no longer works') + '</div>' : '');
+    }).join('');
   }
 
   /* Travel day: from 24 hours before departure until landing, the home screen shows everything for this flight. */
@@ -943,47 +984,53 @@
     if (live) return { lead: 'Lands in ', t: arrT(f) };
     return { lead: depT(f) > now ? 'Departs in ' : 'Departing', t: depT(f) };
   }
-  function todayCard(f, live) {
-    var now = Date.now(), dep = f.dep.rev || f.dep.sched, arr = f.arr.rev || f.arr.sched;
-    var late = minsLate(f.dep.sched, f.dep.rev), today = sameLocalDay(now, depT(f), tzOf(f.from));
-    var pillH = live ? '<span class="pill live">In the air</span>'
-      : late >= 5 ? '<span class="pill warn">Delayed ' + late + ' min</span>'
-      : f.dep.rev || /scheduled|expected|boarding|check/i.test(f.status || '') ? '<span class="pill live">On time</span>'
-      : '<span class="pill">' + (today ? 'Today' : 'Tomorrow') + '</span>';
-    var c = countText(f, live), left = c.t - now;
-    var place = function (end) { return [end.terminal ? 'Terminal ' + end.terminal : '', end.gate ? 'Gate ' + end.gate : ''].filter(Boolean).join(' · '); };
-    var h = '<a href="#f=' + esc(f.id) + '" class="today">' +
-      '<div class="tl"><div class="label" style="margin:0">' + (live ? 'In the air now' : today ? 'Today' : 'Tomorrow') + ' · <span class="mono">' + esc(f.number) + '</span></div>' + pillH + '</div>' +
-      '<div class="route big-route">' + esc(f.from) + ' → ' + esc(f.to) + '</div>' +
-      '<div class="sub" style="margin-top:-6px">' + esc(cityName(f.from)) + ' to ' + esc(cityName(f.to)) + (airlineName(f) ? ' · ' + esc(airlineName(f)) : '') + '</div>' +
-      '<div class="count" id="todayCount" data-t="' + c.t + '" data-lead="' + esc(c.lead) + '">' + esc(c.lead + (left > 0 ? dur(left) : '')) +
-      '<small>' + esc(live ? 'Lands ' + hm(arr, f.to) + ' local time' : dayLabel(f) + ' · ' + hm(dep, f.from) + ' local time') + '</small></div>' +
-      (live ? '<div class="bar"><i id="todayBar" style="width:' + Math.round(progress(f) * 100) + '%"></i></div>' : '') +
-      '<div class="legs"><div><div class="k">Departs ' + esc(f.from) + '</div><div class="t">' + esc(hm(dep, f.from)) + '</div>' +
-        (late >= 5 ? '<div class="was">' + esc(hm(f.dep.sched, f.from)) + '</div>' : '') + '<div class="c">' + esc(place(f.dep) || 'Gate not out yet') + '</div></div>' +
-      '<div class="mid">' + esc(dur(arrT(f) - depT(f))) + '</div>' +
-      '<div class="r"><div class="k">Lands ' + esc(f.to) + '</div><div class="t">' + esc(hm(arr, f.to)) + '</div>' +
-        '<div class="c">' + esc([place(f.arr), f.arr.belt ? 'Bags belt ' + f.arr.belt : ''].filter(Boolean).join(' · ') || cityName(f.to)) + '</div></div></div>' +
-      '<div class="grid3">' + tile('Seat', f.seat || '—') + tile(live ? 'Arrival gate' : 'Gate', (live ? f.arr.gate : f.dep.gate) || '—') +
-        tile('Confirmation', '<span class="mono">' + esc(f.conf || '—') + '</span>', true) + '</div>';
-    var lv = !live && leaveAt(f);
-    if (lv && ms(dep) > now) {
-      var gone = now >= lv.t;
-      h += '<div class="leave' + (gone ? ' now' : '') + '"><b>' + (gone ? 'Time to leave' : 'Leave by ' + esc(hm(new Date(lv.t).toISOString(), f.from))) + '</b><span>' +
-        esc(durText(lv.at)) + ' at the airport + ' + esc(durText(lv.trip)) + ' to get there</span></div>';
-    }
-    var nx = connNext(f), can = inboundDep(f);
-    if (can && !live) h += '<div class="conn tight"><b>Your plane is running late</b><span>It lands ' + esc(hm(f.inbound.arr.act || f.inbound.arr.rev, f.from)) + ', so you may leave about ' + esc(hm(new Date(can).toISOString(), f.from)) + ' (our estimate)</span></div>';
-    if (nx) h += connStrip(f, nx);
-    h += '<div class="wx" id="todayWx" data-id="' + esc(f.id) + '" hidden></div>';
-    return h + '</a>';
+  /* How the flight is doing, in a word or two. */
+  function flightState(f) {
+    if (isCancelled(f)) return ['Cancelled', 'bad'];
+    if (isLive(f)) return ['In the air', 'good'];
+    if (isFlown(f)) return ['Flown', ''];
+    var late = minsLate(f.dep.sched, f.dep.rev);
+    if (late >= 5) return ['Delayed ' + layText(late), 'late'];
+    if (depT(f) - Date.now() < DAY && (f.dep.rev || /scheduled|expected|boarding|check/i.test(f.status || ''))) return ['On time', 'good'];
+    return ['', ''];
   }
+  /* The boarding pass: route, times, gate, seat and code, with what matters next on the strip at the bottom. */
+  function ticket(f, home) {
+    var now = Date.now(), live = isLive(f), flown = isFlown(f), off = isCancelled(f), fs = flightState(f);
+    var dep = f.dep.act || f.dep.rev || f.dep.sched, arr = f.arr.act || f.arr.rev || f.arr.sched;
+    var when = flown || off ? dayLabel(f) + ', ' + yearOf(f) : sameLocalDay(now, depT(f), tzOf(f.from)) ? 'Today' : sameLocalDay(now + DAY, depT(f), tzOf(f.from)) ? 'Tomorrow' : dayLabel(f);
+    var nights = Math.round((Date.parse(fmt(new Date(arrT(f)).toISOString(), tzOf(f.to), { year: 'numeric', month: 'numeric', day: 'numeric' })) - Date.parse(fmt(new Date(depT(f)).toISOString(), tzOf(f.from), { year: 'numeric', month: 'numeric', day: 'numeric' }))) / DAY);
+    var was = function (e, code) { var m = minsLate(e.sched, e.act || e.rev); return m != null && Math.abs(m) >= 5 ? '<s>' + esc(hm(e.sched, code)) + '</s>' : ''; };
+    var place = function (e, gate) { return [e.terminal ? 'Terminal ' + e.terminal : '', gate && e.gate ? 'Gate ' + e.gate : ''].filter(Boolean).join(' · '); };
+    var pa = place(f.dep, live), pb = place(f.arr, !live), col = function (k, v) { return '<div><div class="k">' + esc(k) + '</div><div class="v">' + esc(v || '—') + '</div></div>'; };
+    var h = '<div class="tk"><div class="tk-top"><div class="tl"><span class="k">' + esc([[airlineName(f), f.number].filter(Boolean).join(' '), when].join(' · ')) + '</span>' + (fs[0] ? '<span class="st ' + fs[1] + '">' + esc(fs[0]) + '</span>' : '') + '</div>' +
+      '<div class="codes"><span>' + esc(f.from) + '</span><div class="fly' + (live ? ' live' : '') + '"><i' + (live ? ' id="' + (home ? 'todayBar' : 'prog') + '"' : '') + ' style="width:' + (live ? Math.round(progress(f) * 100) : 50) + '%">' + planeSide + '</i></div><span>' + esc(f.to) + '</span></div>' +
+      '<div class="ends k"><span>' + esc(cityName(f.from)) + '</span><span class="nw">' + esc(dur(arrT(f) - depT(f)).replace(/ 00m$/, '')) + '</span><span>' + esc(cityName(f.to)) + '</span></div>' +
+      '<div class="ends t"><span>' + esc(hm(dep, f.from)) + was(f.dep, f.from) + '</span><span>' + was(f.arr, f.to) + esc(hm(arr, f.to)) + (nights ? '<sup>' + (nights > 0 ? '+' : '−') + Math.abs(nights) + '</sup>' : '') + '</span></div>' +
+      (pa || pb ? '<div class="ends k"><span>' + esc(pa) + '</span><span>' + esc(pb) + '</span></div>' : '') + '</div><div class="perf"></div>' +
+      '<div class="cols">' + (live && f.arr.belt ? col('Bag belt', f.arr.belt) : live ? col('Arrival gate', f.arr.gate) : col('Gate', f.dep.gate)) + col('Seat', f.seat) + col('Confirmation', f.conf) + '</div>';
+    var a = '', b = '', cls = '';
+    if (off) { a = 'This flight was cancelled'; cls = ' off'; }
+    else if (flown) {
+      var m = f.arr.act ? minsLate(f.arr.sched, f.arr.act) : null;
+      a = flightMiles(f).toLocaleString() + ' miles'; b = m == null ? '' : m >= 5 ? 'Landed ' + layText(m) + ' late' : m <= -5 ? 'Landed ' + layText(-m) + ' early' : 'Landed on time';
+    } else {
+      var c = countText(f, live), left = c.t - now, lv = !live && leaveAt(f), soon = lv && lv.t - now < 36 * HOUR && ms(dep) > now;
+      var count = left < DAY ? '<span' + (home ? ' id="todayCount" data-t="' + c.t + '" data-lead="' + esc(c.lead) + '"' : '') + '>' + esc(c.lead + (left > 0 ? dur(left) : '')) + '</span>' : '';
+      if (live) { a = count; b = flightMiles(f) ? flightMiles(f).toLocaleString() + ' miles' : ''; }
+      else if (soon) { a = now >= lv.t ? 'Time to leave' : 'Leave by ' + esc((lv.t - now > DAY || !sameLocalDay(now, lv.t, tzOf(f.from)) ? fmt(new Date(lv.t).toISOString(), tzOf(f.from), { weekday: 'short' }) + ' ' : '') + hm(new Date(lv.t).toISOString(), f.from)); b = count || esc(cap(inDays(depT(f)))); }
+      else { a = count || esc(cap(inDays(depT(f)))); b = flightMiles(f) ? flightMiles(f).toLocaleString() + ' miles' : ''; }
+    }
+    return h + '<div class="strip' + cls + '">' + (off || flown ? '' : icon('clock')) + '<span>' + a + '</span><span>' + b + '</span></div></div>';
+  }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  var planeSide = '<svg viewBox="-14 -14 28 28" aria-hidden="true"><path transform="rotate(90)" d="M0,-11 L2.2,-4 L11,1.5 L11,4 L2.2,2 L1.6,8 L4.5,10.5 L4.5,12 L0,11 L-4.5,12 L-4.5,10.5 L-1.6,8 L-2.2,2 L-11,4 L-11,1.5 L-2.2,-4 Z"/></svg>';
   /* The weather forecast at the destination for the hour you land (Open-Meteo, no key), kept for 2 hours. */
   function loadArrivalWx() {
     var el = $('#todayWx'); if (!el) return;
     var f = allFlights().filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!f) return;
     var key = 'wxa.' + f.id, hit = LS.get(key, null);
-    var show = function (w) { el.hidden = false; el.textContent = cityName(f.to) + ' when you land: ' + w.t + '°F and ' + (WX[w.c] || 'cloudy') + '.'; };
+    var show = function (w) { el.hidden = false; $('.lt', el).innerHTML = '<b>' + w.t + '°F and ' + (WX[w.c] || 'cloudy') + '</b><span>' + esc(cityName(f.to)) + ' when you land</span>'; var wc = $('#wxCard'); if (wc) wc.hidden = false; };
     if (hit && Date.now() - hit.at < 2 * HOUR) return show(hit);
     var a = AP(f.to); if (!a) return;
     var t = arrT(f), day = new Date(t).toISOString().slice(0, 10);
@@ -1013,15 +1060,13 @@
   }
 
   function rowHtml(f, withYear) {
-    var md = monDay(f), past = isFlown(f), cancel = isCancelled(f);
+    var md = monDay(f), past = isFlown(f), cancel = isCancelled(f), late = past ? 0 : minsLate(f.dep.sched, f.dep.rev);
     var isNew = f.source && f.source.type === 'gmail' && f.added && Date.now() - ms(f.added) < 3 * DAY && !past;
-    var sub = [withYear === true ? yearOf(f) : '', f.number, airlineName(f)].filter(Boolean).join(' · ') + (f.seat ? ' · Seat ' + f.seat : '');
-    var end = cancel ? '<span class="pill bad">Cancelled</span>' : past ? esc(flightMiles(f).toLocaleString() + ' mi') : esc(hm(f.dep.rev || f.dep.sched, f.from));
-    var stars = past && f.notes && f.notes.rating ? ' · ' + '★'.repeat(f.notes.rating) : '';
-    return '<a class="row' + (past ? ' past' : '') + '" href="#f=' + esc(f.id) + '">' +
-      '<div class="when"><div class="m">' + esc(md.m) + '</div><div class="d">' + esc(md.d) + '</div></div>' +
-      '<div class="mid"><div class="r"><span class="route">' + esc(f.from) + ' → ' + esc(f.to) + '</span>' + (isNew ? '<span class="badge">NEW</span>' : '') + (isLive(f) ? '<span class="pill live">In the air</span>' : '') + '</div>' +
-      '<div class="s">' + esc(sub + stars) + '</div></div><div class="end">' + end + '</div></a>';
+    var stars = past && f.notes && f.notes.rating ? '<span class="amber"> ' + '★'.repeat(f.notes.rating) + '</span>' : '';
+    var end = cancel ? '<span class="pill bad">Cancelled</span>' : past ? esc(flightMiles(f).toLocaleString() + ' mi') : '<b>' + esc(hm(f.dep.rev || f.dep.sched, f.from)) + '</b>' + (late >= 5 ? '<div class="late">' + esc(layText(late)) + ' late</div>' : f.seat ? '<div>Seat ' + esc(f.seat) + '</div>' : '');
+    return '<a class="row" href="#f=' + esc(f.id) + '"><div class="when">' + esc(md.m.charAt(0) + md.m.slice(1).toLowerCase()) + '<b>' + esc(md.d) + '</b></div>' +
+      '<div class="mid"><div class="r"><b>' + esc(cityName(f.from)) + ' to ' + esc(cityName(f.to)) + '</b>' + (isNew ? '<span class="badge">New</span>' : '') + (isLive(f) ? '<span class="pill live">In the air</span>' : '') + '</div>' +
+      '<div class="s">' + esc([withYear === true ? yearOf(f) : '', [airlineName(f), f.number].filter(Boolean).join(' ')].filter(Boolean).join(' · ')) + stars + '</div></div><div class="end">' + end + '</div></a>';
   }
 
   /* ---------------------------------------------------------- countries you've flown to */
@@ -1090,13 +1135,11 @@
     var years = Object.keys(yrs).map(Number).sort(function (a, b) { return b - a; });
     var y = state.cyear === 'all' || yrs[state.cyear] ? state.cyear : 'all';
     var cs = countryStats(countryFlights(y)), codes = Object.keys(cs).sort(function (a, b) { return cs[b].n - cs[a].n || countryName(a).localeCompare(countryName(b)); });
-    var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack"><div class="head"><h2>Countries you\'ve flown to</h2></div>';
-    h += '<div class="chips"><a class="chip" style="display:inline-flex;align-items:center;text-decoration:none" aria-selected="' + (y === 'all') + '" href="#countries">All time</a>' +
-      years.map(function (x) { return '<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none" aria-selected="' + (String(x) === String(y)) + '" href="#countries=' + x + '">' + x + '</a>'; }).join('') + '</div>';
-    if (!codes.length) return h + '<div class="empty">No flown flights ' + (y === 'all' ? 'yet' : 'in ' + esc(y)) + '.</div></div>';
+    var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack"><div class="tk stats"><div class="head"><h2>Countries</h2>' + whoPicker() + '</div>';
+    h += yearTabs('#countries=', y, years);
+    if (!codes.length) return h + '<div class="k" style="margin-top:14px">No flown flights ' + (y === 'all' ? 'yet' : 'in ' + esc(y)) + '.</div></div></div>';
     var cities = 0; codes.forEach(function (c) { cities += Object.keys(cs[c].cities).length; });
-    h += '<div class="grid3">' + tile('Countries', String(codes.length), false, Math.round(codes.length / 195 * 100) + '% of the world', 'dark') +
-      tile('Cities', String(cities), false, '', 'dark') + tile(y === 'all' ? 'Since' : 'Year', y === 'all' ? String(Math.min.apply(null, codes.map(function (c) { return new Date(cs[c].first).getFullYear(); }))) : String(y), false, '', 'dark') + '</div>';
+    h += '<div class="k" style="margin-top:14px">' + codes.length + (codes.length === 1 ? ' country' : ' countries') + ', ' + cities + (cities === 1 ? ' city' : ' cities') + '. That\'s ' + Math.round(codes.length / 195 * 100) + '% of the world\'s countries.</div></div>';
     var md = function (t) { return new Date(t).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); };
     h += '<div class="rows">' + codes.map(function (c) {
       var o = cs[c], cn = countryName(c), cl = Object.keys(o.cities);
@@ -1126,7 +1169,7 @@
   }
 
   function yearStats(y) {
-    var list = flights().filter(function (f) { return isFlown(f) && yearOf(f) === y; });
+    var list = flights().filter(function (f) { return inYear(f, y); });
     var mi = 0, aps = {}, ctry = {}, airl = {}, mins = 0;
     list.forEach(function (f) {
       mi += flightMiles(f); aps[f.from] = 1; aps[f.to] = 1;
@@ -1160,7 +1203,7 @@
     return { s: s, longest: byMi[0], topRoute: topR, topRouteN: routes[topR], topAirline: topAl, topAirlineN: s.airlines[topAl], places: placeList, countries: Object.keys(ctry) };
   }
   /* The dark map on the share pictures (year and flight): land, the routes and airport codes, faded into the page. */
-  var CARD = { NAVY: '#10223A', INK2: '#0B1A2E', LAND: '#1E3756', AMBER: '#F08C00', MUTE: '#9FB0C4', WHITE: '#FFFFFF', font: 'Inter, -apple-system, system-ui, sans-serif', mono: "'JetBrains Mono', ui-monospace, Menlo, monospace" };
+  var CARD = { NAVY: '#10223A', INK2: '#0B1A2E', LAND: '#1E3756', AMBER: '#F08C00', MUTE: '#9FB0C4', WHITE: '#FFFFFF', font: 'Inter, -apple-system, system-ui, sans-serif', mono: 'Inter, -apple-system, system-ui, sans-serif' };
   function cardMap(g, land, list, my, mh) {
     var W = 1080, mx = 0, mw = W, NAVY = CARD.NAVY, INK2 = CARD.INK2, LAND = CARD.LAND, AMBER = CARD.AMBER, WHITE = CARD.WHITE, mono = CARD.mono;
     var arcs = [], pts = [];
@@ -1227,8 +1270,8 @@
       var my = 120, mh = 560;
       cardMap(g, land, s.list, my, mh);
       /* title */
-      g.fillStyle = AMBER; g.font = '700 30px ' + font; g.fillText('MY YEAR IN THE AIR', 72, 92);
-      g.fillStyle = WHITE; g.font = '700 84px ' + font; g.fillText(String(y), 72, 160);
+      g.fillStyle = AMBER; g.font = '700 30px ' + font; g.fillText(y === 'all' ? 'MY FLIGHTS' : 'MY YEAR IN THE AIR', 72, 92);
+      g.fillStyle = WHITE; g.font = (y === 'all' ? '700 72px ' : '700 84px ') + font; g.fillText(y === 'all' ? 'All time' : String(y), 72, 160);
       /* big number */
       var top = my + mh - 10;
       g.fillStyle = WHITE; g.font = '700 120px ' + font; g.fillText(s.miles.toLocaleString(), 72, top + 100);
@@ -1277,7 +1320,7 @@
       return c;
     });
   }
-  function shareYearCard(y, btn) { sharePicture(drawYearCard(y), 'my-' + y + '-in-the-air.png', 'My ' + y + ' in the air', '#yearCardImg', btn, 'Share my ' + y); }
+  function shareYearCard(y, btn) { sharePicture(drawYearCard(y), y === 'all' ? 'my-flights.png' : 'my-' + y + '-in-the-air.png', y === 'all' ? 'My flights' : 'My ' + y + ' in the air', '#yearCardImg', btn, y === 'all' ? 'Share my flights' : 'Share my ' + y); }
 
   /* ---- share one flight with family: a picture or a message. Never includes the confirmation code or seat, since a
      code and a last name are enough to change a booking. Connecting flights go along. */
@@ -1309,7 +1352,7 @@
     return out.join('\n');
   }
   function shareCard(f) {
-    return '<div class="label">Share with family</div><div class="card stack"><div class="sub">Route, times' + (isFlown(f) ? '' : ' and gate') + (shareLegs(f).length > 1 ? ', with your connecting flights' : '') + '. Your confirmation code and seat stay out of it.</div>' +
+    return '<div class="card stack"><div class="sub">Route, times' + (isFlown(f) ? '' : ' and gate') + (shareLegs(f).length > 1 ? ', with your connecting flights' : '') + '. Your confirmation code and seat stay out of it.</div>' +
       '<div class="btns"><button class="btn solid" data-act="sharepic">Share picture</button><button class="btn" data-act="sharetext">Share message</button></div><img id="flightCardImg" class="yearcard" alt="The picture of your flight" hidden></div>';
   }
   function drawFlightCard(f) {
@@ -1379,93 +1422,54 @@
   }
 
   function viewList() {
-    var all = flights();
-    var up = sortUp(all.filter(function (f) { return isUpcoming(f) || (isCancelled(f) && depT(f) > Date.now()); }));
-    var flown = sortDown(all.filter(isFlown));
-    var h = '<div class="stack"><div class="head"><a class="round" href="#" aria-label="Back to map"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6"/></svg></a><h2>Flights</h2><a class="round" href="#add" aria-label="Add a flight"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></a></div>' + sampleBanner();
-    h += '<input type="search" id="q" class="search" placeholder="Search city, country, airline, flight or year" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search your flights" value="' + esc(state.q || '') + '">';
-    h += '<div id="listBody" class="stack">' + listBody(up, flown) + '</div>';
-    return h + '</div>';
+    var flown = sortDown(flights().filter(isFlown));
+    return '<div class="stack"><div class="head"><h2>Past flights</h2>' + (whoPicker() || '<span class="small">' + flown.length + ' flight' + (flown.length === 1 ? '' : 's') + '</span>') + '</div>' + sampleBanner() +
+      '<input type="search" id="q" class="search" placeholder="City, country, airline, flight or year" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search all your flights" value="' + esc(state.q || '') + '">' +
+      '<div id="listBody" class="stack">' + listBody(flown) + '</div></div>';
   }
-
-  function listBody(up, flown) {
-    var hits = searchFlights(state.q || ''), h = '';
+  /* Past flights by year. A search looks through the upcoming ones too. */
+  function listBody(flown) {
+    var hits = searchFlights(state.q || '');
     if (hits) {
+      if (!hits.length) return '<div class="card empty">No flights match "' + esc(state.q) + '".</div>';
       var u = sortUp(hits.filter(function (f) { return !isFlown(f); })), d = sortDown(hits.filter(isFlown));
-      if (!hits.length) return '<div class="empty">No flights match "' + esc(state.q) + '".</div>';
-      h += '<div class="label">' + hits.length + ' flight' + (hits.length === 1 ? '' : 's') + '</div><div class="rows">' + u.concat(d).map(function (f) { return rowHtml(f, true); }).join('') + '</div>';
-      return h;
+      return '<div class="label">' + hits.length + ' flight' + (hits.length === 1 ? '' : 's') + '</div><div class="rows">' + u.concat(d).map(function (f) { return rowHtml(f, true); }).join('') + '</div>';
     }
-    var y = new Date().getFullYear(), ys = yearStats(y);
-    h += '<a class="grid3" href="#year=' + y + '" style="text-decoration:none" aria-label="Your ' + y + ' in the air">' + tile(y + ' flights', String(ys.list.length), false, '', 'dark') + tile('Miles flown', ys.miles.toLocaleString(), false, '', 'dark') + tile('Airports', String(ys.airports), false, '', 'dark') + '</a>';
-    h += '<div class="btns"><a class="btn" href="#year=' + y + '">Your ' + y + '</a><a class="btn" href="#countries">Countries you\'ve flown to</a></div>';
-    h += '<div class="label">Upcoming</div>' + (up.length ? '<div class="rows">' + up.map(function (f, i) {
-      var n = connNext(f), c = n && up[i + 1] === n && connInfo(f, n);
-      return rowHtml(f) + (c ? '<div class="lay ' + c.level + '">' + esc(c.min > 0 ? layText(c.min) + ' in ' + cityName(n.from) + (c.level === 'ok' ? '' : c.level === 'tight' ? ' · tight' : ' · you may miss it') : 'Connection no longer works') + '</div>' : '');
-    }).join('') + '</div>' : '<div class="empty">Nothing booked yet.</div>');
-    var lastY = null;
-    flown.forEach(function (f) {
-      var fy = yearOf(f);
-      if (fy !== lastY) { h += (lastY !== null ? '</div>' : '') + '<div class="label">Flown in ' + fy + ' · <a href="#year=' + fy + '">see the year</a></div><div class="rows">'; lastY = fy; }
-      h += rowHtml(f);
-    });
-    if (lastY !== null) h += '</div>';
-    return h;
-  }
-
-  function statusPill(f) {
-    if (isCancelled(f)) return '<span class="pill bad">Cancelled</span>';
-    if (isLive(f)) return '<span class="pill live">In the air</span>';
-    if (isFlown(f)) return '<span class="pill">Flown</span>';
-    var late = minsLate(f.dep.sched, f.dep.rev);
-    if (late >= 15) return '<span class="pill warn">Delayed ' + late + 'm</span>';
-    if (depT(f) - Date.now() < DAY) return '<span class="pill live">Today</span>';
-    return '<span class="pill">' + esc(inDays(depT(f)).replace(/^in /, 'In ')) + '</span>';
-  }
-
-  function lateLabel(m) {
-    if (m == null) return '';
-    if (m >= 5) return '<div class="late">' + m + ' min late</div>';
-    if (m <= -5) return '<div class="ontime">' + -m + ' min early</div>';
-    return '<div class="ontime">On time</div>';
+    if (!flown.length) return '<div class="card empty">Flights move here after they land.</div>';
+    var by = {}; flown.forEach(function (f) { var y = yearOf(f); (by[y] = by[y] || []).push(f); });
+    return Object.keys(by).sort().reverse().map(function (y) {
+      return '<div class="label"><span>' + y + '</span><a href="#year=' + y + '">' + by[y].length + ' flight' + (by[y].length === 1 ? '' : 's') + ', see stats</a></div><div class="rows">' + by[y].map(function (f) { return rowHtml(f); }).join('') + '</div>';
+    }).join('');
   }
 
   function viewFlight() {
     var f = currentFlight();
-    if (!f) return '<div class="stack"><div class="empty">That flight isn\'t here anymore.</div><a class="btn" href="#list">All flights</a></div>';
-    var flown = isFlown(f), live = isLive(f);
-    var sub = [airlineName(f) + ' ' + f.number, longDate(f), f.aircraft && f.aircraft.model].filter(Boolean).join(' · ');
-    var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">';
-    h += '<div class="head"><div class="route big-route" style="flex:1">' + esc(f.from) + ' → ' + esc(f.to) + '</div>' + statusPill(f) + '</div>';
-    h += '<div class="sub" style="margin-top:-8px">' + esc(sub) + (f.sample ? ' · <b>Sample</b>' : '') + '</div>';
+    if (!f) return '<div class="stack"><div class="card empty">That flight isn\'t here anymore.</div><a class="btn" href="#">Your flights</a></div>';
+    var flown = isFlown(f), live = isLive(f), off = isCancelled(f), st = (state.data && state.data.settings) || {};
+    var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">' + ticket(f);
+    if (live) h += '<div class="small" id="livebits" style="text-align:center">' + esc(dur(arrT(f) - Date.now())) + ' left</div>';
+    var lines = '', pv = connPrev(f), nx = connNext(f), lv = leaveAt(f);
+    if (!off) {
+      if (!flown && !live && lv && lv.t - Date.now() < 36 * HOUR && depT(f) > Date.now()) lines += detailLine('clock', durText(lv.at) + ' at the airport + ' + durText(lv.trip) + ' to get there', 'How your leave time adds up. Change it in Settings', { href: '#settings' });
+      if (pv) lines += connStrip(pv, f, pv);
+      if (nx) lines += connStrip(f, nx, nx);
+    }
     if (!flown) {
-      var depLate = minsLate(f.dep.sched, f.dep.act || f.dep.rev), arrLate = minsLate(f.arr.sched, f.arr.act || f.arr.rev);
-      h += '<div class="card stack" style="gap:12px"><div class="times">' +
-        '<div><div class="small">' + (f.dep.act || live ? 'Left ' : 'Leaves ') + esc(cityName(f.from)) + '</div><div class="t">' + esc(hm(f.dep.act || f.dep.rev || f.dep.sched, f.from)) + '</div>' +
-        (depLate != null && Math.abs(depLate) >= 5 ? '<div class="was">' + esc(hm(f.dep.sched, f.from)) + '</div>' : '') + lateLabel(depLate != null ? depLate : (f.statusAt ? 0 : null)) + '</div>' +
-        '<div style="text-align:right"><div class="small">Lands ' + esc(cityName(f.to)) + '</div><div class="t">' + esc(hm(f.arr.act || f.arr.rev || f.arr.sched, f.to)) + '</div>' +
-        lateLabel(arrLate != null ? arrLate : (f.statusAt ? 0 : null)) + '</div></div>';
-      if (live) h += '<div class="bar"><i id="prog" style="width:' + Math.round(progress(f) * 100) + '%"></i></div><div class="small" id="livebits">' + esc(dur(arrT(f) - Date.now())) + ' left</div>';
-      else h += '<div class="small">' + esc(dur(arrT(f) - depT(f))) + ' flight · ' + flightMiles(f).toLocaleString() + ' mi' + (f.statusAt ? ' · status updated ' + esc(fmt(f.statusAt, undefined, { hour: 'numeric', minute: '2-digit' })) : '') + '</div>';
-      h += '</div><div class="grid2">' +
-        tile('Departure', [f.dep.terminal ? 'Terminal ' + f.dep.terminal : '', f.dep.gate ? 'Gate ' + f.dep.gate : ''].filter(Boolean).join(' · ') || 'Gate not out yet') +
-        tile('Arrival', [f.arr.terminal ? 'Terminal ' + f.arr.terminal : '', f.arr.gate ? 'Gate ' + f.arr.gate : ''].filter(Boolean).join(' · ') || '—') +
-        tile('Seat', f.seat || '—') + tile('Confirmation', '<span class="mono">' + esc(f.conf || '—') + '</span>', true) +
-        (f.arr.belt ? tile('Bags', 'Belt ' + f.arr.belt) : '') + (planText(f) ? tile('Cruise plan', planText(f)) : '') + '</div>';
-      var pv = connPrev(f), nx = connNext(f);
-      if (!isCancelled(f) && (pv || nx)) h += '<div class="label">' + (pv && nx ? 'Connections' : 'Connection') + '</div>' + (pv ? connStrip(pv, f, pv) : '') + (nx ? connStrip(f, nx, nx) : '');
-      h += inboundCard(f);
-      h += planeCard(f, 'Your plane for this flight.');
-      if (state.conn && !state.demo && state.data && state.data.settings && state.data.settings.statusService) h += '<button class="btn" data-act="refresh">Update status now</button>';
-    } else {
-      h += flownSection(f) + editSeatCard(f);
+      lines += inboundLine(f);
+      if (!off && arrT(f) - Date.now() < 2 * DAY) lines += detailLine('sun', '', '', { id: 'todayWx', data: f.id });
+      lines += detailLine('info', [longDate(f), flightMiles(f) ? flightMiles(f).toLocaleString() + ' miles' : ''].filter(Boolean).join(' · '), [planText(f) ? 'Cruise plan ' + planText(f) : '', f.arr.belt ? 'Bags at belt ' + f.arr.belt : '', f.statusAt ? 'Status from ' + fmt(f.statusAt, undefined, { hour: 'numeric', minute: '2-digit' }) : ''].filter(Boolean).join(' · '));
     }
-    if (!isCancelled(f)) h += shareCard(f);
-    h += notesSection(f);
-    if (f.source && f.source.type === 'gmail') {
-      h += '<a class="banner info" ' + mailAttrs(f.source.msgId) + '>' + ICON_MAIL + '<div style="flex:1">Added from ' + esc(f.source.from || 'an email') + (f.source.at ? ', ' + esc(fmt(f.source.at, undefined, { month: 'short', day: 'numeric' })) : '') + '</div><b>Open</b></a>';
-    }
-    h += '<button class="btn danger" data-act="delete">Remove this flight</button>';
+    if (lines) h += '<div class="card lines">' + lines + '</div>';
+    /* Share, notes and the email: three buttons, and the first two open right below. Notes start open on past flights. */
+    var open = state.open || (state.open = {}); if (open.notes == null) open.notes = flown;
+    var has = f.notes && (f.notes.text || (f.notes.tags || []).length || (f.notes.photos || []).length);
+    var btn = function (k, ic, t) { return '<button data-open="' + k + '" aria-expanded="' + !!open[k] + '">' + icon(ic) + t + '</button>'; };
+    h += '<div class="acts">' + (off ? '' : btn('share', 'share', 'Share')) + btn('notes', 'note', has || flown ? 'Notes' : 'Add a note') +
+      (f.source && f.source.type === 'gmail' ? '<a ' + mailAttrs(f.source.msgId) + '>' + icon('mail') + 'Email</a>' : '') + '</div>';
+    if (!off) h += '<div data-sec="share"' + (open.share ? '' : ' hidden') + '>' + shareCard(f) + '</div>';
+    h += '<div data-sec="notes"' + (open.notes ? '' : ' hidden') + '>' + notesSection(f) + '</div>';
+    if (flown) h += flownSection(f) + editSeatCard(f);
+    h += '<div class="btns two">' + (!flown && state.conn && !state.demo && st.statusService ? '<button class="btn" data-act="refresh">Update status</button>' : '') + '<button class="btn danger" data-act="delete">Remove this flight</button></div>';
     return h + '</div>';
   }
 
@@ -1511,9 +1515,9 @@
     else if (f.plan && f.plan.altFt) tiles.push(tile('Cruise plan', f.plan.altFt.toLocaleString() + ' ft', false, f.plan.mph ? 'At about ' + f.plan.mph + ' mph' : 'About ' + Math.round(f.plan.altFt / 5280) + ' miles up'));
     if (arrLate != null) tiles.push(tile('Landed', (f.arr.act ? '' : 'About ') + (Math.abs(arrLate) < 5 ? 'on time' : Math.abs(arrLate) + ' min ' + (arrLate < 0 ? 'early' : 'late')).replace(/^o/, f.arr.act ? 'O' : 'o'), false, (f.arr.act ? 'At ' : 'Estimated ') + hm(f.arr.act || f.arr.rev, f.to)));
     tiles.push(tile('Time zones', dz === 0 ? 'Same' : (dz > 0 ? '+' : '−') + Math.abs(dz) + ' h', false, dz === 0 ? 'No jet lag' : Math.abs(dz) >= 4 ? 'Jet lag ahead' : 'Clocks ' + (dz > 0 ? 'ahead' : 'back')));
-    var h = '<div class="label">The flight in numbers</div><div class="grid3">' + tiles.join('') + '</div>';
+    var h = '<div class="label">The flight in numbers</div><div class="card grid3 nums">' + tiles.join('') + '</div>';
     var facts = funFacts(f);
-    h += '<div class="facts dark"><div class="ttl">GOOD TO KNOW</div>' + facts.map(function (x) { return '<div class="fact">' + esc(x) + '</div>'; }).join('') + '<div class="fact" id="weather" hidden></div></div>';
+    h += '<div class="label">Good to know</div><div class="card facts">' + facts.map(function (x) { return '<div class="fact">' + esc(x) + '</div>'; }).join('') + '<div class="fact" id="weather" hidden></div></div>';
     if (f.aircraft && (f.aircraft.model || f.aircraft.reg)) {
       var before = flights().filter(function (x) { return x.id !== f.id && isFlown(x) && depT(x) < depT(f) && x.aircraft && x.aircraft.reg && x.aircraft.reg === f.aircraft.reg; });
       h += planeCard(f, before.length ? 'You flew this same plane before, on ' + longDate(before[before.length - 1]) + '.' : 'Your first time on this plane.');
@@ -1590,14 +1594,15 @@
   function notesSection(f) {
     var n = f.notes || { rating: 0, tags: [], text: '', photos: [] };
     var flown = isFlown(f);
-    var h = '<div class="label">Your notes</div><div class="card stack" id="notes">';
+    var h = '<div class="card stack" id="notes">';
     if (flown) {
       h += '<div class="head" style="justify-content:space-between"><div style="font-weight:600;font-size:15px">How was it?</div><div class="stars" role="radiogroup" aria-label="Rating">';
       for (var i = 1; i <= 5; i++) h += '<button class="star" role="radio" aria-checked="' + (n.rating === i) + '" aria-label="' + i + ' star' + (i > 1 ? 's' : '') + '" data-star="' + i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" style="fill:' + (i <= n.rating ? '#F08C00' : 'var(--star-off)') + '"/></svg></button>';
       h += '</div></div>';
     }
     var tags = TAGS.concat((n.tags || []).filter(function (t) { return TAGS.indexOf(t) < 0; }));
-    h += '<div class="tags">' + tags.map(function (t) { return '<button class="tag" data-tag="' + esc(t) + '" aria-pressed="' + ((n.tags || []).indexOf(t) >= 0) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
+    var on = (n.tags || []).length;
+    h += '<details class="tagbox"' + (on ? ' open' : '') + '><summary>Tags' + (on ? '' : '<span class="small"> window seat, slept, delayed…</span>') + '</summary><div class="tags">' + tags.map(function (t) { return '<button class="tag" data-tag="' + esc(t) + '" aria-pressed="' + ((n.tags || []).indexOf(t) >= 0) + '">' + esc(t) + '</button>'; }).join('') + '</div></details>';
     h += '<label class="f">Remarks<textarea id="remarks" rows="3" placeholder="' + (flown ? 'What do you want to remember about this flight?' : 'Anything to remember for this trip?') + '">' + esc(n.text || '') + '</textarea></label>';
     h += '<div class="photos" id="photos">' + (n.photos || []).map(function (p) { return '<button class="photo" data-photo="' + esc(p) + '" aria-label="Photo. Tap to remove"></button>'; }).join('') +
       '<label class="photo add"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="#3B4C61" stroke-width="2" stroke-linecap="round"/></svg>Photo<input type="file" accept="image/*" id="photoIn" hidden></label></div>';
@@ -1605,22 +1610,25 @@
     return h + '</div>';
   }
 
+  function yearTabs(base, cur, years) {
+    return '<nav class="seg" aria-label="Year">' + [['all', 'All time']].concat(years.map(function (x) { return [x, x]; })).map(function (o) {
+      return '<a href="' + base + o[0] + '"' + (String(o[0]) === String(cur) ? ' aria-current="true"' : '') + '>' + o[1] + '</a>';
+    }).join('') + '</nav>';
+  }
   function viewYear() {
     var flownYears = {}; flights().filter(isFlown).forEach(function (f) { flownYears[yearOf(f)] = 1; });
     var years = Object.keys(flownYears).map(Number).sort(function (a, b) { return b - a; });
-    if (!flownYears[state.year] && years.length) state.year = years[0];
-    var y = state.year, s = yearStats(y);
-    var h = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack"><div class="head"><h2>Your ' + y + ' in the air</h2></div>';
-    if (years.length > 1) h += '<div class="chips">' + years.map(function (x) { return '<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none" aria-selected="' + (x === y) + '" href="#year=' + x + '">' + x + '</a>'; }).join('') + '</div>';
-    if (!s.list.length) return h + '<div class="empty">No flown flights in ' + y + ' yet.</div></div>';
-    h += '<div class="btns"><button class="btn solid" data-act="yearcard" data-year="' + y + '">Share my ' + y + '</button></div><img id="yearCardImg" class="yearcard" alt="Your ' + y + ' in the air, as an image" hidden>';
-    var pct = Math.round(s.miles / EARTH_MI * 100);
-    h += '<div class="card stack" style="gap:10px"><div><span class="route" style="font-size:30px">' + s.miles.toLocaleString() + '</span> <span class="sub">miles</span></div>' +
-      '<div class="small">' + (pct >= 100 ? (s.miles / EARTH_MI).toFixed(1) + ' times around the Earth' : pct + '% of a trip around the Earth') + '</div><div class="bar"><i style="width:' + Math.min(100, pct) + '%"></i></div></div>';
+    if (state.year !== 'all' && !flownYears[state.year] && years.length) state.year = years[0];
+    var y = state.year, s = yearStats(y), top = '<div class="grab-zone" title="Drag to resize"><div class="grab"></div></div><div class="stack">' + (whoPicker() ? '<div class="head"><h2>Stats</h2>' + whoPicker() + '</div>' : '');
+    if (!s.list.length) return top + '<div class="card empty">No flown flights yet. Your miles, hours and countries add up here after your first one.</div></div>';
+    var h = top + '<div class="tk stats">' + yearTabs('#year=', y, years);
+    var laps = s.miles / EARTH_MI, num = function (k, v) { return '<div><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; };
+    h += '<div class="big"><b>' + s.miles.toLocaleString() + '</b> miles</div><div class="k">' + (laps >= 1 ? laps.toFixed(1) + ' times around the Earth' : Math.round(laps * 100) + '% of the way around the Earth') + '</div>';
     var ontime = s.list.filter(function (f) { var m = minsLate(f.arr.sched, f.arr.act || f.arr.rev); return m != null; });
     var ot = ontime.length ? Math.round(ontime.filter(function (f) { return minsLate(f.arr.sched, f.arr.act || f.arr.rev) < 15; }).length / ontime.length * 100) + '%' : '—';
-    h += '<div class="grid3">' + tile('Flights', String(s.list.length), false, '', 'dark') + tile('In the air', s.hours + 'h', false, '', 'dark') + tile('Airports', String(s.airports), false, '', 'dark') +
-      '<a href="#countries=' + y + '" style="display:contents">' + tile('Countries', String(s.countries), false, 'See them on the map', 'dark') + '</a>' + tile('Airlines', String(Object.keys(s.airlines).length), false, '', 'dark') + tile('On time', ot, false, '', 'dark') + '</div>';
+    h += '<div class="cols three">' + num('Flights', s.list.length) + num('In the air', s.hours + ' h') + num('Airports', s.airports) + num('Countries', s.countries) + num('Airlines', Object.keys(s.airlines).length) + num('On time', ot) + '</div></div>';
+    var cst = countryStats(s.list), cc = Object.keys(cst).sort(function (a, b) { return cst[b].n - cst[a].n; });
+    h += '<div class="btns two"><a class="btn" href="#countries=' + y + '">' + esc(cc.slice(0, 3).map(flag).join(' ')) + ' Countries</a><button class="btn solid" data-act="yearcard" data-year="' + y + '">' + (y === 'all' ? 'Share my flights' : 'Share my ' + y) + '</button></div><img id="yearCardImg" class="yearcard" alt="Your flights as a picture" hidden>';
     var routes = {}; s.list.forEach(function (f) { var k = [f.from, f.to].sort().join(' ⇄ '); routes[k] = (routes[k] || 0) + 1; });
     var topR = Object.keys(routes).sort(function (a, b) { return routes[b] - routes[a]; })[0];
     var byMi = s.list.slice().sort(function (a, b) { return flightMiles(b) - flightMiles(a); });
@@ -1629,15 +1637,15 @@
     var topSeat = Object.keys(seats).sort(function (a, b) { return seats[b] - seats[a]; })[0];
     var worst = s.list.map(function (f) { return [f, minsLate(f.arr.sched, f.arr.act || f.arr.rev) || 0]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
     var kv = function (k, v, n) { return '<div class="kv"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + (n ? '<small>' + esc(n) + '</small>' : '') + '</div></div>'; };
-    h += '<div class="card" style="padding:4px 16px">' +
+    h += '<div class="card" style="padding:4px 18px">' +
       kv('Top route', topR, routes[topR] + ' time' + (routes[topR] > 1 ? 's' : '')) +
-      kv('Longest flight', byMi[0].from + ' → ' + byMi[0].to, flightMiles(byMi[0]).toLocaleString() + ' mi · ' + dur(arrT(byMi[0]) - depT(byMi[0]))) +
-      (byMi.length > 1 ? kv('Shortest flight', byMi[byMi.length - 1].from + ' → ' + byMi[byMi.length - 1].to, flightMiles(byMi[byMi.length - 1]).toLocaleString() + ' mi') : '') +
+      kv('Longest flight', cityName(byMi[0].from) + ' to ' + cityName(byMi[0].to), flightMiles(byMi[0]).toLocaleString() + ' mi · ' + dur(arrT(byMi[0]) - depT(byMi[0]))) +
+      (byMi.length > 1 ? kv('Shortest flight', cityName(byMi[byMi.length - 1].from) + ' to ' + cityName(byMi[byMi.length - 1].to), flightMiles(byMi[byMi.length - 1]).toLocaleString() + ' mi') : '') +
       kv('Favorite airline', topAl, s.airlines[topAl] + ' flight' + (s.airlines[topAl] > 1 ? 's' : '')) +
       (seats[topSeat] ? kv('Favorite seat', topSeat, seats[topSeat] + ' of ' + s.list.length + ' flights') : '') +
       (worst && worst[1] >= 15 ? kv('Worst delay', dur(worst[1] * 60000), worst[0].to + ', ' + dayLabel(worst[0])) : '') + '</div>';
     var best = s.list.filter(function (f) { return f.notes && f.notes.rating; }).sort(function (a, b) { return b.notes.rating - a.notes.rating || depT(b) - depT(a); })[0];
-    if (best) h += '<a class="banner" href="#f=' + esc(best.id) + '"><div><b>Best-rated flight: ' + esc(best.from + ' → ' + best.to) + ', ' + esc(dayLabel(best)) + '</b>' + (best.notes.text ? '<br>"' + esc(best.notes.text.slice(0, 120)) + (best.notes.text.length > 120 ? '…' : '') + '"' : '') + '</div></a>';
+    if (best) h += '<a class="banner" href="#f=' + esc(best.id) + '"><div><b>Best-rated flight: ' + esc(cityName(best.from) + ' to ' + cityName(best.to)) + ', ' + esc(dayLabel(best)) + '</b>' + (best.notes.text ? '<br>"' + esc(best.notes.text.slice(0, 120)) + (best.notes.text.length > 120 ? '…' : '') + '"' : '') + '</div></a>';
     return h + '</div>';
   }
 
@@ -1681,7 +1689,7 @@
         '<div class="btns"><button class="btn" data-act="scan">Check Gmail now</button><button class="btn ghost" data-act="disconnect">Disconnect this device</button></div></div>';
       if (st.version >= 7) {
         var ppl = people(), on = {}; shownPeople().forEach(function (g) { on[g.label] = 1; });
-        h += '<div class="label">Whose flights to show</div><div class="card stack"><div class="sub">These are the passengers named in your flight emails. Tick the people whose flights you want on the map and in your stats. With more than one, a picker on the map shows one person at a time.' + (st.importing ? ' More names appear while older emails are read.' : '') + '</div>';
+        h += '<div class="label">Whose flights to show</div><div class="card stack"><div class="sub">These are the passengers named in your flight emails. Tick the people whose flights you want on the map and in your stats. With more than one, a picker at the top shows one person at a time.' + (st.importing ? ' More names appear while older emails are read.' : '') + '</div>';
         h += ppl.length ? '<div style="padding:0 2px">' + ppl.map(function (g) {
           var other = g.names.filter(function (n) { return n !== g.label; });
           return '<label class="switch"><span>' + esc(g.label) + '<small style="display:block;font-weight:400;color:var(--mute)">' + g.flights + ' flight' + (g.flights === 1 ? '' : 's') + (other.length ? ' · also ' + esc(other.join(', ')) : '') + '</small></span><input type="checkbox" data-person="' + esc(g.label) + '"' + (on[g.label] ? ' checked' : '') + '></label>';
@@ -1744,18 +1752,12 @@
   function bindView() {
     bindSheet($('#panel'));
     var p = $('#panel');
-    $$('#chips .chip').forEach(function (b) {
-      b.onclick = function () {
-        state.filter = b.getAttribute('data-filter'); LS.set('filter', state.filter);
-        if (state.view !== 'home') { location.hash = ''; return; }
-        render(); $('#panel').scrollTop = 0;
-      };
-    });
+    $$('[data-who]').forEach(function (w) { w.onchange = function () { state.who = w.value; LS.set('who', state.who); render(); }; });
     var q = $('#q', p);
     if (q) {
       q.oninput = function () {
         state.q = q.value; var lb = $('#listBody');
-        if (lb) { var all = flights(); lb.innerHTML = listBody(sortUp(all.filter(function (f) { return isUpcoming(f) || (isCancelled(f) && depT(f) > Date.now()); })), sortDown(all.filter(isFlown))); }
+        if (lb) { var all = flights(); lb.innerHTML = listBody(sortDown(all.filter(isFlown))); }
       };
       q.onkeydown = function (e) { if (e.key === 'Enter') q.blur(); };
     }
@@ -1780,7 +1782,7 @@
         $$('[data-person]', p).forEach(function (x) { if (x.checked) { var g = people().filter(function (y) { return y.label === x.getAttribute('data-person'); })[0]; if (g) show = show.concat(g.names); } });
         var st = state.data.settings = state.data.settings || {};
         st.prefs = Object.assign({}, st.prefs || {}, { show: show });
-        LS.set('data', state.data); renderChips(); drawMap();
+        LS.set('data', state.data); drawMap();
         post({ a: 'settings', prefs: st.prefs }).then(function (j) { if (j.ok && j.settings) { state.data.settings = j.settings; LS.set('data', state.data); } }).catch(function (e) { toast(e.message); });
       };
     });
@@ -1816,6 +1818,13 @@
     $$('[data-photo]', p).forEach(function (b) {
       showPhoto(b, b.getAttribute('data-photo'));
       b.onclick = function () { if (confirmTwice(b, 'Tap again to remove')) removePhoto(b.getAttribute('data-photo')); };
+    });
+    $$('[data-open]', p).forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-open'), sec = $('[data-sec="' + k + '"]', p), on = sec.hidden;
+        state.open[k] = on; sec.hidden = !on; b.setAttribute('aria-expanded', on);
+        if (on) sec.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
+      };
     });
     var num = $('#aNum', p); if (num) num.focus({ preventScroll: true });
   }
@@ -1910,7 +1919,7 @@
   }
 
   function act(a, b) {
-    if (a === 'yearcard') { shareYearCard(Number(b.getAttribute('data-year')), b); return; }
+    if (a === 'yearcard') { shareYearCard(Number(b.getAttribute('data-year')) || 'all', b); return; }
     if (a === 'pushOn') { pushOn(b); return; }
     if (a === 'pushOff') { pushOff(b); return; }
     if (a === 'pushTest') {
@@ -1955,7 +1964,7 @@
       if (!confirmTwice(b, 'Tap again to remove this flight')) return;
       setFlights(allFlights().filter(function (x) { return x.id !== f.id; }));
       if (state.conn && !state.demo) post({ a: 'delete', id: f.id }).catch(function (e) { toast(e.message); });
-      location.hash = 'list';
+      location.hash = state.from || '';
     }
     if (a === 'refresh' && f) {
       b.disabled = true; b.textContent = 'Checking…';
@@ -2065,7 +2074,7 @@
   function stopLive() { clearInterval(liveTimer); clearInterval(statusTimer); liveTimer = statusTimer = null; }
   function afterFlight() {
     var f = currentFlight(); if (!f) return;
-    if (isFlown(f)) loadWeather(f);
+    if (isFlown(f)) loadWeather(f); else loadArrivalWx();
     loadInboundPos(f);
     if (!isLive(f)) return;
     var tick = function () {

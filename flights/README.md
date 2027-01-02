@@ -11,16 +11,17 @@ It only shows your own flights. Until it's connected to your Gmail helper, it sh
 ## What it does
 
 - **Adds flights by itself.** A small helper in your own Google account checks Gmail once a day (and when you open the app, if the last check is over 12 hours old) for booking, change and cancellation emails from airlines and travel sites, in English or Spanish. Changes update the trip and cancellations mark it cancelled. If it can't read an email fully, the email shows up under Settings with a **Fix and add** button.
-- **Map.** Real map tiles with each route drawn along its great-circle path, the way planes actually fly. The filters show upcoming flights, flown flights, or one year.
+- **Three tabs.** **Upcoming** shows your next flight as a boarding pass with the rest as ticket stubs under it, **Past** lists every flown flight by year, and **Stats** adds up your miles, hours and countries for one year or all time.
+- **Globe.** Real map tiles on a globe you can turn and zoom, with each route along its great-circle path, the way planes actually fly.
 - **Live flight.** Only around a trip, from about a day before until you land, the helper runs every 10 minutes and keeps the gate, delays and assigned plane up to date. In the air, the plane's real position, altitude and speed come from OpenSky about every 15 seconds. Over the ocean, where nothing receives the signal, the plane moves along its route by schedule and is marked "Estimated".
-- **Travel day.** From the day before, a card on the home screen counts down to departure and shows the terminal, gate, delay, seat, when to leave for the airport and the weather where you land.
+- **Travel day.** From the day before, the boarding pass counts down to departure and shows the terminal, gate, delay, seat, when to leave for the airport and the weather where you land.
 - **Connections.** The layover between two flights, both gates, and a warning when a delay makes it tight. Landing from abroad and separate bookings count as needing more time.
 - **Where's my plane.** From about 5 hours before departure, the flight your plane is flying before yours and whether it's late (needs the key from step 5).
 - **Tickets in PDF.** When an airline puts the flights only in an attached PDF (Air Europa does), the helper reads the PDF. Scanned or password-protected PDFs stay in the list of emails that need a look.
 - **Share a flight.** A picture or a message with the route, times and gates, connecting flights included. Your confirmation code and seat are left out.
 - **Past flights.** Distance, time in the air, top speed and cruising height (from the path it really flew), how early or late you landed, time zones crossed, the weather when you landed, fun facts (longest of the year, how many times you've flown the route, your first flight on an airline, overnight flights, the same plane as before), and **your notes**: stars, tags, remarks and photos.
 - **Your year.** Total miles (and how far around the Earth that is), hours in the air, airports, countries, airlines, on-time rate, top route, longest and shortest flights, favorite seat, worst delay and best-rated flight.
-  **Share my year** makes a picture of it to send or save.
+  **Share my 2026** (or whichever year) makes a picture of it to send or save.
 - **Countries.** A map of the places you've flown to, for all years or one.
 - **Search** by city, country, airline, flight or year.
 - **Light and dark mode**, following the phone or set under Settings.
