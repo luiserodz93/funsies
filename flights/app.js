@@ -116,7 +116,7 @@
     'mostly partly cloudy sunny showers rain clear storms thunderstorms snow windy pm am ua aa dl priority economy basic main class ' +
     'total price summary taxes adult child infant passenger passengers traveler travelers guest guests no not none').split(' ');
   /* Headings of Spanish tickets, fare rules and airline names (same list as NAME_STOP2_ in the helper). */
-  var NOT_NAME2 = /\b(codigo|tarifas?|fecha|itinerario|saliendo|llegando|salida|llegada|vuelos?|asientos?|equipaje|clase|cabina|boleto|billete|reserva|reservacion|confirmacion|precio|impuestos?|cargos?|operado|viaje|regreso|vuelta|destino|origen|duracion|terminal|puerta|estado|numero|detalles?|adulto|resumen|pago|tarjeta|collection|collected|express|airways|air|aerolineas?|connection|nonstop|stops?|layover|departing|arriving|returning|departures?|arrivals?|nonref\w*|noref\w*|nochg\w*|nrf|endorsements?|restrictions?)\b/;
+  var NOT_NAME2 = /\b(codigo|tarifas?|fecha|itinerario|saliendo|llegando|salida|llegada|vuelos?|asientos?|equipaje|clase|cabina|boleto|billete|reserva|reservacion|confirmacion|precio|impuestos?|cargos?|operado|viaje|regreso|vuelta|destino|origen|duracion|terminal|puerta|estado|numero|detalles?|adulto|resumen|pago|tarjeta|collection|collected|express|airways|air|aerolineas?|connection|nonstop|stops?|layover|departing|arriving|returning|departures?|arrivals?|nonref\w*|noref\w*|nochg\w*|nrf|endorsements?|restrictions?|bundled?|savings|quote|prepared|refundable|nonrefundable|ref|non|nonend|rwd|incabin|pets?|assistance|special|services|purchased|prepurchased|airport|agent|outbound|inbound|board|changes|mostly|partly|cloudy|sunny|showers|thunderstorms?)\b/;
   /* "San Juan", "SJU San Juan" or "San Juan PR": a place an older helper took for a passenger. */
   var cityNames = null;
   function isPlace(n) {
@@ -259,7 +259,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year' || state.view === 'countries') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 30;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 31;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
