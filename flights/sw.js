@@ -1,5 +1,5 @@
 /* Offline support: the app's own files from cache, refreshed in the background. Map tiles and your data always come from the network. */
-const CACHE = "flight-log-v52";
+const CACHE = "flight-log-v53";
 const FILES = ["./", "../update.js", "./index.html", "./style.css", "./app.js", "./airports.json", "./land.json", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png",
   "./vendor/maplibre-gl-csp.js", "./vendor/maplibre-gl-csp-worker.js", "./vendor/maplibre-gl.css"];
 /* Tap to update (shared with ../update.js): when a newer copy of the app's own code turns up, tell the open pages,

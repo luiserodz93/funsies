@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 30;
+var VERSION = 31;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -111,8 +111,9 @@ function noteDeviceTz_(tz) {
 /** Once after the update to version 7: read every email again so flights get their passenger names and bookings
     that were skipped for other people come in (they stay hidden until you tick those names in the app). */
 function namesUpgrade_() {
-  if (prop_('NAMES_V') === '8') return;   // goes up when the reader learns more email layouts, so every email is read again once
-  PROPS.setProperty('NAMES_V', '8');
+  if (prop_('NAMES_V') === '9') return;   // goes up when the reader learns more email layouts, so every email is read again once
+  PROPS.setProperty('NAMES_V', '9');
+  try { dropPhantoms_(); } catch (e) { log_('Wrong flights: ' + e); }
   try { repairNames_(); } catch (e) { log_('Names: ' + e); }
   try { repairTimes_(); } catch (e) { log_('Times: ' + e); }
   var sh = book_().getSheetByName('Seen');
@@ -162,6 +163,7 @@ function repairNames_() {
 function dailyRun() {
   try { namesUpgrade_(); } catch (e) { log_('Names: ' + e); }
   try { dropBadCodes_(); } catch (e) { log_('Codes: ' + e); }
+  try { dropPhantoms_(); } catch (e) { log_('Wrong flights: ' + e); }
   try { scanMail(); } catch (e) { log_('Scan: ' + e); }
   try { if (prop_('IMPORT_START')) importOldContinue(); } catch (e) { log_('Old emails: ' + e); }  // finishes an import that stalled
   try { pdfUpgrade_(120e3); } catch (e) { log_('PDFs: ' + e); }
@@ -335,7 +337,9 @@ function log_(m) {
 /* Takes out what a log must never carry: email addresses, web addresses, keys and tokens, and booking codes. */
 function scrub_(s) {
   return String(s == null ? '' : s).replace(/https?:\/\/\S+/g, '[link]').replace(/\S+@\S+/g, '[email]').replace(/[A-Za-z0-9_-]{24,}/g, '[hidden]')
-    .replace(/\b(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}\b/g, '[code]').replace(/\d{9,}/g, '[number]');
+    .replace(/\b(?=[A-Z]*\d)(?=\d*[A-Z])[A-Z0-9]{6}\b/g, '[code]')
+    .replace(/((?:confirmation|code|locator|reserv\w*|booking|record|c[oó]digo|localizador|pnr|#)[^A-Za-z0-9]{0,4}(?:(?:code|number|is|for|de|reserva)[^A-Za-z0-9]{0,3}){0,2})[A-Z]{6}\b/gi, function (m, a) { return /[A-Z]{6}$/.test(m) ? a + '[code]' : m; })
+    .replace(/\(([A-Z]{6})\)/g, '([code])').replace(/\d{9,}/g, '[number]');
 }
 
 /** The helper's state as plain text, for the app's Send logs button. Says which keys are set, never what they are. */
@@ -825,6 +829,11 @@ function handleMessage_(msg, opt) {
         if (!opt.old && isFuture_(f)) notify_('added', f, 'Added ' + f.number + ' ' + f.from + '→' + f.to + ', ' + niceDate_(f));
       }
     });
+    /* flights an older version took from this same email that it doesn't list (a payment date read as the day of the flight) */
+    if (found.segments.length && !fromPdf) {
+      var said = {}; found.segments.forEach(function (s) { said[flightId_(s.number, s.date)] = 1; });
+      list = list.filter(function (x) { return said[x.id] || !x.source || x.source.msgId !== msg.getId() || x.statusAt || hasUserData_(x); });
+    }
     if (itinerary && !stale && Object.keys(ids).length) {
       list = list.filter(function (x) {
         return !(x.conf === found.conf && !ids[x.id] && x.date >= mailDay && x.source && x.source.type === 'gmail' && !hasUserData_(x));
@@ -897,6 +906,11 @@ function hasUserData_(f) {
 }
 
 function merge_(old, f) {
+  /* the same email read again by a newer reader: what it says now replaces a route the old one got wrong */
+  if (f.source && old.source && old.source.msgId && old.source.msgId === f.source.msgId && !old.statusAt && (f.from !== old.from || f.to !== old.to)) {
+    ['from', 'to', 'dep', 'arr'].forEach(function (k) { old[k] = f[k]; });
+    if (f.arrGuessed) old.arrGuessed = true; else delete old.arrGuessed;
+  }
   if (f.names && f.names.length) old.names = (old.names || []).concat(f.names).filter(function (x, i, a) { return a.indexOf(x) === i; });
   ['from', 'to', 'seat', 'conf', 'cabin'].forEach(function (k) { if (f[k] && !old[k]) old[k] = f[k]; });
   /* real times from a booking email replace an estimate, whichever email is newer */
@@ -933,6 +947,7 @@ var BOOKING_SUBJECT_ = /confirm|itinerar|e-?ticket|receipt|recibo|booking|reserv
 function emailKind_(subject, sender, text, html) {
   if (/FlightReservation/.test(html || '')) return 'flight';
   var head = subject + ' ' + sender;
+  if (/wi-?fi receipt|farelock/i.test(subject)) return 'other';   // bought on board, or a fare on hold: neither is a booking
   if (/tell us about|survey|encuesta|chance to win|sweepstakes|newsletter|\bdeals?\b|\bsale\b|% off|from usd|desde usd|round trip from|book now|reserva ya|ofertas?\b|promo/i.test(subject)) return 'promo';
   var airline = !!guessAirline_(head) || /airline|airways|aerol[ií]nea|\bfly[a-z]*\.com|expedia|priceline|kayak|orbitz|travelocity|cheapoair|kiwi\.com|google flights|hopper|booking\.com flights/i.test(head);
   var other = /hotel|resort|\binn\b|suites?\b|hostel|airbnb|vrbo|vacation home|rental|car hire|alquiler de auto|uber|lyft|cruise|crucero|restaurant|opentable|ticketmaster|tour\b|excursion|parking|estacionamiento|insurance|seguro|\border\b|pedido|amazon|electric|wanderlog|tripit/i.test(head);
@@ -1063,11 +1078,12 @@ function microdata_(html) {
 /* The helper keeps every flight and notes who the email lists as passengers (f.names). The app shows the people you tick. */
 var NAME_STOP_ = /\b(economy|additional|products?|ordered|business|first class|premium|basic|main|cabin|class|seat|seats|assignment|adult|child|infant|ticket|number|frequent|flyer|flier|total|fare|price|taxes|fees|bags?|baggage|confirmation|record|locator|status|ticketed|meals?|dinner|lunch|breakfast|snack|none|n\/a|not assigned|known traveler|redress|date|birth|gender|male|female|loyalty|aadvantage|trueblue|skymiles|mileageplus|lifemiles|member|program|points|miles|passengers?|travell?ers?|guests?|names?|pasajeros?|viajeros?|nombres?|details|information|airlines?|flight|depart|arrive|from|to|terminal|gate|boarding|group|zone|operated|by|view|manage|trip|check|in|receipt|card|visa|mastercard|amex|paid|payment|purchase|email|phone|contact|address|add|edit|select|selected|included|with|and|the|for|your|our|you|of|on|at|via|total|subtotal|usd|eur|voucher|code|plan|type|change|cancel|benefits?|learn|more|charges?|interface|amount|applied|transportation|tax|government|cut|real id|active|duty|military|members|gold|silver|platinum|elite|insurance|protection|upgrade|priority|credit|refund|travel|carrier|international|domestic|security|fee|policy|rules|terms|conditions|summary|itinerary|reservation|booking|hotel|car|rental|support|help|customer|service|privacy|account|sign|login|download|app|more|offer|deal|save|book|now|today|online|mobile|wifi|entertainment|drinks?|food|beverage|purchase|included|bundle|extra|legroom|carry|personal|item|checked|standard|preferred|exit|row|window|aisle|middle|dr|st|ave|rd|blvd|street|drive|road|avenue|lane|ln|ct|court|apt|suite)\b/i;
 /* Column headings of Spanish tickets, fare rules and airline names (checked without accents). Words that are also names, like "de", are left out. */
-var NAME_STOP2_ = /\b(codigo|tarifas?|fecha|itinerario|saliendo|llegando|salida|llegada|vuelos?|asientos?|equipaje|clase|cabina|boleto|billete|reserva|reservacion|confirmacion|precio|impuestos?|cargos?|operado|viaje|regreso|vuelta|destino|origen|duracion|terminal|puerta|estado|numero|detalles?|adulto|resumen|pago|tarjeta|collection|collected|express|airways|air|aerolineas?|connection|nonstop|stops?|layover|departing|arriving|returning|departures?|arrivals?|nonref\w*|noref\w*|nochg\w*|nrf|endorsements?|restrictions?)\b/;
+var NAME_STOP2_ = /\b(codigo|tarifas?|fecha|itinerario|saliendo|llegando|salida|llegada|vuelos?|asientos?|equipaje|clase|cabina|boleto|billete|reserva|reservacion|confirmacion|precio|impuestos?|cargos?|operado|viaje|regreso|vuelta|destino|origen|duracion|terminal|puerta|estado|numero|detalles?|adulto|resumen|pago|tarjeta|collection|collected|express|airways|air|aerolineas?|connection|nonstop|stops?|layover|departing|arriving|returning|departures?|arrivals?|nonref\w*|noref\w*|nochg\w*|nrf|endorsements?|restrictions?|bundled?|savings|quote|prepared|refundable|nonrefundable|ref|non|nonend|rwd|incabin|pets?|assistance|special|services|purchased|prepurchased|airport|agent|outbound|inbound|board|changes|mostly|partly|cloudy|sunny|showers|thunderstorms?)\b/;
 /* "San Juan", "SJU San Juan" or "San Juan PR": a place, not a passenger. */
 function isPlace_(s) {
   var w = fold_(s).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ');
   if (/^(diego garcia|john day|francisco beltrao)$/.test(w.join(' '))) return false;   // airports that read like people
+  if (w.every(function (x) { return BIG_AIRPORTS_.indexOf(x.toUpperCase()) >= 0; })) return true;   // "ATL SJU", a route
   function city(a) { return a.length > 0 && a.join('').length >= 4 && cityName_(a.join(' ')); }
   if (city(w)) return true;
   /* the code has to be that city's own: "Ana Santiago" is a person, though ANA is an airport somewhere */
@@ -1122,6 +1138,22 @@ function dropBadCodes_() {
   withLock_(function () {
     var list = loadFlights_(), keep = list.filter(function (f) { return !badCodes_(f); });
     if (keep.length < list.length) { saveFlights_(keep); Logger.log('Removed ' + (list.length - keep.length) + ' flights with a ticket word read as an airport.'); }
+  });
+}
+
+/* Flights an older reader made up: a count or "Flight 1:" heading read as flight number 1, or "10:08 AM / 737-900" read
+   as Aeromexico 737. Flight numbers 1 to 9 do exist, so one goes only when that day's real flight on the route is saved too. */
+function phantom_(f, list) {
+  if (!f.source || f.source.type !== 'gmail' || hasUserData_(f)) return false;
+  if (/^AM 7[2-8]7$/.test(f.number) && !/aerom[eé]xico/i.test((f.source.from || '') + ' ' + (f.source.subject || ''))) return true;
+  return /^\w\w [1-9]$/.test(f.number) && list.some(function (x) {
+    return x !== f && x.date === f.date && x.from === f.from && x.to === f.to && x.number.split(' ')[0] === f.number.split(' ')[0] && !/ [1-9]$/.test(x.number);
+  });
+}
+function dropPhantoms_() {
+  withLock_(function () {
+    var list = loadFlights_(), keep = list.filter(function (f) { return !phantom_(f, list); });
+    if (keep.length < list.length) { saveFlights_(keep); log_('Removed ' + (list.length - keep.length) + ' flights an older version misread.'); }
   });
 }
 
@@ -1201,6 +1233,8 @@ function findDates_(s, mailDate) {
       if (!month || month > 12 || day < 1 || day > 31) continue;
       /* booking, payment and survey dates aren't travel dates */
       if (/(booking date|date of purchase|purchase date|payment|issued|issue date|estimated|new departure|fecha de (compra|emisi)|survey|closes?|valid|expir)[^\n]{0,25}$/i.test(s.slice(Math.max(0, m.index - 40), m.index))) continue;
+      if (/\bpayment\s*\n\s*$/i.test(s.slice(Math.max(0, m.index - 20), m.index))) continue;
+      if (/^(?:\s*th)?\s+security fee/i.test(s.slice(m.index + m[0].length, m.index + m[0].length + 20))) continue;   // "September 11th Security Fee"
       if (!year) {
         var md = mailDate || new Date();
         year = md.getFullYear();
@@ -1362,6 +1396,7 @@ function textSegments_(flat, mailDate, defCode) {
   while ((m = codeRe.exec(flat))) {
     if (AIRLINES_.indexOf(m[2]) < 0 || Number(m[3]) === 0) continue;
     if (/^A3$|^B7$/.test(m[2]) && m[0].indexOf(' ') < 0) continue; /* A321, B737 are planes */
+    if (m[2] === 'AM' && /\d[:.]\d\d\s*$/.test(flat.slice(Math.max(0, m.index - 8), m.index + m[1].length))) continue; /* "10:08 AM" and then the plane, "737-900" */
     anchors.push({ at: m.index + m[1].length, end: m.index + m[0].length, code: m[2], num: Number(m[3]) });
   }
   NAMED_AIRLINES_.forEach(function (n) {
@@ -1379,7 +1414,10 @@ function textSegments_(flat, mailDate, defCode) {
     var under = /\([A-Z]{3}\)[^\S\n]+(?:to|a|-|\u2013|>)[^\S\n]+[^\n(]{2,40}\([A-Z]{3}\)[^\S\n]*\n#?(\d{1,4})[^\S\n]*(?=\n|$)/g;
     while ((m = under.exec(flat))) anchors.push({ at: m.index + m[0].lastIndexOf('\n') + 1, end: m.index + m[0].length, code: defCode, num: Number(m[1]) });
   }
-  anchors = anchors.filter(function (a) { return a.num > 0; }).sort(function (a, b) { return a.at - b.at || b.end - a.end; });
+  /* "Flight 1:" is a heading and a lone "1" on the next line is a count (one bag, one Wi-Fi pass), not flight number 1 */
+  anchors = anchors.filter(function (a) {
+    return a.num > 9 || (a.num > 0 && !/\n/.test(flat.slice(a.at, a.end)) && !/^\s*:/.test(flat.slice(a.end, a.end + 3)));
+  }).sort(function (a, b) { return a.at - b.at || b.end - a.end; });
   /* overlapping matches of the same number are one anchor */
   anchors = anchors.filter(function (a, i) { return !anchors.slice(0, i).some(function (b) { return b.num === a.num && a.at < b.end; }); });
   /* A number seen again in a footnote ("*Flight 6074 Operated by ...") or a seat table ("DELTA 6074 / 01A") is not another flight */
@@ -1397,6 +1435,10 @@ function textSegments_(flat, mailDate, defCode) {
   /* Spirit's older emails: date and times above each flight number, and no airports anywhere near them */
   if (!detailsFirst && !findAirports_(beforeFirst, '').length && findDates_(beforeFirst, mailDate).length && findTimes_(beforeFirst).length >= 2 &&
       !findDates_(afterLast, mailDate).length && !findTimes_(afterLast).length) detailsFirst = true;
+
+  /* American's receipts: cities and times above each number, then seats, prices and a bag table that names the whole trip */
+  if (!detailsFirst && distinct_(findAirports_(beforeFirst, '')) >= 2 && findDates_(beforeFirst, mailDate).length && findTimes_(beforeFirst).length >= 2 &&
+      !findTimes_(afterLast).length) detailsFirst = true;
 
   var best = {}, order = [];
   anchors.forEach(function (an) { if (order.indexOf(an.code + an.num) < 0) order.push(an.code + an.num); });
