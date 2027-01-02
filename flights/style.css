@@ -2,7 +2,7 @@
   --ink: #10223A; --ink2: #3B4C61; --mute: #5A6B80; --line: #CDD5DF; --ground: #F4F6F8; --card: #FFFFFF;
   --amber: #F08C00; --amber-soft: #FFF6E3; --amber-text: #8A4B00; --good: #0F5C33; --good-soft: #D7F0E1; --late: #A34A00;
   --navy: #10223A; --solid: #10223A; --on-solid: #fff; --soft: #E3E8EE; --sep: #EEF1F5; --photo: #E8EEF5; --link: #0B5CAD; --info: #E4EEF8; --fade: 244,246,248; --halo: rgba(255,255,255,.9); --star-off: #DCE2E9;
-  --plane: #10223A; --plane-edge: #fff;
+  --plane: #10223A; --plane-edge: #fff; --risk: #8C1D1D; --risk-soft: #FBE3E3;
   --sheet: 28px; --side: 430px;
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   --topPad: calc(var(--sat) + 14px); --gapB: 0px;
@@ -184,6 +184,16 @@ html.standalone { --topPad: calc(var(--sat) + 40px); }
 .leave.now { background: var(--amber-soft); color: var(--amber-text); }
 .switch select { border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--ink); text-align: right; max-width: 60%; }
 
+.conn { display: flex; flex-direction: column; gap: 2px; background: var(--soft); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 14px; text-decoration: none; }
+.conn b { font-size: 15px; }
+.conn span { color: var(--ink2); font-size: 13px; line-height: 1.4; }
+.conn.tight { background: var(--amber-soft); }
+.conn.tight b, .lay.tight { color: var(--amber-text); }
+.conn.risk b, .lay.risk { color: var(--risk); }
+.conn.risk { background: var(--risk-soft); }
+.lay { font-size: 13px; font-weight: 600; color: var(--ink2); padding: 0 14px 0 74px; }
+.inb { display: flex; flex-direction: column; gap: 8px; }
+
 /* ---- travel day: the next flight, everything at a glance */
 .today { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; }
 .today .tl { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -204,7 +214,7 @@ html.night {
   --ink: #E8EEF5; --ink2: #B9C6D6; --mute: #8D9DB2; --line: #34465F; --ground: #0B1420; --card: #16233A;
   --amber-soft: #3A2A0E; --amber-text: #FFC56B; --good: #7ADBA3; --good-soft: #123426; --late: #FFA866;
   --navy: #1E3556; --solid: #E8EEF5; --on-solid: #0B1420; --soft: #243650; --sep: #22324A; --photo: #1E2E47; --link: #8CC0F5; --info: #14294A;
-  --fade: 11,20,32; --halo: rgba(11,20,32,.9); --star-off: #3A4C66; --plane: #F2F6FA; --plane-edge: #0B1420;
+  --fade: 11,20,32; --halo: rgba(11,20,32,.9); --star-off: #3A4C66; --plane: #F2F6FA; --plane-edge: #0B1420; --risk: #FF9C9C; --risk-soft: #3E1A1E;
 }
 html.night .round, html.night .chip, html.night .ap, html.night .whosel { box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 html.night .panel { box-shadow: 0 -6px 24px rgba(0,0,0,.45); }

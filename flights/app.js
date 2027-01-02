@@ -235,7 +235,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 28;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 29;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -336,6 +336,82 @@
     var at = Number(pr.airport) || (intl ? 180 : 120), trip = pr.travel != null ? Number(pr.travel) : 30;
     return { t: ms(dep) - (at + trip) * 60e3, at: at, trip: trip };
   }
+  /* ---- connections. The same rules run in the helper (connPairs_, connInfo_) for the alerts. */
+  var SCHENGEN = 'AT BE BG HR CZ DK EE FI FR DE GR HU IS IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH'.split(' ');
+  function border(a, b) { return !!a && !!b && a !== b && ![HOME_SET, SCHENGEN].some(function (s) { return s.indexOf(a) >= 0 && s.indexOf(b) >= 0; }); }
+  function sameTraveler(a, b) {
+    if (a.conf && a.conf === b.conf) return true;
+    var x = (a.names || []).map(personOf).filter(Boolean), y = (b.names || []).map(personOf).filter(Boolean);
+    return !x.length || !y.length || x.some(function (g) { return y.some(function (k) { return k.label === g.label; }); });
+  }
+  /* The flight this one connects to: it leaves from where this one lands within 24 hours and isn't the trip back. */
+  function connNext(a) {
+    if (!a || isCancelled(a) || !a.arr || !a.arr.sched) return null;
+    return sortUp(flights().filter(function (b) {
+      var gap = b.dep && ms(b.dep.sched) - ms(a.arr.sched);
+      return b.id !== a.id && !isCancelled(b) && b.from === a.to && b.to !== a.from && gap >= 0 && gap <= DAY && sameTraveler(a, b);
+    }))[0] || null;
+  }
+  function connPrev(b) { return flights().filter(function (a) { if (a.id === b.id || a.to !== b.from) return false; var n = connNext(a); return n && n.id === b.id; })[0] || null; }
+  function connInfo(a, b) {
+    var min = Math.round((ms(b.dep.act || b.dep.rev || b.dep.sched) - arrT(a)) / 60000), plan = Math.round((ms(b.dep.sched) - ms(a.arr.sched)) / 60000);
+    var c0 = (AP(a.from) || {}).country, c1 = (AP(a.to) || {}).country, c2 = (AP(b.to) || {}).country;
+    var entry = border(c0, c1) && (!border(c1, c2) || c1 === 'CA' || HOME_SET.indexOf(c1) >= 0);
+    var need = entry ? [120, 75] : border(c0, c1) || border(c1, c2) ? [60, 35] : [45, 25], apart = !!(a.conf && b.conf && a.conf !== b.conf);
+    if (apart) need = [need[0] + 45, need[1] + 30];
+    var level = min < need[1] ? 'risk' : min < need[0] ? 'tight' : 'ok';
+    if (level === 'risk' && !apart && min > 0 && min >= plan - 5) level = 'tight';
+    return { min: min, plan: plan, apart: apart, entry: entry, level: level };
+  }
+  function layText(m) { return m < 60 ? m + ' min' : dur(m * 60000).replace(/ 00m$/, ''); }
+  /* The layover strip: how long, how it feels, and the walk between gates. */
+  function connStrip(a, b, link) {
+    var c = connInfo(a, b), past = isFlown(b) || !!b.dep.act, lv = past ? 'ok' : c.level;
+    var head = c.min <= 0 ? 'This connection no longer works' : layText(c.min) + ' in ' + cityName(a.to) + (lv === 'tight' ? ': tight connection' : lv === 'risk' ? ': you may miss it' : '');
+    var diff = c.min - c.plan, bits = [];
+    if (c.min <= 0) bits.push(a.number + ' lands ' + hm(a.arr.act || a.arr.rev || a.arr.sched, a.to) + ', ' + b.number + ' leaves ' + hm(b.dep.rev || b.dep.sched, b.from));
+    else if (Math.abs(diff) >= 10) bits.push(layText(Math.abs(diff)) + (diff < 0 ? ' less' : ' more') + ' than planned');
+    var ag = [a.arr.terminal ? 'Terminal ' + a.arr.terminal : '', a.arr.gate ? 'Gate ' + a.arr.gate : ''].filter(Boolean).join(' '), bg = [b.dep.terminal ? 'Terminal ' + b.dep.terminal : '', b.dep.gate ? 'Gate ' + b.dep.gate : ''].filter(Boolean).join(' ');
+    if (ag || bg) bits.push(ag && bg ? 'Arrive ' + ag + ', leave ' + bg : ag ? 'Arrive ' + ag : 'Leave from ' + bg);
+    if (!past && c.entry) bits.push('Passport control' + (c.min < 1440 ? ' and bags before the next flight' : ''));
+    if (!past && c.apart) bits.push('Separate bookings, so the airlines won\'t wait or rebook you');
+    return '<' + (link ? 'a href="#f=' + esc(link.id) + '"' : 'div') + ' class="conn ' + lv + '"><b>' + esc(head) + '</b><span>' + esc(bits.concat(link ? [(link === b ? 'Then ' : 'After ') + link.number + ' ' + link.from + ' → ' + link.to] : []).join(' · ')) + '</span></' + (link ? 'a' : 'div') + '>';
+  }
+
+  /* ---- where your plane is coming from. Same rule as the helper (inboundDep_): about 45 minutes on the ground,
+     75 for a wide-body, and only when the plane itself is running late. */
+  function inboundDep(f) {
+    var b = f.inbound, dep = ms(f.dep.rev || f.dep.sched); if (!b || !b.number || !dep || f.dep.act) return 0;
+    var land = ms(b.arr.act || b.arr.rev || b.arr.sched), due = ms(b.arr.sched); if (!land || (due && land - due < 600000)) return 0;
+    var can = land + (/330|340|350|380|747|767|777|787/.test(f.aircraft && f.aircraft.model || '') ? 75 : 45) * 60000;
+    return can - dep >= 600000 ? can : 0;
+  }
+  function inboundCard(f) {
+    var st = (state.data && state.data.settings) || {};
+    if (isLive(f) || isFlown(f) || isCancelled(f) || depT(f) - Date.now() > DAY || !(state.conn && st.statusService) || !(st.version >= 29)) return '';
+    var b = f.inbound, h = '<div class="label">Where\'s my plane</div><div class="card inb">';
+    if (!b || !b.number) {
+      return h + '<div class="sub">' + (b ? 'No earlier flight found for ' + esc(b.reg) + '. It may already be at ' + esc(f.from) + '.'
+        : f.aircraft && f.aircraft.reg ? 'Your plane is ' + esc(f.aircraft.reg) + '. Its earlier flight shows up here from 5 hours before departure.'
+        : 'The airline hasn\'t said which plane yet. This usually shows up a few hours before departure.') + '</div></div>';
+    }
+    var late = minsLate(b.arr.sched, b.arr.act || b.arr.rev), at = hm(b.arr.act || b.arr.rev || b.arr.sched, f.from), can = inboundDep(f), here = !!b.arr.act || /arrived|landed/i.test(b.status || '');
+    var gone = here || b.dep.act || /enroute|departed|approaching/i.test(b.status || '');
+    h += '<div class="head"><div style="flex:1"><b>' + esc(here ? 'At ' + cityName(f.from) + ' already' : (gone ? 'On its way from ' : 'Still in ') + cityName(b.from)) + '</b><div class="small"><span class="mono">' + esc(b.number) + '</span> · ' + esc(b.from + ' → ' + b.to) + (b.reg ? ' · ' + esc(b.reg) : '') + '</div></div>' +
+      '<span class="pill ' + (late >= 15 ? 'warn' : 'live') + '">' + (late >= 15 ? esc(layText(late)) + ' late' : 'On time') + '</span></div>' +
+      '<div class="sub">' + (here ? 'Landed ' : 'Lands ') + esc(at) + '<span id="inbPos"></span></div>';
+    if (can) h += '<div class="conn tight"><b>Your flight may leave about ' + esc(hm(new Date(can).toISOString(), f.from)) + '</b><span>Our estimate from when the plane lands. Go by the airline\'s time, and don\'t arrive later because of it.</span></div>';
+    return h + '</div>';
+  }
+  function loadInboundPos(f) {
+    var b = f.inbound, el = $('#inbPos'); if (!el || !b || !b.number || b.arr.act || !(b.dep.act || /enroute|departed|approaching/i.test(b.status || ''))) return;
+    api('pos', { id: f.id, w: 'in' }).then(function (p) {
+      if (!p || !p.live || p.onGround || !$('#inbPos')) return;
+      var mi = Math.round(miles({ lat: p.lat, lon: p.lon }, AP(f.from)));
+      if (mi > 0) $('#inbPos').textContent = ' · ' + mi.toLocaleString() + ' mi away now' + (p.altFt ? ', at ' + p.altFt.toLocaleString() + ' ft' : '');
+    }).catch(function () {});
+  }
+
   function durText(m) { return m >= 60 ? (m / 60) + ' h' : m + ' min'; }
   function hm(iso, code) { return fmt(iso, tzOf(code), { hour: 'numeric', minute: '2-digit' }); }
   function dayLabel(f) { return fmt(f.dep && f.dep.sched || f.date + 'T12:00:00Z', tzOf(f.from), { weekday: 'short', month: 'short', day: 'numeric' }); }
@@ -850,6 +926,7 @@
         h += '<div class="leave' + (gone ? ' now' : '') + '"><b>' + (gone ? 'Time to leave' : 'Leave by ' + esc(hm(new Date(lv.t).toISOString(), f.from))) + '</b><span>' +
           esc(durText(lv.at)) + ' at the airport + ' + esc(durText(lv.trip)) + ' to get there' + (f.dep.gate ? ' · Gate ' + esc(f.dep.gate) : '') + '</span></div>';
       }
+      var nx0 = connNext(f); if (nx0) h += connStrip(f, nx0);
       h += '</a>';
       if (up.length > 1) h += '<div class="rows">' + up.slice(live ? 0 : 1, 3).filter(function (x) { return x !== f; }).map(rowHtml).join('') + '</div>';
     } else {
@@ -895,6 +972,9 @@
       h += '<div class="leave' + (gone ? ' now' : '') + '"><b>' + (gone ? 'Time to leave' : 'Leave by ' + esc(hm(new Date(lv.t).toISOString(), f.from))) + '</b><span>' +
         esc(durText(lv.at)) + ' at the airport + ' + esc(durText(lv.trip)) + ' to get there</span></div>';
     }
+    var nx = connNext(f), can = inboundDep(f);
+    if (can && !live) h += '<div class="conn tight"><b>Your plane is running late</b><span>It lands ' + esc(hm(f.inbound.arr.act || f.inbound.arr.rev, f.from)) + ', so you may leave about ' + esc(hm(new Date(can).toISOString(), f.from)) + ' (our estimate)</span></div>';
+    if (nx) h += connStrip(f, nx);
     h += '<div class="wx" id="todayWx" data-id="' + esc(f.id) + '" hidden></div>';
     return h + '</a>';
   }
@@ -1079,69 +1159,73 @@
     var placeList = Object.keys(places).sort(function (a, b) { return places[b] - places[a] || a.localeCompare(b); });
     return { s: s, longest: byMi[0], topRoute: topR, topRouteN: routes[topR], topAirline: topAl, topAirlineN: s.airlines[topAl], places: placeList, countries: Object.keys(ctry) };
   }
+  /* The dark map on the share pictures (year and flight): land, the routes and airport codes, faded into the page. */
+  var CARD = { NAVY: '#10223A', INK2: '#0B1A2E', LAND: '#1E3756', AMBER: '#F08C00', MUTE: '#9FB0C4', WHITE: '#FFFFFF', font: 'Inter, -apple-system, system-ui, sans-serif', mono: "'JetBrains Mono', ui-monospace, Menlo, monospace" };
+  function cardMap(g, land, list, my, mh) {
+    var W = 1080, mx = 0, mw = W, NAVY = CARD.NAVY, INK2 = CARD.INK2, LAND = CARD.LAND, AMBER = CARD.AMBER, WHITE = CARD.WHITE, mono = CARD.mono;
+    var arcs = [], pts = [];
+    list.forEach(function (f) { var a = AP(f.from), b = AP(f.to); if (!a || !b) return; var gc = geodesic(a, b, 64); arcs.push(gc); pts = pts.concat(gc); });
+    var merc = function (lat) { lat = Math.max(-80, Math.min(80, lat)); return Math.log(Math.tan(Math.PI / 4 + lat * R / 2)) / R; };
+    var lons = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return merc(p[1]); });
+    var x0 = Math.min.apply(null, lons), x1 = Math.max.apply(null, lons), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, sw = Math.max(x1 - x0, 24) * 1.35, sh = Math.max(y1 - y0, 14) * 1.45;
+    if (sw / sh < mw / mh) sw = sh * mw / mh; else sh = sw * mh / mw;
+    var k = mw / sw;
+    var px = function (lon) { return mx + mw / 2 + (lon - cx) * k; }, py = function (lat) { return my + mh / 2 - (merc(lat) - cy) * k; };
+    g.save(); g.beginPath(); g.rect(mx, my, mw, mh); g.clip();
+    g.fillStyle = INK2; g.fillRect(mx, my, mw, mh);
+    if (land && land.geometry) {
+      g.fillStyle = LAND;
+      var polys = land.geometry.type === 'Polygon' ? [land.geometry.coordinates] : land.geometry.coordinates;
+      [-360, 0, 360].forEach(function (off) {
+        g.beginPath();
+        polys.forEach(function (poly) { poly.forEach(function (ring) { ring.forEach(function (p, i) { var X = px(p[0] + off), Y = py(p[1]); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.closePath(); }); });
+        g.fill('evenodd');
+      });
+    }
+    g.lineCap = 'round'; g.strokeStyle = AMBER; g.lineWidth = 4; g.globalAlpha = 0.9;
+    arcs.forEach(function (gc) { g.beginPath(); gc.forEach(function (p, i) { var X = px(p[0]), Y = py(p[1]); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.stroke(); });
+    g.globalAlpha = 1;
+    var codes = {}; list.forEach(function (f) { codes[f.from] = (codes[f.from] || 0) + 1; codes[f.to] = (codes[f.to] || 0) + 1; });
+    var order = Object.keys(codes).sort(function (a, b) { return codes[b] - codes[a]; });
+    var spots = order.map(function (code) {
+      var a = AP(code); if (!a) return null;
+      var lon = a.lon; while (lon - cx > 180) lon -= 360; while (lon - cx < -180) lon += 360;
+      return { code: code, X: px(lon), Y: py(a.lat) };
+    }).filter(Boolean);
+    spots.forEach(function (p) {
+      g.fillStyle = WHITE; g.beginPath(); g.arc(p.X, p.Y, 8, 0, 7); g.fill();
+      g.fillStyle = AMBER; g.beginPath(); g.arc(p.X, p.Y, 4.5, 0, 7); g.fill();
+    });
+    /* labels: busiest airports first, each placed where it doesn't cover another label or a dot */
+    g.font = '700 26px ' + mono;
+    var boxes = spots.map(function (p) { return [p.X - 9, p.Y - 9, 18, 18]; }), hit = function (b) {
+      return b[0] < mx + 4 || b[1] < my + 4 || b[0] + b[2] > mx + mw - 4 || b[1] + b[3] > my + mh - 4 ||
+        boxes.some(function (o) { return b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3]; });
+    };
+    spots.slice(0, 12).forEach(function (p) {
+      var tw = g.measureText(p.code).width, th = 24;
+      var tries = [[12, -30], [12, 6], [-12 - tw, -30], [-12 - tw, 6], [-tw / 2, -44], [-tw / 2, 14]];
+      for (var i = 0; i < tries.length; i++) {
+        var b = [p.X + tries[i][0], p.Y + tries[i][1], tw, th];
+        if (!hit(b)) { boxes.push(b); g.fillStyle = WHITE; g.fillText(p.code, b[0], b[1] + 21); break; }
+      }
+    });
+    g.restore();
+    /* fade the map into the page */
+    var gr = g.createLinearGradient(0, my + mh - 120, 0, my + mh); gr.addColorStop(0, 'rgba(16,34,58,0)'); gr.addColorStop(1, NAVY);
+    g.fillStyle = gr; g.fillRect(0, my + mh - 120, W, 120);
+    var gt = g.createLinearGradient(0, my, 0, my + 110); gt.addColorStop(0, NAVY); gt.addColorStop(1, 'rgba(16,34,58,0)');
+    g.fillStyle = gt; g.fillRect(0, my, W, 110);
+  }
   function drawYearCard(y) {
     return Promise.all([loadLand(), document.fonts && document.fonts.ready ? document.fonts.ready.catch(function () {}) : null]).then(function (res) {
       var land = res[0], F = yearFacts(y), s = F.s;
       var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
-      var g = c.getContext('2d'), font = 'Inter, -apple-system, system-ui, sans-serif', mono = "'JetBrains Mono', ui-monospace, Menlo, monospace";
-      var NAVY = '#10223A', INK2 = '#0B1A2E', LAND = '#1E3756', AMBER = '#F08C00', MUTE = '#9FB0C4', WHITE = '#FFFFFF';
+      var g = c.getContext('2d'), font = CARD.font, NAVY = CARD.NAVY, AMBER = CARD.AMBER, MUTE = CARD.MUTE, WHITE = CARD.WHITE;
       g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
-      /* map box */
-      var mx = 0, my = 120, mw = W, mh = 560;
-      var arcs = [], pts = [];
-      s.list.forEach(function (f) { var a = AP(f.from), b = AP(f.to); if (!a || !b) return; var gc = geodesic(a, b, 64); arcs.push(gc); pts = pts.concat(gc); });
-      var merc = function (lat) { lat = Math.max(-80, Math.min(80, lat)); return Math.log(Math.tan(Math.PI / 4 + lat * R / 2)) / R; };
-      var lons = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return merc(p[1]); });
-      var x0 = Math.min.apply(null, lons), x1 = Math.max.apply(null, lons), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-      var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, sw = Math.max(x1 - x0, 24) * 1.35, sh = Math.max(y1 - y0, 14) * 1.45;
-      if (sw / sh < mw / mh) sw = sh * mw / mh; else sh = sw * mh / mw;
-      var k = mw / sw;
-      var px = function (lon) { return mx + mw / 2 + (lon - cx) * k; }, py = function (lat) { return my + mh / 2 - (merc(lat) - cy) * k; };
-      g.save(); g.beginPath(); g.rect(mx, my, mw, mh); g.clip();
-      g.fillStyle = INK2; g.fillRect(mx, my, mw, mh);
-      if (land && land.geometry) {
-        g.fillStyle = LAND;
-        var polys = land.geometry.type === 'Polygon' ? [land.geometry.coordinates] : land.geometry.coordinates;
-        [-360, 0, 360].forEach(function (off) {
-          g.beginPath();
-          polys.forEach(function (poly) { poly.forEach(function (ring) { ring.forEach(function (p, i) { var X = px(p[0] + off), Y = py(p[1]); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.closePath(); }); });
-          g.fill('evenodd');
-        });
-      }
-      g.lineCap = 'round'; g.strokeStyle = AMBER; g.lineWidth = 4; g.globalAlpha = 0.9;
-      arcs.forEach(function (gc) { g.beginPath(); gc.forEach(function (p, i) { var X = px(p[0]), Y = py(p[1]); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.stroke(); });
-      g.globalAlpha = 1;
-      var codes = {}; s.list.forEach(function (f) { codes[f.from] = (codes[f.from] || 0) + 1; codes[f.to] = (codes[f.to] || 0) + 1; });
-      var order = Object.keys(codes).sort(function (a, b) { return codes[b] - codes[a]; });
-      var spots = order.map(function (code) {
-        var a = AP(code); if (!a) return null;
-        var lon = a.lon; while (lon - cx > 180) lon -= 360; while (lon - cx < -180) lon += 360;
-        return { code: code, X: px(lon), Y: py(a.lat) };
-      }).filter(Boolean);
-      spots.forEach(function (p) {
-        g.fillStyle = WHITE; g.beginPath(); g.arc(p.X, p.Y, 8, 0, 7); g.fill();
-        g.fillStyle = AMBER; g.beginPath(); g.arc(p.X, p.Y, 4.5, 0, 7); g.fill();
-      });
-      /* labels: busiest airports first, each placed where it doesn't cover another label or a dot */
-      g.font = '700 26px ' + mono;
-      var boxes = spots.map(function (p) { return [p.X - 9, p.Y - 9, 18, 18]; }), hit = function (b) {
-        return b[0] < mx + 4 || b[1] < my + 4 || b[0] + b[2] > mx + mw - 4 || b[1] + b[3] > my + mh - 4 ||
-          boxes.some(function (o) { return b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3]; });
-      };
-      spots.slice(0, 12).forEach(function (p) {
-        var tw = g.measureText(p.code).width, th = 24;
-        var tries = [[12, -30], [12, 6], [-12 - tw, -30], [-12 - tw, 6], [-tw / 2, -44], [-tw / 2, 14]];
-        for (var i = 0; i < tries.length; i++) {
-          var b = [p.X + tries[i][0], p.Y + tries[i][1], tw, th];
-          if (!hit(b)) { boxes.push(b); g.fillStyle = WHITE; g.fillText(p.code, b[0], b[1] + 21); break; }
-        }
-      });
-      g.restore();
-      /* fade the map into the page */
-      var gr = g.createLinearGradient(0, my + mh - 120, 0, my + mh); gr.addColorStop(0, 'rgba(16,34,58,0)'); gr.addColorStop(1, NAVY);
-      g.fillStyle = gr; g.fillRect(0, my + mh - 120, W, 120);
-      var gt = g.createLinearGradient(0, my, 0, my + 110); gt.addColorStop(0, NAVY); gt.addColorStop(1, 'rgba(16,34,58,0)');
-      g.fillStyle = gt; g.fillRect(0, my, W, 110);
+      var my = 120, mh = 560;
+      cardMap(g, land, s.list, my, mh);
       /* title */
       g.fillStyle = AMBER; g.font = '700 30px ' + font; g.fillText('MY YEAR IN THE AIR', 72, 92);
       g.fillStyle = WHITE; g.font = '700 84px ' + font; g.fillText(String(y), 72, 160);
@@ -1193,24 +1277,105 @@
       return c;
     });
   }
-  function shareYearCard(y, btn) {
+  function shareYearCard(y, btn) { sharePicture(drawYearCard(y), 'my-' + y + '-in-the-air.png', 'My ' + y + ' in the air', '#yearCardImg', btn, 'Share my ' + y); }
+
+  /* ---- share one flight with family: a picture or a message. Never includes the confirmation code or seat, since a
+     code and a last name are enough to change a booking. Connecting flights go along. */
+  function shareLegs(f) {
+    var legs = [f], p, n, i;
+    for (i = 0; i < 4 && (p = connPrev(legs[0])); i++) legs.unshift(p);
+    for (i = 0; i < 4 && (n = connNext(legs[legs.length - 1])); i++) legs.push(n);
+    return legs;
+  }
+  function endPlace(e) { return [e.terminal ? 'Terminal ' + e.terminal : '', e.gate ? 'Gate ' + e.gate : ''].filter(Boolean).join(', '); }
+  function legState(f) {
+    if (isLive(f)) return 'In the air';
+    if (isFlown(f)) return f.arr.act || /arrived|landed/i.test(f.status || '') ? 'Landed' : 'Flown';
+    var late = minsLate(f.dep.sched, f.dep.rev);
+    return late >= 15 ? 'Delayed ' + layText(late) : f.statusAt && depT(f) - Date.now() < DAY ? 'On time' : '';
+  }
+  function trackUrl(f) { var ic = f.airline && f.airline.icao, n = (/(\d{1,4})\s*$/.exec(f.number || '') || [])[1]; return ic && n ? 'https://www.flightaware.com/live/flight/' + ic + Number(n) : ''; }
+  function legDay(f, end) { return fmt(end === 'arr' ? f.arr.act || f.arr.rev || f.arr.sched : f.dep.act || f.dep.rev || f.dep.sched, tzOf(end === 'arr' ? f.to : f.from), { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function shareText(f) {
+    var legs = shareLegs(f), last = legs[legs.length - 1], out = [(isFlown(last) ? 'My flight: ' : 'My flight plan: ') + cityName(legs[0].from) + ' to ' + cityName(last.to)];
+    legs.forEach(function (x) {
+      var st = legState(x), to = endPlace(x.arr), url = !isFlown(x) && depT(x) - Date.now() < 2 * DAY ? trackUrl(x) : '', dd = legDay(x), ad = legDay(x, 'arr');
+      out.push('', [airlineName(x), x.number].filter(Boolean).join(' ') + (st ? ' (' + st.toLowerCase() + ')' : ''),
+        (x.dep.act ? 'Left ' : 'Leaves ') + cityName(x.from) + ' (' + x.from + ') ' + dd + ', ' + hm(x.dep.act || x.dep.rev || x.dep.sched, x.from) + (endPlace(x.dep) ? ', ' + endPlace(x.dep) : ''),
+        (x.arr.act ? 'Landed ' : 'Lands ') + cityName(x.to) + ' (' + x.to + ') ' + (ad !== dd ? ad + ', ' : '') + hm(x.arr.act || x.arr.rev || x.arr.sched, x.to) + (to ? ', ' + to : '') + (x.arr.belt ? ', bags at belt ' + x.arr.belt : ''));
+      if (url) out.push('Follow it: ' + url);
+    });
+    out.push('', 'Times are local to each airport.');
+    return out.join('\n');
+  }
+  function shareCard(f) {
+    return '<div class="label">Share with family</div><div class="card stack"><div class="sub">Route, times' + (isFlown(f) ? '' : ' and gate') + (shareLegs(f).length > 1 ? ', with your connecting flights' : '') + '. Your confirmation code and seat stay out of it.</div>' +
+      '<div class="btns"><button class="btn solid" data-act="sharepic">Share picture</button><button class="btn" data-act="sharetext">Share message</button></div><img id="flightCardImg" class="yearcard" alt="The picture of your flight" hidden></div>';
+  }
+  function drawFlightCard(f) {
+    return Promise.all([loadLand(), document.fonts && document.fonts.ready ? document.fonts.ready.catch(function () {}) : null]).then(function (res) {
+      var legs = shareLegs(f), one = legs.length === 1, last = legs[legs.length - 1];
+      var shown = legs.slice(0, 4), legH = one ? 330 : 190, my = 250, mh = one ? 560 : 480, W = 1080, H = my + mh + 40 + shown.length * legH + 90;
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d'), T = CARD;
+      g.fillStyle = T.NAVY; g.fillRect(0, 0, W, H);
+      cardMap(g, res[0], legs, my, mh);
+      var text = function (t, x, y, font, color, max, right) {
+        t = String(t); g.font = font; g.fillStyle = color;
+        if (max && g.measureText(t).width > max) { while (t.length > 2 && g.measureText(t + '…').width > max) t = t.slice(0, -1); t = t.replace(/\s+$/, '') + '…'; }
+        g.textAlign = right ? 'right' : 'left'; g.fillText(t, x, y); g.textAlign = 'left'; return g.measureText(t).width;
+      };
+      var B = function (n) { return '700 ' + n + 'px ' + T.font; }, M = function (n) { return '500 ' + n + 'px ' + T.font; };
+      var col = function (s) { return /^Delayed/.test(s) ? '#FFB066' : '#7FD6A3'; };
+      text(isFlown(last) ? 'MY FLIGHT' : isLive(f) ? 'IN THE AIR' : 'MY FLIGHT', 72, 92, B(30), T.AMBER);
+      text(legDay(legs[0]), W - 72, 92, '600 30px ' + T.font, T.MUTE, 0, true);
+      text(legs[0].from + ' → ' + last.to, 72, 178, '700 84px ' + T.mono, T.WHITE);
+      text(cityName(legs[0].from) + ' to ' + cityName(last.to), 72, 232, '600 36px ' + T.font, T.MUTE, W - 144);
+      shown.forEach(function (x, i) {
+        var y = my + mh + 40 + i * legH, st = legState(x), dt = hm(x.dep.act || x.dep.rev || x.dep.sched, x.from), at = hm(x.arr.act || x.arr.rev || x.arr.sched, x.to), ad = legDay(x, 'arr');
+        var name = [airlineName(x), x.number].filter(Boolean).join(' '), big = one ? 76 : 48;
+        if (i) { g.fillStyle = 'rgba(159,176,196,.25)'; g.fillRect(72, y - 26, W - 144, 2); }
+        text(name + (one ? '' : '  ' + x.from + ' → ' + x.to), 72, y + 20, B(32), T.WHITE, 640);
+        if (st) text(st, W - 72, y + 20, B(32), col(st), 0, true);
+        var ty = y + (one ? 130 : 84), from = [legDay(x) !== legDay(legs[0]) ? legDay(x) : '', endPlace(x.dep)].filter(Boolean).join(', '), to = [ad !== legDay(x) ? ad : '', endPlace(x.arr)].filter(Boolean).join(', ');
+        if (one) { text((x.dep.act ? 'Left ' : 'Leaves ') + cityName(x.from), 72, y + 58, M(28), T.MUTE, 440); text((x.arr.act ? 'Landed ' : 'Lands ') + cityName(x.to), W - 72, y + 58, M(28), T.MUTE, 440, true); }
+        text(dt, 72, ty, B(big), T.WHITE); text(at, W - 72, ty, B(big), T.WHITE, 0, true);
+        text('→', W / 2 - 18, ty - (one ? 10 : 4), B(40), T.AMBER);
+        text(from, 72, ty + 42, M(28), T.MUTE, 440); text(to, W - 72, ty + 42, M(28), T.MUTE, 440, true);
+        if (one) text([dur(arrT(x) - depT(x)) + ' flight', flightMiles(x).toLocaleString() + ' miles', x.arr.belt ? 'Bags at belt ' + x.arr.belt : ''].filter(Boolean).join('  ·  '), 72, ty + 110, '600 30px ' + T.font, T.WHITE, W - 144);
+      });
+      text('Flight Log  ·  Times are local to each airport' + (isFlown(last) ? '' : '  ·  As of ' + fmt(f.statusAt && legState(f) ? f.statusAt : new Date().toISOString(), undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })), 72, H - 40, '600 24px ' + T.font, T.MUTE, W - 144);
+      return c;
+    });
+  }
+  /* Opens the phone's share sheet with a picture, or saves the picture where there is none. */
+  function sharePicture(drawn, name, title, prevSel, btn, label) {
     if (btn) { btn.disabled = true; btn.textContent = 'Making your image…'; }
-    drawYearCard(y).then(function (c) {
+    var reset = function () { if (btn) { btn.disabled = false; btn.textContent = label; } };
+    drawn.then(function (c) {
       c.toBlob(function (blob) {
-        if (btn) { btn.disabled = false; btn.textContent = 'Share my ' + y; }
+        reset();
         if (!blob) { toast('Could not make the image.'); return; }
-        var name = 'my-' + y + '-in-the-air.png', file = null;
+        var file = null, url = URL.createObjectURL(blob), prev = $(prevSel);
         try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
-        var prev = $('#yearCardImg'); if (prev) { prev.src = URL.createObjectURL(blob); prev.hidden = false; }
+        if (prev) { prev.src = url; prev.hidden = false; }
         if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: 'My ' + y + ' in the air' }).catch(function () {});
+          navigator.share({ files: [file], title: title }).catch(function () {});
           return;
         }
-        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+        var a = document.createElement('a'); a.href = url; a.download = name;
         document.body.appendChild(a); a.click(); a.remove();
         toast('Image saved');
       }, 'image/png');
-    }).catch(function () { if (btn) { btn.disabled = false; btn.textContent = 'Share my ' + y; } toast('Could not make the image.'); });
+    }).catch(function () { reset(); toast('Could not make the image.'); });
+  }
+  function shareMessage(f) {
+    var t = shareText(f), copy = function () {
+      if (!navigator.clipboard) { toast('Could not copy the message.'); return; }
+      navigator.clipboard.writeText(t).then(function () { toast('Message copied. Paste it in any chat.'); }).catch(function () { toast('Could not copy the message.'); });
+    };
+    if (navigator.share) navigator.share({ text: t }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
+    else copy();
   }
 
   function viewList() {
@@ -1234,7 +1399,10 @@
     var y = new Date().getFullYear(), ys = yearStats(y);
     h += '<a class="grid3" href="#year=' + y + '" style="text-decoration:none" aria-label="Your ' + y + ' in the air">' + tile(y + ' flights', String(ys.list.length), false, '', 'dark') + tile('Miles flown', ys.miles.toLocaleString(), false, '', 'dark') + tile('Airports', String(ys.airports), false, '', 'dark') + '</a>';
     h += '<div class="btns"><a class="btn" href="#year=' + y + '">Your ' + y + '</a><a class="btn" href="#countries">Countries you\'ve flown to</a></div>';
-    h += '<div class="label">Upcoming</div>' + (up.length ? '<div class="rows">' + up.map(rowHtml).join('') + '</div>' : '<div class="empty">Nothing booked yet.</div>');
+    h += '<div class="label">Upcoming</div>' + (up.length ? '<div class="rows">' + up.map(function (f, i) {
+      var n = connNext(f), c = n && up[i + 1] === n && connInfo(f, n);
+      return rowHtml(f) + (c ? '<div class="lay ' + c.level + '">' + esc(c.min > 0 ? layText(c.min) + ' in ' + cityName(n.from) + (c.level === 'ok' ? '' : c.level === 'tight' ? ' · tight' : ' · you may miss it') : 'Connection no longer works') + '</div>' : '');
+    }).join('') + '</div>' : '<div class="empty">Nothing booked yet.</div>');
     var lastY = null;
     flown.forEach(function (f) {
       var fy = yearOf(f);
@@ -1284,11 +1452,15 @@
         tile('Arrival', [f.arr.terminal ? 'Terminal ' + f.arr.terminal : '', f.arr.gate ? 'Gate ' + f.arr.gate : ''].filter(Boolean).join(' · ') || '—') +
         tile('Seat', f.seat || '—') + tile('Confirmation', '<span class="mono">' + esc(f.conf || '—') + '</span>', true) +
         (f.arr.belt ? tile('Bags', 'Belt ' + f.arr.belt) : '') + (planText(f) ? tile('Cruise plan', planText(f)) : '') + '</div>';
+      var pv = connPrev(f), nx = connNext(f);
+      if (!isCancelled(f) && (pv || nx)) h += '<div class="label">' + (pv && nx ? 'Connections' : 'Connection') + '</div>' + (pv ? connStrip(pv, f, pv) : '') + (nx ? connStrip(f, nx, nx) : '');
+      h += inboundCard(f);
       h += planeCard(f, 'Your plane for this flight.');
       if (state.conn && !state.demo && state.data && state.data.settings && state.data.settings.statusService) h += '<button class="btn" data-act="refresh">Update status now</button>';
     } else {
       h += flownSection(f) + editSeatCard(f);
     }
+    if (!isCancelled(f)) h += shareCard(f);
     h += notesSection(f);
     if (f.source && f.source.type === 'gmail') {
       h += '<a class="banner info" ' + mailAttrs(f.source.msgId) + '>' + ICON_MAIL + '<div style="flex:1">Added from ' + esc(f.source.from || 'an email') + (f.source.at ? ', ' + esc(fmt(f.source.at, undefined, { month: 'short', day: 'numeric' })) : '') + '</div><b>Open</b></a>';
@@ -1525,8 +1697,8 @@
       }
       h += '<div class="label">Alerts</div><div class="card" style="padding:4px 16px">';
       var al = st.alerts || {};
-      [['added', 'New flight added'], ['gate', 'Gate change'], ['delay', 'Delay'], ['cancel', 'Cancellation'], ['dayBefore', 'Day-before reminder'], ['leave', 'Time to leave'], ['landed', 'Landed and bag belt']].forEach(function (x) {
-        h += '<label class="switch"><span>' + x[1] + '</span><input type="checkbox" data-alert="' + x[0] + '"' + ((x[0] === 'leave' ? al.leave !== false : al[x[0]]) ? ' checked' : '') + '></label>';
+      [['added', 'New flight added'], ['gate', 'Gate change'], ['delay', 'Delay'], ['cancel', 'Cancellation'], ['dayBefore', 'Day-before reminder'], ['leave', 'Time to leave'], ['connect', 'Tight connection'], ['inbound', 'Your plane is running late'], ['landed', 'Landed and bag belt']].forEach(function (x) {
+        h += '<label class="switch"><span>' + x[1] + '</span><input type="checkbox" data-alert="' + x[0] + '"' + ((/^(leave|connect|inbound)$/.test(x[0]) ? al[x[0]] !== false : al[x[0]]) ? ' checked' : '') + '></label>';
       });
       h += '</div>';
       var lp = (st.prefs && st.prefs.leave) || {};
@@ -1748,6 +1920,8 @@
       return;
     }
     var f = currentFlight();
+    if (a === 'sharepic' && f) { sharePicture(drawFlightCard(f), (f.number + '-' + f.from + '-' + f.to).replace(/\s+/g, '').toLowerCase() + '.png', f.from + ' to ' + f.to, '#flightCardImg', b, 'Share picture'); return; }
+    if (a === 'sharetext' && f) { shareMessage(f); return; }
     if (a === 'save' && f) {
       var n = f.notes || {};
       var rating = $('#panel').getAttribute('data-rating');
@@ -1892,6 +2066,7 @@
   function afterFlight() {
     var f = currentFlight(); if (!f) return;
     if (isFlown(f)) loadWeather(f);
+    loadInboundPos(f);
     if (!isLive(f)) return;
     var tick = function () {
       var cur = currentFlight(); if (!cur || state.view !== 'flight') return stopLive();
