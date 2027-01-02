@@ -42,18 +42,23 @@
     clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('show'); }, 2800);
   }
 
+  /* The last problems this phone saw, for Send logs. */
+  function note(m) { var a = LS.get('applog', []); a.push(new Date().toISOString().slice(0, 16) + ' ' + String(m).slice(0, 200)); LS.set('applog', a.slice(-40)); }
+  window.addEventListener('error', function (e) { note('Error: ' + (e.message || 'unknown') + ' at ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0)); });
+  window.addEventListener('unhandledrejection', function (e) { note('Error: ' + (e.reason && e.reason.message || e.reason)); });
+
   /* ------------------------------------------------------------ server */
   function api(a, params) {
     if (!state.conn) return Promise.reject(new Error('Not connected'));
     var q = '?t=' + encodeURIComponent(state.conn.token) + '&a=' + a;
     try { q += '&tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || ''); } catch (e) {}
     Object.keys(params || {}).forEach(function (k) { q += '&' + k + '=' + encodeURIComponent(params[k]); });
-    return fetch(state.conn.url + q, { redirect: 'follow' }).then(readJson);
+    return fetch(state.conn.url + q, { redirect: 'follow' }).then(readJson).catch(function (e) { note(a + ': ' + e.message); throw e; });
   }
   function post(body) {
     if (!state.conn) return Promise.reject(new Error('Not connected'));
     body.t = state.conn.token;
-    return fetch(state.conn.url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(readJson);
+    return fetch(state.conn.url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(readJson).catch(function (e) { note(body.a + ': ' + e.message); throw e; });
   }
   function readJson(r) {
     return r.text().then(function (t) {
@@ -1441,6 +1446,38 @@
     else copy();
   }
 
+  /* Send logs: the helper's state and this phone's, as a text file for the phone's share sheet. The person picks who gets
+     it (Messages, Mail), so the helper needs no permission to send email. It works without the helper too. */
+  function appVersion() {
+    return (window.caches ? caches.keys() : Promise.resolve([])).then(function (k) {
+      return k.map(function (x) { return Number((/^flight-log-v(\d+)$/.exec(x) || [])[1]) || 0; }).sort(function (a, b) { return b - a; })[0] || 0;
+    }).catch(function () { return 0; });
+  }
+  function scrub(s) { return String(s).replace(/https?:\/\/\S+/g, '[link]').replace(/\S+@\S+/g, '[email]').replace(/[A-Za-z0-9_-]{24,}/g, '[hidden]'); }
+  function makeLog() {
+    var st = (state.data && state.data.settings) || {}, helper = !state.conn || state.demo ? Promise.resolve('Helper\nNot connected') :
+      api('logs').then(function (j) { return j.report; }).catch(function (e) { return 'Helper\nNo report: ' + e.message + '\nLast known version ' + (st.version || 'unknown') + ', last Gmail check ' + (st.lastScan || 'unknown'); });
+    return Promise.all([helper, appVersion()]).then(function (r) {
+      var all = allFlights(), on = {}; shownPeople().forEach(function (g) { on[g.label] = 1; });
+      var o = ['Flight Log report ' + new Date().toISOString(), '', 'App',
+        'App version ' + (r[1] || 'unknown') + ', expects helper ' + HELPER_VERSION + ', ' + (navigator.onLine ? 'online' : 'offline'),
+        navigator.userAgent, 'Screen ' + innerWidth + 'x' + innerHeight + ', ' + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'Home Screen app' : 'browser'),
+        'Flights loaded ' + all.length + ', shown ' + flights().length + ', last refresh ' + (state.data && state.data.at ? new Date(state.data.at).toISOString() : 'never'),
+        'People: ' + (people().map(function (g) { return g.label + ' (' + g.flights + (on[g.label] ? ', ticked' : '') + ')'; }).join(', ') || 'none'),
+        '', 'Problems on this phone'].concat(LS.get('applog', []), ['']);
+      return scrub(o.join('\n')) + '\n' + r[0];
+    });
+  }
+  var logText = '';
+  function shareLog() {
+    var name = 'flight-log-report-' + new Date().toISOString().slice(0, 10) + '.txt', file = null;
+    try { file = new File([logText], name, { type: 'text/plain' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: 'Flight Log report' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([logText], { type: 'text/plain' })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); toast('Report saved');
+    return Promise.resolve();
+  }
+
   function viewList() {
     var flown = sortDown(flights().filter(isFlown));
     return '<div class="stack"><div class="head"><h2>Past flights</h2>' + (whoPicker() || '<span class="small">' + flown.length + ' flight' + (flown.length === 1 ? '' : 's') + '</span>') + '</div>' + sampleBanner() +
@@ -1768,6 +1805,8 @@
         (!hv ? 'Open the map to refresh' : hv >= HELPER_VERSION ? 'Up to date' : behind ? 'Version ' + HELPER_VERSION + ' is ready. Steps are at the top' : 'Updating itself to ' + HELPER_VERSION + ', within the hour') + '</small></div></div>';
     }
     h += '<div class="kv"><div class="k">App (this phone)</div><div class="v"><span id="appVer">…</span><small>Updates when you tap "New version ready"</small></div></div></div>';
+    h += '<div class="label">Something wrong?</div><div class="card stack"><div class="sub">Send logs makes a report and opens the share sheet, so you can message or email it to whoever set this up for you. It lists versions, errors, your flights, the passenger names and the subjects of emails that need a look. It leaves out email contents, booking codes and keys.</div>' +
+      '<div class="btns"><button class="btn solid" data-act="logs">Send logs</button></div><details id="logPrev" hidden><summary>See the report</summary><pre class="small" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;margin:10px 0 0"></pre></details></div>';
     h += '<div class="label">About</div><div class="card small" style="line-height:1.5">Maps © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Live positions from <a href="https://opensky-network.org" target="_blank" rel="noopener">The OpenSky Network</a>. Flight status from AeroDataBox. Weather from <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>. Your trips stay in your Google account.' +
       '</div>';
     return h + '</div>';
@@ -1794,10 +1833,7 @@
       q.onkeydown = function (e) { if (e.key === 'Enter') q.blur(); };
     }
     var av = $('#appVer', p);   // the service worker's cache name carries the app's version
-    if (av) (window.caches ? caches.keys() : Promise.resolve([])).then(function (k) {
-      var v = k.map(function (x) { return Number((/^flight-log-v(\d+)$/.exec(x) || [])[1]) || 0; }).sort(function (a, b) { return b - a; })[0];
-      av.textContent = v || 'Not installed';
-    }).catch(function () { av.textContent = 'Unknown'; });
+    if (av) appVersion().then(function (v) { av.textContent = v || 'Not installed'; });
     var th = $('[data-theme]', p); if (th) th.onchange = function () { THEME = th.value; LS.set('theme', THEME); applyTheme(); };
     $$('[data-act]', p).forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); act(b.getAttribute('data-act'), b); }); });
     $$('[data-star]', p).forEach(function (b) {
@@ -1976,6 +2012,18 @@
       var done = function () { $('#savedMsg').textContent = 'Saved'; toast('Notes saved'); };
       if (state.conn && !state.demo) { b.disabled = true; post({ a: 'notes', id: f.id, notes: notes }).then(function (j) { if (j.flight) upsert(j.flight); done(); }).catch(function (e) { toast('Saved on this device. ' + e.message); }).then(function () { b.disabled = false; }); }
       else done();
+    }
+    if (a === 'logs') {
+      /* iPhones may refuse to open the share sheet if the report took a while: then the button asks for one more tap. */
+      var send = function () { shareLog().then(function () { logText = ''; b.textContent = 'Send logs'; }, function (e) { if (e && e.name === 'AbortError') return; b.textContent = 'Report ready. Tap to send'; }); };
+      if (logText) { send(); return; }
+      b.disabled = true; b.textContent = 'Making the report…';
+      makeLog().then(function (t) {
+        logText = t; b.disabled = false; b.textContent = 'Send logs';
+        var d = $('#logPrev'); if (d) { d.hidden = false; $('pre', d).textContent = t; }
+        send();
+      }).catch(function (e) { b.disabled = false; b.textContent = 'Send logs'; toast(e.message); });
+      return;
     }
     if (/^(fa|sl|adb)(Save|Off)$/.test(a)) {
       var svc = a.replace(/(Save|Off)$/, ''), off = /Off$/.test(a);   // fa: FlightAware, sl: SkyLink, adb: AeroDataBox

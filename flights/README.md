@@ -113,6 +113,7 @@ One-time setup for this: paste version 15 or later, save, then **Deploy** → **
 Notes:
 - **New permissions:** a version that needs a new Google permission is not run. The app shows a notice, and you paste `Code.gs` and `appsscript.json` by hand that one time.
 - **Seeing what runs:** **Settings** → **Versions** in the app shows the helper's version and whether it is up to date. You can also run **updateNow** in the editor. The log shows the version running and the version pasted.
+- **When something looks wrong:** **Settings** → **Send logs** makes a report (versions, errors, flights, passenger names as read, subjects of emails that need a look) and opens the share sheet to message or email it. Keys, booking codes and email contents are left out.
 - **Turning it off:** set the script property `AUTO_UPDATE` to `off`. The pasted copy runs.
 - **What runs in your account:** whatever is on the `main` branch of this repo, so only merge changes you trust.
 - Versions 10 to 14 tried to install updates through the Apps Script API. Google blocks that from a script's built-in Cloud project, so those versions need this one paste.

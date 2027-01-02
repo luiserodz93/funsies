@@ -35,8 +35,8 @@ function setup() {
   dailyTrigger_();
   gmailList_('in:inbox', 1); // checks Gmail read access during setup
   Logger.log('Setup done. Now deploy as a web app (Deploy > New deployment > Web app), then run showLink().');
-  try { if (prop_('IMPORT_DONE')) scanMail(); else importOld(); } catch (e) { Logger.log('First scan: ' + e); }  // the first setup reads every year
-  try { ensureWatch_(); } catch (e) { Logger.log('Watch: ' + e); }
+  try { if (prop_('IMPORT_DONE')) scanMail(); else importOld(); } catch (e) { log_('First scan: ' + e); }  // the first setup reads every year
+  try { ensureWatch_(); } catch (e) { log_('Watch: ' + e); }
 }
 
 /* ------------------------------------------------------------ self-update */
@@ -104,7 +104,7 @@ function noteDeviceTz_(tz) {
   if (!/^[A-Za-z_]+(\/[A-Za-z0-9_+\-]+){0,2}$/.test(tz) || tz === prop_('DEVICE_TZ')) return;
   try { Utilities.formatDate(new Date(), tz, 'HH'); } catch (e) { return; }
   PROPS.setProperty('DEVICE_TZ', tz);
-  try { dailyTrigger_(); } catch (e) { Logger.log('Daily trigger: ' + e); }
+  try { dailyTrigger_(); } catch (e) { log_('Daily trigger: ' + e); }
 }
 
 /** Runs once a day: checks Gmail, updates flights, and turns the 10-minute watcher on or off. */
@@ -113,8 +113,8 @@ function noteDeviceTz_(tz) {
 function namesUpgrade_() {
   if (prop_('NAMES_V') === '8') return;   // goes up when the reader learns more email layouts, so every email is read again once
   PROPS.setProperty('NAMES_V', '8');
-  try { repairNames_(); } catch (e) { Logger.log('Names: ' + e); }
-  try { repairTimes_(); } catch (e) { Logger.log('Times: ' + e); }
+  try { repairNames_(); } catch (e) { log_('Names: ' + e); }
+  try { repairTimes_(); } catch (e) { log_('Times: ' + e); }
   var sh = book_().getSheetByName('Seen');
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   PROPS.deleteProperty('IMPORT_DONE');
@@ -160,12 +160,12 @@ function repairNames_() {
 }
 
 function dailyRun() {
-  try { namesUpgrade_(); } catch (e) { Logger.log('Names: ' + e); }
-  try { dropBadCodes_(); } catch (e) { Logger.log('Codes: ' + e); }
-  try { scanMail(); } catch (e) { Logger.log('Scan: ' + e); }
-  try { if (prop_('IMPORT_START')) importOldContinue(); } catch (e) { Logger.log('Old emails: ' + e); }  // finishes an import that stalled
-  try { pdfUpgrade_(120e3); } catch (e) { Logger.log('PDFs: ' + e); }
-  try { watchFlights(); } catch (e) { Logger.log('Watch: ' + e); }
+  try { namesUpgrade_(); } catch (e) { log_('Names: ' + e); }
+  try { dropBadCodes_(); } catch (e) { log_('Codes: ' + e); }
+  try { scanMail(); } catch (e) { log_('Scan: ' + e); }
+  try { if (prop_('IMPORT_START')) importOldContinue(); } catch (e) { log_('Old emails: ' + e); }  // finishes an import that stalled
+  try { pdfUpgrade_(120e3); } catch (e) { log_('PDFs: ' + e); }
+  try { watchFlights(); } catch (e) { log_('Watch: ' + e); }
 }
 
 /** The 10-minute watcher only exists from about 30 hours before a flight until it lands. */
@@ -285,7 +285,7 @@ function reimportAll() {
 function importOldContinue() {
   /* Only one import at a time: the 5-minute timer can fire while a long run is still going. */
   var running = Number(prop_('IMPORT_RUNNING') || 0);
-  if (running && Date.now() - running < 7 * 60 * 1000) { Logger.log('An import started ' + Math.round((Date.now() - running) / 60000) + ' min ago is still running, so this one stops.'); return; }
+  if (running && Date.now() - running < 7 * 60 * 1000) { log_('An import started ' + Math.round((Date.now() - running) / 60000) + ' min ago is still running, so this one stops.'); return; }
   PROPS.setProperty('IMPORT_RUNNING', String(Date.now()));
   try { importOldRun_(); } finally { PROPS.deleteProperty('IMPORT_RUNNING'); }
 }
@@ -308,14 +308,56 @@ function importOldRun_() {
     if (res.next) PROPS.setProperty('IMPORT_START', res.next);
     else PROPS.deleteProperty('IMPORT_START');
   }
-  Logger.log('Checked ' + checked + ' emails' + (oldest ? ' back to ' + oldest : '') + ', added ' + total + ' flights.');
+  log_('Checked ' + checked + ' emails' + (oldest ? ' back to ' + oldest : '') + ', added ' + total + ' flights.');
   if (!prop_('IMPORT_START')) {
     ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'importOldContinue') ScriptApp.deleteTrigger(t); });
     PROPS.setProperty('IMPORT_DONE', new Date().toISOString());
-    Logger.log('Old emails done.');
+    log_('Old emails done.');
   } else {
     Logger.log('More to read. It continues by itself within 5 minutes.');
   }
+}
+
+/* ------------------------------------------------- logs (Send logs in the app) */
+
+/* The last notes and errors, kept in the script's own properties. Google's own log only shows runs in the editor. */
+function log_(m) {
+  Logger.log(m);
+  try {
+    var a = JSON.parse(PROPS.getProperty('LOG') || '[]');
+    a.push(new Date().toISOString().slice(0, 16) + ' ' + String(m).slice(0, 160));
+    a = a.slice(-60);
+    while (a.length > 1 && JSON.stringify(a).length > 6000) a.shift();
+    PROPS.setProperty('LOG', JSON.stringify(a));
+  } catch (e) {}
+}
+
+/* Takes out what a log must never carry: email addresses, web addresses, keys and tokens, and booking codes. */
+function scrub_(s) {
+  return String(s == null ? '' : s).replace(/https?:\/\/\S+/g, '[link]').replace(/\S+@\S+/g, '[email]').replace(/[A-Za-z0-9_-]{24,}/g, '[hidden]')
+    .replace(/\b(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}\b/g, '[code]').replace(/\d{9,}/g, '[number]');
+}
+
+/** The helper's state as plain text, for the app's Send logs button. Says which keys are set, never what they are. */
+function report_() {
+  var st = settings_(), list = loadFlights_(), o = [], yr = {}, on = function (x) { return x ? 'on' : 'off'; };
+  o.push('Helper', 'Version ' + VERSION + ' (pasted ' + PASTED_VERSION + '), ' + JSON.stringify(updateInfo_()));
+  o.push('Last Gmail check ' + (st.lastScan || 'never') + ', old emails ' + (st.importing ? 'being read now' : prop_('IMPORT_DONE') ? 'done ' + prop_('IMPORT_DONE') : 'not read') + ', names ' + prop_('NAMES_V') + ', PDFs ' + (prop_('PDF_V') || 'not done'));
+  o.push('AeroDataBox ' + on(st.statusService) + ' ' + st.statusUsed + '/' + st.statusLimit + (st.statusPaused ? ' paused' : '') + (st.statusError ? ' error ' + st.statusError : '') +
+    ', SkyLink ' + on(st.skylink) + ' ' + st.skylinkUsed + '/' + st.skylinkLimit + (st.skylinkError ? ' error ' + st.skylinkError : '') +
+    ', FlightAware ' + on(st.gateService) + ' ' + st.gateUsed + '/' + st.gateLimit + (st.gateError ? ' error ' + st.gateError : '') + ', OpenSky ' + on(st.opensky));
+  try { o.push('Timers: ' + (ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); }).join(', ') || 'none')); } catch (e) { o.push('Timers: ' + e); }
+  o.push('Time zone ' + (prop_('DEVICE_TZ') || 'not set') + ', emails read ' + Object.keys(seenSet_()).length + ', notification devices ' + pushSubs_().length);
+  o.push('', 'Recent notes and errors');
+  o = o.concat(JSON.parse(prop_('LOG') || '[]'));
+  o.push('', 'Emails that need a look');
+  loadReview_().forEach(function (x) { o.push(String(x.when).slice(0, 10) + ' ' + x.subject); });
+  list.forEach(function (f) { var y = String(f.date).slice(0, 4); yr[y] = (yr[y] || 0) + 1; });
+  o.push('', 'Flights ' + list.length + ' (' + Object.keys(yr).sort().map(function (y) { return y + ': ' + yr[y]; }).join(', ') + ')');
+  list.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 400).forEach(function (f) {
+    o.push(f.date + ' ' + f.number + ' ' + f.from + '-' + f.to + ' ' + (f.status || '') + ' [' + ((f.names || []).join('; ') || 'no names') + '] ' + (f.source && f.source.type || 'by hand'));
+  });
+  return o.map(scrub_).join('\n');
 }
 
 function prop_(k) { return PROPS.getProperty(k) || ''; }
@@ -537,14 +579,14 @@ function handle_(p, body) {
       try { namesUpgrade_(); } catch (e) {}
       try { dropBadCodes_(); } catch (e) {}
       scanMail();
-      try { pdfUpgrade_(45e3); } catch (e) { Logger.log('PDFs: ' + e); }
+      try { pdfUpgrade_(45e3); } catch (e) { log_('PDFs: ' + e); }
       if (!prop_('IMPORT_DONE') || prop_('IMPORT_START')) startImport_();   // older years not read yet, or under way: a fresh timer fills them in
       try { healDaily_(); } catch (e) {}
       try { ensureWatch_(); } catch (e) {}
       return out_(listPayload_());
     }
     if (a === 'status') {
-      try { recentMail_(); } catch (e) { Logger.log('recent mail: ' + e); }
+      try { recentMail_(); } catch (e) { log_('recent mail: ' + e); }
       var slOn = !!prop_('SL_KEY'), rf = refreshOne_(p.id, slOn ? (p.manual ? 60 : 120) : (p.manual ? 10 : 45), !!p.manual);   // a tap on Update status now, or the open flight screen's timer; with SkyLink, it answers most taps
       return out_({ ok: true, flight: rf, live: !!(rf && [rf.statusAt, rf.slStatus && rf.slAt].some(function (x) { return x && Date.now() - new Date(x).getTime() < 10 * 60e3; })), service: !!(prop_('AERODATABOX_KEY') || slOn) });
     }
@@ -614,6 +656,7 @@ function handle_(p, body) {
       var tr = sendAlert_('Gate changes, delays, time to leave and landings will show up here.', SITE, 'test', 'Notifications are on');
       return out_({ ok: tr.ok, sent: tr.sent || 0, results: tr.results, error: tr.error });
     }
+    if (a === 'logs') return out_({ ok: true, report: report_() });
     if (a === 'mail') return out_(mailFor_(p.id));
     /* The app keeps a running import going while it is open, so it never waits on Google's timer. */
     if (a === 'import') { if (prop_('IMPORT_START')) importOldContinue(); return out_(listPayload_()); }
@@ -673,12 +716,13 @@ function recentMail_() {
   c.put('RECENT_MAIL', '1', 5 * 60);
   /* read again even if seen before (a notice may have come in before the flight it updates), oldest first so the newest time wins */
   var msgs = gmailList_(QUERY_ + ' newer_than:2d', 25).msgs.sort(function (a, b) { return a.getDate() - b.getDate(); });
-  msgs.forEach(function (msg) { try { handleMessage_(msg, { again: true }); } catch (e) { Logger.log('Email ' + msg.getId() + ': ' + e); } });
+  msgs.forEach(function (msg) { try { handleMessage_(msg, { again: true }); } catch (e) { log_('Email ' + msg.getId() + ': ' + e); } });
 }
 
 /** Runs once a day, when the app asks (Check Gmail now, or on open after 12 hours). */
 function scanMail() {
-  processMessages_(gmailList_(QUERY_ + ' newer_than:9d', 100).msgs, {});
+  var msgs = gmailList_(QUERY_ + ' newer_than:9d', 100).msgs, n = processMessages_(msgs, {});
+  log_('Scan: ' + msgs.length + ' emails in the last 9 days, ' + (n < 0 ? -n - 1 : n) + ' flights added' + (n < 0 ? ', stopped early' : '') + '.');
   PROPS.setProperty('LAST_SCAN', new Date().toISOString());
 }
 
@@ -692,7 +736,7 @@ function processMessages_(msgs, opt, deadline) {
     seen[mid] = 1;
     try { added += handleMessage_(msg, opt); }
     catch (e) {
-      Logger.log('Email ' + mid + ': ' + e);
+      log_('Email ' + mid + ': ' + e);
       if (e.gmail) { late = true; delete seen[mid]; return; }   // Gmail refused: stop and read this email again next run
     }
     seenSh.appendRow([mid, new Date()]);
@@ -797,7 +841,7 @@ function readPdfs_(msg, airline) {
   (msg.getPdfs ? msg.getPdfs() : []).forEach(function (p) {
     var r;
     try { r = readPdf_(p.bytes(), p.name, msg.getDate(), airline); }
-    catch (e) { if (e.gmail) throw e; Logger.log('PDF: ' + e); return; }
+    catch (e) { if (e.gmail) throw e; log_('PDF: ' + e); return; }
     out.text += (out.text ? '\n\n' : '') + r.text;
     r.segments.forEach(function (s) { var k = s.number + s.date; if (!have[k]) { have[k] = 1; out.segments.push(s); } });
     if (r.segments.length) out.names = out.names.concat(r.names).filter(function (x, i, a) { return a.indexOf(x) === i; });
@@ -817,7 +861,7 @@ function pdfUpgrade_(ms) {
     for (var i = skip; i < res.msgs.length; i++) {
       if (Date.now() > stop) { PROPS.setProperty('PDF_NEXT', page); PROPS.setProperty('PDF_SKIP', String(i)); return; }
       try { handleMessage_(res.msgs[i], { old: true, pdfOnly: true }); }
-      catch (e) { if (e.gmail) { PROPS.setProperty('PDF_NEXT', page); PROPS.setProperty('PDF_SKIP', String(i)); return; } Logger.log('PDF email: ' + e); }
+      catch (e) { if (e.gmail) { PROPS.setProperty('PDF_NEXT', page); PROPS.setProperty('PDF_SKIP', String(i)); return; } log_('PDF email: ' + e); }
     }
     page = res.next; skip = 0;
   }
@@ -1990,7 +2034,7 @@ function adbFlights_(by, what, date, more) {
   adbHeaders_(r);
   var rc = r.getResponseCode();
   if (rc === 401 || rc === 403) PROPS.setProperty('ADB_ERR', String(rc)); else if (prop_('ADB_ERR')) PROPS.deleteProperty('ADB_ERR');   // the key or its plan isn't right
-  if (rc !== 200) { Logger.log('Status lookup ' + what + ' ' + date + ': ' + r.getResponseCode()); return []; }
+  if (rc !== 200) { log_('Status lookup ' + what + ' ' + date + ': ' + r.getResponseCode()); return []; }
   var arr = [];
   try { arr = JSON.parse(r.getContentText()); } catch (e) { return []; }
   if (!Array.isArray(arr)) arr = [arr];
@@ -2082,8 +2126,8 @@ function refreshOne_(id, fromApp, manual) {
     var prev = JSON.parse(JSON.stringify(f));
     var st = fromApp && age < fromApp * 60e3 ? null : lookup_(f.number, f.date);   // fromApp: minutes between lookups
     if (st) applyStatus_(f, st);
-    try { gateFill_(f, manual); } catch (e) { Logger.log('gates: ' + e); }
-    try { inbound_(f, manual); } catch (e) { Logger.log('inbound: ' + e); }
+    try { gateFill_(f, manual); } catch (e) { log_('gates: ' + e); }
+    try { inbound_(f, manual); } catch (e) { log_('inbound: ' + e); }
     alertChanges_(prev, f);
     saveFlights_(list);
     return f;
@@ -2097,8 +2141,8 @@ function refreshOne_(id, fromApp, manual) {
    from 12 hours before departure until landing, at most every 30 minutes per flight. */
 function gateFill_(f, quick) {
   var a = false, b = false;
-  try { a = faFill_(f); } catch (e) { Logger.log('FlightAware: ' + e); }
-  try { b = slFill_(f, quick); } catch (e) { Logger.log('SkyLink: ' + e); }
+  try { a = faFill_(f); } catch (e) { log_('FlightAware: ' + e); }
+  try { b = slFill_(f, quick); } catch (e) { log_('SkyLink: ' + e); }
   return a || b;
 }
 
@@ -2116,7 +2160,7 @@ function faFill_(f) {
   var url = 'https://aeroapi.flightaware.com/aeroapi/flights/' + encodeURIComponent(String(f.number).replace(/\s+/g, '')) +
     '?ident_type=designator&start=' + new Date(sched - 18 * 3600e3).toISOString().slice(0, 19) + 'Z&end=' + new Date(sched + 18 * 3600e3).toISOString().slice(0, 19) + 'Z';
   var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'x-apikey': key, 'Accept': 'application/json' } });
-  if (res.getResponseCode() !== 200) { Logger.log('FlightAware ' + f.number + ': ' + res.getResponseCode()); PROPS.setProperty('FA_ERR', String(res.getResponseCode())); return true; }
+  if (res.getResponseCode() !== 200) { log_('FlightAware ' + f.number + ': ' + res.getResponseCode()); PROPS.setProperty('FA_ERR', String(res.getResponseCode())); return true; }
   PROPS.deleteProperty('FA_ERR');
   var list = []; try { list = JSON.parse(res.getContentText()).flights || []; } catch (e) { return true; }
   var best = null, gap = 4 * 3600e3;
@@ -2157,7 +2201,7 @@ function slFill_(f, quick) {
   var res = get(base + '?date=' + day), code = res.getResponseCode();
   if (code === 422 && used < limit) { res = get(base); code = res.getResponseCode(); }   // in case the date isn't accepted
   if (code === 404) { PROPS.deleteProperty('SL_ERR'); return true; }                     // not published yet
-  if (code !== 200) { Logger.log('SkyLink ' + f.number + ': ' + code); PROPS.setProperty('SL_ERR', String(code)); return true; }
+  if (code !== 200) { log_('SkyLink ' + f.number + ': ' + code); PROPS.setProperty('SL_ERR', String(code)); return true; }
   PROPS.deleteProperty('SL_ERR');
   var x; try { x = JSON.parse(res.getContentText()); } catch (e) { return true; }
   if (!x || !x.departure) return true;
@@ -2231,7 +2275,7 @@ function inbound_(f, manual) {
   if (b && b.arr && b.arr.act) return false;      // it's here
   if (b && b.number && prop_('SL_KEY')) {
     var was = JSON.stringify(b);
-    try { slFill_(b, manual); } catch (e) { Logger.log('inbound SkyLink: ' + e); }
+    try { slFill_(b, manual); } catch (e) { log_('inbound SkyLink: ' + e); }
     if (b.slStatus || JSON.stringify(b) !== was) return JSON.stringify(b) !== was;   // otherwise SkyLink doesn't know it
   }
   var tries = b && b.tries || 0, age = b ? (now - new Date(b.at).getTime()) / 60e3 : 1e9;
@@ -2338,7 +2382,7 @@ function connAlerts_(list) {
 function watchFlights() {
   PROPS.setProperty('WATCH_AT', String(Date.now()));
   var soon = loadFlights_().some(function (f) { var d = new Date(f.dep.rev || f.dep.sched).getTime() - Date.now(); return f.status !== 'Cancelled' && mine_(f) && d < 26 * 3600e3 && d > -12 * 3600e3; });
-  if (soon) { try { recentMail_(); } catch (e) { Logger.log('recent mail: ' + e); } }   // airline delay and gate emails
+  if (soon) { try { recentMail_(); } catch (e) { log_('recent mail: ' + e); } }   // airline delay and gate emails
   var list = loadFlights_(), now = Date.now(), dirty = false;
   list.forEach(function (f) {
     if (f.status === 'Cancelled' || !mine_(f)) return;
@@ -2367,12 +2411,12 @@ function watchFlights() {
       var st = lookup_(f.number, f.date);
       if (st) { applyStatus_(f, st); changed = true; }
     }
-    try { if (gateFill_(f)) changed = true; } catch (e) { Logger.log('gates: ' + e); }
-    try { if (inbound_(f)) changed = true; } catch (e) { Logger.log('inbound: ' + e); }
+    try { if (gateFill_(f)) changed = true; } catch (e) { log_('gates: ' + e); }
+    try { if (inbound_(f)) changed = true; } catch (e) { log_('inbound: ' + e); }
     /* Landed in the last 2 days without a confirmed landing time: ask once more for the actual times. */
     if (!f.arr.act && !f.repairAt && now > arr + 30 * 60e3 && now < arr + 48 * 3600e3) {
       f.repairAt = new Date().toISOString(); changed = true;
-      try { slFill_(f, 'repair'); } catch (e) { Logger.log('repair: ' + e); }
+      try { slFill_(f, 'repair'); } catch (e) { log_('repair: ' + e); }
       if (!f.arr.act) { var st2 = lookup_(f.number, f.date); if (st2) applyStatus_(f, st2); }
     }
     if (changed) { alertChanges_(prev, f); dirty = true; }
@@ -2391,7 +2435,7 @@ function watchFlights() {
       else if (now > arr + 3 * 864e5) { f.trackSaved = true; dirty = true; }
     }
   });
-  try { if (connAlerts_(list)) dirty = true; } catch (e) { Logger.log('connections: ' + e); }
+  try { if (connAlerts_(list)) dirty = true; } catch (e) { log_('connections: ' + e); }
   if (dirty) withLock_(function () {
     var cur = loadFlights_(), byId = {};
     list.forEach(function (f) { byId[f.id] = f; });
@@ -2431,7 +2475,7 @@ function notify_(kind, f, text) {
   if (!pushSubs_().length || !(ON_BY_DEFAULT_.indexOf(kind) >= 0 ? alerts[kind] !== false : alerts[kind])) return;
   /* iOS already shows "from Flight Log", so the title names the flight and what happened. */
   var what = { added: 'New flight', gate: 'Gate change', delay: 'Delay', cancel: 'Cancelled', dayBefore: 'Tomorrow', leave: 'Time to leave', landed: 'Landed', connect: 'Connection', inbound: 'Your plane is late' }[kind] || 'Update';
-  try { sendAlert_(text, SITE + '#f=' + encodeURIComponent(f.id), kind + ':' + f.id, (f.number ? f.number + ' · ' : '') + what); } catch (e) { Logger.log('alert: ' + e); }
+  try { sendAlert_(text, SITE + '#f=' + encodeURIComponent(f.id), kind + ':' + f.id, (f.number ? f.number + ' · ' : '') + what); } catch (e) { log_('alert: ' + e); }
 }
 
 /* What the app needs: the helper's public key (made on first use) and which devices get alerts. */
@@ -2663,7 +2707,7 @@ function pushOne_(s, msg, keys) {
     payload: wpS_(wpEncrypt_(s, JSON.stringify(msg)))
   });
   var code = r.getResponseCode(), why = '';
-  if (code >= 300) { why = r.getContentText().slice(0, 200); Logger.log('push ' + code + ' ' + aud + ' ' + why); }
+  if (code >= 300) { why = r.getContentText().slice(0, 200); log_('push ' + code + ' ' + aud + ' ' + why); }
   return { code: code, why: why };
 }
 
