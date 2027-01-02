@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 29;
+var VERSION = 30;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -35,8 +35,8 @@ function setup() {
   dailyTrigger_();
   gmailList_('in:inbox', 1); // checks Gmail read access during setup
   Logger.log('Setup done. Now deploy as a web app (Deploy > New deployment > Web app), then run showLink().');
-  try { if (prop_('IMPORT_DONE')) scanMail(); else importOld(); } catch (e) { Logger.log('First scan: ' + e); }  // the first setup reads every year
-  try { ensureWatch_(); } catch (e) { Logger.log('Watch: ' + e); }
+  try { if (prop_('IMPORT_DONE')) scanMail(); else importOld(); } catch (e) { log_('First scan: ' + e); }  // the first setup reads every year
+  try { ensureWatch_(); } catch (e) { log_('Watch: ' + e); }
 }
 
 /* ------------------------------------------------------------ self-update */
@@ -104,16 +104,17 @@ function noteDeviceTz_(tz) {
   if (!/^[A-Za-z_]+(\/[A-Za-z0-9_+\-]+){0,2}$/.test(tz) || tz === prop_('DEVICE_TZ')) return;
   try { Utilities.formatDate(new Date(), tz, 'HH'); } catch (e) { return; }
   PROPS.setProperty('DEVICE_TZ', tz);
-  try { dailyTrigger_(); } catch (e) { Logger.log('Daily trigger: ' + e); }
+  try { dailyTrigger_(); } catch (e) { log_('Daily trigger: ' + e); }
 }
 
 /** Runs once a day: checks Gmail, updates flights, and turns the 10-minute watcher on or off. */
 /** Once after the update to version 7: read every email again so flights get their passenger names and bookings
     that were skipped for other people come in (they stay hidden until you tick those names in the app). */
 function namesUpgrade_() {
-  if (prop_('NAMES_V') === '7') return;   // 2: the reader learned more email layouts, so every email is read again once
-  PROPS.setProperty('NAMES_V', '7');
-  try { repairTimes_(); } catch (e) { Logger.log('Times: ' + e); }
+  if (prop_('NAMES_V') === '8') return;   // goes up when the reader learns more email layouts, so every email is read again once
+  PROPS.setProperty('NAMES_V', '8');
+  try { repairNames_(); } catch (e) { log_('Names: ' + e); }
+  try { repairTimes_(); } catch (e) { log_('Times: ' + e); }
   var sh = book_().getSheetByName('Seen');
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   PROPS.deleteProperty('IMPORT_DONE');
@@ -144,13 +145,27 @@ function repairTimes_() {
   });
 }
 
+/* Reading an email again only adds names, so words an older version took for a passenger (a city, a table heading)
+   stay on the flight until they are checked against today's rules here. */
+function repairNames_() {
+  withLock_(function () {
+    var list = loadFlights_(), n = 0;
+    list.forEach(function (f) {
+      if (!f.names || !f.names.length) return;
+      var keep = f.names.filter(function (x) { return cleanName_(x); });
+      if (keep.length < f.names.length) { f.names = keep; n++; }
+    });
+    if (n) saveFlights_(list);
+  });
+}
+
 function dailyRun() {
-  try { namesUpgrade_(); } catch (e) { Logger.log('Names: ' + e); }
-  try { dropBadCodes_(); } catch (e) { Logger.log('Codes: ' + e); }
-  try { scanMail(); } catch (e) { Logger.log('Scan: ' + e); }
-  try { if (prop_('IMPORT_START')) importOldContinue(); } catch (e) { Logger.log('Old emails: ' + e); }  // finishes an import that stalled
-  try { pdfUpgrade_(120e3); } catch (e) { Logger.log('PDFs: ' + e); }
-  try { watchFlights(); } catch (e) { Logger.log('Watch: ' + e); }
+  try { namesUpgrade_(); } catch (e) { log_('Names: ' + e); }
+  try { dropBadCodes_(); } catch (e) { log_('Codes: ' + e); }
+  try { scanMail(); } catch (e) { log_('Scan: ' + e); }
+  try { if (prop_('IMPORT_START')) importOldContinue(); } catch (e) { log_('Old emails: ' + e); }  // finishes an import that stalled
+  try { pdfUpgrade_(120e3); } catch (e) { log_('PDFs: ' + e); }
+  try { watchFlights(); } catch (e) { log_('Watch: ' + e); }
 }
 
 /** The 10-minute watcher only exists from about 30 hours before a flight until it lands. */
@@ -270,7 +285,7 @@ function reimportAll() {
 function importOldContinue() {
   /* Only one import at a time: the 5-minute timer can fire while a long run is still going. */
   var running = Number(prop_('IMPORT_RUNNING') || 0);
-  if (running && Date.now() - running < 7 * 60 * 1000) { Logger.log('An import started ' + Math.round((Date.now() - running) / 60000) + ' min ago is still running, so this one stops.'); return; }
+  if (running && Date.now() - running < 7 * 60 * 1000) { log_('An import started ' + Math.round((Date.now() - running) / 60000) + ' min ago is still running, so this one stops.'); return; }
   PROPS.setProperty('IMPORT_RUNNING', String(Date.now()));
   try { importOldRun_(); } finally { PROPS.deleteProperty('IMPORT_RUNNING'); }
 }
@@ -293,14 +308,56 @@ function importOldRun_() {
     if (res.next) PROPS.setProperty('IMPORT_START', res.next);
     else PROPS.deleteProperty('IMPORT_START');
   }
-  Logger.log('Checked ' + checked + ' emails' + (oldest ? ' back to ' + oldest : '') + ', added ' + total + ' flights.');
+  log_('Checked ' + checked + ' emails' + (oldest ? ' back to ' + oldest : '') + ', added ' + total + ' flights.');
   if (!prop_('IMPORT_START')) {
     ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'importOldContinue') ScriptApp.deleteTrigger(t); });
     PROPS.setProperty('IMPORT_DONE', new Date().toISOString());
-    Logger.log('Old emails done.');
+    log_('Old emails done.');
   } else {
     Logger.log('More to read. It continues by itself within 5 minutes.');
   }
+}
+
+/* ------------------------------------------------- logs (Send logs in the app) */
+
+/* The last notes and errors, kept in the script's own properties. Google's own log only shows runs in the editor. */
+function log_(m) {
+  Logger.log(m);
+  try {
+    var a = JSON.parse(PROPS.getProperty('LOG') || '[]');
+    a.push(new Date().toISOString().slice(0, 16) + ' ' + String(m).slice(0, 160));
+    a = a.slice(-60);
+    while (a.length > 1 && JSON.stringify(a).length > 6000) a.shift();
+    PROPS.setProperty('LOG', JSON.stringify(a));
+  } catch (e) {}
+}
+
+/* Takes out what a log must never carry: email addresses, web addresses, keys and tokens, and booking codes. */
+function scrub_(s) {
+  return String(s == null ? '' : s).replace(/https?:\/\/\S+/g, '[link]').replace(/\S+@\S+/g, '[email]').replace(/[A-Za-z0-9_-]{24,}/g, '[hidden]')
+    .replace(/\b(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}\b/g, '[code]').replace(/\d{9,}/g, '[number]');
+}
+
+/** The helper's state as plain text, for the app's Send logs button. Says which keys are set, never what they are. */
+function report_() {
+  var st = settings_(), list = loadFlights_(), o = [], yr = {}, on = function (x) { return x ? 'on' : 'off'; };
+  o.push('Helper', 'Version ' + VERSION + ' (pasted ' + PASTED_VERSION + '), ' + JSON.stringify(updateInfo_()));
+  o.push('Last Gmail check ' + (st.lastScan || 'never') + ', old emails ' + (st.importing ? 'being read now' : prop_('IMPORT_DONE') ? 'done ' + prop_('IMPORT_DONE') : 'not read') + ', names ' + prop_('NAMES_V') + ', PDFs ' + (prop_('PDF_V') || 'not done'));
+  o.push('AeroDataBox ' + on(st.statusService) + ' ' + st.statusUsed + '/' + st.statusLimit + (st.statusPaused ? ' paused' : '') + (st.statusError ? ' error ' + st.statusError : '') +
+    ', SkyLink ' + on(st.skylink) + ' ' + st.skylinkUsed + '/' + st.skylinkLimit + (st.skylinkError ? ' error ' + st.skylinkError : '') +
+    ', FlightAware ' + on(st.gateService) + ' ' + st.gateUsed + '/' + st.gateLimit + (st.gateError ? ' error ' + st.gateError : '') + ', OpenSky ' + on(st.opensky));
+  try { o.push('Timers: ' + (ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); }).join(', ') || 'none')); } catch (e) { o.push('Timers: ' + e); }
+  o.push('Time zone ' + (prop_('DEVICE_TZ') || 'not set') + ', emails read ' + Object.keys(seenSet_()).length + ', notification devices ' + pushSubs_().length);
+  o.push('', 'Recent notes and errors');
+  o = o.concat(JSON.parse(prop_('LOG') || '[]'));
+  o.push('', 'Emails that need a look');
+  loadReview_().forEach(function (x) { o.push(String(x.when).slice(0, 10) + ' ' + x.subject); });
+  list.forEach(function (f) { var y = String(f.date).slice(0, 4); yr[y] = (yr[y] || 0) + 1; });
+  o.push('', 'Flights ' + list.length + ' (' + Object.keys(yr).sort().map(function (y) { return y + ': ' + yr[y]; }).join(', ') + ')');
+  list.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 400).forEach(function (f) {
+    o.push(f.date + ' ' + f.number + ' ' + f.from + '-' + f.to + ' ' + (f.status || '') + ' [' + ((f.names || []).join('; ') || 'no names') + '] ' + (f.source && f.source.type || 'by hand'));
+  });
+  return o.map(scrub_).join('\n');
 }
 
 function prop_(k) { return PROPS.getProperty(k) || ''; }
@@ -522,16 +579,16 @@ function handle_(p, body) {
       try { namesUpgrade_(); } catch (e) {}
       try { dropBadCodes_(); } catch (e) {}
       scanMail();
-      try { pdfUpgrade_(45e3); } catch (e) { Logger.log('PDFs: ' + e); }
+      try { pdfUpgrade_(45e3); } catch (e) { log_('PDFs: ' + e); }
       if (!prop_('IMPORT_DONE') || prop_('IMPORT_START')) startImport_();   // older years not read yet, or under way: a fresh timer fills them in
       try { healDaily_(); } catch (e) {}
       try { ensureWatch_(); } catch (e) {}
       return out_(listPayload_());
     }
     if (a === 'status') {
-      try { recentMail_(); } catch (e) { Logger.log('recent mail: ' + e); }
+      try { recentMail_(); } catch (e) { log_('recent mail: ' + e); }
       var slOn = !!prop_('SL_KEY'), rf = refreshOne_(p.id, slOn ? (p.manual ? 60 : 120) : (p.manual ? 10 : 45), !!p.manual);   // a tap on Update status now, or the open flight screen's timer; with SkyLink, it answers most taps
-      return out_({ ok: true, flight: rf, live: !!(rf && rf.statusAt && Date.now() - new Date(rf.statusAt).getTime() < 10 * 60e3), service: !!prop_('AERODATABOX_KEY') });
+      return out_({ ok: true, flight: rf, live: !!(rf && [rf.statusAt, rf.slStatus && rf.slAt].some(function (x) { return x && Date.now() - new Date(x).getTime() < 10 * 60e3; })), service: !!(prop_('AERODATABOX_KEY') || slOn) });
     }
     /* The app saw a newer helper on GitHub: install it now instead of at the next 6 AM run (at most every 10 min). */
     if (a === 'update') {
@@ -569,6 +626,12 @@ function handle_(p, body) {
         if (fk) PROPS.setProperty('FA_KEY', fk); else PROPS.deleteProperty('FA_KEY');
         PROPS.deleteProperty('FA_ERR');
       }
+      if (typeof body.adbKey === 'string') {
+        var ak = body.adbKey.trim();
+        if (ak && !/^[A-Za-z0-9]{30,80}$/.test(ak)) return out_({ ok: false, error: 'That doesn\'t look like a RapidAPI key.' });
+        if (ak) PROPS.setProperty('AERODATABOX_KEY', ak); else PROPS.deleteProperty('AERODATABOX_KEY');
+        PROPS.deleteProperty('ADB_ERR'); PROPS.deleteProperty('ADB_LEFT');   // the old key's allowance
+      }
       if (typeof body.slKey === 'string') {
         var sk = body.slKey.trim();
         if (sk && !/^[A-Za-z0-9_.-]{16,120}$/.test(sk)) return out_({ ok: false, error: 'That doesn\'t look like a SkyLink API key.' });
@@ -593,6 +656,7 @@ function handle_(p, body) {
       var tr = sendAlert_('Gate changes, delays, time to leave and landings will show up here.', SITE, 'test', 'Notifications are on');
       return out_({ ok: tr.ok, sent: tr.sent || 0, results: tr.results, error: tr.error });
     }
+    if (a === 'logs') return out_({ ok: true, report: report_() });
     if (a === 'mail') return out_(mailFor_(p.id));
     /* The app keeps a running import going while it is open, so it never waits on Google's timer. */
     if (a === 'import') { if (prop_('IMPORT_START')) importOldContinue(); return out_(listPayload_()); }
@@ -612,6 +676,7 @@ function settings_() {
     statusLimit: adbLimit_(),
     statusLeft: (JSON.parse(prop_('ADB_LEFT') || 'null') || {}).left,
     statusPaused: adbStopped_(),
+    statusError: prop_('ADB_ERR') || '',
     opensky: !!prop_('OPENSKY_CLIENT_ID'),
     gateService: !!prop_('FA_KEY'),
     gateUsed: Number(prop_('FA_USED_' + monthKey_()) || 0),
@@ -651,12 +716,13 @@ function recentMail_() {
   c.put('RECENT_MAIL', '1', 5 * 60);
   /* read again even if seen before (a notice may have come in before the flight it updates), oldest first so the newest time wins */
   var msgs = gmailList_(QUERY_ + ' newer_than:2d', 25).msgs.sort(function (a, b) { return a.getDate() - b.getDate(); });
-  msgs.forEach(function (msg) { try { handleMessage_(msg, { again: true }); } catch (e) { Logger.log('Email ' + msg.getId() + ': ' + e); } });
+  msgs.forEach(function (msg) { try { handleMessage_(msg, { again: true }); } catch (e) { log_('Email ' + msg.getId() + ': ' + e); } });
 }
 
 /** Runs once a day, when the app asks (Check Gmail now, or on open after 12 hours). */
 function scanMail() {
-  processMessages_(gmailList_(QUERY_ + ' newer_than:9d', 100).msgs, {});
+  var msgs = gmailList_(QUERY_ + ' newer_than:9d', 100).msgs, n = processMessages_(msgs, {});
+  log_('Scan: ' + msgs.length + ' emails in the last 9 days, ' + (n < 0 ? -n - 1 : n) + ' flights added' + (n < 0 ? ', stopped early' : '') + '.');
   PROPS.setProperty('LAST_SCAN', new Date().toISOString());
 }
 
@@ -670,7 +736,7 @@ function processMessages_(msgs, opt, deadline) {
     seen[mid] = 1;
     try { added += handleMessage_(msg, opt); }
     catch (e) {
-      Logger.log('Email ' + mid + ': ' + e);
+      log_('Email ' + mid + ': ' + e);
       if (e.gmail) { late = true; delete seen[mid]; return; }   // Gmail refused: stop and read this email again next run
     }
     seenSh.appendRow([mid, new Date()]);
@@ -683,12 +749,14 @@ function handleMessage_(msg, opt) {
   var html = '';
   try { html = msg.getBody() || ''; } catch (e) {}
   var text = emailText_(msg, html);
-  var sender = String(msg.getFrom() || '');
+  var sender = String(msg.getFrom() || ''), when = msg.getDate();
+  var fwd = forwarded_(text, when);   // someone forwarded the airline's email: the airline and the real date are inside it
+  if (fwd) { sender += ' ' + fwd.from; when = fwd.date || when; text = fwd.text; }
   var kind = emailKind_(subject, sender, text, html);
   /* a travel agency's "here is your e-ticket" may say nothing about a flight outside its PDF */
   var agency = kind === 'other' && /e-?ticket|itinerar|billete|boleto|amadeus/i.test(subject + ' ' + sender) && !/hotel|concert|parking|ticketmaster/i.test(subject + ' ' + sender) && !/\.gob\b|\.gov\b|migraci/i.test(sender);
   if (kind !== 'flight' && !agency) return 0; // hotels, cars, rides, promos and surveys are skipped
-  var found = parseEmail_(subject, html, text, msg.getDate(), sender), fromPdf = false;
+  var found = parseEmail_(subject, html, text, when, sender), fromPdf = false;
   if (agency) { found.segments = []; found.strong = false; }   // only a PDF can make this one a booking
   var names = passengerNames_(text, found.names);   // every booking is kept; the app shows the people you choose
   if (!found.segments.length && !/cancel|boarding|embarque/i.test(subject)) {
@@ -700,23 +768,23 @@ function handleMessage_(msg, opt) {
   /* delay, gate and boarding notices only update flights already found in the booking email */
   var notice = !found.segments.some(function (s) { return s.structured; }) && /delay|retras|gate|puerta|boarding now|abordando|now boarding|flight status|^flight\s+\w*\s*\d+\s+update|actualizaci[oó]n de(l)? vuelo/i.test(subject);
   var cancelled = /cancel(l)?ed|cancellation|has been cancel|cancelaci[oó]n|vuelo cancelado|fue cancelado/i.test(subject) && !/refund only|seat|bag|upgrade/i.test(subject);
-  if (notice && delayNotice_(text, found, msg.getDate(), opt)) return 0;
+  if (notice && delayNotice_(text, found, when, opt)) return 0;
   if (!found.segments.length && !(cancelled && found.conf)) {
     if (found.strong && BOOKING_SUBJECT_.test(subject)) addReview_(msg, { conf: found.conf });
     return 0;
   }
-  var source = { type: 'gmail', subject: subject.slice(0, 140), msgId: msg.getId(), thread: msg.getThreadId ? msg.getThreadId() : '', from: String(msg.getFrom()).replace(/<.*>/, '').trim().slice(0, 60), at: msg.getDate().toISOString() };
+  var source = { type: 'gmail', subject: subject.slice(0, 140), msgId: msg.getId(), thread: msg.getThreadId ? msg.getThreadId() : '', from: String(msg.getFrom()).replace(/<.*>/, '').trim().slice(0, 60), at: when.toISOString() };
   var n = 0;
   withLock_(function () {
     var list = loadFlights_();
-    var mailDay0 = Utilities.formatDate(msg.getDate(), 'UTC', 'yyyy-MM-dd');
+    var mailDay0 = Utilities.formatDate(when, 'UTC', 'yyyy-MM-dd');
     if (cancelled && found.conf) {
       /* Remember it, so flights an older booking email adds later (imports read newest first) are cancelled too. */
       var cx = {}; try { cx = JSON.parse(prop_('CANCELLED') || '{}'); } catch (e) {}
-      if (!cx[found.conf] || cx[found.conf] < msg.getDate().toISOString()) { cx[found.conf] = msg.getDate().toISOString(); PROPS.setProperty('CANCELLED', JSON.stringify(cx)); }
+      if (!cx[found.conf] || cx[found.conf] < when.toISOString()) { cx[found.conf] = when.toISOString(); PROPS.setProperty('CANCELLED', JSON.stringify(cx)); }
       list.forEach(function (f) {
         if (f.conf !== found.conf || f.date < mailDay0 || f.status === 'Cancelled') return;
-        if (f.bookAt && f.bookAt > msg.getDate().toISOString()) return;   // rebooked after the cancellation
+        if (f.bookAt && f.bookAt > when.toISOString()) return;   // rebooked after the cancellation
         f.status = 'Cancelled';
         if (!opt.old && isFuture_(f)) notify_('cancel', f, f.number + ' ' + f.from + '→' + f.to + ' was cancelled');
       });
@@ -727,7 +795,7 @@ function handleMessage_(msg, opt) {
     var cancelAt = found.conf && cancelMap[found.conf] || '';
     /* A booking that was changed sends a new full itinerary. Only the newest itinerary for a confirmation code counts:
        flights an older itinerary lists after the newest one was sent were moved or dropped. */
-    var mailAt = msg.getDate().getTime(), mailDay = Utilities.formatDate(msg.getDate(), 'UTC', 'yyyy-MM-dd');
+    var mailAt = when.getTime(), mailDay = Utilities.formatDate(when, 'UTC', 'yyyy-MM-dd');
     var itinerary = !!found.conf && !notice && BOOKING_SUBJECT_.test(subject) && !/boarding|check.?in|embarque|survey|encuesta/i.test(subject);
     var newest = 0;
     if (found.conf) list.forEach(function (x) { if (x.conf === found.conf && x.bookAt) newest = Math.max(newest, new Date(x.bookAt).getTime()); });
@@ -741,9 +809,9 @@ function handleMessage_(msg, opt) {
       f.source = source;
       if (names.length) f.names = names;
       if (found.conf && !f.conf) f.conf = found.conf;
-      if (itinerary && !stale) f.bookAt = msg.getDate().toISOString();
+      if (itinerary && !stale) f.bookAt = when.toISOString();
       /* this booking was cancelled by a later email */
-      if (cancelAt && cancelAt > msg.getDate().toISOString() && f.date >= cancelAt.slice(0, 10)) f.status = 'Cancelled';
+      if (cancelAt && cancelAt > when.toISOString() && f.date >= cancelAt.slice(0, 10)) f.status = 'Cancelled';
       ids[f.id] = 1;
       var old = list.filter(function (x) { return x.id === f.id; })[0];
       if (old) {
@@ -773,7 +841,7 @@ function readPdfs_(msg, airline) {
   (msg.getPdfs ? msg.getPdfs() : []).forEach(function (p) {
     var r;
     try { r = readPdf_(p.bytes(), p.name, msg.getDate(), airline); }
-    catch (e) { if (e.gmail) throw e; Logger.log('PDF: ' + e); return; }
+    catch (e) { if (e.gmail) throw e; log_('PDF: ' + e); return; }
     out.text += (out.text ? '\n\n' : '') + r.text;
     r.segments.forEach(function (s) { var k = s.number + s.date; if (!have[k]) { have[k] = 1; out.segments.push(s); } });
     if (r.segments.length) out.names = out.names.concat(r.names).filter(function (x, i, a) { return a.indexOf(x) === i; });
@@ -793,7 +861,7 @@ function pdfUpgrade_(ms) {
     for (var i = skip; i < res.msgs.length; i++) {
       if (Date.now() > stop) { PROPS.setProperty('PDF_NEXT', page); PROPS.setProperty('PDF_SKIP', String(i)); return; }
       try { handleMessage_(res.msgs[i], { old: true, pdfOnly: true }); }
-      catch (e) { if (e.gmail) { PROPS.setProperty('PDF_NEXT', page); PROPS.setProperty('PDF_SKIP', String(i)); return; } Logger.log('PDF email: ' + e); }
+      catch (e) { if (e.gmail) { PROPS.setProperty('PDF_NEXT', page); PROPS.setProperty('PDF_SKIP', String(i)); return; } log_('PDF email: ' + e); }
     }
     page = res.next; skip = 0;
   }
@@ -806,6 +874,21 @@ function emailText_(msg, html) {
   var t = html ? htmlToText_(html) : '';
   if (t.length < 200) { try { t = msg.getPlainBody() || t; } catch (e) {} }
   return t;
+}
+
+/* A forwarded email: who sent the original, when, and the text without that date (it isn't a travel date). Null when it isn't one. */
+function forwarded_(text, mailDate) {
+  var t = String(text || '');
+  var m = /(?:forwarded message|mensaje reenviado|original message|mensaje original)[^\n]*\n([\s\S]{0,700})/i.exec(t.slice(0, 6000));
+  if (!m) return null;
+  var from = /(?:^|\n)[*\s]*(?:from|de):[*\s]*([^\n]{3,160}(?:\n[^\n:]{0,80}@[^\n]{0,80})?)/i.exec(m[1]);
+  if (!from) return null;
+  var line = /(?:^|\n)([*\s]*(?:date|sent|fecha|enviado(?: el)?):[*\s]*[^\n]{6,80})/i.exec(m[1]), date = null;
+  if (line && /\b20\d\d\b/.test(line[1])) {
+    var d = findDates_(line[1], mailDate)[0], at = d && new Date(d.iso + 'T12:00:00Z');
+    if (at && at.getTime() < mailDate.getTime()) date = at;
+  }
+  return { from: from[1].replace(/\s+/g, ' ').trim(), date: date, text: line ? t.replace(line[1], '') : t };
 }
 
 function hasUserData_(f) {
@@ -862,7 +945,8 @@ function emailKind_(subject, sender, text, html) {
 }
 
 var ENTITIES_ = { nbsp: ' ', amp: '&', apos: "'", quot: '"', lt: '<', gt: '>', mdash: '-', ndash: '-', rarr: '>', raquo: '>', laquo: '<', middot: '-', bull: '-', hellip: '...',
-  aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', uuml: 'ü', ccedil: 'ç', ordm: 'º', deg: '°', zwnj: '', zwj: '', shy: '' };
+  aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', uuml: 'ü', ccedil: 'ç', ordm: 'º', deg: '°', zwnj: '', zwj: '', shy: '',
+  sup1: '', sup2: '', sup3: '', reg: '', copy: '', trade: '', dagger: '', rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"', iexcl: '', iquest: '', euro: 'EUR ' };
 
 /** Email HTML as plain text, one table cell or paragraph per line, without blank lines. */
 function htmlToText_(html) {
@@ -871,7 +955,7 @@ function htmlToText_(html) {
     .replace(/<(script|style|head|title)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d|td|th|table|center)>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&([a-zA-Z]+);/g, function (m, n) { return n in ENTITIES_ ? ENTITIES_[n] : m; })
+    .replace(/&([a-zA-Z]+[1-3]?);/g, function (m, n) { return n in ENTITIES_ ? ENTITIES_[n] : m; })
     .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(Number(n)); })
     .replace(/&#x([0-9a-f]+);/gi, function (m, n) { return String.fromCharCode(parseInt(n, 16)); })
     .replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b-\u200d\u034f\u2060\ufeff\u00ad]/g, '')
@@ -978,6 +1062,19 @@ function microdata_(html) {
 
 /* The helper keeps every flight and notes who the email lists as passengers (f.names). The app shows the people you tick. */
 var NAME_STOP_ = /\b(economy|additional|products?|ordered|business|first class|premium|basic|main|cabin|class|seat|seats|assignment|adult|child|infant|ticket|number|frequent|flyer|flier|total|fare|price|taxes|fees|bags?|baggage|confirmation|record|locator|status|ticketed|meals?|dinner|lunch|breakfast|snack|none|n\/a|not assigned|known traveler|redress|date|birth|gender|male|female|loyalty|aadvantage|trueblue|skymiles|mileageplus|lifemiles|member|program|points|miles|passengers?|travell?ers?|guests?|names?|pasajeros?|viajeros?|nombres?|details|information|airlines?|flight|depart|arrive|from|to|terminal|gate|boarding|group|zone|operated|by|view|manage|trip|check|in|receipt|card|visa|mastercard|amex|paid|payment|purchase|email|phone|contact|address|add|edit|select|selected|included|with|and|the|for|your|our|you|of|on|at|via|total|subtotal|usd|eur|voucher|code|plan|type|change|cancel|benefits?|learn|more|charges?|interface|amount|applied|transportation|tax|government|cut|real id|active|duty|military|members|gold|silver|platinum|elite|insurance|protection|upgrade|priority|credit|refund|travel|carrier|international|domestic|security|fee|policy|rules|terms|conditions|summary|itinerary|reservation|booking|hotel|car|rental|support|help|customer|service|privacy|account|sign|login|download|app|more|offer|deal|save|book|now|today|online|mobile|wifi|entertainment|drinks?|food|beverage|purchase|included|bundle|extra|legroom|carry|personal|item|checked|standard|preferred|exit|row|window|aisle|middle|dr|st|ave|rd|blvd|street|drive|road|avenue|lane|ln|ct|court|apt|suite)\b/i;
+/* Column headings of Spanish tickets, fare rules and airline names (checked without accents). Words that are also names, like "de", are left out. */
+var NAME_STOP2_ = /\b(codigo|tarifas?|fecha|itinerario|saliendo|llegando|salida|llegada|vuelos?|asientos?|equipaje|clase|cabina|boleto|billete|reserva|reservacion|confirmacion|precio|impuestos?|cargos?|operado|viaje|regreso|vuelta|destino|origen|duracion|terminal|puerta|estado|numero|detalles?|adulto|resumen|pago|tarjeta|collection|collected|express|airways|air|aerolineas?|connection|nonstop|stops?|layover|departing|arriving|returning|departures?|arrivals?|nonref\w*|noref\w*|nochg\w*|nrf|endorsements?|restrictions?)\b/;
+/* "San Juan", "SJU San Juan" or "San Juan PR": a place, not a passenger. */
+function isPlace_(s) {
+  var w = fold_(s).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ');
+  if (/^(diego garcia|john day|francisco beltrao)$/.test(w.join(' '))) return false;   // airports that read like people
+  function city(a) { return a.length > 0 && a.join('').length >= 4 && cityName_(a.join(' ')); }
+  if (city(w)) return true;
+  /* the code has to be that city's own: "Ana Santiago" is a person, though ANA is an airport somewhere */
+  function own(code, a) { var ap = code.length === 3 && a.length && airport_(code.toUpperCase()); return !!ap && (fold_(ap[0]) === a.join(' ') || city(a) === code.toUpperCase()); }
+  if (own(w[0], w.slice(1)) || own(w[w.length - 1], w.slice(0, -1))) return true;
+  return w.length > 2 && w[w.length - 1].length === 2 && !!city(w.slice(0, -1));
+}
 var TITLE_ = /^(mr|mrs|ms|miss|mstr|dr|sr|sra|srta)\.?\s+|\s+(mr|mrs|ms|miss|mstr|dr|jr|sr)\.?$/i;
 function cleanName_(s) {
   s = String(s || '').replace(/\u00a0/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/[\s\-\u2013,:;!*]+$/, '').replace(/\s+/g, ' ').trim();
@@ -985,7 +1082,7 @@ function cleanName_(s) {
   if (m) s = m[2].replace(TITLE_, '').trim() + ' ' + m[1].trim();
   s = s.replace(TITLE_, '').replace(TITLE_, '').trim();
   if (!/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*( [A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*){1,4}$/.test(s)) return '';
-  if (NAME_STOP_.test(s)) return '';
+  if (NAME_STOP_.test(s) || NAME_STOP2_.test(fold_(s)) || isPlace_(s)) return '';
   if (s.replace(/[^A-Za-z]/g, '').length < 5) return '';
   s = s.replace(/\b([A-Za-z]{3,})\1\b/i, '$1 $1');   // RODRIGUEZRODRIGUEZ, two last names run together
   return s.toLowerCase().replace(/(^|[ '-])([a-zà-ÿ])/g, function (x, a, b) { return a + b.toUpperCase(); });
@@ -1000,14 +1097,16 @@ function passengerNames_(text, structuredNames) {
     var l = lines[i], low = l.toLowerCase();
     var inl = l.match(/^(?:passenger|traveller|traveler|pasajero|viajero|guest)(?: name)?\s*[:\-]\s*(.{4,60})$/i);
     if (inl) add(inl[1]);
-    if (low.length < 60 && /^(\d+ - )?(passengers?|passenger (list|details|names?|information|info)|travell?ers?( details| information| names?)?|traveler information|who's flying|guest information|guests?|pasajeros?|viajeros?|nombre del pasajero)\b/.test(low)) {
+    if (low.length < 60 && !/fee\b|charge|facility|security|receipt|rights/.test(low) && /^(\d+ - )?(passengers?|passenger (list|details|names?|information|info)|travell?ers?( details| information| names?)?|traveler information|who's flying|guest information|guests?|pasajeros?|viajeros?|nombre del pasajero)\b/.test(low)) {
       for (var j = i + 1, misses = 0; j < Math.min(lines.length, i + 40) && misses < 8; j++) {
         if (!lines[j]) continue;
         if (/contact|billing|payment|address|card ?holder|purchaser|comprador|emergency|resumen|precio|price summary|price details/i.test(lines[j])) break;
-        var c = cleanName_(lines[j].replace(/\s+(adult|child|infant|adulto|ni[ñn]o|no se han|no frequent|frequent fl[iy]er|viajero frecuente|delta|skymiles|aadvantage|trueblue|mileageplus|lifemiles|free spirit)\b.*$/i, '').replace(/^\d{1,2}[.)]\s+/, '').replace(/^(?:name|nombre)\s*:\s*/i, ''));
+        var c = cleanName_(lines[j].replace(/\s+(adult|child|infant|adulto|ni[ñn]o|no se han|no frequent|frequent fl[iy]er|viajero frecuente|delta|skymiles|aadvantage|trueblue|mileageplus|lifemiles|free spirit)\b.*$/i, '').replace(/^\d{1,2}(?:[.)]|\s*[-\u2013])\s+/, '').replace(/^(?:name|nombre)\s*:\s*/i, ''));
         if (c) { out[c] = 1; misses = 0; } else misses++;
       }
     }
+    /* a name right above its 13-digit ticket number */
+    if (/^\d{3}[- ]?\d{10}$/.test(lines[i + 1] || '')) add(l);
     var sl = l.match(/\b([A-Z]{2,}(?:[ -][A-Z]{2,})?)\/([A-Z]{2,}(?: [A-Z]{2,}){0,2})\b/);
     if (sl && !/^(mr|mrs|ms)$/i.test(sl[2])) add(sl[1] + '/' + sl[2]);
   }
@@ -1196,7 +1295,9 @@ var BIG_AIRPORTS_ = ('ATL LAX ORD DFW DEN JFK SFO SEA LAS MCO EWR CLT PHX IAH MI
   'UIO GYE LIM SCL EZE GRU GIG CCS NRT HND ICN PEK PVG HKG SIN BKK SYD MEL AKL').split(' ');
 var CITY_INDEX_ = null;
 var NAME_INDEX_ = null;
-function cityCode_(name) {
+/* only: match city names alone, not airport names (many are named after people). */
+function cityName_(name) { return cityCode_(name, true); }
+function cityCode_(name, only) {
   var raw = fold_(name).replace(/[-\u2013\/]/g, ' - ');
   var key = raw.replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
   if (key.length < 3) return '';
@@ -1223,6 +1324,7 @@ function cityCode_(name) {
     Object.keys(alias).forEach(function (k) { CITY_INDEX_[k] = { c: alias[k], s: 9 }; });
   }
   var hit = CITY_INDEX_[key];
+  if (only) return hit && hit.s > 0 ? hit.c : '';
   if (hit && hit.s > 0) return hit.c;
   if (NAME_INDEX_[key]) return NAME_INDEX_[key];
   var sides = raw.split(' - ').map(function (x) { return x.replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x.length >= 3; });
@@ -1271,6 +1373,11 @@ function textSegments_(flat, mailDate, defCode) {
     while ((m = said.exec(flat))) anchors.push({ at: m.index, end: m.index + m[0].length, code: defCode, num: Number(m[1]) });
     var table = /\bflight\b(?:\n[A-Za-z ]{1,20}){1,3}\n#?(\d{1,4})(?=\n|$)/gi;
     while ((m = table.exec(flat))) anchors.push({ at: m.index, end: m.index + m[0].length, code: defCode, num: Number(m[1]) });
+  }
+  /* JetBlue's older itineraries: the number stands alone under the route ("SAN JUAN, PR (SJU) to ORLANDO, FL (MCO)" / "1234") */
+  if (defCode && !anchors.length) {
+    var under = /\([A-Z]{3}\)[^\S\n]+(?:to|a|-|\u2013|>)[^\S\n]+[^\n(]{2,40}\([A-Z]{3}\)[^\S\n]*\n#?(\d{1,4})[^\S\n]*(?=\n|$)/g;
+    while ((m = under.exec(flat))) anchors.push({ at: m.index + m[0].lastIndexOf('\n') + 1, end: m.index + m[0].length, code: defCode, num: Number(m[1]) });
   }
   anchors = anchors.filter(function (a) { return a.num > 0; }).sort(function (a, b) { return a.at - b.at || b.end - a.end; });
   /* overlapping matches of the same number are one anchor */
@@ -1925,7 +2032,9 @@ function adbFlights_(by, what, date, more) {
   var url = 'https://' + host + '/flights/' + by + '/' + encodeURIComponent(what) + '/' + date + '?withAircraftImage=false&withLocation=false' + (more || '');
   var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host, 'Accept': 'application/json' } });
   adbHeaders_(r);
-  if (r.getResponseCode() !== 200) { Logger.log('Status lookup ' + what + ' ' + date + ': ' + r.getResponseCode()); return []; }
+  var rc = r.getResponseCode();
+  if (rc === 401 || rc === 403) PROPS.setProperty('ADB_ERR', String(rc)); else if (prop_('ADB_ERR')) PROPS.deleteProperty('ADB_ERR');   // the key or its plan isn't right
+  if (rc !== 200) { log_('Status lookup ' + what + ' ' + date + ': ' + r.getResponseCode()); return []; }
   var arr = [];
   try { arr = JSON.parse(r.getContentText()); } catch (e) { return []; }
   if (!Array.isArray(arr)) arr = [arr];
@@ -2017,8 +2126,8 @@ function refreshOne_(id, fromApp, manual) {
     var prev = JSON.parse(JSON.stringify(f));
     var st = fromApp && age < fromApp * 60e3 ? null : lookup_(f.number, f.date);   // fromApp: minutes between lookups
     if (st) applyStatus_(f, st);
-    try { gateFill_(f, manual); } catch (e) { Logger.log('gates: ' + e); }
-    try { inbound_(f, manual); } catch (e) { Logger.log('inbound: ' + e); }
+    try { gateFill_(f, manual); } catch (e) { log_('gates: ' + e); }
+    try { inbound_(f, manual); } catch (e) { log_('inbound: ' + e); }
     alertChanges_(prev, f);
     saveFlights_(list);
     return f;
@@ -2032,8 +2141,8 @@ function refreshOne_(id, fromApp, manual) {
    from 12 hours before departure until landing, at most every 30 minutes per flight. */
 function gateFill_(f, quick) {
   var a = false, b = false;
-  try { a = faFill_(f); } catch (e) { Logger.log('FlightAware: ' + e); }
-  try { b = slFill_(f, quick); } catch (e) { Logger.log('SkyLink: ' + e); }
+  try { a = faFill_(f); } catch (e) { log_('FlightAware: ' + e); }
+  try { b = slFill_(f, quick); } catch (e) { log_('SkyLink: ' + e); }
   return a || b;
 }
 
@@ -2051,7 +2160,7 @@ function faFill_(f) {
   var url = 'https://aeroapi.flightaware.com/aeroapi/flights/' + encodeURIComponent(String(f.number).replace(/\s+/g, '')) +
     '?ident_type=designator&start=' + new Date(sched - 18 * 3600e3).toISOString().slice(0, 19) + 'Z&end=' + new Date(sched + 18 * 3600e3).toISOString().slice(0, 19) + 'Z';
   var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'x-apikey': key, 'Accept': 'application/json' } });
-  if (res.getResponseCode() !== 200) { Logger.log('FlightAware ' + f.number + ': ' + res.getResponseCode()); PROPS.setProperty('FA_ERR', String(res.getResponseCode())); return true; }
+  if (res.getResponseCode() !== 200) { log_('FlightAware ' + f.number + ': ' + res.getResponseCode()); PROPS.setProperty('FA_ERR', String(res.getResponseCode())); return true; }
   PROPS.deleteProperty('FA_ERR');
   var list = []; try { list = JSON.parse(res.getContentText()).flights || []; } catch (e) { return true; }
   var best = null, gap = 4 * 3600e3;
@@ -2092,7 +2201,7 @@ function slFill_(f, quick) {
   var res = get(base + '?date=' + day), code = res.getResponseCode();
   if (code === 422 && used < limit) { res = get(base); code = res.getResponseCode(); }   // in case the date isn't accepted
   if (code === 404) { PROPS.deleteProperty('SL_ERR'); return true; }                     // not published yet
-  if (code !== 200) { Logger.log('SkyLink ' + f.number + ': ' + code); PROPS.setProperty('SL_ERR', String(code)); return true; }
+  if (code !== 200) { log_('SkyLink ' + f.number + ': ' + code); PROPS.setProperty('SL_ERR', String(code)); return true; }
   PROPS.deleteProperty('SL_ERR');
   var x; try { x = JSON.parse(res.getContentText()); } catch (e) { return true; }
   if (!x || !x.departure) return true;
@@ -2166,7 +2275,7 @@ function inbound_(f, manual) {
   if (b && b.arr && b.arr.act) return false;      // it's here
   if (b && b.number && prop_('SL_KEY')) {
     var was = JSON.stringify(b);
-    try { slFill_(b, manual); } catch (e) { Logger.log('inbound SkyLink: ' + e); }
+    try { slFill_(b, manual); } catch (e) { log_('inbound SkyLink: ' + e); }
     if (b.slStatus || JSON.stringify(b) !== was) return JSON.stringify(b) !== was;   // otherwise SkyLink doesn't know it
   }
   var tries = b && b.tries || 0, age = b ? (now - new Date(b.at).getTime()) / 60e3 : 1e9;
@@ -2273,7 +2382,7 @@ function connAlerts_(list) {
 function watchFlights() {
   PROPS.setProperty('WATCH_AT', String(Date.now()));
   var soon = loadFlights_().some(function (f) { var d = new Date(f.dep.rev || f.dep.sched).getTime() - Date.now(); return f.status !== 'Cancelled' && mine_(f) && d < 26 * 3600e3 && d > -12 * 3600e3; });
-  if (soon) { try { recentMail_(); } catch (e) { Logger.log('recent mail: ' + e); } }   // airline delay and gate emails
+  if (soon) { try { recentMail_(); } catch (e) { log_('recent mail: ' + e); } }   // airline delay and gate emails
   var list = loadFlights_(), now = Date.now(), dirty = false;
   list.forEach(function (f) {
     if (f.status === 'Cancelled' || !mine_(f)) return;
@@ -2302,12 +2411,12 @@ function watchFlights() {
       var st = lookup_(f.number, f.date);
       if (st) { applyStatus_(f, st); changed = true; }
     }
-    try { if (gateFill_(f)) changed = true; } catch (e) { Logger.log('gates: ' + e); }
-    try { if (inbound_(f)) changed = true; } catch (e) { Logger.log('inbound: ' + e); }
+    try { if (gateFill_(f)) changed = true; } catch (e) { log_('gates: ' + e); }
+    try { if (inbound_(f)) changed = true; } catch (e) { log_('inbound: ' + e); }
     /* Landed in the last 2 days without a confirmed landing time: ask once more for the actual times. */
     if (!f.arr.act && !f.repairAt && now > arr + 30 * 60e3 && now < arr + 48 * 3600e3) {
       f.repairAt = new Date().toISOString(); changed = true;
-      try { slFill_(f, 'repair'); } catch (e) { Logger.log('repair: ' + e); }
+      try { slFill_(f, 'repair'); } catch (e) { log_('repair: ' + e); }
       if (!f.arr.act) { var st2 = lookup_(f.number, f.date); if (st2) applyStatus_(f, st2); }
     }
     if (changed) { alertChanges_(prev, f); dirty = true; }
@@ -2326,7 +2435,7 @@ function watchFlights() {
       else if (now > arr + 3 * 864e5) { f.trackSaved = true; dirty = true; }
     }
   });
-  try { if (connAlerts_(list)) dirty = true; } catch (e) { Logger.log('connections: ' + e); }
+  try { if (connAlerts_(list)) dirty = true; } catch (e) { log_('connections: ' + e); }
   if (dirty) withLock_(function () {
     var cur = loadFlights_(), byId = {};
     list.forEach(function (f) { byId[f.id] = f; });
@@ -2366,7 +2475,7 @@ function notify_(kind, f, text) {
   if (!pushSubs_().length || !(ON_BY_DEFAULT_.indexOf(kind) >= 0 ? alerts[kind] !== false : alerts[kind])) return;
   /* iOS already shows "from Flight Log", so the title names the flight and what happened. */
   var what = { added: 'New flight', gate: 'Gate change', delay: 'Delay', cancel: 'Cancelled', dayBefore: 'Tomorrow', leave: 'Time to leave', landed: 'Landed', connect: 'Connection', inbound: 'Your plane is late' }[kind] || 'Update';
-  try { sendAlert_(text, SITE + '#f=' + encodeURIComponent(f.id), kind + ':' + f.id, (f.number ? f.number + ' · ' : '') + what); } catch (e) { Logger.log('alert: ' + e); }
+  try { sendAlert_(text, SITE + '#f=' + encodeURIComponent(f.id), kind + ':' + f.id, (f.number ? f.number + ' · ' : '') + what); } catch (e) { log_('alert: ' + e); }
 }
 
 /* What the app needs: the helper's public key (made on first use) and which devices get alerts. */
@@ -2598,7 +2707,7 @@ function pushOne_(s, msg, keys) {
     payload: wpS_(wpEncrypt_(s, JSON.stringify(msg)))
   });
   var code = r.getResponseCode(), why = '';
-  if (code >= 300) { why = r.getContentText().slice(0, 200); Logger.log('push ' + code + ' ' + aud + ' ' + why); }
+  if (code >= 300) { why = r.getContentText().slice(0, 200); log_('push ' + code + ' ' + aud + ' ' + why); }
   return { code: code, why: why };
 }
 

@@ -42,18 +42,23 @@
     clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('show'); }, 2800);
   }
 
+  /* The last problems this phone saw, for Send logs. */
+  function note(m) { var a = LS.get('applog', []); a.push(new Date().toISOString().slice(0, 16) + ' ' + String(m).slice(0, 200)); LS.set('applog', a.slice(-40)); }
+  window.addEventListener('error', function (e) { note('Error: ' + (e.message || 'unknown') + ' at ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0)); });
+  window.addEventListener('unhandledrejection', function (e) { note('Error: ' + (e.reason && e.reason.message || e.reason)); });
+
   /* ------------------------------------------------------------ server */
   function api(a, params) {
     if (!state.conn) return Promise.reject(new Error('Not connected'));
     var q = '?t=' + encodeURIComponent(state.conn.token) + '&a=' + a;
     try { q += '&tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || ''); } catch (e) {}
     Object.keys(params || {}).forEach(function (k) { q += '&' + k + '=' + encodeURIComponent(params[k]); });
-    return fetch(state.conn.url + q, { redirect: 'follow' }).then(readJson);
+    return fetch(state.conn.url + q, { redirect: 'follow' }).then(readJson).catch(function (e) { note(a + ': ' + e.message); throw e; });
   }
   function post(body) {
     if (!state.conn) return Promise.reject(new Error('Not connected'));
     body.t = state.conn.token;
-    return fetch(state.conn.url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(readJson);
+    return fetch(state.conn.url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(readJson).catch(function (e) { note(body.a + ': ' + e.message); throw e; });
   }
   function readJson(r) {
     return r.text().then(function (t) {
@@ -110,11 +115,28 @@
     'pre purchased prepurchased airport agent assistance special services service fare fees fee valid travel ticket seat seats bag bags ' +
     'mostly partly cloudy sunny showers rain clear storms thunderstorms snow windy pm am ua aa dl priority economy basic main class ' +
     'total price summary taxes adult child infant passenger passengers traveler travelers guest guests no not none').split(' ');
-  var TITLES = /^(mr|mrs|ms|miss|mstr|dr|jr|sr|ii|iii|iv)$/;
+  /* Headings of Spanish tickets, fare rules and airline names (same list as NAME_STOP2_ in the helper). */
+  var NOT_NAME2 = /\b(codigo|tarifas?|fecha|itinerario|saliendo|llegando|salida|llegada|vuelos?|asientos?|equipaje|clase|cabina|boleto|billete|reserva|reservacion|confirmacion|precio|impuestos?|cargos?|operado|viaje|regreso|vuelta|destino|origen|duracion|terminal|puerta|estado|numero|detalles?|adulto|resumen|pago|tarjeta|collection|collected|express|airways|air|aerolineas?|connection|nonstop|stops?|layover|departing|arriving|returning|departures?|arrivals?|nonref\w*|noref\w*|nochg\w*|nrf|endorsements?|restrictions?)\b/;
+  /* "San Juan", "SJU San Juan" or "San Juan PR": a place an older helper took for a passenger. */
+  var cityNames = null;
+  function isPlace(n) {
+    if (!state.airports) return false;
+    if (!cityNames) {
+      cityNames = { 'panama city': 1, 'mexico city': 1, 'new york': 1, 'punta cana': 1, 'santo domingo': 1, 'kansas city': 1 };
+      Object.keys(state.airports).forEach(function (c) { var a = state.airports[c]; if (/^[A-Z]{4}$/.test(a[6] || '')) cityNames[foldN(a[0]).join(' ')] = 1; });
+      ['diego garcia', 'john day', 'francisco beltrao'].forEach(function (x) { delete cityNames[x]; });   // airports that read like people
+    }
+    var w = foldN(n), city = function (a) { return a.length > 0 && a.join('').length >= 4 && cityNames[a.join(' ')] === 1; };
+    /* the code has to be that city's own: "Ana Santiago" is a person, though ANA is an airport somewhere */
+    var own = function (code, a) { var ap = code.length === 3 && a.length && state.airports[code.toUpperCase()]; return !!ap && foldN(ap[0]).join(' ') === a.join(' '); };
+    return city(w) || own(w[0], w.slice(1)) || own(w[w.length - 1], w.slice(0, -1)) ||
+      (w.length > 2 && w[w.length - 1].length === 2 && city(w.slice(0, -1)));
+  }
+  var TITLES = /^(mr|mrs|ms|miss|mstr|dr|jr|sr|sra|srta|ii|iii|iv)$/;
   /* A name as letters: titles dropped (also glued on, as tickets print them: JOHNPAULMR, SMITHJR). */
   function nameToks(n) {
     var t = foldN(n).map(function (x) { return x.replace(/'/g, ''); }).filter(function (x) { return x && !TITLES.test(x); });
-    if (t.length) t[0] = t[0].replace(/(mrs|mr|miss|mstr)$/, function (m, g, i) { return i >= 3 ? '' : m; });
+    if (t.length) t[0] = t[0].replace(/(mrs|mr|miss|mstr|srta|sr)$/, function (m, g, i) { return i >= 3 ? '' : m; });
     if (t.length > 1) t[t.length - 1] = t[t.length - 1].replace(/jr$/, function (m, i) { return i >= 4 ? '' : m; });
     return t.filter(String);
   }
@@ -129,6 +151,7 @@
      start b, and a longer first name in b must go on as a middle name of a (Johnmark is not John Paul). */
   function nameFits(a, b) {
     if (b.length > 1 && a[0] !== b[0] && a[0] === b[0] + b[1]) a = [b[0], b[1]].concat(a.slice(1));   // a ran them together
+    if (b.length > 2 && a[0] === b[0] + b[1].charAt(0)) a = [b[0], b[1].charAt(0)].concat(a.slice(1));   // a middle initial glued on (Johnp)
     var s = b.join(''), first = b[0];
     if (first.indexOf(a[0]) !== 0) return false;
     var rest = first.slice(a[0].length), pos = a[0].length, i = 1;
@@ -149,12 +172,14 @@
   }
   function people() {
     var data = state.data || {};
-    if (peopleCache.data === data && peopleCache.at === data.at) return peopleCache.list;
+    if (peopleCache.data === data && peopleCache.at === data.at && peopleCache.ap === !!state.airports) return peopleCache.list;
     var count = {};
     allFlights().forEach(function (f) { (f.names || []).forEach(function (n) { count[n] = (count[n] || 0) + 1; }); });
     var names = Object.keys(count).map(function (n) { var t = nameToks(n); return { name: n, t: t, first: t[0], rest: t.slice(1), n: count[n] }; })
-      .filter(function (x) { return isName(x.t); })
-      .sort(function (a, b) { return b.t.length - a.t.length || b.n - a.n; });   // the fullest spelling names the person
+      .filter(function (x) { return isName(x.t) && !NOT_NAME2.test(foldN(x.name).join(' ')) && !isPlace(x.name); });
+    /* The fullest spelling names the person: most names first (an initial counts less than a name), then the most used. */
+    var full = function (x) { return x.t.filter(function (y) { return y.length > 1; }).length; };
+    names.sort(function (a, b) { return b.t.length - a.t.length || full(b) - full(a) || b.n - a.n; });
     var groups = [];
     names.forEach(function (x) {
       var fit = groups.filter(function (g) { return nameFits(x.t, g.t) || nameFits(g.t, x.t); })
@@ -166,7 +191,7 @@
     groups.forEach(function (g) { g.names.forEach(function (n) { by[n] = g; }); g.flights = 0; });
     allFlights().forEach(function (f) { var seen = {}; (f.names || []).forEach(function (n) { var g = by[n]; if (g && !seen[g.label]) { seen[g.label] = 1; g.flights++; } }); });
     groups.sort(function (a, b) { return b.flights - a.flights; });
-    peopleCache = { at: data.at, data: data, list: groups, by: by };
+    peopleCache = { at: data.at, data: data, ap: !!state.airports, list: groups, by: by };
     return groups;
   }
   function personOf(n) { people(); return peopleCache.by[n]; }
@@ -234,7 +259,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year' || state.view === 'countries') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 29;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 30;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1421,6 +1446,38 @@
     else copy();
   }
 
+  /* Send logs: the helper's state and this phone's, as a text file for the phone's share sheet. The person picks who gets
+     it (Messages, Mail), so the helper needs no permission to send email. It works without the helper too. */
+  function appVersion() {
+    return (window.caches ? caches.keys() : Promise.resolve([])).then(function (k) {
+      return k.map(function (x) { return Number((/^flight-log-v(\d+)$/.exec(x) || [])[1]) || 0; }).sort(function (a, b) { return b - a; })[0] || 0;
+    }).catch(function () { return 0; });
+  }
+  function scrub(s) { return String(s).replace(/https?:\/\/\S+/g, '[link]').replace(/\S+@\S+/g, '[email]').replace(/[A-Za-z0-9_-]{24,}/g, '[hidden]'); }
+  function makeLog() {
+    var st = (state.data && state.data.settings) || {}, helper = !state.conn || state.demo ? Promise.resolve('Helper\nNot connected') :
+      api('logs').then(function (j) { return j.report; }).catch(function (e) { return 'Helper\nNo report: ' + e.message + '\nLast known version ' + (st.version || 'unknown') + ', last Gmail check ' + (st.lastScan || 'unknown'); });
+    return Promise.all([helper, appVersion()]).then(function (r) {
+      var all = allFlights(), on = {}; shownPeople().forEach(function (g) { on[g.label] = 1; });
+      var o = ['Flight Log report ' + new Date().toISOString(), '', 'App',
+        'App version ' + (r[1] || 'unknown') + ', expects helper ' + HELPER_VERSION + ', ' + (navigator.onLine ? 'online' : 'offline'),
+        navigator.userAgent, 'Screen ' + innerWidth + 'x' + innerHeight + ', ' + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'Home Screen app' : 'browser'),
+        'Flights loaded ' + all.length + ', shown ' + flights().length + ', last refresh ' + (state.data && state.data.at ? new Date(state.data.at).toISOString() : 'never'),
+        'People: ' + (people().map(function (g) { return g.label + ' (' + g.flights + (on[g.label] ? ', ticked' : '') + ')'; }).join(', ') || 'none'),
+        '', 'Problems on this phone'].concat(LS.get('applog', []), ['']);
+      return scrub(o.join('\n')) + '\n' + r[0];
+    });
+  }
+  var logText = '';
+  function shareLog() {
+    var name = 'flight-log-report-' + new Date().toISOString().slice(0, 10) + '.txt', file = null;
+    try { file = new File([logText], name, { type: 'text/plain' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: 'Flight Log report' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([logText], { type: 'text/plain' })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); toast('Report saved');
+    return Promise.resolve();
+  }
+
   function viewList() {
     var flown = sortDown(flights().filter(isFlown));
     return '<div class="stack"><div class="head"><h2>Past flights</h2>' + (whoPicker() || '<span class="small">' + flown.length + ' flight' + (flown.length === 1 ? '' : 's') + '</span>') + '</div>' + sampleBanner() +
@@ -1469,7 +1526,7 @@
     if (!off) h += '<div data-sec="share"' + (open.share ? '' : ' hidden') + '>' + shareCard(f) + '</div>';
     h += '<div data-sec="notes"' + (open.notes ? '' : ' hidden') + '>' + notesSection(f) + '</div>';
     if (flown) h += flownSection(f) + editSeatCard(f);
-    h += '<div class="btns two">' + (!flown && state.conn && !state.demo && st.statusService ? '<button class="btn" data-act="refresh">Update status</button>' : '') + '<button class="btn danger" data-act="delete">Remove this flight</button></div>';
+    h += '<div class="btns two">' + (!flown && state.conn && !state.demo && (st.statusService || st.skylink || st.gateService) ? '<button class="btn" data-act="refresh">Update status</button>' : '') + '<button class="btn danger" data-act="delete">Remove this flight</button></div>';
     return h + '</div>';
   }
 
@@ -1699,7 +1756,7 @@
       var rv = reviewList();
       if (rv.length) {
         h += '<div class="label">Emails that need a look</div>' + rv.map(function (r) {
-          return '<div class="card stack" style="background:var(--amber-soft)"><div style="font-weight:600">' + esc(r.subject || 'Email') + '</div><div class="small">' + esc(r.when ? fmt(r.when, undefined, { month: 'short', day: 'numeric' }) : '') + ' · the helper couldn\'t read this flight fully.</div>' +
+          return '<div class="card stack" style="background:var(--amber-soft)"><div style="font-weight:600">' + esc(r.subject || 'Email') + '</div><div class="small">' + esc(r.when ? fmt(r.when, undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '') + ' · the helper couldn\'t read this flight fully.</div>' +
             '<div class="btns"><button class="btn solid" data-fix="' + esc(r.id) + '">Fix and add</button><a class="btn" ' + mailAttrs(r.id) + '>Open email</a><button class="btn ghost" data-ignore="' + esc(r.id) + '">Ignore</button></div></div>';
         }).join('');
       }
@@ -1717,10 +1774,15 @@
         '<div class="small">The next-flight card shows when to leave, and with notifications on you get a nudge then. It follows delays.</div>';
       h += '<div class="label">Notifications</div>' + pushCard(st);
       h += '<div class="label">Services</div><div class="card" style="padding:4px 16px">' +
-        '<div class="kv"><div class="k">Flight status (gates, delays)</div><div class="v">' + (st.statusService ? (st.statusPaused ? 'Paused<small>Plan almost used up</small>' : esc((st.statusUsed || 0) + ' of ' + (st.statusLimit || 180)) + '<small>lookups this month' + (st.statusLeft != null ? ' · ' + esc(st.statusLeft) + ' units left on plan' : '') + '</small>') : 'Off<small>Setup step 5</small>') + '</div></div>' +
+        '<div class="kv"><div class="k">Flight status and plane (AeroDataBox)</div><div class="v">' + (st.statusService ? (st.statusError ? 'Error ' + esc(st.statusError) + '<small>Check the key</small>' : st.statusPaused ? 'Paused<small>Plan almost used up</small>' : esc((st.statusUsed || 0) + ' of ' + (st.statusLimit || 180)) + '<small>lookups this month' + (st.statusLeft != null ? ' · ' + esc(st.statusLeft) + ' units left on plan' : '') + '</small>') : 'Off<small>' + (st.version >= 30 ? 'Add a key below' : 'Setup step 5') + '</small>') + '</div></div>' +
         '<div class="kv"><div class="k">Live position (OpenSky)</div><div class="v">' + (st.opensky ? 'On' : 'Basic') + '<small>' + (st.opensky ? 'Your OpenSky account' : 'Works, fewer lookups') + '</small></div></div>' +
         (st.version >= 23 ? '<div class="kv"><div class="k">Gates and bag belts (FlightAware)</div><div class="v">' + (st.gateService ? (st.gateError ? 'Error ' + esc(st.gateError) : esc(st.gateUsed + ' of ' + st.gateLimit)) + '<small>' + (st.gateError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') +
-        (st.version >= 24 ? '<div class="kv"><div class="k">Gates and bag belts (SkyLink)</div><div class="v">' + (st.skylink ? (st.skylinkError ? 'Error ' + esc(st.skylinkError) : esc(st.skylinkUsed + ' of ' + st.skylinkLimit)) + '<small>' + (st.skylinkError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') + '</div>';
+        (st.version >= 24 ? '<div class="kv"><div class="k">Travel-day status, gates, bag belts (SkyLink)</div><div class="v">' + (st.skylink ? (st.skylinkError ? 'Error ' + esc(st.skylinkError) : esc(st.skylinkUsed + ' of ' + st.skylinkLimit)) + '<small>' + (st.skylinkError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') + '</div>';
+      if (st.skylink && !st.statusService) h += '<div class="small">SkyLink covers delays, gates and bag belts from 12 hours before a flight. AeroDataBox adds the plane, where it is before your flight, and the live map.</div>';
+      if (st.version >= 30) h += st.statusService
+        ? '<div class="btns"><button class="btn ghost" data-act="adbOff">Remove AeroDataBox key</button></div>'
+        : '<div class="card stack"><div class="sub">Turn on flight status: subscribe to the free Basic plan of <a href="https://rapidapi.com/aedbx-aedbx/api/aerodatabox" target="_blank" rel="noopener">AeroDataBox on RapidAPI</a>, then paste your RapidAPI key here. It stays in your Google helper, which stops before the free plan runs out.</div>' +
+          '<label class="f">RapidAPI key<input type="text" id="adbKey" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="btns"><button class="btn solid" data-act="adbSave">Save key</button></div></div>';
       if (st.version >= 23) h += st.gateService
         ? '<div class="btns"><button class="btn ghost" data-act="faOff">Remove FlightAware key</button></div>'
         : (st.skylink ? '<details class="card"><summary>Add FlightAware too (optional)</summary><div class="stack" style="margin-top:10px">' : '<div class="card stack">') + '<div class="sub">Gates come from FlightAware. Make a free <a href="https://www.flightaware.com/aeroapi/portal/" target="_blank" rel="noopener">AeroAPI Personal</a> account ($5 of free use each month, no monthly fee), create an API key, and paste it here. It stays in your Google helper.</div>' +
@@ -1736,6 +1798,15 @@
     }
     h += '<div class="label">Appearance</div><div class="card" style="padding:4px 16px"><label class="switch"><span>Light or dark</span><select data-theme>' +
       [['auto', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) { return '<option value="' + o[0] + '"' + (THEME === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>';
+    h += '<div class="label">Versions</div><div class="card" style="padding:4px 16px">';
+    if (state.conn && !state.demo) {
+      var hv = st.version, behind = helperStale(st);
+      h += '<div class="kv"><div class="k">Helper (reads your email)</div><div class="v">' + (hv ? esc(hv) : 'Unknown') + '<small>' +
+        (!hv ? 'Open the map to refresh' : hv >= HELPER_VERSION ? 'Up to date' : behind ? 'Version ' + HELPER_VERSION + ' is ready. Steps are at the top' : 'Updating itself to ' + HELPER_VERSION + ', within the hour') + '</small></div></div>';
+    }
+    h += '<div class="kv"><div class="k">App (this phone)</div><div class="v"><span id="appVer">…</span><small>Updates when you tap "New version ready"</small></div></div></div>';
+    h += '<div class="label">Something wrong?</div><div class="card stack"><div class="sub">Send logs makes a report and opens the share sheet, so you can message or email it to whoever set this up for you. It lists versions, errors, your flights, the passenger names and the subjects of emails that need a look. It leaves out email contents, booking codes and keys.</div>' +
+      '<div class="btns"><button class="btn solid" data-act="logs">Send logs</button></div><details id="logPrev" hidden><summary>See the report</summary><pre class="small" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;margin:10px 0 0"></pre></details></div>';
     h += '<div class="label">About</div><div class="card small" style="line-height:1.5">Maps © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Live positions from <a href="https://opensky-network.org" target="_blank" rel="noopener">The OpenSky Network</a>. Flight status from AeroDataBox. Weather from <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>. Your trips stay in your Google account.' +
       '</div>';
     return h + '</div>';
@@ -1761,6 +1832,8 @@
       };
       q.onkeydown = function (e) { if (e.key === 'Enter') q.blur(); };
     }
+    var av = $('#appVer', p);   // the service worker's cache name carries the app's version
+    if (av) appVersion().then(function (v) { av.textContent = v || 'Not installed'; });
     var th = $('[data-theme]', p); if (th) th.onchange = function () { THEME = th.value; LS.set('theme', THEME); applyTheme(); };
     $$('[data-act]', p).forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); act(b.getAttribute('data-act'), b); }); });
     $$('[data-star]', p).forEach(function (b) {
@@ -1940,16 +2013,28 @@
       if (state.conn && !state.demo) { b.disabled = true; post({ a: 'notes', id: f.id, notes: notes }).then(function (j) { if (j.flight) upsert(j.flight); done(); }).catch(function (e) { toast('Saved on this device. ' + e.message); }).then(function () { b.disabled = false; }); }
       else done();
     }
-    if (a === 'faSave' || a === 'faOff' || a === 'slSave' || a === 'slOff') {
-      var sl = a === 'slSave' || a === 'slOff', off = a === 'faOff' || a === 'slOff';
-      var key = off ? '' : ($(sl ? '#slKey' : '#faKey').value || '').trim();
+    if (a === 'logs') {
+      /* iPhones may refuse to open the share sheet if the report took a while: then the button asks for one more tap. */
+      var send = function () { shareLog().then(function () { logText = ''; b.textContent = 'Send logs'; }, function (e) { if (e && e.name === 'AbortError') return; b.textContent = 'Report ready. Tap to send'; }); };
+      if (logText) { send(); return; }
+      b.disabled = true; b.textContent = 'Making the report…';
+      makeLog().then(function (t) {
+        logText = t; b.disabled = false; b.textContent = 'Send logs';
+        var d = $('#logPrev'); if (d) { d.hidden = false; $('pre', d).textContent = t; }
+        send();
+      }).catch(function (e) { b.disabled = false; b.textContent = 'Send logs'; toast(e.message); });
+      return;
+    }
+    if (/^(fa|sl|adb)(Save|Off)$/.test(a)) {
+      var svc = a.replace(/(Save|Off)$/, ''), off = /Off$/.test(a);   // fa: FlightAware, sl: SkyLink, adb: AeroDataBox
+      var key = off ? '' : ($('#' + svc + 'Key').value || '').trim();
       if (!off && !key) { toast('Paste the key first'); return; }
       b.disabled = true;
-      var body = { a: 'settings' }; body[sl ? 'slKey' : 'faKey'] = key;
+      var body = { a: 'settings' }; body[svc + 'Key'] = key;
       post(body).then(function (j) {
         if (!j.ok) { toast(j.error || 'Couldn\'t save'); b.disabled = false; return; }
         if (j.settings && state.data) { state.data.settings = j.settings; LS.set('data', state.data); }
-        toast(key ? 'Saved. Gates fill in from 12 hours before each flight.' : (sl ? 'SkyLink' : 'FlightAware') + ' key removed'); render();
+        toast(key ? (svc === 'adb' ? 'Saved. Flight status is on.' : 'Saved. Gates fill in from 12 hours before each flight.') : { sl: 'SkyLink', fa: 'FlightAware', adb: 'AeroDataBox' }[svc] + ' key removed'); render();
       }).catch(function (e) { toast(e.message); b.disabled = false; });
       return;
     }

@@ -64,7 +64,7 @@ That's enough for flights to add themselves. The next steps are optional extras.
 
 1. Make a free account at https://rapidapi.com and open the **AeroDataBox** API. Subscribe to the free **Basic** plan.
 2. Copy your **X-RapidAPI-Key**.
-3. In the Apps Script editor, click **Project Settings** (gear on the left) → **Script properties** → **Add script property**. Name `AERODATABOX_KEY`, value: your key. Save.
+3. In the app, open **Settings** → **Services**, paste the key under **Turn on flight status**, and save. (Or add it in the Apps Script editor as the script property `AERODATABOX_KEY`.)
 
 Each lookup costs 3 of the free plan's 600 monthly units, and RapidAPI charges for anything past the plan. The helper stops at 90% of the plan (180 lookups a month), and also pauses when RapidAPI reports that little is left. On a paid plan, set `ADB_PLAN` to its unit count (and `ADB_UNITS` if a lookup costs a different amount); `ADB_LIMIT` can set a lower cap. It looks a flight up when it's added only if the email lacked times, then a few times on travel day, about 8 to 10 lookups per flight. With a SkyLink key, SkyLink keeps gates, times and status current on travel day and AeroDataBox is asked about 4 times per flight. Finding the plane's earlier flight adds 1 to 3 more, and stops at 90% of the cap so your own flights always come first. Settings in the app shows how many you've used.
 
@@ -112,7 +112,8 @@ One-time setup for this: paste version 15 or later, save, then **Deploy** → **
 
 Notes:
 - **New permissions:** a version that needs a new Google permission is not run. The app shows a notice, and you paste `Code.gs` and `appsscript.json` by hand that one time.
-- **Seeing what runs:** run **updateNow** in the editor. The log shows the version running and the version pasted.
+- **Seeing what runs:** **Settings** → **Versions** in the app shows the helper's version and whether it is up to date. You can also run **updateNow** in the editor. The log shows the version running and the version pasted.
+- **When something looks wrong:** **Settings** → **Send logs** makes a report (versions, errors, flights, passenger names as read, subjects of emails that need a look) and opens the share sheet to message or email it. Keys, booking codes and email contents are left out.
 - **Turning it off:** set the script property `AUTO_UPDATE` to `off`. The pasted copy runs.
 - **What runs in your account:** whatever is on the `main` branch of this repo, so only merge changes you trust.
 - Versions 10 to 14 tried to install updates through the Apps Script API. Google blocks that from a script's built-in Cloud project, so those versions need this one paste.
