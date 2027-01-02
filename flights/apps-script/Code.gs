@@ -18,7 +18,7 @@
 
 var SITE = 'https://luiserodz93.github.io/funsies/flights/';
 var PROPS = PropertiesService.getScriptProperties();
-var VERSION = 28;
+var VERSION = 29;
 
 /* ------------------------------------------------------------------ setup */
 
@@ -149,6 +149,7 @@ function dailyRun() {
   try { dropBadCodes_(); } catch (e) { Logger.log('Codes: ' + e); }
   try { scanMail(); } catch (e) { Logger.log('Scan: ' + e); }
   try { if (prop_('IMPORT_START')) importOldContinue(); } catch (e) { Logger.log('Old emails: ' + e); }  // finishes an import that stalled
+  try { pdfUpgrade_(120e3); } catch (e) { Logger.log('PDFs: ' + e); }
   try { watchFlights(); } catch (e) { Logger.log('Watch: ' + e); }
 }
 
@@ -339,7 +340,7 @@ function gmailMsg_(id) {
   var full = null;
   function load() {
     if (full) return full;
-    var j = gmailFetch_('messages/' + id + '?format=full'), hd = {}, out = { html: '', text: '' };
+    var j = gmailFetch_('messages/' + id + '?format=full'), hd = {}, out = { html: '', text: '' }, pdfs = [];
     ((j.payload && j.payload.headers) || []).forEach(function (h) { hd[h.name.toLowerCase()] = h.value; });
     (function walk(p) {
       if (!p) return;
@@ -352,9 +353,10 @@ function gmailMsg_(id) {
         if (type === 'text/html' && !out.html) out.html = body;
         if (type === 'text/plain' && !out.text) out.text = body;
       }
+      if (p.body && p.body.attachmentId && (type === 'application/pdf' || /\.pdf$/i.test(p.filename || ''))) pdfs.push({ name: p.filename || '', id: p.body.attachmentId, size: Number(p.body.size) || 0 });
       (p.parts || []).forEach(walk);
     })(j.payload);
-    full = { subject: hd.subject || '', from: hd.from || '', date: new Date(Number(j.internalDate) || Date.parse(hd.date) || Date.now()), html: out.html, text: out.text, thread: j.threadId || id };
+    full = { subject: hd.subject || '', from: hd.from || '', date: new Date(Number(j.internalDate) || Date.parse(hd.date) || Date.now()), html: out.html, text: out.text, thread: j.threadId || id, pdfs: pdfs };
     return full;
   }
   return {
@@ -364,7 +366,13 @@ function gmailMsg_(id) {
     getDate: function () { return load().date; },
     getBody: function () { return load().html; },
     getPlainBody: function () { return load().text; },
-    getThreadId: function () { return load().thread; }
+    getThreadId: function () { return load().thread; },
+    /* attached PDFs, up to 6 of 3 MB each: { name, bytes() } */
+    getPdfs: function () {
+      return load().pdfs.filter(function (p) { return p.size < 3e6; }).slice(0, 6).map(function (p) {
+        return { name: p.name, bytes: function () { return Utilities.base64DecodeWebSafe(gmailFetch_('messages/' + id + '/attachments/' + p.id).data); } };
+      });
+    }
   };
 }
 
@@ -427,7 +435,9 @@ function mailFor_(id) {
   if (!known) return { ok: false, error: 'That email is not one the helper read.' };
   var m = gmailMsg_(id), html = '';
   try { html = m.getBody() || ''; } catch (e) {}
-  var text = emailText_(m, html);
+  var text = emailText_(m, html), pdf = '';
+  try { pdf = readPdfs_(m, '').text; } catch (e) {}
+  if (pdf) text += '\n\n----- Attached PDF -----\n\n' + pdf;
   return { ok: true, id: id, subject: m.getSubject(), from: String(m.getFrom() || '').replace(/<.*>/, '').replace(/"/g, '').trim(), date: m.getDate().toISOString(), thread: m.getThreadId(), text: text.slice(0, 40000) };
 }
 
@@ -512,6 +522,7 @@ function handle_(p, body) {
       try { namesUpgrade_(); } catch (e) {}
       try { dropBadCodes_(); } catch (e) {}
       scanMail();
+      try { pdfUpgrade_(45e3); } catch (e) { Logger.log('PDFs: ' + e); }
       if (!prop_('IMPORT_DONE') || prop_('IMPORT_START')) startImport_();   // older years not read yet, or under way: a fresh timer fills them in
       try { healDaily_(); } catch (e) {}
       try { ensureWatch_(); } catch (e) {}
@@ -527,7 +538,7 @@ function handle_(p, body) {
       if (Date.now() - Number(prop_('UPDATE_CHECKED') || 0) > 10 * 60e3) { PROPS.setProperty('UPDATE_CHECKED', String(Date.now())); dropLatest_(); }   // the next request loads it
       return out_(listPayload_());
     }
-    if (a === 'pos') return out_(position_(p.id));
+    if (a === 'pos') return out_(position_(p.id, p.w === 'in'));
     if (a === 'photo') return out_(getPhoto_(p.f));
     if (a === 'add') { var added = addByHand_(body.number, body.date, body.extra); try { ensureWatch_(); } catch (e) {} return out_(added); }
     if (a === 'notes') return out_(saveNotes_(body.id, body.notes));
@@ -630,7 +641,7 @@ var QUERY_ = '{category:reservations ' +
   '({subject:confirmation subject:confirmed subject:itinerary subject:"e-ticket" subject:eticket subject:booking subject:receipt ' +
   'subject:reservation subject:trip subject:flight subject:"boarding pass" subject:"check in" subject:"check-in" subject:reserva ' +
   'subject:confirmación subject:itinerario subject:vuelo subject:viaje subject:"tarjeta de embarque" subject:"pase de abordar" ' +
-  'subject:"schedule change" subject:cambio subject:cancel subject:cancelado subject:recibo subject:purchase subject:compra} ' +
+  'subject:"schedule change" subject:cambio subject:cancel subject:cancelado subject:recibo subject:purchase subject:compra subject:billete subject:boleto subject:ticket} ' +
   '{flight vuelo airline aerolínea "boarding pass" "flight number" "número de vuelo" departs departure salida})} -in:spam -in:trash -in:sent -in:drafts';
 
 /* The last two days of flight emails (delay and gate notices), at most every 5 minutes: used near travel time. */
@@ -674,9 +685,18 @@ function handleMessage_(msg, opt) {
   var text = emailText_(msg, html);
   var sender = String(msg.getFrom() || '');
   var kind = emailKind_(subject, sender, text, html);
-  if (kind !== 'flight') return 0; // hotels, cars, rides, promos and surveys are skipped
-  var found = parseEmail_(subject, html, text, msg.getDate(), sender);
+  /* a travel agency's "here is your e-ticket" may say nothing about a flight outside its PDF */
+  var agency = kind === 'other' && /e-?ticket|itinerar|billete|boleto|amadeus/i.test(subject + ' ' + sender) && !/hotel|concert|parking|ticketmaster/i.test(subject + ' ' + sender) && !/\.gob\b|\.gov\b|migraci/i.test(sender);
+  if (kind !== 'flight' && !agency) return 0; // hotels, cars, rides, promos and surveys are skipped
+  var found = parseEmail_(subject, html, text, msg.getDate(), sender), fromPdf = false;
+  if (agency) { found.segments = []; found.strong = false; }   // only a PDF can make this one a booking
   var names = passengerNames_(text, found.names);   // every booking is kept; the app shows the people you choose
+  if (!found.segments.length && !/cancel|boarding|embarque/i.test(subject)) {
+    var tickets = readPdfs_(msg, guessAirline_(subject + ' ' + sender));
+    if (tickets.segments.length) { found.segments = tickets.segments; fromPdf = true; if (tickets.names.length) names = tickets.names; }
+    found.conf = found.conf || tickets.conf;
+  }
+  if (opt.pdfOnly && !fromPdf) return 0;
   /* delay, gate and boarding notices only update flights already found in the booking email */
   var notice = !found.segments.some(function (s) { return s.structured; }) && /delay|retras|gate|puerta|boarding now|abordando|now boarding|flight status|^flight\s+\w*\s*\d+\s+update|actualizaci[oó]n de(l)? vuelo/i.test(subject);
   var cancelled = /cancel(l)?ed|cancellation|has been cancel|cancelaci[oó]n|vuelo cancelado|fue cancelado/i.test(subject) && !/refund only|seat|bag|upgrade/i.test(subject);
@@ -745,6 +765,40 @@ function handleMessage_(msg, opt) {
     saveFlights_(list);
   });
   return n;
+}
+
+/** Flights, names and booking code from an email's attached PDFs (one per passenger is common, so flights are merged). */
+function readPdfs_(msg, airline) {
+  var out = { segments: [], names: [], conf: '', text: '' }, have = {};
+  (msg.getPdfs ? msg.getPdfs() : []).forEach(function (p) {
+    var r;
+    try { r = readPdf_(p.bytes(), p.name, msg.getDate(), airline); }
+    catch (e) { if (e.gmail) throw e; Logger.log('PDF: ' + e); return; }
+    out.text += (out.text ? '\n\n' : '') + r.text;
+    r.segments.forEach(function (s) { var k = s.number + s.date; if (!have[k]) { have[k] = 1; out.segments.push(s); } });
+    if (r.segments.length) out.names = out.names.concat(r.names).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (r.segments.length || !out.conf) out.conf = r.conf || out.conf;
+  });
+  return out;
+}
+
+/** Once after the update to version 29: goes back over old emails with an attached PDF, for flights that are only in
+    the PDF. Emails whose flights were readable before are left alone, so flights you removed don't come back.
+    Works in short runs and remembers its place. */
+function pdfUpgrade_(ms) {
+  if (prop_('PDF_V') === '1' || prop_('IMPORT_START')) return;   // an import under way reads the PDFs itself
+  var stop = Date.now() + ms, page = prop_('PDF_NEXT') || 'start', skip = Number(prop_('PDF_SKIP') || 0);
+  while (page) {
+    var res = gmailList_(QUERY_ + ' filename:pdf', 25, page === 'start' ? '' : page);
+    for (var i = skip; i < res.msgs.length; i++) {
+      if (Date.now() > stop) { PROPS.setProperty('PDF_NEXT', page); PROPS.setProperty('PDF_SKIP', String(i)); return; }
+      try { handleMessage_(res.msgs[i], { old: true, pdfOnly: true }); }
+      catch (e) { if (e.gmail) { PROPS.setProperty('PDF_NEXT', page); PROPS.setProperty('PDF_SKIP', String(i)); return; } Logger.log('PDF email: ' + e); }
+    }
+    page = res.next; skip = 0;
+  }
+  PROPS.deleteProperty('PDF_NEXT'); PROPS.deleteProperty('PDF_SKIP');
+  PROPS.setProperty('PDF_V', '1');
 }
 
 /** The email as text. Built from the HTML when there is some, since many airlines' plain-text part is a stub. */
@@ -1316,6 +1370,382 @@ function nearest_(list, pos) {
   return best;
 }
 
+/* ------------------------------------------------- tickets in PDF attachments */
+/* Some airlines (Air Europa, many travel agencies) put the flights only in an attached PDF. Apps Script can't read
+   PDFs without extra permissions, so this is a small reader of its own: it unpacks the page content, turns each piece
+   of text into { x, y, s }, and hands it to the same flight finder the emails use. Scanned pages (pictures) and
+   password-protected files have no readable text and stay in the review list. */
+
+/** Raw DEFLATE (RFC 1951), optionally inside a zlib wrapper. Returns bytes as an array, stopping quietly at bad data. */
+function pdfInflate_(src) {
+  var out = [], pos = 0, bit = 0, buf = 0, MAX = 6e6;
+  if ((src[0] & 15) === 8 && ((src[0] << 8) | src[1]) % 31 === 0) pos = 2;
+  function bits(n) { while (bit < n) { if (pos >= src.length) throw 0; buf |= src[pos++] << bit; bit += 8; } var v = buf & ((1 << n) - 1); buf >>>= n; bit -= n; return v; }
+  function tree(lens) {
+    var count = [], offs = [0], syms = [], i;
+    for (i = 0; i < 16; i++) count[i] = 0;
+    lens.forEach(function (l) { count[l]++; }); count[0] = 0;
+    for (i = 1; i < 16; i++) offs[i] = (offs[i - 1] || 0) + count[i - 1];
+    lens.forEach(function (l, s) { if (l) syms[offs[l]++] = s; });
+    return { c: count, s: syms };
+  }
+  function sym(t) { var code = 0, first = 0, at = 0; for (var l = 1; l < 16; l++) { code |= bits(1); var c = t.c[l]; if (code - c < first) return t.s[at + code - first]; at += c; first = (first + c) << 1; code <<= 1; } throw 0; }
+  var LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  var DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577], DX = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  try {
+    for (var last = 0; !last;) {
+      last = bits(1); var type = bits(2), lt, dt, i, k;
+      if (type === 3) throw 0;
+      if (type === 0) {
+        bit = 0; buf = 0; var n = src[pos] | (src[pos + 1] << 8); pos += 4;
+        for (i = 0; i < n && pos < src.length; i++) out.push(src[pos++]);
+        continue;
+      }
+      if (type === 1) {
+        var fl = []; for (i = 0; i < 288; i++) fl.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8);
+        lt = tree(fl); dt = tree(Array.apply(null, Array(30)).map(function () { return 5; }));
+      } else {
+        var hl = bits(5) + 257, hd = bits(5) + 1, hc = bits(4) + 4, cl = []; for (i = 0; i < 19; i++) cl[i] = 0;
+        var ord = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+        for (i = 0; i < hc; i++) cl[ord[i]] = bits(3);
+        var ct = tree(cl), ls = [];
+        while (ls.length < hl + hd) {
+          var s = sym(ct);
+          if (s < 16) { ls.push(s); continue; }
+          var rep = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7), v = s === 16 ? ls[ls.length - 1] : 0;
+          for (k = 0; k < rep; k++) ls.push(v);
+        }
+        lt = tree(ls.slice(0, hl)); dt = tree(ls.slice(hl, hl + hd));
+      }
+      for (;;) {
+        var c = sym(lt);
+        if (c < 256) { out.push(c); continue; }
+        if (c === 256) break;
+        var len = LB[c - 257] + bits(LX[c - 257]), ds = sym(dt), dist = DB[ds] + bits(DX[ds]), from = out.length - dist;
+        if (from < 0) throw 0;
+        for (i = 0; i < len; i++) out.push(out[from + i]);
+        if (out.length > MAX) throw 0;
+      }
+    }
+  } catch (e) { if (e !== 0) throw e; }
+  return out;
+}
+
+function pdfStr_(bytes) { var s = []; for (var i = 0; i < bytes.length; i += 8192) s.push(String.fromCharCode.apply(null, bytes.slice(i, i + 8192))); return s.join(''); }
+
+/** PDF syntax: turns a piece of text into tokens: { n } name, { s } string bytes, { k } keyword, numbers, arrays and dictionaries. */
+function pdfParser_(src, at) {
+  var i = at || 0, WS = /[\x00\t\n\f\r ]/, END = /[\x00\t\n\f\r ()<>\[\]{}\/%]/;
+  function skip() { for (;;) { while (i < src.length && WS.test(src[i])) i++; if (src[i] !== '%') return; while (i < src.length && src[i] !== '\n' && src[i] !== '\r') i++; } }
+  function next() {
+    skip();
+    if (i >= src.length) return undefined;
+    var c = src[i], j, o;
+    if (c === '/') { j = ++i; while (i < src.length && !END.test(src[i])) i++; return { n: src.slice(j, i).replace(/#([0-9a-f]{2})/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); }) }; }
+    if (c === '(') {
+      var d = 1, t = ''; i++;
+      for (; i < src.length; i++) {
+        c = src[i];
+        if (c === '\\') {
+          c = src[++i];
+          if (/[0-7]/.test(c)) { o = /^[0-7]{1,3}/.exec(src.slice(i, i + 3))[0]; t += String.fromCharCode(parseInt(o, 8) & 255); i += o.length - 1; }
+          else if (c === '\r') { if (src[i + 1] === '\n') i++; } else if (c !== '\n') t += ({ n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' })[c] || c;
+          continue;
+        }
+        if (c === '(') d++; else if (c === ')' && !--d) { i++; break; }
+        t += c;
+      }
+      return { s: t };
+    }
+    if (c === '<' && src[i + 1] !== '<') {
+      j = src.indexOf('>', i); if (j < 0) j = src.length;
+      var h = src.slice(i + 1, j).replace(/[^0-9a-f]/gi, ''), b = ''; if (h.length % 2) h += '0';
+      for (o = 0; o < h.length; o += 2) b += String.fromCharCode(parseInt(h.substr(o, 2), 16));
+      i = j + 1; return { s: b };
+    }
+    if (c === '[') { i++; var a = [], v; while ((v = next()) !== undefined && v.k !== ']') push(a, v); return a; }
+    if (c === '<') {
+      i += 2; var flat = [], dic = {}, w;
+      while ((w = next()) !== undefined && w.k !== '>>') push(flat, w);
+      for (o = 0; o + 1 < flat.length; o += 2) if (flat[o] && flat[o].n !== undefined) dic[flat[o].n] = flat[o + 1];
+      return { d: dic };
+    }
+    if (c === '>' && src[i + 1] === '>') { i += 2; return { k: '>>' }; }
+    if (/[\]{})>]/.test(c)) { i++; return { k: c }; }
+    j = i; while (i < src.length && !END.test(src[i])) i++;
+    var word = src.slice(j, i);
+    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(word) ? Number(word) : { k: word };
+  }
+  function push(a, v) { if (v && v.k === 'R' && a.length > 1) { var g = a.pop(), n = a.pop(); a.push({ ref: n, gen: g }); } else a.push(v); }
+  return { next: next, pos: function () { return i; }, seek: function (p) { i = p; } };
+}
+
+/** The pages of a PDF as lists of { x, y, w, h, s }: y grows downwards, s is the text. */
+function pdfPages_(bytes) {
+  var u = bytes.map ? Array.prototype.map.call(bytes, function (b) { return b & 255; }) : bytes, src = pdfStr_(u), objs = {}, m;
+  if (src.slice(0, 1024).indexOf('%PDF') < 0 || /\/Encrypt\s+\d+\s+\d+\s+R/.test(src)) return [];
+  var re = /(?:^|[^\d])(\d+)\s+\d+\s+obj\b/g;
+  function get(v) { for (var k = 0; v && v.ref !== undefined && k < 9; k++) v = objs[v.ref] && objs[v.ref].v; return v; }
+  function dict(v) { v = get(v); return v && v.d || {}; }
+  while ((m = re.exec(src))) {
+    var p = pdfParser_(src, re.lastIndex), v; v = p.next();
+    var o = { v: v }, q = p.pos(), tail = /^\s*stream(\r\n|\n|\r)/.exec(src.slice(q, q + 40));
+    if (v && v.d && tail) {
+      o.at = q + tail[0].length;
+      var end = typeof v.d.Length === 'number' && /^\s*endstream/.test(src.slice(o.at + v.d.Length, o.at + v.d.Length + 20)) ? o.at + v.d.Length : src.indexOf('endstream', o.at);
+      o.end = end < 0 ? src.length : end; re.lastIndex = o.end;
+    } else re.lastIndex = Math.max(re.lastIndex, q);
+    objs[m[1]] = o;
+  }
+  function stream(v) {
+    var o = v && v.ref !== undefined ? objs[v.ref] : null; if (!o || o.at === undefined) return '';
+    if (o.text !== undefined) return o.text;
+    var fs = [].concat(get(o.v.d.Filter) || []).map(function (x) { x = get(x); return x && x.n; }), data = u.slice(o.at, o.end);
+    for (var k = 0; k < fs.length; k++) {
+      if (fs[k] === 'FlateDecode' || fs[k] === 'Fl') data = pdfInflate_(data);
+      else if (fs[k] === 'ASCII85Decode' || fs[k] === 'A85') data = pdfA85_(pdfStr_(data));
+      else return (o.text = '');   // pictures and rare filters
+    }
+    var pr = dict([].concat(get(o.v.d.DecodeParms) || [])[0]);
+    if (pr.Predictor >= 10) data = pdfUnpredict_(data, pr.Columns || 1);
+    return (o.text = pdfStr_(data));
+  }
+  /* newer files pack their objects inside compressed streams */
+  Object.keys(objs).forEach(function (id) {
+    var d = objs[id].v && objs[id].v.d; if (!d || !d.Type || d.Type.n !== 'ObjStm') return;
+    var s = stream({ ref: id }), head = pdfParser_(s), n = get(d.N), first = get(d.First), idx = [], k;
+    for (k = 0; k < n; k++) idx.push([head.next(), head.next()]);
+    idx.forEach(function (e) { if (typeof e[1] === 'number' && !(objs[e[0]] && objs[e[0]].at !== undefined)) objs[e[0]] = { v: pdfParser_(s, first + e[1]).next() }; });
+  });
+  var pages = [];
+  (function walk(v, res, box, depth) {
+    var d = dict(v); if (depth > 20) return;
+    res = d.Resources || res;
+    if (d.Kids) { (get(d.Kids) || []).forEach(function (k) { walk(k, res, box, depth + 1); }); return; }
+    if (d.Contents || (d.Type && d.Type.n === 'Page')) pages.push({ c: d.Contents, r: res });
+  })((function () { var r = Object.keys(objs).filter(function (k) { var d = objs[k].v && objs[k].v.d; return d && d.Type && d.Type.n === 'Catalog'; }).pop(); return r && dict({ ref: r }).Pages; })(), null, null, 0);
+
+  function font(v) {
+    var o = get(v); if (!o || !o.d) return { one: true, map: {}, w: {}, dw: 500 };
+    if (o.font) return o.font;
+    var d = o.d, two = d.Subtype && d.Subtype.n === 'Type0', f = { one: !two, map: {}, w: {}, dw: two ? 1000 : 500 }, k;
+    var enc = get(d.Encoding), df = enc && enc.d && get(enc.d.Differences), code = 0;
+    (df || []).forEach(function (x) { if (typeof x === 'number') code = x; else if (x && x.n) { var g = pdfGlyph_(x.n); if (g) f.map[code] = g; code++; } });
+    var cm = d.ToUnicode ? stream(d.ToUnicode) : '';
+    if (cm) pdfCMap_(cm, f.map);
+    if (two) {
+      var de = dict((get(d.DescendantFonts) || [])[0]), W = get(de.W) || [];
+      if (de.DW !== undefined) f.dw = get(de.DW);
+      for (k = 0; k < W.length;) {
+        var a = get(W[k]), b = get(W[k + 1]);
+        if (Array.isArray(b)) { b.forEach(function (x, n) { f.w[a + n] = get(x); }); k += 2; }
+        else { var wv = get(W[k + 2]); for (var c = a; c <= b && c - a < 70000; c++) f.w[c] = wv; k += 3; }
+      }
+    } else {
+      var fc = get(d.FirstChar) || 0; (get(d.Widths) || []).forEach(function (x, n) { f.w[fc + n] = get(x); });
+      if (d.Subtype && d.Subtype.n === 'Type3') { var fm = get(d.FontMatrix); f.k = (fm && get(fm[0]) || 0.001) * 1000; }
+    }
+    return (o.font = f);
+  }
+  function mul(a, b) { return [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]]; }
+  function run(src, res, ctm, out, depth) {
+    var p = pdfParser_(src), st = [], stack = [], g = { m: ctm, f: null, z: 1, tc: 0, tw: 0, th: 1, tl: 0, rise: 0 }, tm = [1, 0, 0, 1, 0, 0], lm = tm, t, guard = 0;
+    var fonts = dict(dict(res).Font), xo = dict(dict(res).XObject);
+    function show(s) {
+      if (!g.f) return;
+      var txt = '', w = 0, k, c;
+      for (k = 0; k < s.length; k += g.f.one ? 1 : 2) {
+        c = g.f.one ? s.charCodeAt(k) : (s.charCodeAt(k) << 8) | (s.charCodeAt(k + 1) || 0);
+        txt += g.f.map[c] !== undefined ? g.f.map[c] : g.f.one ? pdfAnsi_(c) : '';
+        w += ((g.f.w[c] !== undefined ? g.f.w[c] : g.f.dw) * (g.f.k || 1) / 1000 * g.z + g.tc + (g.f.one && c === 32 ? g.tw : 0)) * g.th;
+      }
+      var a = mul(tm, g.m), sx = Math.sqrt(a[0] * a[0] + a[1] * a[1]), size = Math.sqrt(a[2] * a[2] + a[3] * a[3]) * g.z;
+      if (txt.replace(/\s/g, '') && Math.abs(a[1]) < Math.abs(a[0])) out.push({ x: a[4], y: -a[5], w: w * sx, h: size, s: txt });
+      tm = mul([1, 0, 0, 1, w, 0], tm);
+    }
+    function line(x, y) { lm = mul([1, 0, 0, 1, x, y], lm); tm = lm; }
+    while ((t = p.next()) !== undefined && guard++ < 4e5) {
+      if (!t || t.k === undefined) { st.push(t); continue; }
+      var n = st.length, L = st[n - 1];
+      switch (t.k) {
+        case 'q': stack.push(JSON.stringify([g.m, g.z, g.tc, g.tw, g.th, g.tl])); stack.push(g.f); break;
+        case 'Q': if (stack.length) { var sf = stack.pop(), r = JSON.parse(stack.pop()); g = { m: r[0], f: sf, z: r[1], tc: r[2], tw: r[3], th: r[4], tl: r[5] }; } break;
+        case 'cm': if (n >= 6) g.m = mul(st.slice(n - 6), g.m); break;
+        case 'BT': tm = lm = [1, 0, 0, 1, 0, 0]; break;
+        case 'Tf': if (n >= 2 && st[n - 2]) { g.f = font(fonts[st[n - 2].n]); g.z = L; } break;
+        case 'Tc': g.tc = L || 0; break;
+        case 'Tw': g.tw = L || 0; break;
+        case 'Tz': g.th = (L || 100) / 100; break;
+        case 'TL': g.tl = L || 0; break;
+        case 'Tm': if (n >= 6) tm = lm = st.slice(n - 6); break;
+        case 'TD': g.tl = -L; line(st[n - 2], L); break;
+        case 'Td': line(st[n - 2], L); break;
+        case 'T*': line(0, -g.tl); break;
+        case 'Tj': if (L) show(L.s || ''); break;
+        case "'": line(0, -g.tl); if (L) show(L.s || ''); break;
+        case '"': g.tw = st[n - 3] || 0; g.tc = st[n - 2] || 0; line(0, -g.tl); if (L) show(L.s || ''); break;
+        case 'TJ': (Array.isArray(L) ? L : []).forEach(function (x) { if (typeof x === 'number') tm = mul([1, 0, 0, 1, -x / 1000 * g.z * g.th, 0], tm); else if (x && x.s !== undefined) show(x.s); }); break;
+        case 'BI': var ei = /[\s]EI[\s]/.exec(src.slice(p.pos())); if (ei) p.seek(p.pos() + ei.index + 4); break;
+        case 'Do':
+          var ref = L && xo[L.n], fd = dict(ref);
+          if (fd.Subtype && fd.Subtype.n === 'Form' && depth < 6) run(stream(ref), fd.Resources || res, mul((get(fd.Matrix) || [1, 0, 0, 1, 0, 0]).map(get), g.m), out, depth + 1);
+      }
+      st = [];
+    }
+  }
+  return pages.slice(0, 12).map(function (pg) {
+    var c = get(pg.c), parts = Array.isArray(c) ? c : [pg.c], out = [];
+    run(parts.map(stream).join('\n'), pg.r, [1, 0, 0, 1, 0, 0], out, 0);
+    return out;
+  });
+}
+
+function pdfA85_(s) {
+  var out = [], n = 0, c = 0;
+  s = s.replace(/\s/g, '').replace(/^<~/, '').replace(/~>[\s\S]*$/, '');
+  for (var i = 0; i < s.length; i++) {
+    if (s[i] === 'z' && !c) { out.push(0, 0, 0, 0); continue; }
+    n = n * 85 + s.charCodeAt(i) - 33;
+    if (++c === 5) { out.push(Math.floor(n / 16777216) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255); n = 0; c = 0; }
+  }
+  if (c > 1) { for (var k = c; k < 5; k++) n = n * 85 + 84; [Math.floor(n / 16777216) & 255, (n >>> 16) & 255, (n >>> 8) & 255].slice(0, c - 1).forEach(function (b) { out.push(b); }); }
+  return out;
+}
+
+function pdfUnpredict_(d, cols) {
+  var out = [], prev = [], i, r;
+  for (i = 0; i < d.length; i += cols + 1) {
+    var row = d.slice(i + 1, i + 1 + cols);
+    for (r = 0; r < row.length; r++) {
+      var a = r ? row[r - 1] : 0, b = prev[r] || 0, c = r ? prev[r - 1] || 0 : 0, t = d[i], pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+      row[r] = (row[r] + (t === 1 ? a : t === 2 ? b : t === 3 ? (a + b) >> 1 : t === 4 ? (pa <= pb && pa <= pc ? a : pb <= pc ? b : c) : 0)) & 255;
+    }
+    out = out.concat(row); prev = row;
+  }
+  return out;
+}
+
+/** Fills map (character code to text) from a font's ToUnicode table. */
+function pdfCMap_(s, map) {
+  var m, hex = function (h) { var t = ''; for (var i = 0; i + 3 < h.length || i === 0; i += 4) t += String.fromCharCode(parseInt(h.substr(i, 4), 16) || 0); return t.replace(/\x00/g, ''); };
+  var blocks = /beginbf(char|range)([\s\S]*?)endbf/g;
+  while ((m = blocks.exec(s))) {
+    var r, body = m[2].replace(/\s+/g, ' ');
+    if (m[1] === 'char') { var cr = /<([0-9a-f ]+)> ?<([0-9a-f ]*)>/gi; while ((r = cr.exec(body))) map[parseInt(r[1], 16)] = hex(r[2].replace(/ /g, '')); continue; }
+    var rr = /<([0-9a-f]+)> ?<([0-9a-f]+)> ?(?:<([0-9a-f ]+)>|\[([^\]]*)\])/gi;
+    while ((r = rr.exec(body))) {
+      var a = parseInt(r[1], 16), b = parseInt(r[2], 16), list = r[4] !== undefined ? r[4].match(/[0-9a-f]+/gi) || [] : null, base = list ? '' : hex(r[3].replace(/ /g, ''));
+      for (var c = a; c <= b && c - a < 65536; c++) map[c] = list ? hex(list[c - a] || '0020') : base.slice(0, -1) + String.fromCharCode(base.charCodeAt(base.length - 1) + c - a);
+    }
+  }
+}
+
+function pdfAnsi_(c) { return c < 32 ? '' : c >= 128 && c < 160 ? ({ 128: '€', 133: '...', 145: "'", 146: "'", 147: '"', 148: '"', 149: '-', 150: '-', 151: '-' })[c] || '' : String.fromCharCode(c); }
+
+function pdfGlyph_(n) {
+  if (/^[A-Za-z]$/.test(n)) return n;
+  var u = /^uni([0-9A-F]{4})/.exec(n); if (u) return String.fromCharCode(parseInt(u[1], 16));
+  var acc = /^([A-Za-z])(acute|grave|tilde|dieresis|circumflex|cedilla)$/.exec(n);
+  if (acc) return (acc[1] + ({ acute: '\u0301', grave: '\u0300', tilde: '\u0303', dieresis: '\u0308', circumflex: '\u0302', cedilla: '\u0327' })[acc[2]]).normalize('NFC');
+  return ({ space: ' ', zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', colon: ':', slash: '/', hyphen: '-', endash: '-', emdash: '-', minus: '-',
+    period: '.', comma: ',', parenleft: '(', parenright: ')', numbersign: '#', ampersand: '&', plus: '+', asterisk: '*', quotesingle: "'", quoteright: "'", underscore: '_', greater: '>', arrowright: '>' })[n];
+}
+
+/** Joins the pieces of one page into cells: text on the same line, split where there is a wide gap. */
+function pdfCells_(items) {
+  var rows = [];
+  items.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; }).forEach(function (t) {
+    var r = rows[rows.length - 1];
+    if (r && Math.abs(r.y - t.y) < Math.max(2, Math.min(r.h, t.h) * 0.45)) r.t.push(t); else rows.push({ y: t.y, h: t.h, t: [t] });
+  });
+  var cells = [];
+  rows.forEach(function (r) {
+    var cur = null;
+    r.t.sort(function (a, b) { return a.x - b.x; }).forEach(function (t) {
+      var gap = cur ? t.x - cur.end : 0, em = Math.max(t.h, 1);
+      if (cur && gap < em * 0.9) {
+        if (cur.end - t.x > em * 0.5 && cur.s.slice(-t.s.length) === t.s) return;   // drawn twice to look bold
+        cur.s += (gap > em * 0.16 && !/\s$/.test(cur.s) ? ' ' : '') + t.s; cur.end = Math.max(cur.end, t.x + t.w);
+      } else { cur = { x: t.x, y: r.y, h: t.h, end: t.x + t.w, s: t.s }; cells.push(cur); }
+    });
+  });
+  cells.forEach(function (c) { c.s = c.s.replace(/[\u00a0\s]+/g, ' ').trim(); });
+  return cells.filter(function (c) { return c.s; });
+}
+
+/** Amadeus e-ticket receipts (Air Europa and many agencies): a From / To / Flight / Departure / Arrival table that
+    names airports in words, with each date under its time. */
+function pdfTicketTable_(cells) {
+  var find = function (re) { return cells.filter(function (c) { return re.test(c.s); })[0]; };
+  var hf = find(/^From$/i), ht = find(/^To$/i), hn = find(/^Flight$/i), hd = find(/^Departure$/i), ha = find(/^Arrival$/i), out = [];
+  if (!hf || !ht || !hn || !hd || !ha || !(hf.x < ht.x && ht.x < hn.x && hn.x < hd.x && hd.x < ha.x)) return out;
+  var right = (cells.filter(function (c) { return c.x > ha.x + 20 && Math.abs(c.y - ha.y) < 14; })[0] || { x: 1e9 }).x;
+  var col = function (c) { var k = -1; [hf.x, ht.x, hn.x, hd.x, ha.x, right].forEach(function (x, i) { if (c.x >= x - 6) k = i; }); return k; };
+  var nums = [];
+  cells.forEach(function (c) {
+    /* a long airport name can run into the flight number: "MADRID ADOLFO SUAREZ UX92" */
+    var m = c.y > hn.y && /(?:^|\s)([A-Z][A-Z0-9]|[0-9][A-Z]) ?(\d{1,4})$/.exec(c.s);
+    if (!m || AIRLINES_.indexOf(m[1]) < 0 || Number(m[2]) === 0) return;
+    if (col(c) !== 2 && !(col(c) === 1 && c.end > hn.x)) return;
+    nums.push({ c: c, n: m[1] + ' ' + Number(m[2]), lead: c.s.slice(0, m.index).trim() });
+  });
+  nums.forEach(function (a, i) {
+    var top = a.c.y - 4, bottom = nums[i + 1] ? nums[i + 1].c.y - 4 : 1e9, names = [[], []], times = ['', ''], dates = ['', ''], stop = bottom, seat = '';
+    cells.forEach(function (c) { if (c.y > top && c.y < stop && col(c) < 2 && /^(terminal|clase|class)\b/i.test(c.s)) stop = Math.min(stop, c.y - 2); });
+    cells.forEach(function (c) {
+      if (c.y < top || c.y >= bottom) return;
+      var k = col(c), s;
+      if (k < 2 && c.y < stop && k >= 0) names[k].push(c === a.c ? a.lead : c.s);
+      if ((k === 3 || k === 4) && c.y < a.c.y + 40) {
+        if (!times[k - 3] && (s = findTimes_(c.s)[0])) times[k - 3] = s.hm;
+        if (!dates[k - 3] && (s = /\b(\d{1,2}) ?([A-Za-z]{3}) ?(\d{4})\b/.exec(c.s)) && mon_(s[2])) dates[k - 3] = s[3] + '-' + pad_(mon_(s[2])) + '-' + pad_(Number(s[1]));
+      }
+      if (!seat && (s = /^(?:seat|asiento)[^:]*: ?(\d{1,2}[A-K])\b/i.exec(c.s))) seat = s[1];
+    });
+    var from = airportByName_(names[0].join(' ')), to = airportByName_(names[1].join(' '));
+    if (!dates[0]) return;
+    out.push({ number: a.n, from: from, to: to, date: dates[0], seat: seat, depLocal: times[0] ? dates[0] + 'T' + times[0] : '', arrLocal: times[1] ? (dates[1] || dates[0]) + 'T' + times[1] : '', pdf: true });
+  });
+  return out;
+}
+
+/** "NEW YORK JOHN F KENNEDY INTL" to JFK: the airport whose city and name share the most words with the text. */
+function airportByName_(text) {
+  var words = function (s) { return fold_(s).replace(/[^a-z ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1 && !/^(intl|international|airport|aeropuerto|arpt|apt|regional|municipal|de|la|el|of|the)$/.test(w); }); };
+  var q = words(text); if (!q.length) return '';
+  var direct = cityCode_(text); if (direct) return direct;
+  var all = allAirports_(), best = '', top = 0;
+  Object.keys(all).forEach(function (c) {
+    if (!/^[A-Z]{4}$/.test(all[c][6] || '')) return;
+    var city = words(all[c][0]), name = words(all[c][0] + ' ' + all[c][1]);
+    if (!city.length || !city.every(function (w) { return q.indexOf(w) >= 0; })) return;   // the city has to be there
+    var hit = q.filter(function (w) { return name.indexOf(w) >= 0; }).length, score = hit / q.length + (BIG_AIRPORTS_.indexOf(c) >= 0 ? 0.15 : 0);
+    if (score > top) { top = score; best = c; }
+  });
+  return best;
+}
+
+/** Everything a ticket PDF says: { text, segments, names, conf }. */
+function readPdf_(bytes, fileName, mailDate, defCode) {
+  var pages = pdfPages_(bytes), text = '', segs = [];
+  pages.forEach(function (items) { var cells = pdfCells_(items); text += cells.map(function (c) { return c.s; }).join('\n') + '\n'; segs = segs.concat(pdfTicketTable_(cells)); });
+  if (!segs.length && text && !/boarding|embarque|embarcar/i.test(fileName || '') && !/boarding (begins|ends|group|time)|time at gate/i.test(text)) {
+    /* other layouts: the email reader's rules, first line by line, then in the order the file wrote the text (which keeps
+       columns together). Only flights with both times count: a boarding pass time or a stray number isn't a booking. */
+    var whole = function (x) { return x.depLocal && x.arrLocal; };
+    segs = textSegments_(text, mailDate, defCode).filter(whole);
+    if (!segs.length) segs = textSegments_(pages.map(function (items) { return items.map(function (t) { return t.s.trim(); }).filter(String).join('\n'); }).join('\n'), mailDate, defCode).filter(whole);
+    segs.forEach(function (x) { x.pdf = true; });
+  }
+  var who = [], m = /^[A-Z0-9]{6} ?- ?([A-Za-z' ]{5,60})\.pdf$/i.exec(fileName || '');   // "ABC123 - FIRST LAST.pdf"
+  if (m) { who = [cleanName_(m[1])].filter(Boolean); }
+  if (!who.length && (m = /Passenger: ([A-Za-z' -]+?) (Mr|Mrs|Ms|Miss|Mstr)\b/i.exec(text))) {   // "Passenger: Last Last First Mr"
+    var w = m[1].trim().split(/\s+/); who = [cleanName_([w.pop()].concat(w).join(' '))].filter(Boolean);
+  }
+  if (!who.length) who = passengerNames_(text.split('\n').filter(function (l) { return /^(passenger|pasajero|travell?er|viajero|guest)[^:]*:|[A-Z]\/[A-Z]/i.test(l); }).join('\n'), '');
+  return { text: text.trim(), segments: segs, names: who, conf: confCode_('', text) };
+}
+
 /* ------------------------------------------------- building a flight */
 
 function flightId_(number, date) { return String(number).replace(/\s+/g, '') + '-' + date; }
@@ -1481,20 +1911,25 @@ function monthKey_() { return Utilities.formatDate(new Date(), 'UTC', 'yyyyMM');
 
 /** Looks up one flight. Counts calls so a free plan is never exceeded. */
 function lookup_(number, date) {
+  return adbFlights_('number', String(number).replace(/\s+/g, ''), date, '&dateLocalRole=Departure')[0] || null;
+}
+
+/* One call to AeroDataBox's flight status, by flight number or by the plane's registration ("reg"). Both cost the same. */
+function adbFlights_(by, what, date, more) {
   var key = prop_('AERODATABOX_KEY');
-  if (!key) return null;
+  if (!key) return [];
   var used = Number(prop_('ADB_USED_' + monthKey_()) || 0), limit = adbLimit_();
-  if (used >= limit || adbStopped_()) return null;
+  if (used >= limit || adbStopped_()) return [];
   PROPS.setProperty('ADB_USED_' + monthKey_(), String(used + 1));
   var host = prop_('AERODATABOX_HOST') || 'aerodatabox.p.rapidapi.com';
-  var url = 'https://' + host + '/flights/number/' + encodeURIComponent(String(number).replace(/\s+/g, '')) + '/' + date + '?withAircraftImage=false&withLocation=false&dateLocalRole=Departure';
+  var url = 'https://' + host + '/flights/' + by + '/' + encodeURIComponent(what) + '/' + date + '?withAircraftImage=false&withLocation=false' + (more || '');
   var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host, 'Accept': 'application/json' } });
   adbHeaders_(r);
-  if (r.getResponseCode() !== 200) { Logger.log('Status lookup ' + number + ' ' + date + ': ' + r.getResponseCode()); return null; }
+  if (r.getResponseCode() !== 200) { Logger.log('Status lookup ' + what + ' ' + date + ': ' + r.getResponseCode()); return []; }
   var arr = [];
-  try { arr = JSON.parse(r.getContentText()); } catch (e) { return null; }
+  try { arr = JSON.parse(r.getContentText()); } catch (e) { return []; }
   if (!Array.isArray(arr)) arr = [arr];
-  return arr.filter(function (x) { return x && x.departure && x.arrival; })[0] || null;
+  return arr.filter(function (x) { return x && x.departure && x.arrival; });
 }
 
 /* A flight lookup costs ADB_UNITS (3) of the plan's ADB_PLAN units (600 on the free BASIC plan), and RapidAPI bills
@@ -1583,6 +2018,7 @@ function refreshOne_(id, fromApp, manual) {
     var st = fromApp && age < fromApp * 60e3 ? null : lookup_(f.number, f.date);   // fromApp: minutes between lookups
     if (st) applyStatus_(f, st);
     try { gateFill_(f, manual); } catch (e) { Logger.log('gates: ' + e); }
+    try { inbound_(f, manual); } catch (e) { Logger.log('inbound: ' + e); }
     alertChanges_(prev, f);
     saveFlights_(list);
     return f;
@@ -1715,6 +2151,122 @@ function fixArr_(f) {
   f.arr.rev = new Date(d1 + plan).toISOString();
 }
 
+/* ---------------------------------------------- where's my plane (the flight before yours) */
+
+/* The plane assigned to a flight usually arrives from somewhere else first. From 5 hours before departure, once the
+   airline has assigned a plane, one AeroDataBox lookup by its registration finds that earlier flight. After that
+   SkyLink follows it every 30 minutes when there is a key; without one, AeroDataBox is asked again, 3 times at most.
+   A tenth of the month's AeroDataBox lookups is always left for your own flights. Returns true when something changed. */
+function inbound_(f, manual) {
+  var reg = f.aircraft && f.aircraft.reg, now = Date.now(), dep = new Date(f.dep && (f.dep.rev || f.dep.sched)).getTime();
+  if (!reg || !dep || f.status === 'Cancelled' || f.dep.act || (f.arr && f.arr.act) || /enroute|departed|arrived|landed|approaching/i.test(f.status || '')) return false;
+  if (dep - now > 5 * 3600e3 || now > dep + 45 * 60e3) return false;
+  var b = f.inbound;
+  if (b && b.reg !== reg) b = f.inbound = null;   // the airline swapped planes
+  if (b && b.arr && b.arr.act) return false;      // it's here
+  if (b && b.number && prop_('SL_KEY')) {
+    var was = JSON.stringify(b);
+    try { slFill_(b, manual); } catch (e) { Logger.log('inbound SkyLink: ' + e); }
+    if (b.slStatus || JSON.stringify(b) !== was) return JSON.stringify(b) !== was;   // otherwise SkyLink doesn't know it
+  }
+  var tries = b && b.tries || 0, age = b ? (now - new Date(b.at).getTime()) / 60e3 : 1e9;
+  if (tries >= (manual ? 5 : 3) || age < (manual ? 20 : 75)) return false;
+  if (Number(prop_('ADB_USED_' + monthKey_()) || 0) >= adbLimit_() * 0.9 || !prop_('AERODATABOX_KEY') || adbStopped_()) return false;
+  var tz = (airport_(f.from) || [])[5] || 'UTC', sched = new Date(f.dep.sched || f.dep.rev).getTime();
+  var list = adbFlights_('reg', reg, Utilities.formatDate(new Date(sched - 90 * 60e3), tz, 'yyyy-MM-dd')), best = null, top = 0;
+  list.forEach(function (x) {
+    var g = { number: String(x.number || '').toUpperCase().replace(/^([A-Z0-9]{2})\s*0*(\d{1,4})$/, '$1 $2'), from: '', to: '', dep: {}, arr: {}, airline: {}, status: '' };
+    applyStatus_(g, x);
+    var at = new Date(g.arr.sched || g.arr.rev || g.arr.act).getTime();
+    if (g.to !== f.from || !g.from || g.status === 'Cancelled' || !at || at > sched || at < sched - 16 * 3600e3 || at < top) return;   // the last one due in before yours
+    best = g; top = at;
+  });
+  var n = { reg: reg, at: new Date().toISOString(), tries: tries + 1 };
+  if (best) { ['number', 'from', 'to', 'dep', 'arr', 'status', 'miles'].forEach(function (k) { n[k] = best[k]; }); if (b && b.told) n.told = b.told; }
+  f.inbound = n;
+  return true;
+}
+
+/* When the flight can realistically leave, from when its plane lands: about 45 minutes to unload, clean and board
+   (75 for a wide-body). 0 when the plane isn't late enough to matter. The app has the same rule. */
+function inboundDep_(f) {
+  var b = f.inbound, dep = new Date(f.dep && (f.dep.rev || f.dep.sched)).getTime(); if (!b || !b.number || !dep || f.dep.act) return 0;
+  var land = new Date(b.arr.act || b.arr.rev || b.arr.sched).getTime(); if (!land) return 0;
+  var turn = /330|340|350|380|747|767|777|787/.test(f.aircraft && f.aircraft.model || '') ? 75 : 45, due = new Date(b.arr.sched).getTime();
+  if (due && land - due < 10 * 60e3) return 0;    // on time: a short turnaround the airline planned
+  var can = land + turn * 60e3;
+  return can - dep >= 10 * 60e3 ? can : 0;
+}
+
+/* One alert when the plane's delay will likely push the departure, and another only if it gets 20 minutes worse. */
+function inboundAlert_(f) {
+  var can = inboundDep_(f); if (!can || f.status === 'Cancelled') return;
+  if (f.inbound.told && can - f.inbound.told < 20 * 60e3) return;
+  f.inbound.told = can;
+  var tz = (airport_(f.from) || [])[5] || 'UTC', b = f.inbound, t = function (x) { return Utilities.formatDate(new Date(x), tz, 'h:mm a'); };
+  notify_('inbound', f, 'The plane for ' + f.number + ' is coming from ' + b.from + ' and lands at ' + t(b.arr.act || b.arr.rev || b.arr.sched) + '. Departure may slip to about ' + t(can) + '. Go by the airline\'s time.');
+}
+
+/* ---------------------------------------------- connections */
+
+/* Countries with no border check between them: the US and its territories, and the Schengen area. */
+var AREAS_ = [['US', 'PR', 'VI', 'GU', 'AS', 'MP'], 'AT BE BG HR CZ DK EE FI FR DE GR HU IS IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH'.split(' ')];
+function border_(a, b) { return !!a && !!b && a !== b && !AREAS_.some(function (s) { return s.indexOf(a) >= 0 && s.indexOf(b) >= 0; }); }
+
+/* Two flights are a connection when the next one leaves from where the first lands within 24 hours, doesn't just go
+   back where the first came from, and someone is on both. Keep in step with connOf in the app. */
+function connPairs_(list) {
+  var on = list.filter(function (f) { return f.status !== 'Cancelled' && f.dep && f.arr && f.dep.sched && f.arr.sched; }), out = [];
+  on.forEach(function (a) {
+    var best = null, end = new Date(a.arr.sched).getTime();
+    on.forEach(function (b) {
+      var gap = new Date(b.dep.sched).getTime() - end;
+      if (b === a || b.from !== a.to || b.to === a.from || gap < 0 || gap > 24 * 3600e3) return;
+      if (a.names && b.names && a.names.length && b.names.length && a.conf !== b.conf && !samePerson_(a.names, b.names)) return;
+      if (!best || b.dep.sched < best.dep.sched) best = b;
+    });
+    if (best) out.push([a, best]);
+  });
+  return out;
+}
+
+/* Airlines write a name differently ("Ana Perez", "Ana Maria Perez Soto"): two words in common is the same person. */
+function samePerson_(x, y) {
+  return x.some(function (n) { var w = fold_(n).split(/[^a-z]+/); return y.some(function (o) { var v = fold_(o).split(/[^a-z]+/); return w.filter(function (k, i) { return k.length > 1 && w.indexOf(k) === i && v.indexOf(k) >= 0; }).length >= 2; }); });
+}
+
+/* Minutes between landing and the next departure, and how that feels: ok, tight or risk. Landing from abroad adds
+   passport control, bags and security; separate bookings add a new check-in. */
+function connInfo_(a, b) {
+  var t = function (x) { return new Date(x).getTime(); };
+  var min = Math.round((t(b.dep.act || b.dep.rev || b.dep.sched) - t(a.arr.act || a.arr.rev || a.arr.sched)) / 60e3), plan = Math.round((t(b.dep.sched) - t(a.arr.sched)) / 60e3);
+  var c0 = (airport_(a.from) || [])[2], c1 = (airport_(a.to) || [])[2], c2 = (airport_(b.to) || [])[2];
+  var entry = border_(c0, c1) && (!border_(c1, c2) || ['US', 'PR', 'VI', 'GU', 'AS', 'MP', 'CA'].indexOf(c1) >= 0);   // elsewhere, abroad to abroad stays airside
+  var need = entry ? [120, 75] : border_(c0, c1) || border_(c1, c2) ? [60, 35] : [45, 25], apart = !!(a.conf && b.conf && a.conf !== b.conf);
+  if (apart) need = [need[0] + 45, need[1] + 30];
+  var level = min < need[1] ? 'risk' : min < need[0] ? 'tight' : 'ok';
+  if (level === 'risk' && !apart && min > 0 && min >= plan - 5) level = 'tight';   // short, but the airline sold it that way
+  return { min: min, plan: plan, apart: apart, level: level };
+}
+
+/* Alerts when a delay shortens a connection into tight or risky. A layover that was booked short says nothing until
+   it changes. f.conn on the second flight remembers the worst level already told. */
+function connAlerts_(list) {
+  var now = Date.now(), dirty = false, rank = { ok: 0, tight: 1, risk: 2 };
+  connPairs_(list).forEach(function (p) {
+    var a = p[0], b = p[1], dep = new Date(b.dep.rev || b.dep.sched).getTime();
+    if (!mine_(a) || !mine_(b) || b.dep.act || now > dep || new Date(a.dep.rev || a.dep.sched).getTime() - now > 24 * 3600e3) return;
+    var c = connInfo_(a, b), told = b.conn || 'ok';
+    if (c.plan - c.min < 10 || rank[c.level] <= rank[told]) return;
+    b.conn = c.level; dirty = true;
+    var left = c.min >= 60 ? Math.floor(c.min / 60) + 'h ' + pad_(c.min % 60) + 'm' : c.min + ' min';
+    notify_('connect', b, (c.min <= 0 ? 'Your flight into ' + a.to + ' now lands after ' + b.number + ' leaves.' :
+      'Only ' + left + ' in ' + a.to + ' before ' + b.number + ' to ' + b.to + ', down from ' + (c.plan >= 60 ? Math.floor(c.plan / 60) + 'h ' + pad_(c.plan % 60) + 'm' : c.plan + ' min') + '.') +
+      (c.level === 'risk' ? ' You may miss it: ask ' + (c.apart ? 'the airline' : 'the crew or the airline app') + ' about other flights.' : ' Head straight to ' + (b.dep.gate ? 'gate ' + b.dep.gate : 'your gate') + '.'));
+  });
+  return dirty;
+}
+
 /* ---------------------------------------------- watcher + alerts */
 
 /** Runs once a day, and every 10 minutes around a trip: keeps near-term flights up to date and saves flown paths. */
@@ -1751,6 +2303,7 @@ function watchFlights() {
       if (st) { applyStatus_(f, st); changed = true; }
     }
     try { if (gateFill_(f)) changed = true; } catch (e) { Logger.log('gates: ' + e); }
+    try { if (inbound_(f)) changed = true; } catch (e) { Logger.log('inbound: ' + e); }
     /* Landed in the last 2 days without a confirmed landing time: ask once more for the actual times. */
     if (!f.arr.act && !f.repairAt && now > arr + 30 * 60e3 && now < arr + 48 * 3600e3) {
       f.repairAt = new Date().toISOString(); changed = true;
@@ -1773,6 +2326,7 @@ function watchFlights() {
       else if (now > arr + 3 * 864e5) { f.trackSaved = true; dirty = true; }
     }
   });
+  try { if (connAlerts_(list)) dirty = true; } catch (e) { Logger.log('connections: ' + e); }
   if (dirty) withLock_(function () {
     var cur = loadFlights_(), byId = {};
     list.forEach(function (f) { byId[f.id] = f; });
@@ -1802,14 +2356,16 @@ function alertChanges_(prev, f) {
   var a = late(prev), b = late(f);
   if (b >= 15 && Math.abs(b - a) >= 10) notify_('delay', f, name + ' is delayed ' + b + ' min. New departure ' + Utilities.formatDate(new Date(f.dep.rev), (airport_(f.from) || [])[5] || 'UTC', 'h:mm a') + '.');
   if (/Arrived|Landed/i.test(f.status) && !/Arrived|Landed/i.test(prev.status || '')) notify_('landed', f, name + ' landed' + (f.arr.belt ? '. Bags: belt ' + f.arr.belt : '.'));
+  inboundAlert_(f);
 }
 
+var ON_BY_DEFAULT_ = ['leave', 'connect', 'inbound'];
 /** Sends a notification to every device that turned them on in the app, if that kind of alert is on. */
 function notify_(kind, f, text) {
   var alerts = JSON.parse(prop_('ALERTS') || '{}');
-  if (!pushSubs_().length || !(kind === 'leave' ? alerts.leave !== false : alerts[kind])) return;
+  if (!pushSubs_().length || !(ON_BY_DEFAULT_.indexOf(kind) >= 0 ? alerts[kind] !== false : alerts[kind])) return;
   /* iOS already shows "from Flight Log", so the title names the flight and what happened. */
-  var what = { added: 'New flight', gate: 'Gate change', delay: 'Delay', cancel: 'Cancelled', dayBefore: 'Tomorrow', leave: 'Time to leave', landed: 'Landed' }[kind] || 'Update';
+  var what = { added: 'New flight', gate: 'Gate change', delay: 'Delay', cancel: 'Cancelled', dayBefore: 'Tomorrow', leave: 'Time to leave', landed: 'Landed', connect: 'Connection', inbound: 'Your plane is late' }[kind] || 'Update';
   try { sendAlert_(text, SITE + '#f=' + encodeURIComponent(f.id), kind + ':' + f.id, (f.number ? f.number + ' · ' : '') + what); } catch (e) { Logger.log('alert: ' + e); }
 }
 
@@ -2089,17 +2645,18 @@ function osk_(path) {
 }
 
 /** Where the plane is now. Cached for 10 seconds so many open screens don't use up OpenSky credits. */
-function position_(id) {
-  var c = CacheService.getScriptCache(), hit = c.get('POS_' + id);
+function position_(id, inbound) {
+  var c = CacheService.getScriptCache(), ck = 'POS_' + (inbound ? 'IN_' : '') + id, hit = c.get(ck);
   if (hit) return JSON.parse(hit);
   var f = find_(loadFlights_(), id);
   if (!f) return { ok: false };
+  if (inbound && !(f.inbound && f.inbound.number)) return { ok: true, live: false };
   var s = null;
   if (f.aircraft && f.aircraft.icao24) {
     var d = osk_('/states/all?icao24=' + f.aircraft.icao24);
     s = d && d.states && d.states[0];
   }
-  if (!s && f.callsign) {
+  if (!s && f.callsign && !inbound) {
     var est = estimate_(f);
     if (est) {
       var b = '?lamin=' + (est[1] - 4) + '&lamax=' + (est[1] + 4) + '&lomin=' + (est[0] - 5) + '&lomax=' + (est[0] + 5);
@@ -2112,7 +2669,7 @@ function position_(id) {
     res = { ok: true, live: true, lon: s[5], lat: s[6], altFt: s[7] != null ? Math.round(s[7] * 3.28084) : null,
       mph: s[9] != null ? Math.round(s[9] * 2.23694) : null, heading: s[10], onGround: s[8], at: s[4] };
   }
-  c.put('POS_' + id, JSON.stringify(res), 10);
+  c.put(ck, JSON.stringify(res), inbound ? 60 : 10);
   return res;
 }
 
