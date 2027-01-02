@@ -64,7 +64,7 @@ That's enough for flights to add themselves. The next steps are optional extras.
 
 1. Make a free account at https://rapidapi.com and open the **AeroDataBox** API. Subscribe to the free **Basic** plan.
 2. Copy your **X-RapidAPI-Key**.
-3. In the Apps Script editor, click **Project Settings** (gear on the left) → **Script properties** → **Add script property**. Name `AERODATABOX_KEY`, value: your key. Save.
+3. In the app, open **Settings** → **Services**, paste the key under **Turn on flight status**, and save. (Or add it in the Apps Script editor as the script property `AERODATABOX_KEY`.)
 
 Each lookup costs 3 of the free plan's 600 monthly units, and RapidAPI charges for anything past the plan. The helper stops at 90% of the plan (180 lookups a month), and also pauses when RapidAPI reports that little is left. On a paid plan, set `ADB_PLAN` to its unit count (and `ADB_UNITS` if a lookup costs a different amount); `ADB_LIMIT` can set a lower cap. It looks a flight up when it's added only if the email lacked times, then a few times on travel day, about 8 to 10 lookups per flight. With a SkyLink key, SkyLink keeps gates, times and status current on travel day and AeroDataBox is asked about 4 times per flight. Finding the plane's earlier flight adds 1 to 3 more, and stops at 90% of the cap so your own flights always come first. Settings in the app shows how many you've used.
 

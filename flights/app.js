@@ -1489,7 +1489,7 @@
     if (!off) h += '<div data-sec="share"' + (open.share ? '' : ' hidden') + '>' + shareCard(f) + '</div>';
     h += '<div data-sec="notes"' + (open.notes ? '' : ' hidden') + '>' + notesSection(f) + '</div>';
     if (flown) h += flownSection(f) + editSeatCard(f);
-    h += '<div class="btns two">' + (!flown && state.conn && !state.demo && st.statusService ? '<button class="btn" data-act="refresh">Update status</button>' : '') + '<button class="btn danger" data-act="delete">Remove this flight</button></div>';
+    h += '<div class="btns two">' + (!flown && state.conn && !state.demo && (st.statusService || st.skylink || st.gateService) ? '<button class="btn" data-act="refresh">Update status</button>' : '') + '<button class="btn danger" data-act="delete">Remove this flight</button></div>';
     return h + '</div>';
   }
 
@@ -1737,10 +1737,15 @@
         '<div class="small">The next-flight card shows when to leave, and with notifications on you get a nudge then. It follows delays.</div>';
       h += '<div class="label">Notifications</div>' + pushCard(st);
       h += '<div class="label">Services</div><div class="card" style="padding:4px 16px">' +
-        '<div class="kv"><div class="k">Flight status (gates, delays)</div><div class="v">' + (st.statusService ? (st.statusPaused ? 'Paused<small>Plan almost used up</small>' : esc((st.statusUsed || 0) + ' of ' + (st.statusLimit || 180)) + '<small>lookups this month' + (st.statusLeft != null ? ' · ' + esc(st.statusLeft) + ' units left on plan' : '') + '</small>') : 'Off<small>Setup step 5</small>') + '</div></div>' +
+        '<div class="kv"><div class="k">Flight status and plane (AeroDataBox)</div><div class="v">' + (st.statusService ? (st.statusError ? 'Error ' + esc(st.statusError) + '<small>Check the key</small>' : st.statusPaused ? 'Paused<small>Plan almost used up</small>' : esc((st.statusUsed || 0) + ' of ' + (st.statusLimit || 180)) + '<small>lookups this month' + (st.statusLeft != null ? ' · ' + esc(st.statusLeft) + ' units left on plan' : '') + '</small>') : 'Off<small>' + (st.version >= 30 ? 'Add a key below' : 'Setup step 5') + '</small>') + '</div></div>' +
         '<div class="kv"><div class="k">Live position (OpenSky)</div><div class="v">' + (st.opensky ? 'On' : 'Basic') + '<small>' + (st.opensky ? 'Your OpenSky account' : 'Works, fewer lookups') + '</small></div></div>' +
         (st.version >= 23 ? '<div class="kv"><div class="k">Gates and bag belts (FlightAware)</div><div class="v">' + (st.gateService ? (st.gateError ? 'Error ' + esc(st.gateError) : esc(st.gateUsed + ' of ' + st.gateLimit)) + '<small>' + (st.gateError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') +
-        (st.version >= 24 ? '<div class="kv"><div class="k">Gates and bag belts (SkyLink)</div><div class="v">' + (st.skylink ? (st.skylinkError ? 'Error ' + esc(st.skylinkError) : esc(st.skylinkUsed + ' of ' + st.skylinkLimit)) + '<small>' + (st.skylinkError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') + '</div>';
+        (st.version >= 24 ? '<div class="kv"><div class="k">Travel-day status, gates, bag belts (SkyLink)</div><div class="v">' + (st.skylink ? (st.skylinkError ? 'Error ' + esc(st.skylinkError) : esc(st.skylinkUsed + ' of ' + st.skylinkLimit)) + '<small>' + (st.skylinkError ? 'Check the key' : 'lookups this month') + '</small>' : 'Off<small>Add a key below</small>') + '</div></div>' : '') + '</div>';
+      if (st.skylink && !st.statusService) h += '<div class="small">SkyLink covers delays, gates and bag belts from 12 hours before a flight. AeroDataBox adds the plane, where it is before your flight, and the live map.</div>';
+      if (st.version >= 30) h += st.statusService
+        ? '<div class="btns"><button class="btn ghost" data-act="adbOff">Remove AeroDataBox key</button></div>'
+        : '<div class="card stack"><div class="sub">Turn on flight status: subscribe to the free Basic plan of <a href="https://rapidapi.com/aedbx-aedbx/api/aerodatabox" target="_blank" rel="noopener">AeroDataBox on RapidAPI</a>, then paste your RapidAPI key here. It stays in your Google helper, which stops before the free plan runs out.</div>' +
+          '<label class="f">RapidAPI key<input type="text" id="adbKey" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="btns"><button class="btn solid" data-act="adbSave">Save key</button></div></div>';
       if (st.version >= 23) h += st.gateService
         ? '<div class="btns"><button class="btn ghost" data-act="faOff">Remove FlightAware key</button></div>'
         : (st.skylink ? '<details class="card"><summary>Add FlightAware too (optional)</summary><div class="stack" style="margin-top:10px">' : '<div class="card stack">') + '<div class="sub">Gates come from FlightAware. Make a free <a href="https://www.flightaware.com/aeroapi/portal/" target="_blank" rel="noopener">AeroAPI Personal</a> account ($5 of free use each month, no monthly fee), create an API key, and paste it here. It stays in your Google helper.</div>' +
@@ -1972,16 +1977,16 @@
       if (state.conn && !state.demo) { b.disabled = true; post({ a: 'notes', id: f.id, notes: notes }).then(function (j) { if (j.flight) upsert(j.flight); done(); }).catch(function (e) { toast('Saved on this device. ' + e.message); }).then(function () { b.disabled = false; }); }
       else done();
     }
-    if (a === 'faSave' || a === 'faOff' || a === 'slSave' || a === 'slOff') {
-      var sl = a === 'slSave' || a === 'slOff', off = a === 'faOff' || a === 'slOff';
-      var key = off ? '' : ($(sl ? '#slKey' : '#faKey').value || '').trim();
+    if (/^(fa|sl|adb)(Save|Off)$/.test(a)) {
+      var svc = a.replace(/(Save|Off)$/, ''), off = /Off$/.test(a);   // fa: FlightAware, sl: SkyLink, adb: AeroDataBox
+      var key = off ? '' : ($('#' + svc + 'Key').value || '').trim();
       if (!off && !key) { toast('Paste the key first'); return; }
       b.disabled = true;
-      var body = { a: 'settings' }; body[sl ? 'slKey' : 'faKey'] = key;
+      var body = { a: 'settings' }; body[svc + 'Key'] = key;
       post(body).then(function (j) {
         if (!j.ok) { toast(j.error || 'Couldn\'t save'); b.disabled = false; return; }
         if (j.settings && state.data) { state.data.settings = j.settings; LS.set('data', state.data); }
-        toast(key ? 'Saved. Gates fill in from 12 hours before each flight.' : (sl ? 'SkyLink' : 'FlightAware') + ' key removed'); render();
+        toast(key ? (svc === 'adb' ? 'Saved. Flight status is on.' : 'Saved. Gates fill in from 12 hours before each flight.') : { sl: 'SkyLink', fa: 'FlightAware', adb: 'AeroDataBox' }[svc] + ' key removed'); render();
       }).catch(function (e) { toast(e.message); b.disabled = false; });
       return;
     }

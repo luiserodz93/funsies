@@ -546,7 +546,7 @@ function handle_(p, body) {
     if (a === 'status') {
       try { recentMail_(); } catch (e) { Logger.log('recent mail: ' + e); }
       var slOn = !!prop_('SL_KEY'), rf = refreshOne_(p.id, slOn ? (p.manual ? 60 : 120) : (p.manual ? 10 : 45), !!p.manual);   // a tap on Update status now, or the open flight screen's timer; with SkyLink, it answers most taps
-      return out_({ ok: true, flight: rf, live: !!(rf && rf.statusAt && Date.now() - new Date(rf.statusAt).getTime() < 10 * 60e3), service: !!prop_('AERODATABOX_KEY') });
+      return out_({ ok: true, flight: rf, live: !!(rf && [rf.statusAt, rf.slStatus && rf.slAt].some(function (x) { return x && Date.now() - new Date(x).getTime() < 10 * 60e3; })), service: !!(prop_('AERODATABOX_KEY') || slOn) });
     }
     /* The app saw a newer helper on GitHub: install it now instead of at the next 6 AM run (at most every 10 min). */
     if (a === 'update') {
@@ -583,6 +583,12 @@ function handle_(p, body) {
         if (fk && !/^[A-Za-z0-9_-]{16,80}$/.test(fk)) return out_({ ok: false, error: 'That doesn\'t look like a FlightAware API key.' });
         if (fk) PROPS.setProperty('FA_KEY', fk); else PROPS.deleteProperty('FA_KEY');
         PROPS.deleteProperty('FA_ERR');
+      }
+      if (typeof body.adbKey === 'string') {
+        var ak = body.adbKey.trim();
+        if (ak && !/^[A-Za-z0-9]{30,80}$/.test(ak)) return out_({ ok: false, error: 'That doesn\'t look like a RapidAPI key.' });
+        if (ak) PROPS.setProperty('AERODATABOX_KEY', ak); else PROPS.deleteProperty('AERODATABOX_KEY');
+        PROPS.deleteProperty('ADB_ERR'); PROPS.deleteProperty('ADB_LEFT');   // the old key's allowance
       }
       if (typeof body.slKey === 'string') {
         var sk = body.slKey.trim();
@@ -627,6 +633,7 @@ function settings_() {
     statusLimit: adbLimit_(),
     statusLeft: (JSON.parse(prop_('ADB_LEFT') || 'null') || {}).left,
     statusPaused: adbStopped_(),
+    statusError: prop_('ADB_ERR') || '',
     opensky: !!prop_('OPENSKY_CLIENT_ID'),
     gateService: !!prop_('FA_KEY'),
     gateUsed: Number(prop_('FA_USED_' + monthKey_()) || 0),
@@ -1981,7 +1988,9 @@ function adbFlights_(by, what, date, more) {
   var url = 'https://' + host + '/flights/' + by + '/' + encodeURIComponent(what) + '/' + date + '?withAircraftImage=false&withLocation=false' + (more || '');
   var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host, 'Accept': 'application/json' } });
   adbHeaders_(r);
-  if (r.getResponseCode() !== 200) { Logger.log('Status lookup ' + what + ' ' + date + ': ' + r.getResponseCode()); return []; }
+  var rc = r.getResponseCode();
+  if (rc === 401 || rc === 403) PROPS.setProperty('ADB_ERR', String(rc)); else if (prop_('ADB_ERR')) PROPS.deleteProperty('ADB_ERR');   // the key or its plan isn't right
+  if (rc !== 200) { Logger.log('Status lookup ' + what + ' ' + date + ': ' + r.getResponseCode()); return []; }
   var arr = [];
   try { arr = JSON.parse(r.getContentText()); } catch (e) { return []; }
   if (!Array.isArray(arr)) arr = [arr];
