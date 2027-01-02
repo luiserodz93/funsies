@@ -110,11 +110,28 @@
     'pre purchased prepurchased airport agent assistance special services service fare fees fee valid travel ticket seat seats bag bags ' +
     'mostly partly cloudy sunny showers rain clear storms thunderstorms snow windy pm am ua aa dl priority economy basic main class ' +
     'total price summary taxes adult child infant passenger passengers traveler travelers guest guests no not none').split(' ');
-  var TITLES = /^(mr|mrs|ms|miss|mstr|dr|jr|sr|ii|iii|iv)$/;
+  /* Headings of Spanish tickets, fare rules and airline names (same list as NAME_STOP2_ in the helper). */
+  var NOT_NAME2 = /\b(codigo|tarifas?|fecha|itinerario|saliendo|llegando|salida|llegada|vuelos?|asientos?|equipaje|clase|cabina|boleto|billete|reserva|reservacion|confirmacion|precio|impuestos?|cargos?|operado|viaje|regreso|vuelta|destino|origen|duracion|terminal|puerta|estado|numero|detalles?|adulto|resumen|pago|tarjeta|collection|collected|express|airways|air|aerolineas?|connection|nonstop|stops?|layover|departing|arriving|returning|departures?|arrivals?|nonref\w*|noref\w*|nochg\w*|nrf|endorsements?|restrictions?)\b/;
+  /* "San Juan", "SJU San Juan" or "San Juan PR": a place an older helper took for a passenger. */
+  var cityNames = null;
+  function isPlace(n) {
+    if (!state.airports) return false;
+    if (!cityNames) {
+      cityNames = { 'panama city': 1, 'mexico city': 1, 'new york': 1, 'punta cana': 1, 'santo domingo': 1, 'kansas city': 1 };
+      Object.keys(state.airports).forEach(function (c) { var a = state.airports[c]; if (/^[A-Z]{4}$/.test(a[6] || '')) cityNames[foldN(a[0]).join(' ')] = 1; });
+      ['diego garcia', 'john day', 'francisco beltrao'].forEach(function (x) { delete cityNames[x]; });   // airports that read like people
+    }
+    var w = foldN(n), city = function (a) { return a.length > 0 && a.join('').length >= 4 && cityNames[a.join(' ')] === 1; };
+    /* the code has to be that city's own: "Ana Santiago" is a person, though ANA is an airport somewhere */
+    var own = function (code, a) { var ap = code.length === 3 && a.length && state.airports[code.toUpperCase()]; return !!ap && foldN(ap[0]).join(' ') === a.join(' '); };
+    return city(w) || own(w[0], w.slice(1)) || own(w[w.length - 1], w.slice(0, -1)) ||
+      (w.length > 2 && w[w.length - 1].length === 2 && city(w.slice(0, -1)));
+  }
+  var TITLES = /^(mr|mrs|ms|miss|mstr|dr|jr|sr|sra|srta|ii|iii|iv)$/;
   /* A name as letters: titles dropped (also glued on, as tickets print them: JOHNPAULMR, SMITHJR). */
   function nameToks(n) {
     var t = foldN(n).map(function (x) { return x.replace(/'/g, ''); }).filter(function (x) { return x && !TITLES.test(x); });
-    if (t.length) t[0] = t[0].replace(/(mrs|mr|miss|mstr)$/, function (m, g, i) { return i >= 3 ? '' : m; });
+    if (t.length) t[0] = t[0].replace(/(mrs|mr|miss|mstr|srta|sr)$/, function (m, g, i) { return i >= 3 ? '' : m; });
     if (t.length > 1) t[t.length - 1] = t[t.length - 1].replace(/jr$/, function (m, i) { return i >= 4 ? '' : m; });
     return t.filter(String);
   }
@@ -129,6 +146,7 @@
      start b, and a longer first name in b must go on as a middle name of a (Johnmark is not John Paul). */
   function nameFits(a, b) {
     if (b.length > 1 && a[0] !== b[0] && a[0] === b[0] + b[1]) a = [b[0], b[1]].concat(a.slice(1));   // a ran them together
+    if (b.length > 2 && a[0] === b[0] + b[1].charAt(0)) a = [b[0], b[1].charAt(0)].concat(a.slice(1));   // a middle initial glued on (Johnp)
     var s = b.join(''), first = b[0];
     if (first.indexOf(a[0]) !== 0) return false;
     var rest = first.slice(a[0].length), pos = a[0].length, i = 1;
@@ -149,12 +167,14 @@
   }
   function people() {
     var data = state.data || {};
-    if (peopleCache.data === data && peopleCache.at === data.at) return peopleCache.list;
+    if (peopleCache.data === data && peopleCache.at === data.at && peopleCache.ap === !!state.airports) return peopleCache.list;
     var count = {};
     allFlights().forEach(function (f) { (f.names || []).forEach(function (n) { count[n] = (count[n] || 0) + 1; }); });
     var names = Object.keys(count).map(function (n) { var t = nameToks(n); return { name: n, t: t, first: t[0], rest: t.slice(1), n: count[n] }; })
-      .filter(function (x) { return isName(x.t); })
-      .sort(function (a, b) { return b.t.length - a.t.length || b.n - a.n; });   // the fullest spelling names the person
+      .filter(function (x) { return isName(x.t) && !NOT_NAME2.test(foldN(x.name).join(' ')) && !isPlace(x.name); });
+    /* The fullest spelling names the person: most names first (an initial counts less than a name), then the most used. */
+    var full = function (x) { return x.t.filter(function (y) { return y.length > 1; }).length; };
+    names.sort(function (a, b) { return b.t.length - a.t.length || full(b) - full(a) || b.n - a.n; });
     var groups = [];
     names.forEach(function (x) {
       var fit = groups.filter(function (g) { return nameFits(x.t, g.t) || nameFits(g.t, x.t); })
@@ -166,7 +186,7 @@
     groups.forEach(function (g) { g.names.forEach(function (n) { by[n] = g; }); g.flights = 0; });
     allFlights().forEach(function (f) { var seen = {}; (f.names || []).forEach(function (n) { var g = by[n]; if (g && !seen[g.label]) { seen[g.label] = 1; g.flights++; } }); });
     groups.sort(function (a, b) { return b.flights - a.flights; });
-    peopleCache = { at: data.at, data: data, list: groups, by: by };
+    peopleCache = { at: data.at, data: data, ap: !!state.airports, list: groups, by: by };
     return groups;
   }
   function personOf(n) { people(); return peopleCache.by[n]; }
@@ -234,7 +254,7 @@
       if (j && j.flights) { state.data = { flights: j.flights, review: j.review || [], settings: j.settings || {}, at: Date.now() }; LS.set('data', state.data); if (state.view === 'home' || state.view === 'list' || state.view === 'year' || state.view === 'countries') render(); }
     }).catch(function () {}).then(function () { importBusy = false; });
   }
-  var HELPER_VERSION = 29;   // the newest Code.gs; older helpers get a banner asking for an update
+  var HELPER_VERSION = 30;   // the newest Code.gs; older helpers get a banner asking for an update
   function sync(quiet) {
     if (!state.conn) return Promise.resolve();
     return api('list').then(function (j) {
@@ -1699,7 +1719,7 @@
       var rv = reviewList();
       if (rv.length) {
         h += '<div class="label">Emails that need a look</div>' + rv.map(function (r) {
-          return '<div class="card stack" style="background:var(--amber-soft)"><div style="font-weight:600">' + esc(r.subject || 'Email') + '</div><div class="small">' + esc(r.when ? fmt(r.when, undefined, { month: 'short', day: 'numeric' }) : '') + ' · the helper couldn\'t read this flight fully.</div>' +
+          return '<div class="card stack" style="background:var(--amber-soft)"><div style="font-weight:600">' + esc(r.subject || 'Email') + '</div><div class="small">' + esc(r.when ? fmt(r.when, undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '') + ' · the helper couldn\'t read this flight fully.</div>' +
             '<div class="btns"><button class="btn solid" data-fix="' + esc(r.id) + '">Fix and add</button><a class="btn" ' + mailAttrs(r.id) + '>Open email</a><button class="btn ghost" data-ignore="' + esc(r.id) + '">Ignore</button></div></div>';
         }).join('');
       }
@@ -1736,6 +1756,13 @@
     }
     h += '<div class="label">Appearance</div><div class="card" style="padding:4px 16px"><label class="switch"><span>Light or dark</span><select data-theme>' +
       [['auto', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) { return '<option value="' + o[0] + '"' + (THEME === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>';
+    h += '<div class="label">Versions</div><div class="card" style="padding:4px 16px">';
+    if (state.conn && !state.demo) {
+      var hv = st.version, behind = helperStale(st);
+      h += '<div class="kv"><div class="k">Helper (reads your email)</div><div class="v">' + (hv ? esc(hv) : 'Unknown') + '<small>' +
+        (!hv ? 'Open the map to refresh' : hv >= HELPER_VERSION ? 'Up to date' : behind ? 'Version ' + HELPER_VERSION + ' is ready. Steps are at the top' : 'Updating itself to ' + HELPER_VERSION + ', within the hour') + '</small></div></div>';
+    }
+    h += '<div class="kv"><div class="k">App (this phone)</div><div class="v"><span id="appVer">…</span><small>Updates when you tap "New version ready"</small></div></div></div>';
     h += '<div class="label">About</div><div class="card small" style="line-height:1.5">Maps © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Live positions from <a href="https://opensky-network.org" target="_blank" rel="noopener">The OpenSky Network</a>. Flight status from AeroDataBox. Weather from <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>. Your trips stay in your Google account.' +
       '</div>';
     return h + '</div>';
@@ -1761,6 +1788,11 @@
       };
       q.onkeydown = function (e) { if (e.key === 'Enter') q.blur(); };
     }
+    var av = $('#appVer', p);   // the service worker's cache name carries the app's version
+    if (av) (window.caches ? caches.keys() : Promise.resolve([])).then(function (k) {
+      var v = k.map(function (x) { return Number((/^flight-log-v(\d+)$/.exec(x) || [])[1]) || 0; }).sort(function (a, b) { return b - a; })[0];
+      av.textContent = v || 'Not installed';
+    }).catch(function () { av.textContent = 'Unknown'; });
     var th = $('[data-theme]', p); if (th) th.onchange = function () { THEME = th.value; LS.set('theme', THEME); applyTheme(); };
     $$('[data-act]', p).forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); act(b.getAttribute('data-act'), b); }); });
     $$('[data-star]', p).forEach(function (b) {
